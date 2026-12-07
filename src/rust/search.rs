@@ -3258,8 +3258,12 @@ fn xdrop_walk(
 /// `n_mismatches` is recounted over the final span, with an ambiguous residue agreeing with
 /// either class it stands for. Regions come back sorted by query start.
 ///
-/// Both sketches must carry encoded and raw sequences; without them the regions are returned
-/// unchanged, which is also what `find_matched_regions` does in that case.
+/// Both sketches must carry a class sequence (`class_sequence`: the encoded sequence, or the
+/// raw residues for `protein20`, which stores no encoded one) and a raw sequence; without
+/// them the regions are returned unchanged, which is also what `find_matched_regions` does
+/// in that case. Asking for the encoded sequence alone left every `protein20` region
+/// unextended in 0.5.0: each scored 0, so no Karlin-Altschul fit could be made
+/// (2024-kmerseek-analysis PR 229).
 pub fn extend_regions(
     regions: Vec<MatchedRegion>,
     query_sketch: &ProteinSketch,
@@ -3269,15 +3273,17 @@ pub fn extend_regions(
     if regions.is_empty() || params.scoring.mismatch_penalty <= 0.0 {
         return regions;
     }
-    let (Some(q_enc), Some(t_enc), Some(q_raw), Some(t_raw)) = (
-        query_sketch.get_moltype_sequence(),
-        target_sketch.get_moltype_sequence(),
+    let (Some(q), Some(t), Some(q_raw), Some(t_raw)) = (
+        class_sequence(query_sketch),
+        class_sequence(target_sketch),
         query_sketch.get_raw_sequence(),
         target_sketch.get_raw_sequence(),
     ) else {
         return regions;
     };
-    let (q, t) = (q_enc.as_bytes(), t_enc.as_bytes());
+    // `moltype_seq` holds the stored encoded sequence and stays empty when there is none,
+    // as `find_matched_regions` leaves it.
+    let t_enc = target_sketch.get_moltype_sequence();
     let agree = residues_agree(&query_sketch.moltype().to_string());
 
     // Extend every seed on its own diagonal.
@@ -3323,7 +3329,7 @@ pub fn extend_regions(
             q[qs..qe].iter().zip(&t[ts..te]).filter(|&(&a, &b)| !agree(a, b)).count() as u32;
         r.subseq = q_raw[qs..qe].to_string();
         r.target_subseq = t_raw[ts..te].to_string();
-        r.moltype_seq = t_enc[ts..te].to_string();
+        r.moltype_seq = t_enc.map_or(String::new(), |t| t[ts..te].to_string());
     }
     merged.sort_by_key(|r| r.start);
     merged
@@ -5042,6 +5048,41 @@ mod tests {
         // Penalty 0 is "off" and returns the regions untouched.
         let same = extend_regions(exact.clone(), &q, &t, extension(0.0, 8.0));
         assert_eq!(same.len(), exact.len());
+    }
+
+    /// `protein20` stores no encoded sequence, so extension has to walk the raw residues.
+    /// 0.5.0 asked for the encoded one, found none and returned the exact runs, which left
+    /// every `protein20` region at score 0 and every index without a fit.
+    ///
+    /// Two 25-residue sequences that differ at position 12 only (k = 5):
+    ///
+    /// ```text
+    /// query   ACDEFGHIKLMN P QRSTVWYADCFE
+    ///         |||||||||||| x ||||||||||||
+    /// target  ACDEFGHIKLMN W QRSTVWYADCFE
+    ///         0..12       12  13..25
+    /// ```
+    ///
+    /// The exact runs stop on each side of position 12; the extended region crosses it.
+    #[test]
+    fn test_extend_regions_crosses_a_mismatch_for_protein20() {
+        let query = "ACDEFGHIKLMNPQRSTVWYADCFE";
+        let target = "ACDEFGHIKLMNWQRSTVWYADCFE";
+        let q = ProteinSketch::from_protein_sequence("q", query, 5, 1, "protein20").unwrap();
+        let t = ProteinSketch::from_protein_sequence("t", target, 5, 1, "protein20").unwrap();
+        assert!(q.get_moltype_sequence().is_none() && t.get_moltype_sequence().is_none());
+        let exact = find_matched_regions(&q, &t, &q.intersect(&t));
+        assert_eq!(exact.len(), 2, "{exact:?}");
+        assert_eq!((exact[0].start, exact[0].end, exact[0].n_shared), (0, 12, 8));
+        assert_eq!((exact[1].start, exact[1].end, exact[1].n_shared), (13, 25, 8));
+
+        let extended = extend_regions(exact, &q, &t, extension(2.0, 8.0));
+        assert_eq!(extended.len(), 1, "{extended:?}");
+        let r = &extended[0];
+        assert_eq!((r.start, r.end, r.target_start, r.target_end), (0, 25, 0, 25));
+        assert_eq!((r.length, r.n_shared, r.n_mismatches), (25, 16, 1));
+        assert_eq!((r.subseq.as_str(), r.target_subseq.as_str()), (query, target));
+        assert_eq!(r.moltype_seq, "", "no encoded sequence is stored for protein20");
     }
 
     #[test]
@@ -7421,18 +7462,22 @@ mod ka_calibration_tests {
             chain_max_shift: 0,
         });
         let bins = searcher.calibration_bins(&queries);
-        // 64 regions from 25 shuffled queries at k = 5, in half-nat bins 6 to 16.
+        // 64 regions from 25 shuffled queries at k = 5, in half-nat bins 6 to 18. Extension
+        // walks the raw residues for protein20, so some regions score above their exact run.
         let expected: ScoreBins = [
-            (6, 2),
+            (6, 1),
             (7, 1),
-            (8, 7),
+            (8, 4),
             (9, 7),
-            (10, 16),
-            (11, 12),
-            (12, 12),
-            (13, 5),
+            (10, 9),
+            (11, 5),
+            (12, 13),
+            (13, 11),
+            (14, 4),
             (15, 1),
-            (16, 1),
+            (16, 2),
+            (17, 5),
+            (18, 1),
         ]
         .into_iter()
         .flat_map(|(bin, n)| std::iter::repeat_n(bin as f64 + 0.5, n))
@@ -7448,13 +7493,13 @@ mod ka_calibration_tests {
     fn test_calibrate_ka_on_protein20() -> Result<()> {
         let (_dir, mut searcher) = searcher_on_first25_protein20(3)?;
         let report = searcher.calibrate_ka(nb342_protein20_settings())?;
-        let fit = report.fitted.expect("17,068 regions at k = 3 fill the bins");
-        assert_eq!((fit.n_queries, fit.n_regions), (25, 17068));
-        assert_eq!((fit.score_lo, fit.score_hi), (7, 10));
+        let fit = report.fitted.expect("17,050 regions at k = 3 fill the bins");
+        assert_eq!((fit.n_queries, fit.n_regions), (25, 17050));
+        assert_eq!((fit.score_lo, fit.score_hi), (7, 14));
         assert_relative_eq!(fit.match_probability, 0.060_755_021_065_774_63, epsilon = 1e-15);
         assert_relative_eq!(fit.lambda_analytic, 1.244_939_013_824_447_8, epsilon = 1e-12);
-        assert_relative_eq!(fit.r_database, 2.481_338_458_358_441_5, epsilon = 1e-12);
-        assert_relative_eq!(fit.k, 0.351_821_032_986_057_6, epsilon = 1e-12);
+        assert_relative_eq!(fit.r_database, 1.279_741_688_307_535_4, epsilon = 1e-12);
+        assert_relative_eq!(fit.k, 0.010_424_622_957_135_43, epsilon = 1e-12);
 
         let (_dir, mut searcher) = searcher_on_first25_protein20(5)?;
         let (params, source) = searcher.resolve_ka(None, nb342_protein20_settings())?;
@@ -7471,7 +7516,9 @@ mod ka_calibration_tests {
     /// A protein20 search given K scores its regions: `ka_bits` and `ka_evalue` were left
     /// empty because the pair had no encoded sequences, and every `region_evalue` was inf.
     /// BCL2 against BCL-xL shares the BH1 stretch ELFRDGVNWGRIVAFF (BCL2 136-151, BCL-xL
-    /// 129-144, 1-based).
+    /// 129-144, 1-based). Extension on the raw residues grows it to 111 residues (BCL2
+    /// 93-203, BCL-xL 86-196), 74 identical and 37 not; before protein20 was extended the
+    /// region was the 16-residue exact run.
     #[test]
     fn test_protein20_search_scores_regions() -> Result<()> {
         let (_dir, mut searcher) = searcher_on_first25_protein20(5)?;
@@ -7494,17 +7541,26 @@ mod ka_calibration_tests {
         )?;
         let results = searcher.search(std::slice::from_ref(&query), &SearchFilters::default())?;
         let pair = results.iter().find(|r| r.target_name.contains("B2CL1_HUMAN")).unwrap();
-        let region = pair.matched_regions.iter().find(|r| r.start == 135).unwrap();
-        assert_eq!((region.end, region.target_start, region.target_end), (151, 128, 144));
-        assert_eq!((region.length, region.n_mismatches), (16, 0));
-        // K m n e^(-lambda S): 16 matches, BCL2's 239 residues, the fixture's 9,288, and
-        // lambda from the region's own pr_same.
+        let region = pair.matched_regions.iter().find(|r| r.start <= 135 && r.end >= 151).unwrap();
+        assert_eq!(
+            (region.start, region.end, region.target_start, region.target_end),
+            (92, 203, 85, 196)
+        );
+        assert_eq!((region.length, region.n_mismatches), (111, 37));
+        assert!(region.subseq.contains("ELFRDGVNWGRIVAFF"));
+        // K m n e^(-lambda S): S = 74 matches - 0.14 x 37 mismatches, BCL2's 239 residues,
+        // the fixture's 9,288, and lambda from the region's own pr_same.
         let pr_same = region.pr_same.unwrap();
-        assert_relative_eq!(pr_same, 0.062_438_114_287_659_5, epsilon = 1e-12);
+        assert_relative_eq!(pr_same, 0.057_006_387_285_410_354, epsilon = 1e-12);
         let lambda = karlin_altschul_lambda(pr_same, 0.14);
-        let by_hand = 0.000117 * 239.0 * 9288.0 * (-lambda * 16.0).exp();
-        assert_relative_eq!(region.ka_evalue.unwrap(), by_hand, epsilon = 1e-18);
-        assert_relative_eq!(region.ka_evalue.unwrap(), 1.166_629_284_634_916_7e-6, epsilon = 1e-18);
+        let score = 74.0 - 0.14 * 37.0;
+        let by_hand = 0.000117 * 239.0 * 9288.0 * (-lambda * score).exp();
+        assert_relative_eq!(region.ka_evalue.unwrap(), by_hand, max_relative = 1e-9);
+        assert_relative_eq!(
+            region.ka_evalue.unwrap(),
+            1.584_808_759_505_355_7e-38,
+            max_relative = 1e-9
+        );
         assert_eq!(
             (region.evalue, region.evalue_source),
             (region.ka_evalue, Some(EvalueSource::Ka))

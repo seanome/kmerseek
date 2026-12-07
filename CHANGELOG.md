@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Extended `protein20` regions again. 0.5.0 looked for the encoded sequence, which `protein20` does not store, and returned every region as its exact run with no Karlin-Altschul score, so no fit could be stored for a `protein20` index and its searches were ranked by the run E-value. Scores came back in [#168](https://github.com/seanome/kmerseek/pull/168); this brings back the extension, which 0.4.0 had. Rebuild a `protein20` index made with 0.5.0, or run `kmerseek calibrate` on it, to give it a fit.
+
 ## 0.5.0
 
 An index built by 0.4.0 or earlier cannot be read by 0.5.0: rebuild it with `kmerseek index`. The index format is now version 8.
