@@ -258,9 +258,10 @@ never `inf`, so a numeric filter such as `awk '$c <= 10'` cannot read it as 0.
 | `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from protein` counts it from the two whole proteins) | all |
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
 | `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below) | all |
+| `region_run_fitted_evalue` | K_run × m × n × Pr(same)^(r_run × L), with K_run and r_run fitted on the index (below) | all, when the index holds a run fit; empty otherwise |
 | `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose pair has λ > 0; empty otherwise |
-| `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_evalue` | all |
-| `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), or `run` | all |
+| `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_fitted_evalue`, otherwise `region_run_evalue` | all |
+| `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), `run_fitted`, or `run` | all |
 
 `region_evalue` is never the smaller of the two E-values. Picking the better of two tests
 makes a region look more significant than either test says.
@@ -271,7 +272,8 @@ Use `region_evalue`. `region_run_evalue` and `region_ka_evalue` are the two valu
 chosen from, and `region_evalue_source` says which one it is. Which one you get depends
 only on whether the search was run with `--extend-mismatch-penalty`:
 
-- without it, every region is exact and `region_evalue` is `region_run_evalue`;
+- without it, every region is exact and `region_evalue` is `region_run_fitted_evalue`, or
+  `region_run_evalue` when the index holds no run fit;
 - with it, `region_evalue` is `region_ka_evalue` on every row whose pair has λ > 0.
 
 Three of CED9's regions against the 300 human proteins in
@@ -372,6 +374,47 @@ the short L0 the test leaves out. (b) Decoys at `hp_lehninger2`, without each qu
 shuffles, with Pr(same) from each region: pairs called at each run E-value cutoff, below the calibrated count (black) at
 every cutoff; k = 12 and k = 15 give the same counts, so their lines lie on top of each
 other. Drawn by `scripts/plot_run_evalue_checks.py`.
+
+### The fitted run E-value
+
+`region_run_evalue` comes from a formula alone, and the table above shows it lets through
+fewer chance pairs than its value says. `region_run_fitted_evalue` keeps the same form
+and measures its two constants on the index, the way `region_ka_evalue` does for an
+extended region:
+
+```text
+region_run_fitted_evalue = K_run × m × n × Pr(same)^(r_run × L)
+```
+
+m is the query's length and n the database's residues. `kmerseek index` and
+`kmerseek calibrate` search the calibration queries (`--ka-queries`, `--ka-null`) once
+more with extension off, count the regions at each value of L × ln(1 / Pr(same)), and read
+r_run off the slope of the straight line through ln(count) and K_run off its height. The
+formula alone is r_run = 1 and K_run = 1 − Pr(same). The counts are binned one run
+position wide, and the line needs three run lengths with at least 30 chance regions
+each. An index with fewer (the 20-letter alphabet on a small database) stores no run fit,
+and the column stays empty. An index built before this column has no run fit either:
+`kmerseek calibrate` adds one without rebuilding.
+
+On the decoys of the table above, with the fit made on 100 of the 500 decoys shuffled once
+more (test `fitted_run_evalue_on_2mer_shuffled_decoys`):
+
+| alphabet | k | Pr(same) from | run, E <= 1, 10, 100 | fitted, E <= 1, 10, 100 | r_run | K_run |
+|---|---|---|---|---|---|---|
+| `hp_lehninger2` | 15 | region | 4, 107, 1,135 | 9, 154, 1,344 | 1.029 | 0.559 |
+| `gbmr4` | 10 | region | 18, 141, 1,057 | 17, 152, 1,372 | 0.913 | 0.160 |
+| `protein20` | 5 | region | 6, 66, 697 | no fit | | |
+| `hp_lehninger2` | 15 | proteins | 6, 157, 1,406 | 6, 181, 1,545 | 1.012 | 0.534 |
+| `gbmr4` | 10 | proteins | 28, 178, 1,464 | 36, 224, 1,678 | 1.027 | 0.725 |
+| `protein20` | 5 | proteins | 7, 87, 865 | no fit | | |
+
+Calibrated is 24, 240 and about 2,175 (at E <= 100 a calibrated E-value calls some pairs
+twice, and a pair is counted once). Run lengths are whole numbers, so a correct fit gives
+between Pr(same) and 1 times the calibrated count, as for `region_run_evalue` above.
+
+![Decoy pairs called by the closed-form and the fitted run E-value](docs/images/run_evalue_fitted_decoys.png)
+
+Drawn by `scripts/plot_run_evalue_fitted.py`.
 
 ### Pr(same) in low-complexity regions
 

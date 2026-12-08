@@ -208,6 +208,13 @@ pub const FIT_WINDOW: usize = 8;
 /// Fewest bins a fit is accepted on.
 pub const MIN_FIT_POINTS: usize = 4;
 
+/// Fewest bins the run fit reads a line off. A run bin is one run position wide,
+/// ln(1 / Pr(same)) nats: 0.7 with 2 classes and about 2.8 with 20. Three such bins of the
+/// 20-letter alphabet span more nats than the whole `FIT_WINDOW` of an extended-region
+/// fit, and each further position there is about 17 times rarer, so a fourth bin with
+/// `MIN_BIN_COUNT` runs would need about 17 times the calibration queries.
+pub const RUN_MIN_FIT_POINTS: usize = 3;
+
 /// A bin whose ln count sits more than this many units of counting noise (one unit is
 /// 1 / sqrt(count)) above the line fitted to the bins below it is where related pairs
 /// begin.
@@ -406,12 +413,18 @@ pub fn fit_scores(scores: &[f64]) -> Option<ScoreFit> {
 
 /// `fit_scores` on scores already counted per bin.
 pub fn fit_bins(bins: &ScoreBins) -> Option<ScoreFit> {
+    fit_bins_from(bins, MIN_FIT_POINTS)
+}
+
+/// `fit_bins` with the fewest bins a line may be read off given: `MIN_FIT_POINTS` for
+/// extended regions, `RUN_MIN_FIT_POINTS` for runs.
+pub fn fit_bins_from(bins: &ScoreBins, min_points: usize) -> Option<ScoreFit> {
     let usable: Vec<(i64, u64)> =
         tail_bins(&bins.per_bin()).into_iter().filter(|&(_, c)| c >= MIN_BIN_COUNT).collect();
-    if usable.len() < MIN_FIT_POINTS {
+    if usable.len() < min_points {
         return None;
     }
-    let mut accepted = MIN_FIT_POINTS;
+    let mut accepted = min_points;
     let mut bend_score = None;
     while accepted < usable.len() {
         let (slope, intercept) = line_through(&usable[..accepted]);
@@ -464,6 +477,16 @@ pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<Sc
 
 /// `fit_scores_with_reference` on scores already counted per bin.
 pub fn fit_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Option<ScoreFit> {
+    fit_bins_with_reference_from(bins, reference, MIN_FIT_POINTS)
+}
+
+/// `fit_bins_with_reference` with the fewest bins a line may be read off given; see
+/// `fit_bins_from`.
+pub fn fit_bins_with_reference_from(
+    bins: &ScoreBins,
+    reference: &ScoreBins,
+    min_points: usize,
+) -> Option<ScoreFit> {
     let reference_bins: std::collections::HashMap<i64, u64> =
         reference.per_bin().into_iter().collect();
     let usable: Vec<(i64, u64, u64)> = tail_bins(&bins.per_bin())
@@ -473,7 +496,7 @@ pub fn fit_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Optio
             (c >= MIN_BIN_COUNT && r >= MIN_BIN_COUNT).then_some((s, c, r))
         })
         .collect();
-    if usable.len() < MIN_FIT_POINTS {
+    if usable.len() < min_points {
         return None;
     }
     let ratio = |&(s, c, r): &(i64, u64, u64)| (s as f64, (c as f64).ln() - (r as f64).ln());
@@ -566,6 +589,9 @@ pub enum EvalueSource {
     KaChain,
     /// `region_run_evalue`.
     Run,
+    /// `region_run_fitted_evalue`: the run E-value with K and the rate factor fitted on the
+    /// index (`RunCalibration`). Used in place of `Run` when the index holds that fit.
+    RunFitted,
 }
 
 /// Expected number of runs of at least `run_length` class-identical positions between an
@@ -605,6 +631,100 @@ pub fn run_evalue(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64)
 /// overshoot (gbmr4 at E <= 1): see `region_run_evalue_on_2mer_shuffled_decoys`.
 pub fn run_evalue_midp(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64) -> f64 {
     run_evalue(pr_same, run_length, m, n, n_targets) * (1.0 + pr_same) / 2.0
+}
+
+/// The two constants of the fitted run E-value, read off a `RunCalibration`:
+///
+/// ```text
+/// E_run_fitted = K_run m n e^(-r_run x),    x = run_length ln(1 / pr_same)
+/// ```
+///
+/// `run_evalue` is this with K_run = 1 - pr_same and r_run = 1, both from theory. On
+/// SCOPe40 that value returned 0.12 (20 letters) to 0.99 (4 letters) different-fold hits
+/// per query at a cut of 1, and two fitted numbers per search brought all 24 searches to
+/// 0.90-1.13 (2024-kmerseek-analysis PR 233). The Karlin-Altschul E-value already takes
+/// its K and rate factor from a fit (`KaCalibration`); this gives the run E-value the same.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RunParams {
+    /// K_run: the fraction of the m x n cells that start a counted run.
+    pub k: f64,
+    /// r_run: factor on x; 1 keeps the closed-form rate ln(1 / pr_same) per position.
+    pub r_run: f64,
+}
+
+impl RunParams {
+    /// Fitted expected number of runs scoring at least this one, for a query of `m`
+    /// residues against a database of `n`: K_run m n pr_same^(r_run run_length).
+    pub fn evalue(&self, pr_same: f64, run_length: u32, m: f64, n: f64) -> f64 {
+        self.k * m * n * pr_same.powf(self.r_run * run_length as f64)
+    }
+}
+
+/// One fitted (r_run, K_run), stored in the index under `run_calibration`. A run does not
+/// depend on the mismatch penalty, so an index has one, fitted with extension off.
+///
+/// The fit is the one `KaCalibration` documents, on x = run_length ln(1 / pr_same) of
+/// every region in place of lambda S: a straight line through ln(regions in each bin of
+/// x), minus its slope `r_run`, its height `k`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunCalibration {
+    /// What the calibration queries were.
+    pub null: DecoyNull,
+    /// For the `Database` null, how the reference queries that decide where the fit stops
+    /// were made. None for other nulls.
+    pub reference: Option<DecoyNull>,
+    /// Seed of the query sampler, so the fit can be reproduced.
+    pub seed: u64,
+    /// Calibration queries searched.
+    pub n_queries: usize,
+    /// Residues in the calibration queries added up.
+    pub query_residues: u64,
+    /// Residues in the database (`ProteomeIndex::total_residues`).
+    pub database_residues: u64,
+    /// Regions with a measured run that the calibration queries produced.
+    pub n_regions: usize,
+    /// Minus the slope of ln(count) against x, per nat.
+    pub r_run: f64,
+    /// The line's height with the query residues, database size and bin width divided out.
+    pub k: f64,
+    /// Width of one x bin in nats (`BIN_WIDTH`).
+    pub bin_width: f64,
+    /// First and last bin the line was fitted on, inclusive.
+    pub score_lo: i64,
+    pub score_hi: i64,
+    /// First bin above the fit that sat above the line: where related pairs begin.
+    pub bend_score: Option<i64>,
+    /// Root mean square of the fit residuals in ln count.
+    pub rms_residual: f64,
+    /// Regions with x >= s for every bin s, the curve the fit was read from.
+    pub survival: Vec<(i64, u64)>,
+    /// The same for the reference queries; empty for nulls other than `Database`.
+    pub reference_survival: Vec<(i64, u64)>,
+}
+
+impl RunCalibration {
+    /// The two numbers a search takes from the fit.
+    pub fn params(&self) -> RunParams {
+        RunParams { k: self.k, r_run: self.r_run }
+    }
+}
+
+impl std::fmt::Display for RunCalibration {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} {} queries, {} regions; r_run {:.3} per nat of run_length ln(1 / pr_same) \
+             (1 = closed form holds), K_run {:.4}, fit on x {:.1}..{:.1}, rms {:.3}",
+            self.n_queries,
+            self.null,
+            self.n_regions,
+            self.r_run,
+            self.k,
+            self.score_lo as f64 * self.bin_width,
+            (self.score_hi + 1) as f64 * self.bin_width,
+            self.rms_residual,
+        )
+    }
 }
 
 /// The mismatch penalty and give-up margin a search extends with when it is not given
@@ -875,6 +995,30 @@ pub fn calibrate_index(
         }
         None => eprintln!("  {}", refused_fit_message(&report)),
     }
+    calibrate_runs(&mut searcher, settings)
+}
+
+/// Fit r_run and K_run on the same calibration queries with extension off, and store the
+/// fit in the index. With too few runs to fit, nothing is stored and searches report only
+/// the closed-form `region_run_evalue`.
+fn calibrate_runs(
+    searcher: &mut ProteinSearcher,
+    settings: KaCalibrationSettings,
+) -> IndexResult<()> {
+    eprintln!("Fitting r_run and K_run for the run E-value on the same queries, extension off...");
+    let report = searcher.calibrate_runs(settings)?;
+    match &report.fitted {
+        Some(fit) => {
+            eprintln!("  {fit}");
+            searcher.index().put_run_calibration(fit)?;
+            eprintln!("  Stored in the index; region_run_fitted_evalue uses it");
+        }
+        None => eprintln!(
+            "  {} queries gave {} runs, too few score bins to fit; nothing stored, and \
+             region_run_fitted_evalue stays empty.",
+            report.n_queries, report.n_regions
+        ),
+    }
     Ok(())
 }
 
@@ -993,6 +1137,17 @@ mod tests {
     fn test_run_evalue_midp_by_hand() {
         assert_eq!(run_evalue_midp(0.5, 16, 300.0, 3000.0, 10.0), 5.218_391_418_457_031);
         assert_eq!(run_evalue_midp(0.25, 8, 300.0, 3000.0, 10.0), 6.494_426_727_294_922);
+    }
+
+    /// E_fitted = K_run m n pr_same^(r_run L). With the closed form's own constants at two
+    /// equal classes, K_run 0.5 and r_run 1, a run of 16 in 300 x 3,000 residues is
+    /// 450,000 / 2^16; r_run 1.25 makes the same run worth 20 positions, 450,000 / 2^20.
+    #[test]
+    fn test_run_params_evalue_by_hand() {
+        let closed_form = RunParams { k: 0.5, r_run: 1.0 };
+        assert_eq!(closed_form.evalue(0.5, 16, 300.0, 3000.0), 6.866_455_078_125);
+        let steeper = RunParams { k: 0.5, r_run: 1.25 };
+        assert_eq!(steeper.evalue(0.5, 16, 300.0, 3000.0), 0.429_153_442_382_812_5);
     }
 
     /// The exact expected number of runs of at least L on one diagonal of D positions, D >= L,
