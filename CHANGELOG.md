@@ -1,10 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.5.1
+
+A fix release for the 20-letter alphabet, `protein20`. Every other alphabet gives the same results as 0.5.0, and the index format is still version 8, so 0.5.0 indexes can be read. A `protein20` index made with 0.5.0 has no E-value fit: rebuild it, or run `kmerseek calibrate` on it.
 
 ### Fixed
 
-- Extended `protein20` regions again. 0.5.0 looked for the encoded sequence, which `protein20` does not store, and returned every region as its exact run with no Karlin-Altschul score, so no fit could be stored for a `protein20` index and its searches were ranked by the run E-value. Scores came back in [#168](https://github.com/seanome/kmerseek/pull/168); this brings back the extension, which 0.4.0 had. Rebuild a `protein20` index made with 0.5.0, or run `kmerseek calibrate` on it, to give it a fit.
+- Scored `protein20` regions in the Karlin-Altschul calibration and in search. 0.5.0 counted the residue classes on the encoded sequence, which `protein20` does not store, so the match probability was 0 and no region got a score ([#168](https://github.com/seanome/kmerseek/pull/168))
+- Extended `protein20` regions again. 0.5.0 looked for the encoded sequence, which `protein20` does not store, and returned every region as its exact run with no Karlin-Altschul score, so no fit could be stored for a `protein20` index and its searches were ranked by the run E-value. Scores came back in [#168](https://github.com/seanome/kmerseek/pull/168); this brings back the extension, which 0.4.0 had. Rebuild a `protein20` index made with 0.5.0, or run `kmerseek calibrate` on it, to give it a fit ([#171](https://github.com/seanome/kmerseek/pull/171))
+
+### Benchmarks and CI
+
+- Made `benches/benchmark_cli.rs` run, and made the Benchmark job finish on main ([#165](https://github.com/seanome/kmerseek/pull/165), [#169](https://github.com/seanome/kmerseek/pull/169))
+- Built RocksDB's C++ with `<cstdint>` included, so the build works on GCC 15 ([#170](https://github.com/seanome/kmerseek/pull/170))
 
 ## 0.5.0
 
