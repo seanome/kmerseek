@@ -3261,9 +3261,7 @@ fn xdrop_walk(
 /// Both sketches must carry a class sequence (`class_sequence`: the encoded sequence, or the
 /// raw residues for `protein20`, which stores no encoded one) and a raw sequence; without
 /// them the regions are returned unchanged, which is also what `find_matched_regions` does
-/// in that case. Asking for the encoded sequence alone left every `protein20` region
-/// unextended in 0.5.0: each scored 0, so no Karlin-Altschul fit could be made
-/// (2024-kmerseek-analysis PR 229).
+/// in that case.
 pub fn extend_regions(
     regions: Vec<MatchedRegion>,
     query_sketch: &ProteinSketch,
@@ -5051,8 +5049,6 @@ mod tests {
     }
 
     /// `protein20` stores no encoded sequence, so extension has to walk the raw residues.
-    /// 0.5.0 asked for the encoded one, found none and returned the exact runs, which left
-    /// every `protein20` region at score 0 and every index without a fit.
     ///
     /// Two 25-residue sequences that differ at position 12 only (k = 5):
     ///
@@ -7517,8 +7513,7 @@ mod ka_calibration_tests {
     /// empty because the pair had no encoded sequences, and every `region_evalue` was inf.
     /// BCL2 against BCL-xL shares the BH1 stretch ELFRDGVNWGRIVAFF (BCL2 136-151, BCL-xL
     /// 129-144, 1-based). Extension on the raw residues grows it to 111 residues (BCL2
-    /// 93-203, BCL-xL 86-196), 74 identical and 37 not; before protein20 was extended the
-    /// region was the 16-residue exact run.
+    /// 93-203, BCL-xL 86-196), 74 identical and 37 not.
     #[test]
     fn test_protein20_search_scores_regions() -> Result<()> {
         let (_dir, mut searcher) = searcher_on_first25_protein20(5)?;
