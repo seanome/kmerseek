@@ -7514,6 +7514,18 @@ mod ka_calibration_tests {
     /// BCL2 against BCL-xL shares the BH1 stretch ELFRDGVNWGRIVAFF (BCL2 136-151, BCL-xL
     /// 129-144, 1-based). Extension on the raw residues grows it to 111 residues (BCL2
     /// 93-203, BCL-xL 86-196), 74 identical and 37 not.
+    ///
+    /// The 111 residues, 1-based, `|` identical and `.` not:
+    ///
+    /// ```text
+    /// BCL2    93 VHLTLRQAGDDFSRRYRRDFAEMSSQLHLTPFTARGRFATVVEELFRDGVNWGRIVAFFE 152
+    ///            |...||.|||.|..||||.|....||||.||.||...|..||.||||||||||||||||.
+    /// BCL-xL  86 VKQALREAGDEFELRYRRAFSDLTSQLHITPGTAYQSFEQVVNELFRDGVNWGRIVAFFS 145
+    ///
+    /// BCL2   153 FGGVMCVESVNREMSPLVDNIALWMTEYLNRHLHTWIQDNGGWDAFVELYG 203
+    ///            |||..|||||..||..||..||.||..|||.||..|||.|||||.||||||
+    /// BCL-xL 146 FGGALCVESVDKEMQVLVSRIAAWMATYLNDHLEPWIQENGGWDTFVELYG 196
+    /// ```
     #[test]
     fn test_protein20_search_scores_regions() -> Result<()> {
         let (_dir, mut searcher) = searcher_on_first25_protein20(5)?;
