@@ -44,7 +44,7 @@ KMERSEEK_AFTER = 0.060_755_021_065_774_63
 # BINS_AFTER is the `expected` map in `test_calibration_bins_protein20_spread_past_zero`.
 # BINS_BEFORE is the "every region landed in bin 0" its doc comment describes.
 BINS_BEFORE = {0: 64}
-BINS_AFTER = {6: 2, 7: 1, 8: 7, 9: 7, 10: 16, 11: 12, 12: 12, 13: 5, 15: 1, 16: 1}
+BINS_AFTER = {6: 1, 7: 1, 8: 4, 9: 7, 10: 9, 11: 5, 12: 13, 13: 11, 14: 4, 15: 1, 16: 2, 17: 5, 18: 1}
 
 
 def residue_match_probability(path):
@@ -78,7 +78,7 @@ def draw_bins(ax):
         ax.bar(xs, list(bins.values()), width=BIN_WIDTH, align="edge", color=colour, label=label)
     ax.set_xlabel("Region score, lambda S (nats)")
     ax.set_ylabel("Calibration regions")
-    ax.set_xlim(0, 9)
+    ax.set_xlim(0, 10)
 
 
 def main():
