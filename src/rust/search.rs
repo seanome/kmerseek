@@ -227,11 +227,14 @@ pub struct KaCalibrationReport {
 pub struct RunCalibrationReport {
     /// The fit, or None when the calibration queries gave too few runs to fit on.
     pub fitted: Option<RunCalibration>,
-    /// Calibration queries searched, and the regions with a measured run they produced.
+    /// Calibration queries searched.
     pub n_queries: usize,
+    /// Regions with a measured run that the calibration queries produced.
     pub n_regions: usize,
-    /// Reference queries searched and their regions; zero under a null with no reference.
+    /// Reference queries searched; zero under a null with no reference.
     pub n_reference_queries: usize,
+    /// Regions with a measured run that the reference queries produced; zero under a null
+    /// with no reference.
     pub n_reference_regions: usize,
 }
 

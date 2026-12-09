@@ -689,8 +689,9 @@ pub struct RunCalibration {
     pub k: f64,
     /// Width of one x bin in nats (`BIN_WIDTH`).
     pub bin_width: f64,
-    /// First and last bin the line was fitted on, inclusive.
+    /// First bin the line was fitted on, inclusive.
     pub score_lo: i64,
+    /// Last bin the line was fitted on, inclusive.
     pub score_hi: i64,
     /// First bin above the fit that sat above the line: where related pairs begin.
     pub bend_score: Option<i64>,
