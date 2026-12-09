@@ -687,7 +687,7 @@ pub struct RunCalibration {
     pub r_run: f64,
     /// The line's height with the query residues, database size and bin width divided out.
     pub k: f64,
-    /// Width of one x bin in nats (`BIN_WIDTH`).
+    /// Width of one x bin in nats: ln(1 / Pr(same)) of the database, one run position.
     pub bin_width: f64,
     /// First bin the line was fitted on, inclusive.
     pub score_lo: i64,
