@@ -1756,8 +1756,8 @@ impl ProteinSearcher {
     }
 
     /// The `bin` score (`ka_bin` or `run_bin`) of every region the calibration queries
-    /// produce, in units of `BIN_WIDTH`, a query's own database entry excluded. A region
-    /// with no score is not counted.
+    /// produce, in units of that score's bin width, a query's own database entry excluded.
+    /// A region with no score is not counted.
     fn calibration_bins(
         &self,
         queries: &[(String, ProteinSketch)],
