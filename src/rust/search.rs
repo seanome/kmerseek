@@ -1119,9 +1119,9 @@ pub struct MatchedRegion {
     pub run_evalue_fitted: Option<f64>,
 
     /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise
-    /// `run_evalue_fitted`, otherwise `run_evalue`. Never the smaller of the two, since picking the better of two tests
-    /// makes a region look more significant than either test says. None only when both
-    /// are.
+    /// `run_evalue_fitted`, otherwise `run_evalue`. Never the smallest of them, since
+    /// picking the best of several tests makes a region look more significant than any one
+    /// test says. None only when all three are.
     pub evalue: Option<f64>,
 
     /// Which of the two `evalue` is (see `EvalueSource`).
