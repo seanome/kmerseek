@@ -1127,7 +1127,7 @@ pub struct MatchedRegion {
     /// test says. None only when all three are.
     pub evalue: Option<f64>,
 
-    /// Which of the two `evalue` is (see `EvalueSource`).
+    /// Which E-value `evalue` is (see `EvalueSource`).
     pub evalue_source: Option<EvalueSource>,
 }
 
