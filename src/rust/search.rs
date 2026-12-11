@@ -203,16 +203,6 @@ impl KaParams {
 /// during a fit.
 const COMPOSITION_SAMPLE: usize = 200;
 
-/// Targets whose class sequences give the database composition that
-/// `ProteinSearcher::store_database_composition` stores: all of them up to this many, a
-/// sample of this many beyond. At 300 residues each a class holding 5% of residues is then
-/// known to 0.2% of its share.
-const DATABASE_COMPOSITION_SAMPLE: usize = 10_000;
-
-/// Seed of the sample `store_database_composition` draws, fixed so that two builds of one
-/// database store the same composition.
-const DATABASE_COMPOSITION_SEED: u64 = 1;
-
 /// What `ProteinSearcher::calibrate_ka` found.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KaCalibrationReport {
@@ -1596,17 +1586,15 @@ impl ProteinSearcher {
         self.database_classes.is_some()
     }
 
-    /// Count the class composition of the database on up to `DATABASE_COMPOSITION_SAMPLE`
-    /// targets, store it in the index, and use it from now on for
-    /// `PrSameScope::RegionDatabase`. The sample is drawn from the md5s in sorted order, as
-    /// in `calibration_queries`, so it is the same on every run.
+    /// Count the class composition of the database on every target, store it in the index,
+    /// and use it from now on for `PrSameScope::RegionDatabase`. Every target, not a
+    /// sample, so the stored shares are the database's own: one read of each stored
+    /// sequence, once per index. Counts are whole numbers, so the order of the targets
+    /// does not change the result.
     pub fn store_database_composition(&mut self) -> IndexResult<()> {
-        let mut md5s: Vec<&String> = self.target_list.iter().collect();
-        md5s.sort_unstable();
-        let mut rng = SplitMix64::new(DATABASE_COMPOSITION_SEED);
         let mut class_counts = [0u64; 256];
-        for idx in rng.sample_indices(md5s.len(), DATABASE_COMPOSITION_SAMPLE) {
-            let Some(target) = self.target_sketch(md5s[idx])? else { continue };
+        for md5 in &self.target_list {
+            let Some(target) = self.target_sketch(md5)? else { continue };
             for &b in class_sequence(&target).unwrap_or_default() {
                 class_counts[b as usize] += 1;
             }
