@@ -973,6 +973,7 @@ pub fn calibrate_index(
     );
     let mut searcher = ProteinSearcher::new(index)?;
     searcher.set_pr_same_scope(pr_same_from);
+    searcher.store_database_composition()?;
     eprintln!("  Pr(same class) from: {pr_same_from:?}");
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)

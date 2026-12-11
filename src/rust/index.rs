@@ -61,6 +61,7 @@ const KA_CALIBRATION_KEY: &[u8] = b"ka_calibration";
 /// Key of the one `RunCalibration` an index holds. An index built before the fitted run
 /// E-value has no such key and reads as "no run fit".
 const RUN_CALIBRATION_KEY: &[u8] = b"run_calibration";
+const CLASS_COMPOSITION_KEY: &[u8] = b"class_composition";
 
 /// Number of hash-range shards the k-mer-to-protein index is split into on disk.
 ///
@@ -1516,6 +1517,21 @@ impl ProteomeIndex {
     /// Store the run fit, replacing any earlier one.
     pub fn put_run_calibration(&self, calibration: &RunCalibration) -> IndexResult<()> {
         self.db.put(RUN_CALIBRATION_KEY, bincode::serialize(calibration)?)?;
+        Ok(())
+    }
+
+    /// The database's class composition, if stored: the share of residues in each class,
+    /// by class byte.
+    pub fn class_composition(&self) -> IndexResult<Option<Vec<f64>>> {
+        match self.db.get(CLASS_COMPOSITION_KEY)? {
+            Some(bytes) => Ok(Some(bincode::deserialize(&bytes)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// Store the database's class composition, replacing any earlier one.
+    pub fn put_class_composition(&self, shares: &[f64]) -> IndexResult<()> {
+        self.db.put(CLASS_COMPOSITION_KEY, bincode::serialize(&shares.to_vec())?)?;
         Ok(())
     }
 

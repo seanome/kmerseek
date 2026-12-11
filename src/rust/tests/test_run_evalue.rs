@@ -382,6 +382,9 @@ fn fitted_decoy_search(
     index.process_fasta(TEST_DECOYS_2MER_GZ, 0, DEFAULT_BATCH_SIZE).unwrap();
     let mut searcher = ProteinSearcher::new(index).unwrap();
     searcher.set_pr_same_scope(scope);
+    if scope == PrSameScope::RegionDatabase {
+        searcher.store_database_composition().unwrap();
+    }
     let settings = KaCalibrationSettings {
         scoring: ExtensionScoring {
             mismatch_penalty: DEFAULT_MISMATCH_PENALTY,
@@ -419,10 +422,16 @@ fn fitted_decoy_search(
 /// | hp_lehninger2 | 15 | region-scaled | 4, 129, 1,227   | 9, 165, 1,481   | 1.016 | 0.501 |
 /// | gbmr4         | 10 | region-scaled | 25, 164, 1,270  | 20, 160, 1,389  | 0.914 | 0.188 |
 /// | protein20     | 5  | region-scaled | 7, 82, 852      | no fit          |       |       |
+/// | hp_lehninger2 | 15 | region-database | 4, 114, 1,180 | 10, 154, 1,306  | 1.044 | 0.726 |
+/// | gbmr4         | 10 | region-database | 27, 165, 1,190 | 20, 153, 1,339 | 0.908 | 0.169 |
+/// | protein20     | 5  | region-database | 8, 83, 939    | no fit          |       |       |
 ///
 /// Scaling the region's value by the two proteins' overlap (`PrSameScope::RegionScaled`)
 /// brings protein20 back to the whole proteins' counts (7, 82, 852 against 7, 87, 865) and
-/// the two smaller alphabets about halfway.
+/// the two smaller alphabets about halfway. With the database's composition in place of
+/// the two proteins' (`PrSameScope::RegionDatabase`) protein20 also comes back (8, 83, 939),
+/// gbmr4 is close to the scaled counts, and hp_lehninger2 moves little from the default
+/// (4, 114, 1,180 against 4, 107, 1,135).
 ///
 /// The fitted counts are at or above the closed-form ones everywhere but gbmr4 at E <= 1
 /// from the region (17 against 18), and stay below calibrated except gbmr4 from the
@@ -474,6 +483,23 @@ fn fitted_run_evalue_on_2mer_shuffled_decoys() {
             Some((914, 188)),
         ),
         ("protein20", 5, PrSameScope::RegionScaled, [7, 82, 852], [0, 0, 0], None),
+        (
+            "hp_lehninger2",
+            15,
+            PrSameScope::RegionDatabase,
+            [4, 114, 1180],
+            [10, 154, 1306],
+            Some((1044, 726)),
+        ),
+        (
+            "gbmr4",
+            10,
+            PrSameScope::RegionDatabase,
+            [27, 165, 1190],
+            [20, 153, 1339],
+            Some((908, 169)),
+        ),
+        ("protein20", 5, PrSameScope::RegionDatabase, [8, 83, 939], [0, 0, 0], None),
     ];
     let thousandths = |x: f64| (x * 1000.0).round() as i64;
     // Every case is measured before any is checked, so one failing run reports them all.

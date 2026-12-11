@@ -203,6 +203,16 @@ impl KaParams {
 /// during a fit.
 const COMPOSITION_SAMPLE: usize = 200;
 
+/// Targets whose class sequences give the database composition that
+/// `ProteinSearcher::store_database_composition` stores: all of them up to this many, a
+/// sample of this many beyond. At 300 residues each a class holding 5% of residues is then
+/// known to 0.2% of its share.
+const DATABASE_COMPOSITION_SAMPLE: usize = 10_000;
+
+/// Seed of the sample `store_database_composition` draws, fixed so that two builds of one
+/// database store the same composition.
+const DATABASE_COMPOSITION_SEED: u64 = 1;
+
 /// What `ProteinSearcher::calibrate_ka` found.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KaCalibrationReport {
@@ -391,6 +401,11 @@ fn class_composition(encoded: &[u8]) -> ClassComposition {
     counts
 }
 
+/// A `ClassComposition` from the shares an index stores, by class byte; missing ones are 0.
+fn composition_from_shares(shares: &[f64]) -> ClassComposition {
+    std::array::from_fn(|c| shares.get(c).copied().unwrap_or(0.0))
+}
+
 /// Probability that two positions drawn from these compositions fall in the same class.
 fn match_probability(p: &ClassComposition, q: &ClassComposition) -> f64 {
     p.iter().zip(q).map(|(a, b)| a * b).sum()
@@ -422,6 +437,11 @@ pub enum PrSameScope {
     /// overlap (`region_pr_same_scaled`), so a region whose classes come in the shares the
     /// proteins predict gets the whole proteins' value exactly.
     RegionScaled,
+    /// The positions inside each region, with the database's class composition in place
+    /// of the two proteins' (`database_classes`): a region whose classes come in the shares
+    /// the database predicts gets the database's Pr(same), the same for every pair. Needs
+    /// an index that stores the composition (`store_database_composition`).
+    RegionDatabase,
     /// The two whole proteins' class compositions (`match_probability`): one value for
     /// every region of a pair. Kept to reproduce searches made before `Region`.
     Protein,
@@ -471,6 +491,20 @@ fn pair_classes(query: &PreparedQuery<'_>, target: &ProteinSketch) -> Option<Pai
     let root_overlap: f64 =
         q_composition.iter().zip(&t_composition).map(|(&p, &q)| (p * q).sqrt()).sum();
     Some(PairClasses { pr_same, agree_shares, n_classes, overlap: root_overlap * root_overlap })
+}
+
+/// The class statistics `region_pr_same` needs, from one composition `d` standing for both
+/// sides of every pair: Pr(same) = sum d_c^2, agreeing shares d_c^2 / sum d^2, overlap 1.
+/// With them `region_pr_same` of a region with no agreeing position counted is sum d_c^2
+/// exactly, since its same-composition assumption holds. None when the composition is empty.
+fn database_classes(composition: &ClassComposition) -> Option<PairClasses> {
+    let pr_same = match_probability(composition, composition);
+    if pr_same <= 0.0 {
+        return None;
+    }
+    let agree_shares: ClassComposition = std::array::from_fn(|c| composition[c].powi(2) / pr_same);
+    let n_classes = composition.iter().filter(|&&share| share > 0.0).count();
+    Some(PairClasses { pr_same, agree_shares, n_classes, overlap: 1.0 })
 }
 
 /// Chance that a query and a target position share a class, inside `region`:
@@ -1477,6 +1511,9 @@ pub struct ProteinSearcher {
     extension: Option<ExtensionParams>,
     /// Where each region's `pr_same` is counted from, set via `set_pr_same_scope()`.
     pr_same_scope: PrSameScope,
+    /// The database's class statistics for `PrSameScope::RegionDatabase`: from the
+    /// composition stored in the index, or None when it stores none.
+    database_classes: Option<PairClasses>,
     /// K_run and r_run of the fitted run E-value: the index's stored `RunCalibration`, or
     /// None when it has none, and then `run_evalue_fitted` stays empty.
     run_fit: Option<RunParams>,
@@ -1551,6 +1588,34 @@ impl ProteinSearcher {
     /// proteins. See `region_pr_same`.
     pub fn set_pr_same_scope(&mut self, scope: PrSameScope) {
         self.pr_same_scope = scope;
+    }
+
+    /// Whether the index stores the database's class composition, which
+    /// `PrSameScope::RegionDatabase` needs.
+    pub fn has_database_composition(&self) -> bool {
+        self.database_classes.is_some()
+    }
+
+    /// Count the class composition of the database on up to `DATABASE_COMPOSITION_SAMPLE`
+    /// targets, store it in the index, and use it from now on for
+    /// `PrSameScope::RegionDatabase`. The sample is drawn from the md5s in sorted order, as
+    /// in `calibration_queries`, so it is the same on every run.
+    pub fn store_database_composition(&mut self) -> IndexResult<()> {
+        let mut md5s: Vec<&String> = self.target_list.iter().collect();
+        md5s.sort_unstable();
+        let mut rng = SplitMix64::new(DATABASE_COMPOSITION_SEED);
+        let mut class_counts = [0u64; 256];
+        for idx in rng.sample_indices(md5s.len(), DATABASE_COMPOSITION_SAMPLE) {
+            let Some(target) = self.target_sketch(md5s[idx])? else { continue };
+            for &b in class_sequence(&target).unwrap_or_default() {
+                class_counts[b as usize] += 1;
+            }
+        }
+        let total = class_counts.iter().sum::<u64>().max(1) as f64;
+        let composition: ClassComposition = std::array::from_fn(|i| class_counts[i] as f64 / total);
+        self.index.put_class_composition(&composition)?;
+        self.database_classes = database_classes(&composition);
+        Ok(())
     }
 
     /// Mask low-complexity residues of query and target with SEG before regions are built:
@@ -1941,6 +2006,10 @@ impl ProteinSearcher {
             kmer_protein_index: kmer_protein_index.clone(),
         };
         let run_fit = index.run_calibration()?.map(|fit| fit.params());
+        let database_classes = match index.class_composition()? {
+            Some(shares) => database_classes(&composition_from_shares(&shares)),
+            None => None,
+        };
         Ok(Self {
             index,
             stats,
@@ -1953,6 +2022,7 @@ impl ProteinSearcher {
             db_n_residues,
             extension: None,
             pr_same_scope: PrSameScope::default(),
+            database_classes,
             run_fit,
             seg_mask: false,
         })
@@ -2648,6 +2718,10 @@ impl ProteinSearcher {
                 PrSameScope::Protein => Some(classes.pr_same),
                 PrSameScope::Region => region_pr_same(q, t, region, classes),
                 PrSameScope::RegionScaled => region_pr_same_scaled(q, t, region, classes),
+                PrSameScope::RegionDatabase => self
+                    .database_classes
+                    .as_ref()
+                    .and_then(|database| region_pr_same(q, t, region, database)),
             };
         }
     }
@@ -5203,6 +5277,20 @@ mod tests {
             0.5003066414810358,
             epsilon = 1e-12
         );
+        // RegionDatabase: no value until the index stores the database's composition,
+        // then the region's counts with the one target's composition on both sides.
+        searcher.set_pr_same_scope(PrSameScope::RegionDatabase);
+        assert!(!searcher.has_database_composition());
+        let without = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        assert_eq!(without[0].matched_regions[0].pr_same, None);
+        searcher.store_database_composition()?;
+        assert!(searcher.has_database_composition());
+        let with = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        let database = database_classes(&t_comp).unwrap();
+        let by_hand = region_pr_same(q_seq, t_seq, chain, &database).unwrap();
+        let from_database = with[0].matched_regions[0].pr_same.unwrap();
+        assert_relative_eq!(from_database, by_hand, epsilon = 1e-12);
+        assert_relative_eq!(from_database, 0.5013918218868546, epsilon = 1e-12);
         Ok(())
     }
 
@@ -5669,6 +5757,7 @@ mod tests {
             target_n_hashes: OnceLock::new(),
             extension: None,
             pr_same_scope: PrSameScope::default(),
+            database_classes: None,
             run_fit: None,
             seg_mask: false,
         };
