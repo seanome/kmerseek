@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `--pr-same-from region-scaled` on `search`, `index` and `calibrate`: the region's Pr(same) times the overlap of the two proteins' compositions, so an ordinary region gets the whole proteins' value. The default comes out above it (0.070 against 0.062 on SCOPe40 under protein20), which makes a 7-position run's E-value 2.3 times too large. Not the default; on trial in the SCOPe40 pilot.
+
 ## 0.5.1
 
 A fix release for the 20-letter alphabet, `protein20`. Every other alphabet gives the same results as 0.5.0, and the index format is still version 8, so 0.5.0 indexes can be read. A `protein20` index made with 0.5.0 has no E-value fit: rebuild it, or run `kmerseek calibrate` on it.
