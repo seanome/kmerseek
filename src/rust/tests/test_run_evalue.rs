@@ -416,6 +416,13 @@ fn fitted_decoy_search(
 /// | hp_lehninger2 | 15 | region        | 4, 107, 1,135   | 9, 154, 1,344   | 1.029 | 0.559 |
 /// | gbmr4         | 10 | region        | 18, 141, 1,057  | 17, 152, 1,372  | 0.913 | 0.160 |
 /// | protein20     | 5  | region        | 6, 66, 697      | no fit          |       |       |
+/// | hp_lehninger2 | 15 | region-scaled | 4, 129, 1,227   | 9, 165, 1,481   | 1.016 | 0.501 |
+/// | gbmr4         | 10 | region-scaled | 25, 164, 1,270  | 20, 160, 1,389  | 0.914 | 0.188 |
+/// | protein20     | 5  | region-scaled | 7, 82, 852      | no fit          |       |       |
+///
+/// Scaling the region's value by the two proteins' overlap (`PrSameScope::RegionScaled`)
+/// brings protein20 back to the whole proteins' counts (7, 82, 852 against 7, 87, 865) and
+/// the two smaller alphabets about halfway.
 ///
 /// The fitted counts are at or above the closed-form ones everywhere but gbmr4 at E <= 1
 /// from the region (17 against 18), and stay below calibrated except gbmr4 from the
@@ -450,6 +457,23 @@ fn fitted_run_evalue_on_2mer_shuffled_decoys() {
         ),
         ("gbmr4", 10, PrSameScope::Region, [18, 141, 1057], [17, 152, 1372], Some((913, 160))),
         ("protein20", 5, PrSameScope::Region, [6, 66, 697], [0, 0, 0], None),
+        (
+            "hp_lehninger2",
+            15,
+            PrSameScope::RegionScaled,
+            [4, 129, 1227],
+            [9, 165, 1481],
+            Some((1016, 501)),
+        ),
+        (
+            "gbmr4",
+            10,
+            PrSameScope::RegionScaled,
+            [25, 164, 1270],
+            [20, 160, 1389],
+            Some((914, 188)),
+        ),
+        ("protein20", 5, PrSameScope::RegionScaled, [7, 82, 852], [0, 0, 0], None),
     ];
     let thousandths = |x: f64| (x * 1000.0).round() as i64;
     // Every case is measured before any is checked, so one failing run reports them all.

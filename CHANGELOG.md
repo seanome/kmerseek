@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--pr-same-from region-scaled` on `search`, `index` and `calibrate`: the region's Pr(same) times the overlap of the two proteins' compositions, so an ordinary region gets the whole proteins' value. The default comes out above it (0.070 against 0.062 on SCOPe40 under protein20), which makes a 7-position run's E-value 2.3 times too large. Not the default; on trial in the SCOPe40 pilot.
+
 - Added `region_run_fitted_evalue`, the run E-value with its two constants fitted on the index: K_run x m x n x Pr(same)^(r_run x L). `kmerseek index` and `kmerseek calibrate` fit K_run and r_run on the same calibration queries as the Karlin-Altschul fit, with extension off, and store them in the index. `region_evalue` of a region with no Karlin-Altschul E-value is now this value when the index holds a run fit (`region_evalue_source` is `run_fitted`), and `region_run_evalue` as before when it does not. The index format is unchanged: an existing index gets a run fit from `kmerseek calibrate`
 
 ## 0.5.1

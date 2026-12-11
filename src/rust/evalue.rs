@@ -952,10 +952,13 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
 /// built and store the fit in the index. Also prints the closed-form lambda and K for the
 /// database's own composition, so the effect of the seed requirement and of real sequence
-/// structure on each is visible. `survival_out` gets the curve the fit was read from.
+/// structure on each is visible. `pr_same_from` is where the calibration search counts each
+/// region's Pr(same) from; a search must use the same. `survival_out` gets the curve the
+/// fit was read from.
 pub fn calibrate_index(
     index: ProteomeIndex,
     settings: KaCalibrationSettings,
+    pr_same_from: crate::search::PrSameScope,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
     let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
@@ -969,6 +972,8 @@ pub fn calibrate_index(
         }
     );
     let mut searcher = ProteinSearcher::new(index)?;
+    searcher.set_pr_same_scope(pr_same_from);
+    eprintln!("  Pr(same class) from: {pr_same_from:?}");
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));

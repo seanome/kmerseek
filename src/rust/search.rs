@@ -418,6 +418,10 @@ pub enum PrSameScope {
     /// The positions inside each region (`region_pr_same`).
     #[default]
     Region,
+    /// The positions inside each region, scaled by how much the two proteins' compositions
+    /// overlap (`region_pr_same_scaled`), so a region whose classes come in the shares the
+    /// proteins predict gets the whole proteins' value exactly.
+    RegionScaled,
     /// The two whole proteins' class compositions (`match_probability`): one value for
     /// every region of a pair. Kept to reproduce searches made before `Region`.
     Protein,
@@ -443,6 +447,10 @@ pub struct PairClasses {
     pub agree_shares: ClassComposition,
     /// Classes present in both proteins.
     pub n_classes: usize,
+    /// How much the two compositions overlap: (sum over classes c of sqrt(p_c q_c))^2, the
+    /// squared Bhattacharyya coefficient. 1 when the compositions are the same, less
+    /// otherwise.
+    pub overlap: f64,
 }
 
 /// `PairClasses` of a query and one target. None when either sequence is not stored, or
@@ -460,7 +468,9 @@ fn pair_classes(query: &PreparedQuery<'_>, target: &ProteinSketch) -> Option<Pai
         *share = q_composition[c] * t_composition[c] / pr_same;
         n_classes += usize::from(*share > 0.0);
     }
-    Some(PairClasses { pr_same, agree_shares, n_classes })
+    let root_overlap: f64 =
+        q_composition.iter().zip(&t_composition).map(|(&p, &q)| (p * q).sqrt()).sum();
+    Some(PairClasses { pr_same, agree_shares, n_classes, overlap: root_overlap * root_overlap })
 }
 
 /// Chance that a query and a target position share a class, inside `region`:
@@ -519,6 +529,28 @@ fn region_pr_same(q: &[u8], t: &[u8], region: &MatchedRegion, pair: &PairClasses
         .map(|(&a, &s)| ((a as f64 + alpha * s) / total).sqrt())
         .sum();
     Some((1.0 / (root_sum * root_sum)).min(1.0))
+}
+
+/// `region_pr_same` times `PairClasses::overlap`:
+///
+/// ```text
+/// pr_same = (sum over classes c of sqrt(p_c q_c))^2 / (sum over classes c of sqrt(f_c))^2
+/// ```
+///
+/// `region_pr_same` supposes the query and the target have the same composition. Two
+/// proteins never do, so with no agreeing position counted at all (f_c = s_c) it returns
+/// the whole proteins' Pr(same) divided by the overlap, which is above the whole proteins'
+/// value: between SCOPe40 domains under protein20, 0.070 on runs of 7 positions where the
+/// whole proteins give 0.062, and a run E-value 2.3 times too large (2024-kmerseek-analysis
+/// PR 234). Multiplying by the overlap removes that: f_c = s_c gives the whole proteins'
+/// value exactly, and a region of one class gives the overlap, at most 1.
+fn region_pr_same_scaled(
+    q: &[u8],
+    t: &[u8],
+    region: &MatchedRegion,
+    pair: &PairClasses,
+) -> Option<f64> {
+    region_pr_same(q, t, region, pair).map(|p| (p * pair.overlap).min(1.0))
 }
 
 /// Set once the first out-of-range region has been reported (see `measure_runs`).
@@ -2615,6 +2647,7 @@ impl ProteinSearcher {
             region.pr_same = match self.pr_same_scope {
                 PrSameScope::Protein => Some(classes.pr_same),
                 PrSameScope::Region => region_pr_same(q, t, region, classes),
+                PrSameScope::RegionScaled => region_pr_same_scaled(q, t, region, classes),
             };
         }
     }
@@ -5155,9 +5188,21 @@ mod tests {
         for (c, share) in agree_shares.iter_mut().enumerate() {
             *share = q_comp[c] * t_comp[c] / pr_same;
         }
-        let classes = PairClasses { pr_same, agree_shares, n_classes: 2 };
+        let classes = PairClasses { pr_same, agree_shares, n_classes: 2, overlap: 1.0 };
         let by_hand = region_pr_same(q_seq, t_seq, chain, &classes).unwrap();
         assert_relative_eq!(chain.pr_same.unwrap(), by_hand, epsilon = 1e-12);
+        // RegionScaled: the same value times the two compositions' overlap.
+        let overlap =
+            q_comp.iter().zip(&t_comp).map(|(&p, &q)| (p * q).sqrt()).sum::<f64>().powi(2);
+        searcher.set_pr_same_scope(PrSameScope::RegionScaled);
+        let scaled = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        assert_relative_eq!(overlap, 0.9983896773119376, epsilon = 1e-12);
+        // 0.5011135960740905 x 0.9983896773119376
+        assert_relative_eq!(
+            scaled[0].matched_regions[0].pr_same.unwrap(),
+            0.5003066414810358,
+            epsilon = 1e-12
+        );
         Ok(())
     }
 
