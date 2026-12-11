@@ -58,6 +58,7 @@ const KMERSEEK_VERSION_KEY: &[u8] = b"kmerseek_version";
 /// `ExtensionScoring` reads an older index's fit as wrong numbers rather than failing.
 /// `SCHEMA_VERSION` must move with any such change.
 const KA_CALIBRATION_KEY: &[u8] = b"ka_calibration";
+const CLASS_COMPOSITION_KEY: &[u8] = b"class_composition";
 
 /// Number of hash-range shards the k-mer-to-protein index is split into on disk.
 ///
@@ -1499,6 +1500,21 @@ impl ProteomeIndex {
         all.retain(|c| c.scoring != calibration.scoring);
         all.push(calibration.clone());
         self.db.put(KA_CALIBRATION_KEY, bincode::serialize(&all)?)?;
+        Ok(())
+    }
+
+    /// The database's class composition, if stored: the share of residues in each class,
+    /// by class byte.
+    pub fn class_composition(&self) -> IndexResult<Option<Vec<f64>>> {
+        match self.db.get(CLASS_COMPOSITION_KEY)? {
+            Some(bytes) => Ok(Some(bincode::deserialize(&bytes)?)),
+            None => Ok(None),
+        }
+    }
+
+    /// Store the database's class composition, replacing any earlier one.
+    pub fn put_class_composition(&self, shares: &[f64]) -> IndexResult<()> {
+        self.db.put(CLASS_COMPOSITION_KEY, bincode::serialize(&shares.to_vec())?)?;
         Ok(())
     }
 

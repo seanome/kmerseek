@@ -365,7 +365,10 @@ enum Commands {
         /// scaled so that an ordinary region gets the whole proteins' value; the default
         /// comes out above it whenever the two proteins differ in composition, by 13% on
         /// SCOPe40 under protein20, which makes a 7-position run's E-value 2.3 times too
-        /// large. Fit the index with the same value. `protein`: the two whole
+        /// large. Fit the index with the same value. `region-database`: the region's
+        /// positions with the database's composition standing for both proteins, so an
+        /// ordinary region gets the database's value, the same for every pair; needs an
+        /// index built or calibrated by a kmerseek that stores the composition. `protein`: the two whole
         /// proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too small
         /// in low-complexity regions.
         #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
@@ -915,6 +918,13 @@ fn main() -> IndexResult<()> {
                 ProteinSearcher::load(&target)?
             };
             searcher.set_pr_same_scope(pr_same_from);
+            if pr_same_from == PrSameScope::RegionDatabase && !searcher.has_database_composition() {
+                return Err(anyhow::anyhow!(
+                    "--pr-same-from region-database needs the database's composition in the \
+                     index: run `kmerseek calibrate` on it first"
+                )
+                .into());
+            }
             searcher.set_seg_mask(seg_mask);
             eprintln!(
                 "  Pr(same class) from: {pr_same_from:?}; SEG mask: {}",
