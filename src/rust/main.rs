@@ -367,10 +367,11 @@ enum Commands {
         /// SCOPe40 under protein20, which makes a 7-position run's E-value 2.3 times too
         /// large. Fit the index with the same value. `region-database`: the region's
         /// positions with the database's composition standing for both proteins, so an
-        /// ordinary region gets the database's value, the same for every pair; needs an
-        /// index built or calibrated by a kmerseek that stores the composition. `protein`: the two whole
-        /// proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too small
-        /// in low-complexity regions.
+        /// ordinary region gets the database's value, the same for every pair; an index made
+        /// by kmerseek 0.5.1 or earlier needs `kmerseek calibrate` first. `protein`: the two
+        /// whole proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too
+        /// small in low-complexity regions. `region-scaled`, read at mid-p
+        /// (`region_run_evalue_midp`), is the recommended one.
         #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
         pr_same_from: PrSameScope,
 

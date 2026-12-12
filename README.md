@@ -255,7 +255,7 @@ never `inf`, so a numeric filter such as `awk '$c <= 10'` cannot read it as 0.
 | column | what it is | on which rows |
 |---|---|---|
 | `region_run_length` | L, the longest run inside the region where query and target are in the same class at every position. The region's length for an exact region; the longest stretch without a mismatch for an extended one. | all |
-| `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from protein` counts it from the two whole proteins) | all |
+| `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from` has three other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
 | `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below) | all |
 | `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose pair has λ > 0; empty otherwise |
@@ -413,6 +413,60 @@ and `nb344_examples_under_each_pr_same_rule`; drawn by `scripts/plot_region_pr_s
 On the 500 decoys against the 25 BCL-2-like proteins at hp k = 8 (3.2 million regions),
 counting from the region took 1.14 times as long as from the whole proteins, and SEG
 masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
+
+### Which `--pr-same-from` to use
+
+`--pr-same-from` chooses what Pr(same) is counted from. There are four values:
+
+| value | Pr(same) is counted from | use it |
+|---|---|---|
+| `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | as before this section was written |
+| `region-scaled` | the same, times the overlap of the two proteins' class compositions | recommended, read at mid-p (`region_run_evalue_midp`) |
+| `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
+| `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
+
+`region` supposes the query and the target have the same class composition. Two proteins
+never do, so an ordinary region gets a Pr(same) above the whole proteins' value: 0.070
+against 0.062 on runs of 7 positions between SCOPe40 domains under protein20, which makes
+the run E-value 2.3 times too large. `region-scaled` multiplies by the overlap of the two
+compositions, (sum over classes c of sqrt(p_c q_c))^2, which removes exactly that factor
+and still gives a run all in one class no credit. `region-database` instead takes one
+composition, the database's, for both sides of every pair, as BLAST does. The index counts
+that composition while it is built. An index made by kmerseek 0.5.1 or earlier has none:
+run `kmerseek calibrate` on it once.
+
+The fits stored in an index are made with one value of `--pr-same-from`. Pass the same
+value to `kmerseek index` (or `kmerseek calibrate`) and to `kmerseek search`.
+
+![Chance pairs called at a run E-value of 10 under each of the four --pr-same-from values, for three alphabets](docs/images/pr_same_rules_bcl2_decoys.png)
+
+The 25 BCL-2-like test proteins against 480 decoys each (other proteins' shuffles, which
+have no relatives, so every pair is a chance pair). A calibrated E-value calls 240 pairs
+at E <= 10; higher is closer to calibrated, and above the dashed line is too many. Open
+circles are `region_run_evalue`, filled circles `region_run_evalue_midp`. Both new values
+come closer to 240 than `region` in every panel, and only `protein` goes over it (gbmr4,
+246). Test `region_run_evalue_on_2mer_shuffled_decoys`; drawn by
+`scripts/plot_pr_same_rules_decoys.py`.
+
+On larger databases (seanome/2024-kmerseek-analysis PR 234), chance or different-fold
+hits per query at a run E-value of 1, read at mid-p, where 1 is calibrated and the rule
+set beforehand was 0.5 to 2:
+
+| search | `region` | `region-scaled` | `region-database` |
+|---|---|---|---|
+| 2,000 shuffled human proteins against yeast, 6 alphabets | 0.32 to 1.31 | 0.63 to 1.85 | 0.53 to 1.50 |
+| the same against mouse, 6 alphabets | 0.40 to 1.49 | 0.77 to 2.23 | 1.05 to 2.60 |
+| SCOPe40, 5,713 real queries, 3 alphabets | not counted at mid-p | 0.54 to 0.83 | 0.68 to 0.90 |
+| SCOPe40, 15,177 shuffled queries, 3 alphabets | not counted at mid-p | 0.43 to 0.71 | 0.55 to 0.75 |
+
+`region-scaled` is inside the rule in 16 of its 18 searches and `region-database` in 17
+of 18. `region-scaled` is the recommended one because of where the misses fall. With
+`region-database` a few queries collect most of the chance hits: on mouse under dayhoff6,
+six shuffled queries have 199 to 349 chance hits each, and on SCOPe40 under protein20, 63
+queries have five or more different-fold hits where chance gives 21 (`region-scaled`: 15).
+`region-scaled` adjusts for each pair's own compositions, so its two misses (gbmr4 on
+mouse at 2.23, hsdm17 on shuffled SCOPe40 at 0.43) are spread over all queries. Neither
+value brings the alphabets within a factor of 2 of each other.
 
 ## Finding what a search spends its time on
 

@@ -2,8 +2,10 @@
 
 ## Unreleased
 
-- `--pr-same-from region-database` on `search`, `index` and `calibrate`: the region's Pr(same) counted with the database's class composition in place of the two proteins', so an ordinary region gets the database's value, the same for every pair. `kmerseek index` and `kmerseek calibrate` now store the composition (key `class_composition`, counted on every target); a search with this setting on an index without it stops with a message. Not the default; on trial in the SCOPe40 pilot.
-- `--pr-same-from region-scaled` on `search`, `index` and `calibrate`: the region's Pr(same) times the overlap of the two proteins' compositions, so an ordinary region gets the whole proteins' value. The default comes out above it (0.070 against 0.062 on SCOPe40 under protein20), which makes a 7-position run's E-value 2.3 times too large. Not the default; on trial in the SCOPe40 pilot.
+- `--pr-same-from region-scaled` on `search`, `index` and `calibrate`: the region's Pr(same) times the overlap of the two proteins' class compositions, so an ordinary region gets the whole proteins' value. With `region`, the default, it comes out above that (0.070 against 0.062 on SCOPe40 under protein20), which makes a 7-position run's E-value 2.3 times too large. Recommended, read at mid-p (`region_run_evalue_midp`); not yet the default. See "Which `--pr-same-from` to use" in the README.
+- `--pr-same-from region-database` on `search`, `index` and `calibrate`: the region's Pr(same) counted with the database's class composition in place of the two proteins', so an ordinary region gets the database's value, the same for every pair.
+- The index now counts the database's class composition while it is built (key `class_counts`, the residues in each class over every stored sequence) and keeps counting when sequences are added. The index format version is unchanged. An index made by kmerseek 0.5.1 or earlier has no counts: `kmerseek calibrate` reads its sequences once and stores them, and a `region-database` search on it before that stops with a message.
+- `kmerseek index` and `kmerseek calibrate` take `--pr-same-from`, so the Karlin-Altschul fit is made with the value the search will use.
 
 ## 0.5.1
 
