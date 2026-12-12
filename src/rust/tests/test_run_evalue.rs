@@ -3,12 +3,14 @@
 use std::io::Write;
 use std::path::Path;
 
+use rstest::rstest;
 use tempfile::TempDir;
 
-use crate::evalue::{run_evalue, SplitMix64};
+use crate::evalue::{run_evalue, DecoyNull, RunCalibration, SplitMix64};
 use crate::index::ProteomeIndex;
 use crate::search::{
-    PrSameScope, ProteinSearcher, SearchFilters, SearchResult, DEFAULT_BATCH_SIZE,
+    ExtensionScoring, KaCalibrationSettings, PrSameScope, ProteinSearcher, SearchFilters,
+    SearchResult, DEFAULT_BATCH_SIZE, DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP,
 };
 use crate::sketch::ProteinSketch;
 use crate::tests::test_fixtures::{TEST_DECOYS_2MER_GZ, TEST_FASTA_GZ};
@@ -355,6 +357,127 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
         })
         .collect();
     assert_eq!(measured, expected);
+}
+
+fn best_run_evalue_fitted(r: &SearchResult) -> f64 {
+    r.matched_regions
+        .iter()
+        .filter_map(|region| region.run_evalue_fitted)
+        .fold(f64::INFINITY, f64::min)
+}
+
+/// Database sequences the run fit of the decoy test searches: 100 of the 500 decoys.
+const DECOY_FIT_QUERIES: usize = 100;
+
+/// Exact search of the 25 BCL-2-like proteins against the 500 decoys, after fitting K_run
+/// and r_run on `DECOY_FIT_QUERIES` of the decoys, each shuffled once more. The fit never
+/// sees the 25 queries. Returns the hits on other proteins' decoys, and the fit.
+fn fitted_decoy_search(
+    moltype: &str,
+    ksize: u32,
+    scope: PrSameScope,
+) -> (Vec<SearchResult>, Option<RunCalibration>) {
+    let dir = TempDir::new().unwrap();
+    let index =
+        ProteomeIndex::new(dir.path().join("t"), ksize, SCALED_ALL_KMERS, moltype, true).unwrap();
+    index.process_fasta(TEST_DECOYS_2MER_GZ, 0, DEFAULT_BATCH_SIZE).unwrap();
+    let mut searcher = ProteinSearcher::new(index).unwrap();
+    searcher.set_pr_same_scope(scope);
+    if scope == PrSameScope::RegionDatabase {
+        searcher.store_database_composition().unwrap();
+    }
+    let settings = KaCalibrationSettings {
+        scoring: ExtensionScoring {
+            mismatch_penalty: DEFAULT_MISMATCH_PENALTY,
+            xdrop: DEFAULT_XDROP,
+        },
+        null: DecoyNull::Shuffled,
+        reference: DecoyNull::Shuffled,
+        reference_shuffles: 1,
+        n_queries: DECOY_FIT_QUERIES,
+        seed: 1,
+    };
+    let fit = searcher.calibrate_runs(settings).unwrap().fitted;
+    searcher.set_run_fit(fit.as_ref().map(RunCalibration::params));
+    let queries = sketches(&dir.path().join("q"), TEST_FASTA_GZ, moltype, ksize);
+    let results = searcher.search(&queries, &SearchFilters::default()).unwrap();
+    (results.into_iter().filter(|r| !is_own_shuffle(r)).collect(), fit)
+}
+
+/// The fitted run E-value on the decoys of `region_run_evalue_on_2mer_shuffled_decoys`,
+/// next to the closed-form one. K_run and r_run are fitted on 100 of the 500 decoys,
+/// shuffled once more, so the 25 queries are held out of the fit.
+///
+/// A calibrated E-value gives 24, 240 and about 2,175 pairs at E <= 1, 10 and 100: each
+/// query gets 0.96 x chance hits on its 480 other decoys, 12,000 (1 - e^(-0.96 x / 480))
+/// pairs with at least one. Pinned as measured, nothing tuned:
+///
+/// | alphabet      | k  | Pr(same) from | closed form     | fitted          | r_run | K_run |
+/// |---------------|----|---------------|-----------------|-----------------|-------|-------|
+/// | hp_lehninger2 | 15 | proteins      | 6, 157, 1,406   | 6, 181, 1,545   | 1.012 | 0.534 |
+/// | gbmr4         | 10 | proteins      | 28, 178, 1,464  | 36, 224, 1,678  | 1.027 | 0.725 |
+/// | protein20     | 5  | proteins      | 7, 87, 865      | no fit          |       |       |
+/// | hp_lehninger2 | 15 | region        | 4, 107, 1,135   | 9, 154, 1,344   | 1.029 | 0.559 |
+/// | gbmr4         | 10 | region        | 18, 141, 1,057  | 17, 152, 1,372  | 0.913 | 0.160 |
+/// | protein20     | 5  | region        | 6, 66, 697      | no fit          |       |       |
+/// | hp_lehninger2 | 15 | region-scaled | 4, 129, 1,227   | 9, 165, 1,481   | 1.016 | 0.501 |
+/// | gbmr4         | 10 | region-scaled | 25, 164, 1,270  | 20, 160, 1,389  | 0.914 | 0.188 |
+/// | protein20     | 5  | region-scaled | 7, 82, 852      | no fit          |       |       |
+/// | hp_lehninger2 | 15 | region-database | 4, 114, 1,180 | 10, 154, 1,306  | 1.044 | 0.726 |
+/// | gbmr4         | 10 | region-database | 27, 165, 1,190 | 20, 153, 1,339 | 0.908 | 0.169 |
+/// | protein20     | 5  | region-database | 8, 83, 939    | no fit          |       |       |
+///
+/// Scaling the region's value by the two proteins' overlap (`PrSameScope::RegionScaled`)
+/// brings protein20 back to the whole proteins' counts (7, 82, 852 against 7, 87, 865) and
+/// the two smaller alphabets about halfway. With the database's composition in place of
+/// the two proteins' (`PrSameScope::RegionDatabase`) protein20 also comes back (8, 83, 939),
+/// gbmr4 is close to the scaled counts, and hp_lehninger2 moves little from the default
+/// (4, 114, 1,180 against 4, 107, 1,135).
+///
+/// The fitted counts are at or above the closed-form ones everywhere but gbmr4 at E <= 1
+/// from the region (17 against 18), and stay below calibrated except gbmr4 from the
+/// proteins at E <= 1 (36 against 24). A run length is a whole number, so the runs passing
+/// a cutoff have E-values from the cutoff times Pr(same) up to the cutoff, and a count
+/// between Pr(same) and 1 times calibrated is what a correct K_run and r_run give.
+/// protein20 at k=5 has chance runs of 6 and 7 only in numbers large enough to count
+/// (30 per run length), fewer than the three run lengths a line needs, so no fit is
+/// stored and the fitted E-value stays empty.
+///
+/// One test per row: the coverage run (`cargo tarpaulin --timeout 120`) timed out while a
+/// single test ran all twelve searches.
+/// Arguments: alphabet, k, Pr(same) rule, closed-form and fitted run E-value at <= 1, 10
+/// and 100, r_run and K_run to 3 decimals.
+#[rstest]
+#[case("hp_lehninger2", 15, PrSameScope::Protein, [6, 157, 1406], [6, 181, 1545], Some((1012, 534)))]
+#[case("gbmr4", 10, PrSameScope::Protein, [28, 178, 1464], [36, 224, 1678], Some((1027, 725)))]
+#[case("protein20", 5, PrSameScope::Protein, [7, 87, 865], [0, 0, 0], None)]
+#[case("hp_lehninger2", 15, PrSameScope::Region, [4, 107, 1135], [9, 154, 1344], Some((1029, 559)))]
+#[case("gbmr4", 10, PrSameScope::Region, [18, 141, 1057], [17, 152, 1372], Some((913, 160)))]
+#[case("protein20", 5, PrSameScope::Region, [6, 66, 697], [0, 0, 0], None)]
+#[case("hp_lehninger2", 15, PrSameScope::RegionScaled, [4, 129, 1227], [9, 165, 1481], Some((1016, 501)))]
+#[case("gbmr4", 10, PrSameScope::RegionScaled, [25, 164, 1270], [20, 160, 1389], Some((914, 188)))]
+#[case("protein20", 5, PrSameScope::RegionScaled, [7, 82, 852], [0, 0, 0], None)]
+#[case("hp_lehninger2", 15, PrSameScope::RegionDatabase, [4, 114, 1180], [10, 154, 1306], Some((1044, 726)))]
+#[case("gbmr4", 10, PrSameScope::RegionDatabase, [27, 165, 1190], [20, 153, 1339], Some((908, 169)))]
+#[case("protein20", 5, PrSameScope::RegionDatabase, [8, 83, 939], [0, 0, 0], None)]
+fn fitted_run_evalue_on_2mer_shuffled_decoys(
+    #[case] moltype: &str,
+    #[case] ksize: u32,
+    #[case] scope: PrSameScope,
+    #[case] closed_form: [usize; 3],
+    #[case] fitted: [usize; 3],
+    #[case] line: Option<(i64, i64)>,
+) {
+    let thousandths = |x: f64| (x * 1000.0).round() as i64;
+    let (others, fit) = fitted_decoy_search(moltype, ksize, scope);
+    let count =
+        |e: fn(&SearchResult) -> f64| [1.0, 10.0, 100.0].map(|x| pairs_at_or_below(&others, x, e));
+    let measured_line = fit.map(|f| (thousandths(f.r_run), thousandths(f.k)));
+    // All three measurements in one assert, so a failing case reports them together.
+    assert_eq!(
+        (count(best_run_evalue), count(best_run_evalue_fitted), measured_line),
+        (closed_form, fitted, line)
+    );
 }
 
 /// Decoy pairs at or below each run E-value cutoff, with pr_same from the region and from

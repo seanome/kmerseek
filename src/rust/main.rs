@@ -111,6 +111,11 @@ enum Commands {
         #[arg(long, value_enum, default_value_t = DecoyNull::Database)]
         ka_null: DecoyNull,
 
+        /// Where the fits count each region's chance of two positions sharing a class
+        /// from; see `kmerseek search --help`. Search with the same value.
+        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
+        pr_same_from: PrSameScope,
+
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
         /// calibration sequences are shuffled this way and searched too. Shuffled sequences
         /// have no relatives, so the score at which the real sequences' region counts rise
@@ -166,6 +171,11 @@ enum Commands {
         /// The sequences the line is fitted to; see `kmerseek index --help`.
         #[arg(long, value_enum, default_value_t = DecoyNull::Database)]
         ka_null: DecoyNull,
+
+        /// Where the fits count each region's chance of two positions sharing a class
+        /// from; see `kmerseek search --help`. Search with the same value.
+        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
+        pr_same_from: PrSameScope,
 
         /// With `--ka-null database`, how the reference queries that mark where relatives
         /// begin are made; see `kmerseek index --help`.
@@ -351,7 +361,14 @@ enum Commands {
         /// Where each region's chance of two positions sharing a class (`region_pr_same`,
         /// which sets both E-values) is counted from. `region` (default): the region's own
         /// agreeing positions, so a match between two low-complexity stretches, nearly all
-        /// one class on both sides, is not called significant. `protein`: the two whole
+        /// one class on both sides, is not called significant. `region-scaled`: the same,
+        /// scaled so that an ordinary region gets the whole proteins' value; the default
+        /// comes out above it whenever the two proteins differ in composition, by 13% on
+        /// SCOPe40 under protein20, which makes a 7-position run's E-value 2.3 times too
+        /// large. Fit the index with the same value. `region-database`: the region's
+        /// positions with the database's composition standing for both proteins, so an
+        /// ordinary region gets the database's value, the same for every pair; needs an
+        /// index built or calibrated by a kmerseek that stores the composition. `protein`: the two whole
         /// proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too small
         /// in low-complexity regions.
         #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
@@ -613,6 +630,7 @@ fn main() -> IndexResult<()> {
             ka_queries,
             ka_seed,
             ka_null,
+            pr_same_from,
             ka_reference,
             ka_reference_shuffles,
             ka_survival_out,
@@ -737,7 +755,7 @@ fn main() -> IndexResult<()> {
                         n_queries: ka_queries,
                         seed: ka_seed,
                     };
-                    calibrate_index(index, settings, ka_survival_out.as_deref())?;
+                    calibrate_index(index, settings, pr_same_from, ka_survival_out.as_deref())?;
                 } else {
                     eprintln!(
                         "Skipping the Karlin-Altschul fit (--ka-queries 0); a search will \
@@ -900,6 +918,13 @@ fn main() -> IndexResult<()> {
                 ProteinSearcher::load(&target)?
             };
             searcher.set_pr_same_scope(pr_same_from);
+            if pr_same_from == PrSameScope::RegionDatabase && !searcher.has_database_composition() {
+                return Err(anyhow::anyhow!(
+                    "--pr-same-from region-database needs the database's composition in the \
+                     index: run `kmerseek calibrate` on it first"
+                )
+                .into());
+            }
             searcher.set_seg_mask(seg_mask);
             eprintln!(
                 "  Pr(same class) from: {pr_same_from:?}; SEG mask: {}",
@@ -1267,6 +1292,7 @@ fn main() -> IndexResult<()> {
             ka_queries,
             ka_seed,
             ka_null,
+            pr_same_from,
             ka_reference,
             ka_reference_shuffles,
             ka_survival_out,
@@ -1288,7 +1314,7 @@ fn main() -> IndexResult<()> {
                 n_queries: ka_queries,
                 seed: ka_seed,
             };
-            calibrate_index(index, settings, ka_survival_out.as_deref())?;
+            calibrate_index(index, settings, pr_same_from, ka_survival_out.as_deref())?;
         }
         Commands::Pair { query, target, query_name, target_name, output, ksize, alphabet } => {
             run_pair(&query, &target, query_name, target_name, output, ksize, alphabet.into())?;

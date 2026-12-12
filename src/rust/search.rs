@@ -16,8 +16,9 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, DecoyNull,
-    EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
+    fit_bins_from, fit_bins_with_reference_from, make_decoy, run_evalue, run_evalue_midp,
+    DecoyNull, EvalueSource, KaCalibration, RunCalibration, RunParams, ScoreBins, ScoreFit,
+    SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS, RUN_MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache};
@@ -221,6 +222,73 @@ pub struct KaCalibrationReport {
     pub n_reference_regions: usize,
 }
 
+/// What `ProteinSearcher::calibrate_runs` found.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RunCalibrationReport {
+    /// The fit, or None when the calibration queries gave too few runs to fit on.
+    pub fitted: Option<RunCalibration>,
+    /// Calibration queries searched.
+    pub n_queries: usize,
+    /// Regions with a measured run that the calibration queries produced.
+    pub n_regions: usize,
+    /// Reference queries searched; zero under a null with no reference.
+    pub n_reference_queries: usize,
+    /// Regions with a measured run that the reference queries produced; zero under a null
+    /// with no reference.
+    pub n_reference_regions: usize,
+}
+
+/// The curve one calibration counted, and the line read off it.
+struct CalibrationCurve {
+    fit: Option<ScoreFit>,
+    /// Width of one score bin in nats.
+    bin_width: f64,
+    match_probability: f64,
+    n_queries: usize,
+    query_residues: u64,
+    n_regions: usize,
+    n_reference_queries: usize,
+    n_reference_regions: usize,
+}
+
+/// Which score of a region a calibration counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CurveScore {
+    /// lambda S of an extended region, in bins of `BIN_WIDTH`.
+    Ka,
+    /// run_length ln(1 / pr_same) of the longest run, in bins one run position wide.
+    Run,
+}
+
+/// x = lambda S of an extended region. The searcher runs with K = 1 and r_database 1
+/// during calibration, so `ka_bits` x ln 2 is lambda S at the region's `pr_same`.
+fn ka_bin(region: &MatchedRegion) -> Option<f64> {
+    Some(region.ka_bits * std::f64::consts::LN_2 / BIN_WIDTH)
+}
+
+/// x = run_length ln(1 / pr_same) of a region's longest run, in bins of `width` nats and
+/// rounded to the nearest bin. A run length is a whole number, so x moves in steps of
+/// ln(1 / pr_same): with `width` set to that step at the database's composition
+/// (`run_bin_width`), bin L holds the runs of about L positions, and no bin between two
+/// run lengths stays empty. Rounding keeps a run of exactly L positions away from a bin
+/// edge. None when the run was not measured.
+fn run_bin(region: &MatchedRegion, width: f64) -> Option<f64> {
+    let pr_same = region.pr_same.filter(|&p| p > 0.0 && region.run_length > 0)?;
+    Some(region.run_length as f64 * -pr_same.ln() / width + 0.5)
+}
+
+/// One run position in nats at the database's match probability: ln(1 / Pr(same)).
+fn run_bin_width(match_probability: f64) -> f64 {
+    -match_probability.ln()
+}
+
+/// K from a fitted line: ln(regions in the bin at x) = ln(K L N (1 - e^(-r w))) - r x,
+/// where r w is the fit's slope per bin, L the query residues and N the database's.
+fn k_from_fit(fit: &ScoreFit, query_residues: u64, database_residues: u64) -> f64 {
+    fit.ln_intercept.exp()
+        / (query_residues as f64 * database_residues as f64 * (1.0 - (-fit.lambda).exp()))
+}
+
 /// What a calibration run is asked for; see `ProteinSearcher::calibrate_ka`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct KaCalibrationSettings {
@@ -323,6 +391,11 @@ fn class_composition(encoded: &[u8]) -> ClassComposition {
     counts
 }
 
+/// A `ClassComposition` from the shares an index stores, by class byte; missing ones are 0.
+fn composition_from_shares(shares: &[f64]) -> ClassComposition {
+    std::array::from_fn(|c| shares.get(c).copied().unwrap_or(0.0))
+}
+
 /// Probability that two positions drawn from these compositions fall in the same class.
 fn match_probability(p: &ClassComposition, q: &ClassComposition) -> f64 {
     p.iter().zip(q).map(|(a, b)| a * b).sum()
@@ -350,6 +423,15 @@ pub enum PrSameScope {
     /// The positions inside each region (`region_pr_same`).
     #[default]
     Region,
+    /// The positions inside each region, scaled by how much the two proteins' compositions
+    /// overlap (`region_pr_same_scaled`), so a region whose classes come in the shares the
+    /// proteins predict gets the whole proteins' value exactly.
+    RegionScaled,
+    /// The positions inside each region, with the database's class composition in place
+    /// of the two proteins' (`database_classes`): a region whose classes come in the shares
+    /// the database predicts gets the database's Pr(same), the same for every pair. Needs
+    /// an index that stores the composition (`store_database_composition`).
+    RegionDatabase,
     /// The two whole proteins' class compositions (`match_probability`): one value for
     /// every region of a pair. Kept to reproduce searches made before `Region`.
     Protein,
@@ -375,6 +457,10 @@ pub struct PairClasses {
     pub agree_shares: ClassComposition,
     /// Classes present in both proteins.
     pub n_classes: usize,
+    /// How much the two compositions overlap: (sum over classes c of sqrt(p_c q_c))^2, the
+    /// squared Bhattacharyya coefficient. 1 when the compositions are the same, less
+    /// otherwise.
+    pub overlap: f64,
 }
 
 /// `PairClasses` of a query and one target. None when either sequence is not stored, or
@@ -392,7 +478,23 @@ fn pair_classes(query: &PreparedQuery<'_>, target: &ProteinSketch) -> Option<Pai
         *share = q_composition[c] * t_composition[c] / pr_same;
         n_classes += usize::from(*share > 0.0);
     }
-    Some(PairClasses { pr_same, agree_shares, n_classes })
+    let root_overlap: f64 =
+        q_composition.iter().zip(&t_composition).map(|(&p, &q)| (p * q).sqrt()).sum();
+    Some(PairClasses { pr_same, agree_shares, n_classes, overlap: root_overlap * root_overlap })
+}
+
+/// The class statistics `region_pr_same` needs, from one composition `d` standing for both
+/// sides of every pair: Pr(same) = sum d_c^2, agreeing shares d_c^2 / sum d^2, overlap 1.
+/// With them `region_pr_same` of a region with no agreeing position counted is sum d_c^2
+/// exactly, since its same-composition assumption holds. None when the composition is empty.
+fn database_classes(composition: &ClassComposition) -> Option<PairClasses> {
+    let pr_same = match_probability(composition, composition);
+    if pr_same <= 0.0 {
+        return None;
+    }
+    let agree_shares: ClassComposition = std::array::from_fn(|c| composition[c].powi(2) / pr_same);
+    let n_classes = composition.iter().filter(|&&share| share > 0.0).count();
+    Some(PairClasses { pr_same, agree_shares, n_classes, overlap: 1.0 })
 }
 
 /// Chance that a query and a target position share a class, inside `region`:
@@ -451,6 +553,28 @@ fn region_pr_same(q: &[u8], t: &[u8], region: &MatchedRegion, pair: &PairClasses
         .map(|(&a, &s)| ((a as f64 + alpha * s) / total).sqrt())
         .sum();
     Some((1.0 / (root_sum * root_sum)).min(1.0))
+}
+
+/// `region_pr_same` times `PairClasses::overlap`:
+///
+/// ```text
+/// pr_same = (sum over classes c of sqrt(p_c q_c))^2 / (sum over classes c of sqrt(f_c))^2
+/// ```
+///
+/// `region_pr_same` supposes the query and the target have the same composition. Two
+/// proteins never do, so with no agreeing position counted at all (f_c = s_c) it returns
+/// the whole proteins' Pr(same) divided by the overlap, which is above the whole proteins'
+/// value: between SCOPe40 domains under protein20, 0.070 on runs of 7 positions where the
+/// whole proteins give 0.062, and a run E-value 2.3 times too large (2024-kmerseek-analysis
+/// PR 234). Multiplying by the overlap removes that: f_c = s_c gives the whole proteins'
+/// value exactly, and a region of one class gives the overlap, at most 1.
+fn region_pr_same_scaled(
+    q: &[u8],
+    t: &[u8],
+    region: &MatchedRegion,
+    pair: &PairClasses,
+) -> Option<f64> {
+    region_pr_same(q, t, region, pair).map(|p| (p * pair.overlap).min(1.0))
 }
 
 /// Set once the first out-of-range region has been reported (see `measure_runs`).
@@ -656,10 +780,13 @@ pub struct SearchResultCsv {
     pub region_run_evalue: Option<f64>,
     /// region_run_evalue x (1 + region_pr_same) / 2 (see MatchedRegion::run_evalue_midp).
     pub region_run_evalue_midp: Option<f64>,
-    /// region_ka_evalue when present, otherwise region_run_evalue (see
-    /// MatchedRegion::evalue). Empty only when both are.
+    /// The run E-value with K and the rate factor fitted on the index (see
+    /// MatchedRegion::run_evalue_fitted). Empty when the index has no run fit.
+    pub region_run_fitted_evalue: Option<f64>,
+    /// region_ka_evalue when present, otherwise region_run_fitted_evalue, otherwise
+    /// region_run_evalue (see MatchedRegion::evalue). Empty only when all three are.
     pub region_evalue: Option<f64>,
-    /// `ka`, `ka_chain` or `run`: which E-value region_evalue is.
+    /// `ka`, `ka_chain`, `run_fitted` or `run`: which E-value region_evalue is.
     pub region_evalue_source: Option<EvalueSource>,
 }
 
@@ -736,6 +863,7 @@ impl SearchResultCsv {
             region_pr_same: region.pr_same,
             region_run_evalue: region.run_evalue,
             region_run_evalue_midp: region.run_evalue_midp,
+            region_run_fitted_evalue: region.run_evalue_fitted,
             region_evalue: region.evalue,
             region_evalue_source: region.evalue_source,
         }
@@ -1044,13 +1172,18 @@ pub struct MatchedRegion {
     /// `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
     pub run_evalue_midp: Option<f64>,
 
+    /// The run E-value with K and the rate factor fitted on the index
+    /// (`evalue::RunParams`): K_run m n pr_same^(r_run run_length). None when the index
+    /// holds no `RunCalibration`, and whenever `run_evalue` is None.
+    pub run_evalue_fitted: Option<f64>,
+
     /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise
-    /// `run_evalue`. Never the smaller of the two, since picking the better of two tests
-    /// makes a region look more significant than either test says. None only when both
-    /// are.
+    /// `run_evalue_fitted`, otherwise `run_evalue`. Never the smallest of them, since
+    /// picking the best of several tests makes a region look more significant than any one
+    /// test says. None only when all three are.
     pub evalue: Option<f64>,
 
-    /// Which of the two `evalue` is (see `EvalueSource`).
+    /// Which E-value `evalue` is (see `EvalueSource`).
     pub evalue_source: Option<EvalueSource>,
 }
 
@@ -1218,19 +1351,20 @@ impl MatchedRegion {
             pr_same: None,
             run_evalue: None,
             run_evalue_midp: None,
+            run_evalue_fitted: None,
             evalue: None,
             evalue_source: None,
         }
     }
 
-    /// Set `evalue` and `evalue_source` from `ka_evalue` and `run_evalue`.
+    /// Set `evalue` and `evalue_source` from `ka_evalue`, `run_evalue_fitted` and
+    /// `run_evalue`, the first of them that is present.
     fn choose_evalue(&mut self) {
         let ka_source = if self.n_chained > 1 { EvalueSource::KaChain } else { EvalueSource::Ka };
-        (self.evalue, self.evalue_source) = match (self.ka_evalue, self.run_evalue) {
-            (Some(e), _) => (Some(e), Some(ka_source)),
-            (None, Some(e)) => (Some(e), Some(EvalueSource::Run)),
-            (None, None) => (None, None),
-        };
+        let ka = self.ka_evalue.map(|e| (e, ka_source));
+        let fitted = self.run_evalue_fitted.map(|e| (e, EvalueSource::RunFitted));
+        let run = self.run_evalue.map(|e| (e, EvalueSource::Run));
+        (self.evalue, self.evalue_source) = ka.or(fitted).or(run).unzip();
     }
 }
 
@@ -1367,6 +1501,12 @@ pub struct ProteinSearcher {
     extension: Option<ExtensionParams>,
     /// Where each region's `pr_same` is counted from, set via `set_pr_same_scope()`.
     pr_same_scope: PrSameScope,
+    /// The database's class statistics for `PrSameScope::RegionDatabase`: from the
+    /// composition stored in the index, or None when it stores none.
+    database_classes: Option<PairClasses>,
+    /// K_run and r_run of the fitted run E-value: the index's stored `RunCalibration`, or
+    /// None when it has none, and then `run_evalue_fitted` stays empty.
+    run_fit: Option<RunParams>,
     /// Drop shared k-mers that touch a low-complexity residue before regions are built,
     /// set via `set_seg_mask()`. See `seg::seg_mask`.
     seg_mask: bool,
@@ -1428,10 +1568,51 @@ impl ProteinSearcher {
         self.extension = params;
     }
 
+    /// K_run and r_run for `run_evalue_fitted`, in place of the index's stored fit. None
+    /// leaves `run_evalue_fitted` empty.
+    pub fn set_run_fit(&mut self, fit: Option<RunParams>) {
+        self.run_fit = fit;
+    }
+
     /// Count each region's `pr_same` from the region (the default) or from the two whole
     /// proteins. See `region_pr_same`.
     pub fn set_pr_same_scope(&mut self, scope: PrSameScope) {
         self.pr_same_scope = scope;
+    }
+
+    /// Whether the index stores the database's class composition, which
+    /// `PrSameScope::RegionDatabase` needs.
+    pub fn has_database_composition(&self) -> bool {
+        self.database_classes.is_some()
+    }
+
+    /// Count the class composition of the database on every target, store it in the index,
+    /// and use it from now on for `PrSameScope::RegionDatabase`. Every target, not a
+    /// sample, so the stored shares are the database's own: one read of each stored
+    /// sequence, once per index. Counts are whole numbers, so the order of the targets
+    /// does not change the result. A target read from RocksDB here is dropped once it is
+    /// counted, not put in `sig_cache`: the cache would otherwise hold the whole database.
+    pub fn store_database_composition(&mut self) -> IndexResult<()> {
+        let mut class_counts = [0u64; 256];
+        let mut count = |target: &ProteinSketch| {
+            for &b in class_sequence(target).unwrap_or_default() {
+                class_counts[b as usize] += 1;
+            }
+        };
+        for md5 in &self.target_list {
+            if let Some(entry) = self.index.get_signatures().get(md5) {
+                count(entry.value());
+            } else if let Some(entry) = self.sig_cache.get(md5) {
+                count(entry.value());
+            } else if let Some(target) = self.index.get_signature_by_md5(md5)? {
+                count(&target);
+            }
+        }
+        let total = class_counts.iter().sum::<u64>().max(1) as f64;
+        let composition: ClassComposition = std::array::from_fn(|i| class_counts[i] as f64 / total);
+        self.index.put_class_composition(&composition)?;
+        self.database_classes = database_classes(&composition);
+        Ok(())
     }
 
     /// Mask low-complexity residues of query and target with SEG before regions are built:
@@ -1468,27 +1649,17 @@ impl ProteinSearcher {
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
-            settings;
-        let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
-        let bins = self.calibration_bins(&queries);
-        // For the database null the fit stops where the counts rise above the same queries
-        // shuffled (`reference`), each of them `reference_shuffles` times.
-        let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
-            let (shuffled, _) =
-                self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
-            let reference_bins = self.calibration_bins(&shuffled);
-            (
-                fit_bins_with_reference(&bins, &reference_bins),
-                shuffled.len(),
-                reference_bins.n_regions() as usize,
-            )
-        } else {
-            (fit_bins(&bins), 0, 0)
-        };
-        let n_queries = queries.len();
-        let query_residues: u64 =
-            queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
+        let KaCalibrationSettings { scoring, null, reference, seed, .. } = settings;
+        let CalibrationCurve {
+            fit,
+            match_probability,
+            n_queries,
+            query_residues,
+            n_regions,
+            n_reference_queries,
+            n_reference_regions,
+            ..
+        } = self.calibration_curve(settings, CurveScore::Ka)?;
         let database_residues = self.db_n_residues as u64;
         let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
         let fitted = fit.map(|fit| KaCalibration {
@@ -1498,15 +1669,12 @@ impl ProteinSearcher {
             n_queries,
             query_residues,
             database_residues,
-            n_regions: bins.n_regions() as usize,
+            n_regions,
             match_probability,
             lambda_analytic,
             // The fit ran on x / BIN_WIDTH, so its slope per bin is r_database x width.
             r_database: fit.lambda / BIN_WIDTH,
-            // ln(regions in the bin at x) = ln(K L N (1 - e^(-r_database w))) - r_database x,
-            // and r_database w is the fit's slope per bin.
-            k: fit.ln_intercept.exp()
-                / (query_residues as f64 * database_residues as f64 * (1.0 - (-fit.lambda).exp())),
+            k: k_from_fit(&fit, query_residues, database_residues),
             bin_width: BIN_WIDTH,
             score_lo: fit.score_lo,
             score_hi: fit.score_hi,
@@ -1521,6 +1689,103 @@ impl ProteinSearcher {
             fitted,
             match_probability,
             n_queries,
+            n_regions,
+            n_reference_queries,
+            n_reference_regions,
+        })
+    }
+
+    /// Fit r_run and K_run of this index: `calibrate_ka` with extension off, on
+    /// x = run_length ln(1 / pr_same) of every region's longest run (`run_bin`). Only the
+    /// null, reference, shuffles, query count and seed of `settings` are used: a run does
+    /// not depend on the mismatch penalty. The searcher's extension setting is restored
+    /// afterwards.
+    pub fn calibrate_runs(
+        &mut self,
+        settings: KaCalibrationSettings,
+    ) -> IndexResult<RunCalibrationReport> {
+        let previous = self.extension.take();
+        let report = self.run_run_calibration(settings);
+        self.extension = previous;
+        report
+    }
+
+    fn run_run_calibration(
+        &self,
+        settings: KaCalibrationSettings,
+    ) -> IndexResult<RunCalibrationReport> {
+        let KaCalibrationSettings { null, reference, seed, .. } = settings;
+        let curve = self.calibration_curve(settings, CurveScore::Run)?;
+        let (n_queries, query_residues, n_regions, bin_width) =
+            (curve.n_queries, curve.query_residues, curve.n_regions, curve.bin_width);
+        let database_residues = self.db_n_residues as u64;
+        let fitted = curve.fit.map(|fit| RunCalibration {
+            null,
+            reference: (null == DecoyNull::Database).then_some(reference),
+            seed,
+            n_queries,
+            query_residues,
+            database_residues,
+            n_regions,
+            r_run: fit.lambda / bin_width,
+            k: k_from_fit(&fit, query_residues, database_residues),
+            bin_width,
+            score_lo: fit.score_lo,
+            score_hi: fit.score_hi,
+            bend_score: fit.bend_score,
+            rms_residual: fit.rms_residual,
+            survival: fit.survival,
+            reference_survival: fit.reference_survival,
+        });
+        Ok(RunCalibrationReport {
+            fitted,
+            n_queries,
+            n_regions,
+            n_reference_queries: curve.n_reference_queries,
+            n_reference_regions: curve.n_reference_regions,
+        })
+    }
+
+    /// Search the calibration queries of `settings`, count every region's `bin` score, and
+    /// fit the line. For the database null the fit stops where the counts rise above the
+    /// same queries shuffled (`reference`), each of them `reference_shuffles` times.
+    fn calibration_curve(
+        &self,
+        settings: KaCalibrationSettings,
+        score: CurveScore,
+    ) -> IndexResult<CalibrationCurve> {
+        let KaCalibrationSettings { null, reference, reference_shuffles, n_queries, seed, .. } =
+            settings;
+        let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
+        let (bin_width, min_points) = match score {
+            CurveScore::Ka => (BIN_WIDTH, MIN_FIT_POINTS),
+            CurveScore::Run => (run_bin_width(match_probability), RUN_MIN_FIT_POINTS),
+        };
+        let bin = |region: &MatchedRegion| match score {
+            CurveScore::Ka => ka_bin(region),
+            CurveScore::Run => run_bin(region, bin_width),
+        };
+        let bins = self.calibration_bins(&queries, bin);
+        let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
+            let (shuffled, _) =
+                self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
+            let reference_bins = self.calibration_bins(&shuffled, bin);
+            (
+                fit_bins_with_reference_from(&bins, &reference_bins, min_points),
+                shuffled.len(),
+                reference_bins.n_regions() as usize,
+            )
+        } else {
+            (fit_bins_from(&bins, min_points), 0, 0)
+        };
+        let query_residues: u64 =
+            queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
+        Ok(CalibrationCurve {
+            fit,
+            bin_width,
+            match_probability,
+            n_queries: queries.len(),
+            query_residues,
             n_regions: bins.n_regions() as usize,
             n_reference_queries,
             n_reference_regions,
@@ -1587,11 +1852,14 @@ impl ProteinSearcher {
         }
     }
 
-    /// Normalised score x = lambda S of every region the calibration queries produce,
-    /// in units of `BIN_WIDTH`, a query's own database entry excluded. The searcher runs
-    /// with K = 1 and r_database 1 during calibration, so a region's `ka_bits` x ln 2 is
-    /// exactly lambda S with the closed-form lambda of the region's `pr_same`.
-    fn calibration_bins(&self, queries: &[(String, ProteinSketch)]) -> ScoreBins {
+    /// The `bin` score (`ka_bin` or `run_bin`) of every region the calibration queries
+    /// produce, in units of that score's bin width, a query's own database entry excluded.
+    /// A region with no score is not counted.
+    fn calibration_bins(
+        &self,
+        queries: &[(String, ProteinSketch)],
+        bin: impl Fn(&MatchedRegion) -> Option<f64> + Sync,
+    ) -> ScoreBins {
         let filters = Self::calibration_filters();
         // One result per stored sequence (`candidate_results` adds no repeated-name copies),
         // so a sequence held by several entries counts its regions once.
@@ -1607,9 +1875,7 @@ impl ProteinSearcher {
                 self.candidate_results(&prepared, &filters, queries.len())
                     .filter(|r| &r.target_md5 != source_md5)
                     .fold(ScoreBins::default, |mut bins, r| {
-                        for region in &r.matched_regions {
-                            bins.add(region.ka_bits * std::f64::consts::LN_2 / BIN_WIDTH);
-                        }
+                        r.matched_regions.iter().filter_map(&bin).for_each(|x| bins.add(x));
                         bins
                     })
                     .reduce(ScoreBins::default, ScoreBins::merge)
@@ -1736,6 +2002,11 @@ impl ProteinSearcher {
             total_signatures: cache.target_list.len(),
             kmer_protein_index: kmer_protein_index.clone(),
         };
+        let run_fit = index.run_calibration()?.map(|fit| fit.params());
+        let database_classes = match index.class_composition()? {
+            Some(shares) => database_classes(&composition_from_shares(&shares)),
+            None => None,
+        };
         Ok(Self {
             index,
             stats,
@@ -1748,6 +2019,8 @@ impl ProteinSearcher {
             db_n_residues,
             extension: None,
             pr_same_scope: PrSameScope::default(),
+            database_classes,
+            run_fit,
             seg_mask: false,
         })
     }
@@ -2441,6 +2714,11 @@ impl ProteinSearcher {
             region.pr_same = match self.pr_same_scope {
                 PrSameScope::Protein => Some(classes.pr_same),
                 PrSameScope::Region => region_pr_same(q, t, region, classes),
+                PrSameScope::RegionScaled => region_pr_same_scaled(q, t, region, classes),
+                PrSameScope::RegionDatabase => self
+                    .database_classes
+                    .as_ref()
+                    .and_then(|database| region_pr_same(q, t, region, database)),
             };
         }
     }
@@ -2458,6 +2736,11 @@ impl ProteinSearcher {
                 .pr_same
                 .filter(|_| region.run_length > 0)
                 .map(|p| run_evalue_midp(p, region.run_length, m, self.db_n_residues, n_targets));
+            region.run_evalue_fitted = self
+                .run_fit
+                .zip(region.pr_same)
+                .filter(|_| region.run_length > 0)
+                .map(|(fit, p)| fit.evalue(p, region.run_length, m, self.db_n_residues));
             region.choose_evalue();
         }
     }
@@ -3976,7 +4259,7 @@ mod tests {
         assert_eq!(copy.db_n_targets, 1);
         assert_eq!(original.db_n_targets, 1);
         // The fit counts the stored sequence's regions once, not once per name.
-        let bins = searcher.calibration_bins(&[(String::new(), query.clone())]);
+        let bins = searcher.calibration_bins(&[(String::new(), query.clone())], ka_bin);
         assert_eq!(bins.n_regions(), original.matched_regions.len() as u64);
         assert_eq!(copy.target_md5, original.target_md5);
         assert_eq!(copy.n_intersecting_hashes, original.n_intersecting_hashes);
@@ -4976,9 +5259,35 @@ mod tests {
         for (c, share) in agree_shares.iter_mut().enumerate() {
             *share = q_comp[c] * t_comp[c] / pr_same;
         }
-        let classes = PairClasses { pr_same, agree_shares, n_classes: 2 };
+        let classes = PairClasses { pr_same, agree_shares, n_classes: 2, overlap: 1.0 };
         let by_hand = region_pr_same(q_seq, t_seq, chain, &classes).unwrap();
         assert_relative_eq!(chain.pr_same.unwrap(), by_hand, epsilon = 1e-12);
+        // RegionScaled: the same value times the two compositions' overlap.
+        let overlap =
+            q_comp.iter().zip(&t_comp).map(|(&p, &q)| (p * q).sqrt()).sum::<f64>().powi(2);
+        searcher.set_pr_same_scope(PrSameScope::RegionScaled);
+        let scaled = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        assert_relative_eq!(overlap, 0.9983896773119376, epsilon = 1e-12);
+        // 0.5011135960740905 x 0.9983896773119376
+        assert_relative_eq!(
+            scaled[0].matched_regions[0].pr_same.unwrap(),
+            0.5003066414810358,
+            epsilon = 1e-12
+        );
+        // RegionDatabase: no value until the index stores the database's composition,
+        // then the region's counts with the one target's composition on both sides.
+        searcher.set_pr_same_scope(PrSameScope::RegionDatabase);
+        assert!(!searcher.has_database_composition());
+        let without = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        assert_eq!(without[0].matched_regions[0].pr_same, None);
+        searcher.store_database_composition()?;
+        assert!(searcher.has_database_composition());
+        let with = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        let database = database_classes(&t_comp).unwrap();
+        let by_hand = region_pr_same(q_seq, t_seq, chain, &database).unwrap();
+        let from_database = with[0].matched_regions[0].pr_same.unwrap();
+        assert_relative_eq!(from_database, by_hand, epsilon = 1e-12);
+        assert_relative_eq!(from_database, 0.5013918218868546, epsilon = 1e-12);
         Ok(())
     }
 
@@ -5445,6 +5754,8 @@ mod tests {
             target_n_hashes: OnceLock::new(),
             extension: None,
             pr_same_scope: PrSameScope::default(),
+            database_classes: None,
+            run_fit: None,
             seg_mask: false,
         };
 
@@ -6228,6 +6539,26 @@ mod tests {
         assert_eq!(with(Some(2.0), Some(3.0), 1), (Some(2.0), Some(EvalueSource::Ka)));
         assert_eq!(with(Some(2.0), Some(3.0), 2), (Some(2.0), Some(EvalueSource::KaChain)));
         assert_eq!(with(None, None, 1), (None, None));
+    }
+
+    /// The fitted run E-value wins over the closed-form one, and a Karlin-Altschul
+    /// E-value wins over both.
+    #[test]
+    fn choose_evalue_prefers_the_fitted_run_evalue_to_the_closed_form() {
+        let unscored = MatchedRegion::unscored("q", "t", &MolType::new("hp_lehninger2").unwrap());
+        let with = |ka: Option<f64>, fitted: Option<f64>| {
+            let mut r = MatchedRegion {
+                ka_evalue: ka,
+                run_evalue_fitted: fitted,
+                run_evalue: Some(3.0),
+                ..unscored.clone()
+            };
+            r.choose_evalue();
+            (r.evalue, r.evalue_source)
+        };
+        assert_eq!(with(None, Some(5.0)), (Some(5.0), Some(EvalueSource::RunFitted)));
+        assert_eq!(with(Some(2.0), Some(5.0)), (Some(2.0), Some(EvalueSource::Ka)));
+        assert_eq!(with(None, None), (Some(3.0), Some(EvalueSource::Run)));
     }
 
     /// An extended region's run is its longest stretch without a mismatch: here positions
@@ -7242,7 +7573,7 @@ mod ka_calibration_tests {
                 }
             }
         }
-        let bins = searcher.calibration_bins(&queries);
+        let bins = searcher.calibration_bins(&queries, ka_bin);
         assert!(bins.n_regions() > BINS_TEST_MIN_REGIONS, "{}", bins.n_regions());
         assert_eq!(bins, scores.into_iter().collect::<ScoreBins>());
         Ok(())
@@ -7276,6 +7607,65 @@ mod ka_calibration_tests {
              no raw sequences to build calibration queries from, so no fit can be made on it. \
              Pass --ka-k."
         );
+        Ok(())
+    }
+
+    /// x of a run is its length times ln(1 / Pr(same)). In bins one position wide at
+    /// Pr(same) = 0.5 (ln 2 nats), a run of 16 at Pr(same) = 0.5 is the middle of bin 16,
+    /// and at Pr(same) = 0.25 it is worth 32 positions. A region whose run or Pr(same) was
+    /// not measured has no x.
+    #[test]
+    fn run_bin_is_run_length_times_ln_one_over_pr_same() {
+        let unscored = MatchedRegion::unscored("q", "t", &MolType::new("hp_lehninger2").unwrap());
+        let with = |pr_same, run_length| {
+            run_bin(&MatchedRegion { pr_same, run_length, ..unscored.clone() }, run_bin_width(0.5))
+        };
+        assert_relative_eq!(with(Some(0.5), 16).unwrap(), 16.5);
+        assert_relative_eq!(with(Some(0.25), 16).unwrap(), 32.5);
+        assert_eq!(with(Some(0.5), 0), None);
+        assert_eq!(with(None, 16), None);
+        assert_eq!(with(Some(0.0), 16), None);
+    }
+
+    /// The run fit is reproducible from the seed, leaves the extension setting alone, is
+    /// stored in the index and read back, and a searcher opened on that index uses it.
+    #[test]
+    fn test_calibrate_runs_on_first25_is_stored_and_used() -> Result<()> {
+        let (dir, mut searcher) = searcher_on_first25()?;
+        let extension = Some(ExtensionParams {
+            scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: DEFAULT_XDROP },
+            ka: None,
+            chain_max_gap: 0,
+            chain_max_shift: 0,
+        });
+        searcher.extension = extension;
+        assert_eq!(searcher.index().run_calibration()?, None);
+        let report = searcher.calibrate_runs(shuffled_settings(2.0, 25))?;
+        assert_eq!(searcher.extension, extension, "calibration restores the extension setting");
+        let fit = report.fitted.clone().expect("25 shuffled BCL2 queries give thousands of runs");
+        println!("{fit:?}");
+        // 25 shuffled queries against the 25 BCL2-family proteins at hp k=12: 9,588 regions
+        // with a measured run. Half the residues are hydrophobic, so one run position is
+        // ln 2 nats and bin L holds the runs of L positions. The line is read off runs of
+        // 13 to 19, and comes out close to the closed form, r_run 1 and K_run 0.5.
+        assert_eq!((fit.n_queries, fit.n_regions), (25, 9588));
+        assert_eq!((fit.query_residues, fit.database_residues), (9288, 9288));
+        assert_eq!((fit.score_lo, fit.score_hi, fit.bend_score), (13, 19, None));
+        assert!((fit.bin_width - 0.693_144_908_545_101).abs() < 1e-12, "{}", fit.bin_width);
+        assert!((fit.r_run - 1.019_938_090_681_110_4).abs() < 1e-12, "{}", fit.r_run);
+        assert!((fit.k - 0.542_588_323_277_201_7).abs() < 1e-12, "{}", fit.k);
+        assert!((fit.rms_residual - 0.043_431_772_594_759_65).abs() < 1e-12);
+        // 4,728 chance regions had a run of 13 or more; the fitted line says 4,774.
+        assert_eq!(fit.survival[2], (13, 4728));
+        let predicted = fit.params().evalue(0.5, 13, 9288.0, 9288.0);
+        assert!((predicted - 4774.19).abs() < 0.01, "{predicted}");
+        assert_eq!(searcher.calibrate_runs(shuffled_settings(2.0, 25))?, report);
+
+        searcher.index().put_run_calibration(&fit)?;
+        assert_eq!(searcher.index().run_calibration()?, Some(fit.clone()));
+        drop(searcher);
+        let reopened = ProteinSearcher::load(dir.path().join("index"))?;
+        assert_eq!(reopened.run_fit, Some(fit.params()));
         Ok(())
     }
 
@@ -7457,7 +7847,7 @@ mod ka_calibration_tests {
             chain_max_gap: 0,
             chain_max_shift: 0,
         });
-        let bins = searcher.calibration_bins(&queries);
+        let bins = searcher.calibration_bins(&queries, ka_bin);
         // 64 regions from 25 shuffled queries at k = 5, in half-nat bins 6 to 18. Extension
         // walks the raw residues for protein20, so some regions score above their exact run.
         let expected: ScoreBins = [

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `--pr-same-from region-database` on `search`, `index` and `calibrate`: the region's Pr(same) counted with the database's class composition in place of the two proteins', so an ordinary region gets the database's value, the same for every pair. `kmerseek index` and `kmerseek calibrate` now store the composition (key `class_composition`, counted on every target); a search with this setting on an index without it stops with a message. Not the default; on trial in the SCOPe40 pilot.
+- `--pr-same-from region-scaled` on `search`, `index` and `calibrate`: the region's Pr(same) times the overlap of the two proteins' compositions, so an ordinary region gets the whole proteins' value. The default comes out above it (0.070 against 0.062 on SCOPe40 under protein20), which makes a 7-position run's E-value 2.3 times too large. Not the default; on trial in the SCOPe40 pilot.
+
+- Added `region_run_fitted_evalue`, the run E-value with its two constants fitted on the index: K_run x m x n x Pr(same)^(r_run x L). `kmerseek index` and `kmerseek calibrate` fit K_run and r_run on the same calibration queries as the Karlin-Altschul fit, with extension off, and store them in the index. `region_evalue` of a region with no Karlin-Altschul E-value is now this value when the index holds a run fit (`region_evalue_source` is `run_fitted`), and `region_run_evalue` as before when it does not. The index format is unchanged: an existing index gets a run fit from `kmerseek calibrate`
+
 ## 0.5.1
 
 A fix release for the 20-letter alphabet, `protein20`. Every other alphabet gives the same results as 0.5.0, and the index format is still version 8, so 0.5.0 indexes can be read. A `protein20` index made with 0.5.0 has no E-value fit: rebuild it, or run `kmerseek calibrate` on it.
