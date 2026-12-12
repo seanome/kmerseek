@@ -6530,6 +6530,29 @@ mod tests {
         Ok(())
     }
 
+    /// What `region-scaled` costs in a low-complexity region: the DSPP decoy against
+    /// TBC1D10B of `region_run_evalue_holds_in_a_low_complexity_region`, a chance match of
+    /// 60 polar positions. DSPP is 15% hydrophobic and TBC1D10B 53%, so their compositions
+    /// overlap by 0.832, and scaling by that takes Pr(same) from 0.715 to 0.595. Over 60
+    /// positions that is a factor of 0.832^60, and the run E-value falls from 7.5 (not
+    /// significant) to 1.7e-4 (called significant), though it is still a chance match. The
+    /// Karlin-Altschul E-value, which `region_evalue` reports when regions are extended,
+    /// stays far above 1 (1,071). A search without extension reports the run E-value.
+    /// Elastin's decoy against FMN2 stays not significant (run E-value 37,850).
+    #[test]
+    fn region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue() -> Result<()> {
+        let scaled = |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::RegionScaled);
+        let (dspp, eln) = nb344_regions(scaled)?;
+        assert_relative_eq!(dspp.pr_same.unwrap(), 0.5946443836869596, epsilon = 1e-12);
+        assert_relative_eq!(dspp.run_evalue.unwrap(), 1.7259507283101446e-4, max_relative = 1e-9);
+        assert_relative_eq!(dspp.ka_evalue.unwrap(), 1070.7477556862211, max_relative = 1e-9);
+        assert_eq!(dspp.evalue, dspp.ka_evalue);
+        assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
+        assert_relative_eq!(eln.run_evalue.unwrap(), 37850.29004315043, max_relative = 1e-9);
+        assert_eq!(eln.ka_evalue, None);
+        Ok(())
+    }
+
     /// Folder, relative to the crate root, for the tables `scripts/plot_region_pr_same_nb344.py`
     /// draws.
     const PR_SAME_FIGURE_DATA_DIR: &str = "docs/images/region_pr_same_nb344";

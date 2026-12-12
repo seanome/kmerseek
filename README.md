@@ -421,7 +421,7 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 | value | Pr(same) is counted from | use it |
 |---|---|---|
 | `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | as before this section was written |
-| `region-scaled` | the same, times the overlap of the two proteins' class compositions | recommended, read at mid-p (`region_run_evalue_midp`) |
+| `region-scaled` | the same, times the overlap of the two proteins' class compositions | closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`); with extension on, because of the low-complexity cost below |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
 
@@ -467,6 +467,16 @@ queries have five or more different-fold hits where chance gives 21 (`region-sca
 `region-scaled` adjusts for each pair's own compositions, so its two misses (gbmr4 on
 mouse at 2.23, hsdm17 on shuffled SCOPe40 at 0.43) are spread over all queries. Neither
 value brings the alphabets within a factor of 2 of each other.
+
+`region-scaled` has a cost in low-complexity regions, which is why it is not the default.
+Take the DSPP decoy against TBC1D10B above, a chance match of 60 polar positions. DSPP is
+15% hydrophobic and TBC1D10B 53%, so their compositions overlap by 0.832, and scaling
+takes Pr(same) from 0.715 to 0.595. Over 60 positions the run E-value falls from 7.5 (not
+significant) to 1.7e-4 (called significant). The Karlin-Altschul E-value of the same
+region stays at 1,071, so a search with extension, which reports that one as
+`region_evalue`, is not misled; a search without extension is. Elastin's decoy against
+FMN2 stays not significant (run E-value 37,850). Test
+`region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue`.
 
 ## Finding what a search spends its time on
 
