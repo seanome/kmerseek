@@ -3,6 +3,7 @@
 use std::io::Write;
 use std::path::Path;
 
+use rstest::rstest;
 use tempfile::TempDir;
 
 use crate::evalue::{run_evalue, DecoyNull, RunCalibration, SplitMix64};
@@ -441,80 +442,42 @@ fn fitted_decoy_search(
 /// protein20 at k=5 has chance runs of 6 and 7 only in numbers large enough to count
 /// (30 per run length), fewer than the three run lengths a line needs, so no fit is
 /// stored and the fitted E-value stays empty.
-#[test]
-fn fitted_run_evalue_on_2mer_shuffled_decoys() {
-    // (alphabet, k, Pr(same) rule, closed-form and fitted run E-value at <= 1, 10 and 100,
-    // r_run and K_run to 3 decimals)
-    let expected = [
-        (
-            "hp_lehninger2",
-            15,
-            PrSameScope::Protein,
-            [6, 157, 1406],
-            [6, 181, 1545],
-            Some((1012, 534)),
-        ),
-        ("gbmr4", 10, PrSameScope::Protein, [28, 178, 1464], [36, 224, 1678], Some((1027, 725))),
-        ("protein20", 5, PrSameScope::Protein, [7, 87, 865], [0, 0, 0], None),
-        (
-            "hp_lehninger2",
-            15,
-            PrSameScope::Region,
-            [4, 107, 1135],
-            [9, 154, 1344],
-            Some((1029, 559)),
-        ),
-        ("gbmr4", 10, PrSameScope::Region, [18, 141, 1057], [17, 152, 1372], Some((913, 160))),
-        ("protein20", 5, PrSameScope::Region, [6, 66, 697], [0, 0, 0], None),
-        (
-            "hp_lehninger2",
-            15,
-            PrSameScope::RegionScaled,
-            [4, 129, 1227],
-            [9, 165, 1481],
-            Some((1016, 501)),
-        ),
-        (
-            "gbmr4",
-            10,
-            PrSameScope::RegionScaled,
-            [25, 164, 1270],
-            [20, 160, 1389],
-            Some((914, 188)),
-        ),
-        ("protein20", 5, PrSameScope::RegionScaled, [7, 82, 852], [0, 0, 0], None),
-        (
-            "hp_lehninger2",
-            15,
-            PrSameScope::RegionDatabase,
-            [4, 114, 1180],
-            [10, 154, 1306],
-            Some((1044, 726)),
-        ),
-        (
-            "gbmr4",
-            10,
-            PrSameScope::RegionDatabase,
-            [27, 165, 1190],
-            [20, 153, 1339],
-            Some((908, 169)),
-        ),
-        ("protein20", 5, PrSameScope::RegionDatabase, [8, 83, 939], [0, 0, 0], None),
-    ];
+///
+/// One test per row: the coverage run (`cargo tarpaulin --timeout 120`) timed out while a
+/// single test ran all twelve searches.
+/// Arguments: alphabet, k, Pr(same) rule, closed-form and fitted run E-value at <= 1, 10
+/// and 100, r_run and K_run to 3 decimals.
+#[rstest]
+#[case("hp_lehninger2", 15, PrSameScope::Protein, [6, 157, 1406], [6, 181, 1545], Some((1012, 534)))]
+#[case("gbmr4", 10, PrSameScope::Protein, [28, 178, 1464], [36, 224, 1678], Some((1027, 725)))]
+#[case("protein20", 5, PrSameScope::Protein, [7, 87, 865], [0, 0, 0], None)]
+#[case("hp_lehninger2", 15, PrSameScope::Region, [4, 107, 1135], [9, 154, 1344], Some((1029, 559)))]
+#[case("gbmr4", 10, PrSameScope::Region, [18, 141, 1057], [17, 152, 1372], Some((913, 160)))]
+#[case("protein20", 5, PrSameScope::Region, [6, 66, 697], [0, 0, 0], None)]
+#[case("hp_lehninger2", 15, PrSameScope::RegionScaled, [4, 129, 1227], [9, 165, 1481], Some((1016, 501)))]
+#[case("gbmr4", 10, PrSameScope::RegionScaled, [25, 164, 1270], [20, 160, 1389], Some((914, 188)))]
+#[case("protein20", 5, PrSameScope::RegionScaled, [7, 82, 852], [0, 0, 0], None)]
+#[case("hp_lehninger2", 15, PrSameScope::RegionDatabase, [4, 114, 1180], [10, 154, 1306], Some((1044, 726)))]
+#[case("gbmr4", 10, PrSameScope::RegionDatabase, [27, 165, 1190], [20, 153, 1339], Some((908, 169)))]
+#[case("protein20", 5, PrSameScope::RegionDatabase, [8, 83, 939], [0, 0, 0], None)]
+fn fitted_run_evalue_on_2mer_shuffled_decoys(
+    #[case] moltype: &str,
+    #[case] ksize: u32,
+    #[case] scope: PrSameScope,
+    #[case] closed_form: [usize; 3],
+    #[case] fitted: [usize; 3],
+    #[case] line: Option<(i64, i64)>,
+) {
     let thousandths = |x: f64| (x * 1000.0).round() as i64;
-    // Every case is measured before any is checked, so one failing run reports them all.
-    let measured: Vec<_> = expected
-        .iter()
-        .map(|&(moltype, ksize, scope, ..)| {
-            let (others, fit) = fitted_decoy_search(moltype, ksize, scope);
-            let count = |e: fn(&SearchResult) -> f64| {
-                [1.0, 10.0, 100.0].map(|x| pairs_at_or_below(&others, x, e))
-            };
-            let line = fit.map(|f| (thousandths(f.r_run), thousandths(f.k)));
-            (moltype, ksize, scope, count(best_run_evalue), count(best_run_evalue_fitted), line)
-        })
-        .collect();
-    assert_eq!(measured, expected);
+    let (others, fit) = fitted_decoy_search(moltype, ksize, scope);
+    let count =
+        |e: fn(&SearchResult) -> f64| [1.0, 10.0, 100.0].map(|x| pairs_at_or_below(&others, x, e));
+    let measured_line = fit.map(|f| (thousandths(f.r_run), thousandths(f.k)));
+    // All three measurements in one assert, so a failing case reports them together.
+    assert_eq!(
+        (count(best_run_evalue), count(best_run_evalue_fitted), measured_line),
+        (closed_form, fitted, line)
+    );
 }
 
 /// Decoy pairs at or below each run E-value cutoff, with pr_same from the region and from
