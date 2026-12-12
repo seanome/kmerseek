@@ -1590,13 +1590,22 @@ impl ProteinSearcher {
     /// and use it from now on for `PrSameScope::RegionDatabase`. Every target, not a
     /// sample, so the stored shares are the database's own: one read of each stored
     /// sequence, once per index. Counts are whole numbers, so the order of the targets
-    /// does not change the result.
+    /// does not change the result. A target read from RocksDB here is dropped once it is
+    /// counted, not put in `sig_cache`: the cache would otherwise hold the whole database.
     pub fn store_database_composition(&mut self) -> IndexResult<()> {
         let mut class_counts = [0u64; 256];
-        for md5 in &self.target_list {
-            let Some(target) = self.target_sketch(md5)? else { continue };
-            for &b in class_sequence(&target).unwrap_or_default() {
+        let mut count = |target: &ProteinSketch| {
+            for &b in class_sequence(target).unwrap_or_default() {
                 class_counts[b as usize] += 1;
+            }
+        };
+        for md5 in &self.target_list {
+            if let Some(entry) = self.index.get_signatures().get(md5) {
+                count(entry.value());
+            } else if let Some(entry) = self.sig_cache.get(md5) {
+                count(entry.value());
+            } else if let Some(target) = self.index.get_signature_by_md5(md5)? {
+                count(&target);
             }
         }
         let total = class_counts.iter().sum::<u64>().max(1) as f64;
