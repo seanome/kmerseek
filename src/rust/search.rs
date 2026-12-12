@@ -337,7 +337,7 @@ fn match_probability(p: &ClassComposition, q: &ClassComposition) -> f64 {
 /// `protein`, which stores no encoded one. None when the sketch stores no sequence, and for
 /// any other alphabet when the encoded one is missing: counting a reduced alphabet's matches
 /// on amino-acid letters would give a pr_same near 0 and wrong runs, with no error.
-fn class_sequence(sketch: &ProteinSketch) -> Option<&[u8]> {
+pub(crate) fn class_sequence(sketch: &ProteinSketch) -> Option<&[u8]> {
     let encoded = sketch.get_moltype_sequence();
     // `MolType::new` stores sourmash's `protein` as `protein20`.
     let sequence = if sketch.moltype().get() == "protein20" {
@@ -362,7 +362,7 @@ pub enum PrSameScope {
     /// The positions inside each region, with the database's class composition in place
     /// of the two proteins' (`database_classes`): a region whose classes come in the shares
     /// the database predicts gets the database's Pr(same), the same for every pair. Needs
-    /// an index that stores the composition (`store_database_composition`).
+    /// an index that stores the composition (`ensure_database_composition`).
     RegionDatabase,
     /// The two whole proteins' class compositions (`match_probability`): one value for
     /// every region of a pair. Kept to reproduce searches made before `Region`.
@@ -1499,13 +1499,17 @@ impl ProteinSearcher {
         self.database_classes.is_some()
     }
 
-    /// Count the class composition of the database on every target, store it in the index,
-    /// and use it from now on for `PrSameScope::RegionDatabase`. Every target, not a
-    /// sample, so the stored shares are the database's own: one read of each stored
-    /// sequence, once per index. Counts are whole numbers, so the order of the targets
+    /// Make sure the index stores the database's class composition, which
+    /// `PrSameScope::RegionDatabase` needs. An index built by this version counted it while
+    /// it was built, and nothing is done. One saved by kmerseek 0.5.1 or earlier has none:
+    /// its classes are counted here on every target, not a sample, with one read of each
+    /// stored sequence, and stored. Counts are whole numbers, so the order of the targets
     /// does not change the result. A target read from RocksDB here is dropped once it is
     /// counted, not put in `sig_cache`: the cache would otherwise hold the whole database.
-    pub fn store_database_composition(&mut self) -> IndexResult<()> {
+    pub fn ensure_database_composition(&mut self) -> IndexResult<()> {
+        if self.index.class_composition()?.is_some() {
+            return Ok(());
+        }
         let mut class_counts = [0u64; 256];
         let mut count = |target: &ProteinSketch| {
             for &b in class_sequence(target).unwrap_or_default() {
@@ -1521,10 +1525,11 @@ impl ProteinSearcher {
                 count(&target);
             }
         }
-        let total = class_counts.iter().sum::<u64>().max(1) as f64;
-        let composition: ClassComposition = std::array::from_fn(|i| class_counts[i] as f64 / total);
-        self.index.put_class_composition(&composition)?;
-        self.database_classes = database_classes(&composition);
+        self.index.put_class_counts(&class_counts)?;
+        self.database_classes = match self.index.class_composition()? {
+            Some(shares) => database_classes(&composition_from_shares(&shares)),
+            None => None,
+        };
         Ok(())
     }
 
@@ -5095,13 +5100,9 @@ mod tests {
             0.5003066414810358,
             epsilon = 1e-12
         );
-        // RegionDatabase: no value until the index stores the database's composition,
-        // then the region's counts with the one target's composition on both sides.
+        // RegionDatabase: the region's counts with the one target's composition, counted
+        // while the index was built, on both sides.
         searcher.set_pr_same_scope(PrSameScope::RegionDatabase);
-        assert!(!searcher.has_database_composition());
-        let without = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
-        assert_eq!(without[0].matched_regions[0].pr_same, None);
-        searcher.store_database_composition()?;
         assert!(searcher.has_database_composition());
         let with = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
         let database = database_classes(&t_comp).unwrap();
@@ -5131,6 +5132,28 @@ mod tests {
             1.0,
             epsilon = 1e-9
         );
+    }
+
+    /// An index saved by kmerseek 0.5.1 has no class counts. `ensure_database_composition`
+    /// then counts them by reading every target, and gets the counts the build makes: on
+    /// the 25 test proteins under hp_lehninger2, 4,637 hydrophobic of 9,288 residues.
+    #[test]
+    fn test_ensure_database_composition_matches_the_build_count() -> Result<()> {
+        let dir = TempDir::new()?;
+        let index = ProteomeIndex::new(dir.path().join("t"), 10, 1, "hp_lehninger2", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        assert!(searcher.has_database_composition());
+        let at_build = searcher.index.class_composition()?.unwrap();
+        assert_eq!(at_build[b'h' as usize], 4637.0 / 9288.0);
+
+        searcher.index.drop_class_counts()?;
+        searcher.database_classes = None;
+        assert_eq!(searcher.index.class_composition()?, None);
+        searcher.ensure_database_composition()?;
+        assert!(searcher.has_database_composition());
+        assert_eq!(searcher.index.class_composition()?.unwrap(), at_build);
+        Ok(())
     }
 
     #[test]

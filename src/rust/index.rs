@@ -58,10 +58,11 @@ const KMERSEEK_VERSION_KEY: &[u8] = b"kmerseek_version";
 /// `ExtensionScoring` reads an older index's fit as wrong numbers rather than failing.
 /// `SCHEMA_VERSION` must move with any such change.
 const KA_CALIBRATION_KEY: &[u8] = b"ka_calibration";
-/// Key of the database's class composition: a bincode `Vec<f64>`, the share of residues in
-/// each class, by class byte. An index built before `--pr-same-from region-database` has
-/// no such key and reads as "no composition stored".
-const CLASS_COMPOSITION_KEY: &[u8] = b"class_composition";
+/// Key of the database's class counts: a bincode `Vec<u64>` of 256 numbers, the residues in
+/// each class over every stored sequence, by class byte. Written with the metadata. An
+/// index built with kmerseek 0.5.1 or earlier has no such key and reads as "no composition
+/// stored".
+const CLASS_COUNTS_KEY: &[u8] = b"class_counts";
 
 /// Number of hash-range shards the k-mer-to-protein index is split into on disk.
 ///
@@ -141,6 +142,12 @@ struct IngestState {
     unique_kmers: usize,
     /// Residues of every sequence written so far that stores one.
     total_residues: u64,
+    /// Residues in each class, by class byte, over every sequence written so far: what
+    /// `--pr-same-from region-database` uses as the background composition. Counted here,
+    /// where each sequence is already in hand, so no second read of the index is needed.
+    /// None for an index saved without them (kmerseek 0.5.1 or earlier): counting only the
+    /// sequences added from now on would give the composition of those alone.
+    class_counts: Option<Vec<u64>>,
     duplicates_skipped: usize,
     /// Names of the entries whose sequence was already stored, by that sequence's md5.
     /// Written to `alias_{md5}_{name}` so search can report every entry.
@@ -161,6 +168,7 @@ impl IngestState {
             saved: false,
             unique_kmers: 0,
             total_residues: 0,
+            class_counts: Some(vec![0; 256]),
             duplicates_skipped: 0,
             aliases: HashMap::new(),
             stats: None,
@@ -890,6 +898,11 @@ impl ProteomeIndex {
             batch.put(format!("sig_{md5}").as_bytes(), &bytes);
             let stored = sketch.get_moltype_sequence().or_else(|| sketch.get_raw_sequence());
             pending.total_residues += stored.map_or(0, str::len) as u64;
+            if let Some(counts) = pending.class_counts.as_mut() {
+                for &class in crate::search::class_sequence(&sketch).unwrap_or_default() {
+                    counts[class as usize] += 1;
+                }
+            }
             for hash in sketch.signature().minhash.mins() {
                 pending.kmer_protein_pairs.push((hash, idx));
             }
@@ -925,6 +938,9 @@ impl ProteomeIndex {
         state.runs = pending.runs;
         state.duplicates_skipped += pending.duplicates_skipped;
         state.total_residues += pending.total_residues;
+        if let (Some(total), Some(added)) = (state.class_counts.as_mut(), pending.class_counts) {
+            total.iter_mut().zip(added).for_each(|(t, a)| *t += a);
+        }
         for (md5, sketch) in retained {
             self.signatures.insert(md5, sketch);
         }
@@ -1126,6 +1142,9 @@ impl ProteomeIndex {
         let mut batch = WriteBatch::default();
         batch.put(b"schema_version", bincode::serialize(&SCHEMA_VERSION)?);
         batch.put(KMERSEEK_VERSION_KEY, bincode::serialize(env!("CARGO_PKG_VERSION"))?);
+        if let Some(counts) = &state.class_counts {
+            batch.put(CLASS_COUNTS_KEY, bincode::serialize(counts)?);
+        }
         batch.put(b"index_metadata", bincode::serialize(&metadata)?);
         self.db.write(batch)?;
         Ok(())
@@ -1190,6 +1209,7 @@ impl ProteomeIndex {
         state.next_idx = metadata.total_signatures;
         state.unique_kmers = metadata.unique_kmers;
         state.total_residues = metadata.total_residues;
+        state.class_counts = self.read_class_counts()?;
         state.shards_written = true;
         state.saved = true;
         state.aliases = self.read_aliases()?;
@@ -1303,6 +1323,7 @@ impl ProteomeIndex {
         state.next_idx = metadata.total_signatures;
         state.unique_kmers = metadata.unique_kmers;
         state.total_residues = metadata.total_residues;
+        state.class_counts = index.read_class_counts()?;
         state.shards_written = true;
         state.saved = true;
         *index.ingest.lock() = state;
@@ -1506,18 +1527,38 @@ impl ProteomeIndex {
         Ok(())
     }
 
-    /// The database's class composition, if stored: the share of residues in each class,
-    /// by class byte.
-    pub fn class_composition(&self) -> IndexResult<Option<Vec<f64>>> {
-        match self.db.get(CLASS_COMPOSITION_KEY)? {
+    /// The saved class counts (`CLASS_COUNTS_KEY`), or None for an index saved without them.
+    fn read_class_counts(&self) -> IndexResult<Option<Vec<u64>>> {
+        match self.db.get(CLASS_COUNTS_KEY)? {
             Some(bytes) => Ok(Some(bincode::deserialize(&bytes)?)),
             None => Ok(None),
         }
     }
 
-    /// Store the database's class composition, replacing any earlier one.
-    pub fn put_class_composition(&self, shares: &[f64]) -> IndexResult<()> {
-        self.db.put(CLASS_COMPOSITION_KEY, bincode::serialize(&shares.to_vec())?)?;
+    /// The database's class composition as last saved: the share of residues in each
+    /// class, by class byte. None for an index saved without class counts (kmerseek 0.5.1
+    /// or earlier) and for one with no residues.
+    pub fn class_composition(&self) -> IndexResult<Option<Vec<f64>>> {
+        let Some(counts) = self.read_class_counts()? else {
+            return Ok(None);
+        };
+        let total: u64 = counts.iter().sum();
+        Ok((total > 0).then(|| counts.iter().map(|&n| n as f64 / total as f64).collect()))
+    }
+
+    /// Store class counts made by reading every stored sequence, for an index that was
+    /// saved without them. Later sequences are added to these counts.
+    pub fn put_class_counts(&self, counts: &[u64; 256]) -> IndexResult<()> {
+        self.db.put(CLASS_COUNTS_KEY, bincode::serialize(&counts.to_vec())?)?;
+        self.ingest.lock().class_counts = Some(counts.to_vec());
+        Ok(())
+    }
+
+    /// Remove the saved class counts, leaving the index as kmerseek 0.5.1 wrote it.
+    #[cfg(test)]
+    pub(crate) fn drop_class_counts(&self) -> IndexResult<()> {
+        self.db.delete(CLASS_COUNTS_KEY)?;
+        self.ingest.lock().class_counts = None;
         Ok(())
     }
 
@@ -2590,6 +2631,34 @@ mod tests {
             assert_eq!(index.total_residues(), 9288);
         }
         assert_eq!(ProteomeIndex::open_for_search(&db_path)?.total_residues(), 9288);
+        Ok(())
+    }
+
+    /// The class counts behind `--pr-same-from region-database` are made while the index
+    /// is built, survive save -> open, skip a repeated sequence as `total_residues` does,
+    /// and go on counting when sequences are added to a reopened index. The 25 test
+    /// proteins hold 9,288 residues: 4,637 hydrophobic and 4,651 polar under
+    /// hp_lehninger2.
+    #[test]
+    fn test_class_counts_made_at_build_persist_and_skip_repeats() -> Result<()> {
+        let dir = tempdir()?;
+        let db_path = dir.path().join("classes.db");
+        let counts = |index: &ProteomeIndex| -> Result<(u64, u64, u64)> {
+            let all = index.read_class_counts()?.unwrap();
+            Ok((all[b'h' as usize], all[b'p' as usize], all.iter().sum()))
+        };
+        {
+            let index = ProteomeIndex::new(&db_path, 10, 1, "hp_lehninger2", true)?;
+            index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+            index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+            assert_eq!(counts(&index)?, (4637, 4651, 9288));
+        }
+        let reopened = ProteomeIndex::open_for_search(&db_path)?;
+        assert_eq!(counts(&reopened)?, (4637, 4651, 9288));
+        let shares = reopened.class_composition()?.unwrap();
+        assert_eq!(shares.len(), 256);
+        assert_eq!(shares[b'h' as usize], 4637.0 / 9288.0);
+        assert_eq!(shares[b'p' as usize], 4651.0 / 9288.0);
         Ok(())
     }
 
