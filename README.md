@@ -420,7 +420,7 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 
 | value | Pr(same) is counted from | use it |
 |---|---|---|
-| `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | as before this section was written |
+| `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | for a search without extension, where `region-scaled` calls a low-complexity chance match significant (see the cost below) |
 | `region-scaled` | the same, times the overlap of the two proteins' class compositions | closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`); with extension on, because of the low-complexity cost below |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
