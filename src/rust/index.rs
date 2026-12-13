@@ -2635,10 +2635,9 @@ mod tests {
     }
 
     /// The class counts behind `--pr-same-from region-database` are made while the index
-    /// is built, survive save -> open, skip a repeated sequence as `total_residues` does,
-    /// and go on counting when sequences are added to a reopened index. The 25 test
-    /// proteins hold 9,288 residues: 4,637 hydrophobic and 4,651 polar under
-    /// hp_lehninger2.
+    /// is built, survive save -> open, and skip a repeated sequence as `total_residues`
+    /// does. The 25 test proteins hold 9,288 residues: 4,637 hydrophobic and 4,651 polar
+    /// under hp_lehninger2.
     #[test]
     fn test_class_counts_made_at_build_persist_and_skip_repeats() -> Result<()> {
         let dir = tempdir()?;
