@@ -1487,8 +1487,7 @@ impl ProteinSearcher {
         self.extension = params;
     }
 
-    /// Count each region's `pr_same` from the region (the default) or from the two whole
-    /// proteins. See `region_pr_same`.
+    /// Choose what each region's `pr_same` is counted from. See `PrSameScope`.
     pub fn set_pr_same_scope(&mut self, scope: PrSameScope) {
         self.pr_same_scope = scope;
     }
@@ -2525,9 +2524,9 @@ impl ProteinSearcher {
         Some(result)
     }
 
-    /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With `Region`
-    /// scope a region outside either stored sequence gets None, as `measure_runs` gives it
-    /// no run length.
+    /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With any of
+    /// the three region scopes a region outside either stored sequence gets None, as
+    /// `measure_runs` gives it no run length.
     fn set_pr_same(
         &self,
         regions: &mut [MatchedRegion],
