@@ -922,7 +922,7 @@ fn main() -> IndexResult<()> {
             if pr_same_from == PrSameScope::RegionDatabase && !searcher.has_database_composition() {
                 return Err(anyhow::anyhow!(
                     "--pr-same-from region-database needs the database's composition in the \
-                     index: run `kmerseek calibrate` on it first"
+                     index: run `kmerseek calibrate --pr-same-from region-database` on it first"
                 )
                 .into());
             }
