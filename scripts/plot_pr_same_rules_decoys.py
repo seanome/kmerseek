@@ -13,7 +13,7 @@ has no relatives, so every pair is a chance pair, and a calibrated E-value calls
 The counts are the ones `region_run_evalue_on_2mer_shuffled_decoys` pins
 (src/rust/tests/test_run_evalue.rs); change them here when that test changes.
 
-Writes docs/images/pr_same_rules_bcl2_decoys.{svg,png}.
+Writes docs/images/pr_same_rules_bcl2_decoys.{pdf,svg,png}.
 """
 
 import os
