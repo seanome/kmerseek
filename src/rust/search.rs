@@ -419,13 +419,22 @@ fn pair_classes(query: &PreparedQuery<'_>, target: &ProteinSketch) -> Option<Pai
 /// sides of every pair: Pr(same) = sum d_c^2, agreeing shares d_c^2 / sum d^2, overlap 1.
 /// With them `region_pr_same` of a region with no agreeing position counted is sum d_c^2
 /// exactly, since its same-composition assumption holds. None when the composition is empty.
-fn database_classes(composition: &ClassComposition) -> Option<PairClasses> {
+///
+/// The pseudo-counts are 2 per class of the alphabet (`Alphabet::size`: 2 for an HP
+/// alphabet, 20 for protein20), not per letter seen in the database: one `X` among the
+/// targets would otherwise take an HP alphabet's weight from 4 to 6 for every pair.
+fn database_classes(composition: &ClassComposition, moltype: &str) -> Option<PairClasses> {
     let pr_same = match_probability(composition, composition);
     if pr_same <= 0.0 {
         return None;
     }
     let agree_shares: ClassComposition = std::array::from_fn(|c| composition[c].powi(2) / pr_same);
-    let n_classes = composition.iter().filter(|&&share| share > 0.0).count();
+    let n_classes =
+        crate::alphabets::Alphabet::from_moltype(crate::alphabets::canonical_moltype(moltype))
+            .map_or_else(
+                || composition.iter().filter(|&&share| share > 0.0).count(),
+                |alphabet| alphabet.size(),
+            );
     Some(PairClasses { pr_same, agree_shares, n_classes, overlap: 1.0 })
 }
 
@@ -1526,7 +1535,9 @@ impl ProteinSearcher {
         }
         self.index.put_class_counts(&class_counts)?;
         self.database_classes = match self.index.class_composition()? {
-            Some(shares) => database_classes(&composition_from_shares(&shares)),
+            Some(shares) => {
+                database_classes(&composition_from_shares(&shares), self.index.moltype())
+            }
             None => None,
         };
         Ok(())
@@ -1835,7 +1846,7 @@ impl ProteinSearcher {
             kmer_protein_index: kmer_protein_index.clone(),
         };
         let database_classes = match index.class_composition()? {
-            Some(shares) => database_classes(&composition_from_shares(&shares)),
+            Some(shares) => database_classes(&composition_from_shares(&shares), index.moltype()),
             None => None,
         };
         Ok(Self {
@@ -5104,7 +5115,7 @@ mod tests {
         searcher.set_pr_same_scope(PrSameScope::RegionDatabase);
         assert!(searcher.has_database_composition());
         let with = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
-        let database = database_classes(&t_comp).unwrap();
+        let database = database_classes(&t_comp, "hp_lehninger2").unwrap();
         let by_hand = region_pr_same(q_seq, t_seq, chain, &database).unwrap();
         let from_database = with[0].matched_regions[0].pr_same.unwrap();
         assert_relative_eq!(from_database, by_hand, epsilon = 1e-12);
@@ -5136,6 +5147,21 @@ mod tests {
     /// An index saved by kmerseek 0.5.1 has no class counts. `ensure_database_composition`
     /// then counts them by reading every target, and gets the counts the build makes: on
     /// the 25 test proteins under hp_lehninger2, 4,637 hydrophobic of 9,288 residues.
+    /// One `X` per 100 residues of an HP database leaves the class count at the
+    /// alphabet's 2, so the pseudo-count weight stays 4 and not 6. protein20 gets 20 even
+    /// when the database shows only 3 letters.
+    #[test]
+    fn database_classes_counts_the_alphabets_classes_not_the_letters_seen() {
+        let mut composition = [0.0; 256];
+        composition[b'h' as usize] = 0.45;
+        composition[b'p' as usize] = 0.54;
+        composition[b'X' as usize] = 0.01;
+        let n = |moltype: &str| database_classes(&composition, moltype).unwrap().n_classes;
+        assert_eq!(n("hp_lehninger2"), 2);
+        assert_eq!(n("hp"), 2);
+        assert_eq!(n("protein20"), 20);
+    }
+
     #[test]
     fn test_ensure_database_composition_matches_the_build_count() -> Result<()> {
         let dir = TempDir::new()?;
