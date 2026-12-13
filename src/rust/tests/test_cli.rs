@@ -1409,7 +1409,7 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
         ),
     );
     // Without a fit the regions are still extended, but carry no Karlin-Altschul E-value:
-    // every region_evalue is the run E-value.
+    // every region_evalue is the run E-value times the step share.
     let mut reader = csv::Reader::from_path(temp_dir.path().join("out.csv"))?;
     let header = reader.headers()?.clone();
     let col = |name: &str| header.iter().position(|h| h == name).unwrap();
@@ -1422,7 +1422,7 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
     let extended = rows.iter().filter(|r| r[mismatches].parse::<u32>().unwrap() > 0).count();
     assert_eq!(extended, 71);
     assert!(rows.iter().all(|r| r[ka_evalue].is_empty()));
-    assert!(rows.iter().all(|r| r[source].starts_with("run")));
+    assert!(rows.iter().all(|r| &r[source] == "run_step"));
     search(&["--extend-mismatch-penalty", "3", "--ka-queries", "25"])?.success().stderr(
         predicate::str::contains(
             "Karlin-Altschul: K 0.0505, r_database 0.916 (fitted now: 25 database queries, 9854 regions; r_database 0.916",
@@ -1754,12 +1754,12 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     let protein = ["--pr-same-from", "protein"];
     type Search<'a> = (&'a str, Vec<&'a str>, &'a [(&'a str, usize)]);
     let searches: [Search; 5] = [
-        ("exact", vec![], &[("run", 330)]),
+        ("exact", vec![], &[("run_step", 330)]),
         ("extended", extend.to_vec(), &[("ka", 322)]),
         // The whole-protein p-value cut, which scales the chance count of shared k-mers
         // with the target's size, decides which targets reach this search's rows: here
         // ASPP2 (33 rows) and FBX10 (24) fail it and the shorter B2CL1 (8) passes.
-        ("no_lambda", no_lambda.to_vec(), &[("run", 69)]),
+        ("no_lambda", no_lambda.to_vec(), &[("run_step", 69)]),
         (
             "chained",
             [extend.as_slice(), chain.as_slice(), protein.as_slice()].concat(),

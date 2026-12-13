@@ -564,8 +564,9 @@ pub enum EvalueSource {
     /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
     /// equal.
     KaChain,
-    /// `region_run_evalue`.
-    Run,
+    /// `region_run_evalue` times the share of a cutoff that chance runs fill
+    /// (`run_evalue_step`).
+    RunStep,
 }
 
 /// Expected number of runs of at least `run_length` class-identical positions between an
@@ -630,8 +631,9 @@ pub fn run_step_share(pr_same: f64) -> f64 {
 
 /// The run E-value times the share of the cutoff that chance runs fill:
 /// `run_evalue` x `run_step_share(pr_same)`. A cut on it lets through, on average, as many
-/// chance runs as it says, in every alphabet. Reported beside `run_evalue`, never in place
-/// of it: see `region_run_evalue_on_2mer_shuffled_decoys`.
+/// chance runs as it says, in every alphabet. This is `region_evalue` for a region with no
+/// Karlin-Altschul E-value; `region_run_evalue` keeps the plain value. See
+/// `region_run_evalue_on_2mer_shuffled_decoys`.
 pub fn run_evalue_step(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64) -> f64 {
     run_evalue(pr_same, run_length, m, n, n_targets) * run_step_share(pr_same)
 }

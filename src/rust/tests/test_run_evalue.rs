@@ -5,7 +5,7 @@ use std::path::Path;
 
 use tempfile::TempDir;
 
-use crate::evalue::{run_evalue, SplitMix64};
+use crate::evalue::{run_evalue, EvalueSource, SplitMix64};
 use crate::index::ProteomeIndex;
 use crate::search::{
     PrSameScope, ProteinSearcher, SearchFilters, SearchResult, DEFAULT_BATCH_SIZE,
@@ -279,10 +279,13 @@ fn best_run_evalue_midp(r: &SearchResult) -> f64 {
         .fold(f64::INFINITY, f64::min)
 }
 
+/// The smallest `region_evalue` among the pair's regions. The search is exact, so every one
+/// is the run E-value times the step share (`EvalueSource::RunStep`).
 fn best_run_evalue_step(r: &SearchResult) -> f64 {
     r.matched_regions
         .iter()
-        .filter_map(|region| region.run_evalue_step)
+        .inspect(|region| assert_eq!(region.evalue_source, Some(EvalueSource::RunStep)))
+        .filter_map(|region| region.evalue)
         .fold(f64::INFINITY, f64::min)
 }
 
@@ -367,7 +370,8 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// Averaged over where the cut falls in that step, chance runs fill only
 /// (1 - Pr(same)) / ln(1 / Pr(same)) of the cutoff (`evalue::run_step_share`): 0.72 at
 /// hp_lehninger2, 0.66 at gbmr4, 0.34 at protein20. The run E-value times that share
-/// (`run_evalue_step`) removes the gap on average. Its counts, pinned as measured:
+/// (`evalue::run_evalue_step`) removes the gap on average. It is `region_evalue` here, since
+/// the search is exact. Its counts, pinned as measured:
 ///
 /// | rule               | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10   | protein20 5 | calibrated |
 /// |--------------------|-------------------------------|------------|-------------|------------|
@@ -384,8 +388,8 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 #[test]
 fn region_run_evalue_on_2mer_shuffled_decoys() {
     // (alphabet, k, Pr(same) rule, pairs with a region against other decoys, run E-value at
-    // <= 1 and <= 10, mid-p run E-value at <= 1 and <= 10, run E-value x step share at <= 1
-    // and <= 10)
+    // <= 1 and <= 10, mid-p run E-value at <= 1 and <= 10, region_evalue (run E-value x step
+    // share) at <= 1 and <= 10)
     let expected = [
         ("hp_lehninger2", 15, PrSameScope::Protein, 8386, [6, 157], [11, 207], [15, 216]),
         ("hp_lehninger2", 12, PrSameScope::Protein, 11940, [6, 157], [11, 207], [15, 216]),

@@ -276,7 +276,8 @@ enum Commands {
         /// the index was built with another), so every region gets an E-value with no fit
         /// at search time. An index with no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
-        /// pair has a positive lambda; exact regions' `region_evalue` is `region_run_evalue`.
+        /// pair has a positive lambda; exact regions' `region_evalue` is `region_run_evalue`
+        /// times (1 - Pr(same)) / ln(1 / Pr(same)), the share of a cutoff chance runs fill.
         #[arg(long)]
         extend_mismatch_penalty: Option<f64>,
 
@@ -300,8 +301,8 @@ enum Commands {
         /// query position and a random target position fall in the same class, from the
         /// two sequences' class frequencies (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
-        /// Used only with --extend-mismatch-penalty. `region_run_evalue`, which
-        /// `region_evalue` falls back to on every other row, needs no K.
+        /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
+        /// falls back to on every other row, needs no K.
         #[arg(long)]
         ka_k: Option<f64>,
 
@@ -319,7 +320,7 @@ enum Commands {
         /// Calibration queries to fit r_database and K on when the index has no fit for
         /// this penalty and give-up margin and --ka-k is unset. With 0, or when the fit is
         /// refused, regions are still extended but get no region_ka_bits or
-        /// region_ka_evalue, and region_evalue is region_run_evalue.
+        /// region_ka_evalue, and region_evalue is the run E-value times the step factor.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 

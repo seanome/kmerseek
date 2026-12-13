@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Chance pairs called at E <= 10 by the run E-value and by the run E-value times the step
-share, for each alphabet and each way of counting Pr(same), drawn.
+"""Chance pairs called at E <= 10 by the plain run E-value and by region_evalue (the run
+E-value times the step factor), for each alphabet and each way of counting Pr(same), drawn.
 
     python scripts/plot_run_evalue_step_decoys.py
 
 The run E-value of a run of L agreeing positions falls by a factor of Pr(same) for each
 extra position, and L is a whole number. So on average chance runs fill only
 (1 - Pr(same)) / ln(1 / Pr(same)) of a cutoff: 0.72 at hp_lehninger2, 0.66 at gbmr4,
-0.34 at protein20. `region_run_evalue_step` multiplies the run E-value by that share.
+0.34 at protein20. `region_evalue` multiplies the run E-value by that share when the
+region has no Karlin-Altschul E-value, as in this exact search.
 
 The 25 BCL-2-like test proteins are searched against 500 decoys (each protein shuffled
 20 times keeping its dipeptide counts), exact search, and each query's own 20 shuffles
@@ -29,7 +30,7 @@ import pubfig as pf  # noqa: E402
 OUT = "docs/images/run_evalue_step_bcl2_decoys"
 CALIBRATED = 240
 ALPHABETS = ["hp_lehninger2\nk = 15", "gbmr4\nk = 10", "protein20\nk = 5"]
-# --pr-same-from value: ([run E-value <= 10], [run E-value x step share <= 10]), one
+# --pr-same-from value: ([region_run_evalue <= 10], [region_evalue <= 10]), one
 # number per alphabet in the order of ALPHABETS.
 COUNTS = {
     "protein": ([157, 178, 87], [216, 259, 274]),
@@ -46,14 +47,14 @@ def main():
     xs = list(range(len(ALPHABETS)))
     for ax, letter, (rule, (plain, step)) in zip(axs, "abcde", COUNTS.items()):
         ax.axhline(CALIBRATED, color="black", ls="--", label="calibrated: 240 pairs", zorder=1)
-        ax.plot(xs, plain, "o", mfc="white", color=pf.GREY, ms=4, label="run E-value")
+        ax.plot(xs, plain, "o", mfc="white", color=pf.GREY, ms=4, label="region_run_evalue (plain run E-value)")
         ax.plot(
             xs,
             step,
             "o",
             color=pf.OKABE_ITO["blue"],
             ms=4,
-            label="run E-value x (1 - Pr(same)) / ln(1 / Pr(same))",
+            label="region_evalue = region_run_evalue x (1 - Pr(same)) / ln(1 / Pr(same))",
         )
         for x, n, s in zip(xs, plain, step):
             for value in (n, s):

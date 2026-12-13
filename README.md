@@ -257,22 +257,22 @@ never `inf`, so a numeric filter such as `awk '$c <= 10'` cannot read it as 0.
 | `region_run_length` | L, the longest run inside the region where query and target are in the same class at every position. The region's length for an exact region; the longest stretch without a mismatch for an extended one. | all |
 | `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from` has three other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
-| `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below). Kept for older notebooks; use `region_run_evalue_step` to read one cutoff across alphabets | all |
-| `region_run_evalue_step` | `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)), the share of a cutoff that chance runs fill ([Reading one cutoff across alphabets](#reading-one-cutoff-across-alphabets)) | all |
+| `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below). Kept for older notebooks; to compare alphabets, use `region_evalue` | all |
 | `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose pair has λ > 0; empty otherwise |
-| `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_evalue` | all |
-| `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), or `run` | all |
+| `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)) ([One cutoff across alphabets](#one-cutoff-across-alphabets)) | all |
+| `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), or `run_step` (the run E-value times that factor) | all |
 
 `region_evalue` is never the smaller of the two E-values. Picking the better of two tests
 makes a region look more significant than either test says.
 
 ### Which one to use
 
-Use `region_evalue`. `region_run_evalue` and `region_ka_evalue` are the two values it is
-chosen from, and `region_evalue_source` says which one it is. Which one you get depends
+Use `region_evalue`. It is chosen from `region_ka_evalue` and `region_run_evalue`, and
+`region_evalue_source` says which one it came from. Which one you get depends
 only on whether the search was run with `--extend-mismatch-penalty`:
 
-- without it, every region is exact and `region_evalue` is `region_run_evalue`;
+- without it, every region is exact and `region_evalue` is `region_run_evalue` times
+  (1 − Pr(same)) / ln(1 / Pr(same));
 - with it, `region_evalue` is `region_ka_evalue` on every row whose pair has λ > 0.
 
 Three of CED9's regions against the 300 human proteins in
@@ -282,27 +282,31 @@ Three of CED9's regions against the 300 human proteins in
 
 | target | search | query span | length | mismatches | L | `region_run_evalue` | `region_ka_evalue` | `region_evalue` | source |
 |---|---|---|---|---|---|---|---|---|---|
-| RTN3_HUMAN | exact | 198-221 | 23 | 0 | 23 | 1.9 | empty | 1.9 | `run` |
-| RTN3_HUMAN | extended | 198-221 | 23 | 0 | 23 | 1.9 | 9.0 | 9.0 | `ka` |
-| CUL1_HUMAN | exact | 152-172 | 20 | 0 | 20 | 15.2 | empty | 15.2 | `run` |
-| CUL1_HUMAN | extended | 139-188 | 49 | 7 | 20 | 15.2 | 1.3 | 1.3 | `ka` |
-| BCL2_HUMAN | exact | 162-181 | 19 | 0 | 19 | 34.2 | empty | 34.2 | `run` |
-| BCL2_HUMAN | extended | 162-188 | 26 | 2 | 19 | 34.2 | 33.8 | 33.8 | `ka` |
+| RTN3_HUMAN | exact | 198-221 | 23 | 0 | 23 | 2.5 | empty | 1.8 | `run_step` |
+| RTN3_HUMAN | extended | 198-221 | 23 | 0 | 23 | 2.5 | 5.8 | 5.8 | `ka` |
+| CUL1_HUMAN | exact | 152-172 | 20 | 0 | 20 | 16.0 | empty | 11.5 | `run_step` |
+| CUL1_HUMAN | extended | 139-188 | 49 | 7 | 20 | 16.5 | 0.53 | 0.53 | `ka` |
+| BCL2_HUMAN | exact | 162-181 | 19 | 0 | 19 | 79.5 | empty | 58.6 | `run_step` |
+| BCL2_HUMAN | extended | 162-188 | 26 | 2 | 19 | 51.7 | 32.1 | 32.1 | `ka` |
 
-`region_run_evalue` looks only at the longest exact run (L), so for these three regions it
-is the same in both searches. `region_ka_evalue` scores the whole extended region. CUL1's region grew from 20
-to 49 positions with 7 mismatches, and its E-value dropped from 15.2 to 1.3. RTN3's region
-did not grow, and the Karlin-Altschul value is 4.8 times the run value: the run
-E-value assumes positions are independent, while K for `region_ka_evalue` was fitted on the
-database's own proteins (`r_database` 0.80, K 0.0021 for this index). Over all 59 regions
-of the extended search:
+In the exact search `region_evalue` is `region_run_evalue` times
+(1 − Pr(same)) / ln(1 / Pr(same)), 0.72 to 0.74 here
+([One cutoff across alphabets](#one-cutoff-across-alphabets)).
+`region_run_evalue` looks only at the longest exact run (L), which is the same in both
+searches. Its Pr(same) is counted from the region's positions, so it changes where the
+region grew: BCL2's goes from 79.5 to 51.7. `region_ka_evalue` scores the whole extended
+region. CUL1's region grew from 20 to 49 positions with 7 mismatches, and its
+`region_evalue` dropped from 11.5 to 0.53. RTN3's region did not grow, and the
+Karlin-Altschul value is 2.4 times the run value: the run E-value assumes positions are
+independent, while K for `region_ka_evalue` was fitted on the database's own proteins
+(`r_database` 0.90, K 0.0028 for this index). Over all 63 regions of the extended search:
 
 ![region_ka_evalue against region_run_evalue for CED9 vs 300 human proteins](docs/images/evalue_columns_ced9_bcl2_human_k19.png)
 
 Drawn by `scripts/plot_evalue_columns_ced9.py`, which lists the commands that made the CSV.
-For a region with no mismatch (blue circles) `region_ka_evalue` is 1.4 to 4.8 times
-`region_run_evalue`. For a region that grew past mismatches (orange triangles) it is 0.09
-to 1.0 times: the mismatches it crossed are paid for, and the matches past them count.
+For a region with no mismatch (blue circles) `region_ka_evalue` is 0.77 to 2.4 times
+`region_run_evalue`. For a region that grew past mismatches (orange triangles) it is 0.03
+to 0.77 times: the mismatches it crossed are paid for, and the matches past them count.
 
 The run E-value counts each run once, where it starts. Inside a diagonal (one offset
 between query and target) a run starts where the position before it disagrees, which
@@ -374,55 +378,71 @@ shuffles, with Pr(same) from each region: pairs called at each run E-value cutof
 every cutoff; k = 12 and k = 15 give the same counts, so their lines lie on top of each
 other. Drawn by `scripts/plot_run_evalue_checks.py`.
 
-### Reading one cutoff across alphabets
+### One cutoff across alphabets
 
-L, the run length, is a whole number, and one more agreeing position multiplies the run
-E-value by Pr(same). So a cut at E <= x passes chance runs whose own E-values lie anywhere
-from Pr(same) × x up to x. Averaged over where the cut falls in that step, chance runs
-fill only this share of the cutoff:
+L is a whole number, and one more agreeing position multiplies the run E-value by
+Pr(same). So a cut at E <= x passes chance runs whose own run E-values lie anywhere from
+Pr(same) × x up to x. Averaged over where the cut falls in that step, chance runs fill only
+part of the cutoff. For a region with no Karlin-Altschul E-value, `region_evalue` is the
+run E-value times that part:
 
 ```text
-share = (1 − Pr(same)) / ln(1 / Pr(same))
+E_step = E_run × (1 − Pr(same)) / ln(1 / Pr(same))
+E_run  = Pr(same)^L × ((1 − Pr(same)) × m × n + n_targets × (m − 1) + n)
 ```
 
-The share is 0.72 with two classes (Pr(same) about 0.50), 0.66 at `gbmr4` (0.40) and 0.34
-at `protein20` (0.061). So without it the same E-value means different things in different
-alphabets. The mid-p value multiplies by (1 + Pr(same)) / 2, which closes only part of the
-gap: chance runs then fill 0.96, 0.94 and 0.63 of the cutoff. `region_run_evalue_step` is
-`region_run_evalue` × share, which closes it on average.
+- E_step: `region_evalue`, on rows whose `region_evalue_source` is `run_step`.
+- E_run: `region_run_evalue`, the plain run E-value.
+- Pr(same): the chance that one query position and one target position are in the same
+  class, from the `--pr-same-from` rule (`region_pr_same`).
+- L: the longest run of agreeing positions in the region (`region_run_length`).
+- m: the number of residues in the query.
+- n: the number of residues in the database, stored in the index.
+- n_targets: the number of proteins in the database.
 
-On the BCL-2 decoy test above (each query's own 20 shuffles left out, exact search), the
-pairs called at each cutoff, where a calibrated E-value calls 2.4, 24 and 240. Each entry
-gives `hp_lehninger2` k=15 / `gbmr4` k=10 / `protein20` k=5:
+The factor (1 − Pr(same)) / ln(1 / Pr(same)) is 0.72 with two classes (Pr(same) about
+0.50), 0.66 at `gbmr4` (0.40) and 0.34 at `protein20` (0.061). Without it, the same plain
+run E-value lets through a different share of chance runs in each alphabet. The mid-p
+value multiplies by (1 + Pr(same)) / 2 instead, which closes only part of the gap: chance
+runs then fill 0.96, 0.94 and 0.63 of the cutoff. `region_run_evalue_midp` is kept for
+older notebooks; to compare alphabets, use `region_evalue`.
+
+On the BCL-2 decoy test above (each query's own 20 shuffles left out, exact search, so
+`region_evalue` is E_step on every row), the pairs called at each cutoff, where a
+calibrated E-value calls 2.4, 24 and 240. Each entry gives `hp_lehninger2` k=15 / `gbmr4`
+k=10 / `protein20` k=5:
 
 | `--pr-same-from` | E-value | E <= 0.1 | E <= 1 | E <= 10 |
 |---|---|---|---|---|
 | `protein` | `region_run_evalue` | 0 / 3 / 1 | 6 / 28 / 7 | 157 / 178 / 87 |
-| `protein` | `region_run_evalue_step` | 0 / 4 / 4 | 15 / 40 / 42 | 216 / 259 / 274 |
+| `protein` | `region_evalue` | 0 / 4 / 4 | 15 / 40 / 42 | 216 / 259 / 274 |
 | `region` (default) | `region_run_evalue` | 0 / 2 / 1 | 4 / 18 / 6 | 107 / 141 / 66 |
-| `region` (default) | `region_run_evalue_step` | 0 / 4 / 1 | 8 / 31 / 16 | 156 / 195 / 106 |
+| `region` (default) | `region_evalue` | 0 / 4 / 1 | 8 / 31 / 16 | 156 / 195 / 106 |
 | `region-scaled` | `region_run_evalue` | 0 / 3 / 1 | 4 / 25 / 7 | 129 / 164 / 82 |
-| `region-scaled` | `region_run_evalue_step` | 0 / 6 / 4 | 12 / 41 / 34 | 184 / 238 / 231 |
-| `region-part-scaled` | `region_run_evalue_step` | 0 / 4 / 4 | 9 / 35 / 34 | 157 / 209 / 210 |
-| `region-database` | `region_run_evalue_step` | 0 / 4 / 4 | 8 / 37 / 49 | 158 / 225 / 213 |
+| `region-scaled` | `region_evalue` | 0 / 6 / 4 | 12 / 41 / 34 | 184 / 238 / 231 |
+| `region-part-scaled` | `region_evalue` | 0 / 4 / 4 | 9 / 35 / 34 | 157 / 209 / 210 |
+| `region-database` | `region_evalue` | 0 / 4 / 4 | 8 / 37 / 49 | 158 / 225 / 213 |
 
-At E <= 10 the `region_run_evalue_step` counts of the three alphabets are within 1.3 times
-of each other under `protein` and `region-scaled`, where the plain run E-value is 2 times
-apart. Under `region` `protein20` stays low, at 106. At E <= 1 the step value passes more
-than the calibrated 24 pairs at `gbmr4` under every rule (31 to 41). It does so at
-`protein20` under every rule but `region` (34 to 49). These are 25 proteins and 480 decoys, not a proteome (test
+At E <= 10 the `region_evalue` counts of the three alphabets are within 1.3 times of each
+other under `protein` and `region-scaled`, where the plain run E-value is 2 times apart.
+Under `region`, `protein20` stays low, at 106.
+
+The cost: `region_evalue` can call more chance hits than its cutoff says. At E <= 1 it
+calls 40 pairs at `gbmr4` and 42 at `protein20` under `protein`, where 24 is calibrated.
+That is inside the range of 0.5 to 2 times calibrated, but above it. At `gbmr4` it calls
+more than 24 under every rule (31 to 41), and at `protein20` under every rule but `region`
+(34 to 49). The plain `region_run_evalue` goes over 24 only at `gbmr4`, under `protein` (28),
+`region-scaled` (25) and `region-database` (27).
+These are 25 proteins and 480 decoys, not a proteome (test
 `region_run_evalue_on_2mer_shuffled_decoys`).
 
-![Chance pairs called at E <= 10 by the run E-value and by the run E-value times the step share, for three alphabets under each --pr-same-from value](docs/images/run_evalue_step_bcl2_decoys.png)
+![Chance pairs called at E <= 10 by the plain run E-value and by region_evalue, for three alphabets under each --pr-same-from value](docs/images/run_evalue_step_bcl2_decoys.png)
 
-Open grey circles are `region_run_evalue`, filled blue circles `region_run_evalue_step`,
-and the dashed line is the calibrated 240 pairs. Drawn by
-`scripts/plot_run_evalue_step_decoys.py`.
+Open grey circles are `region_run_evalue`, filled blue circles `region_evalue`, and the
+dashed line is the calibrated 240 pairs. Drawn by `scripts/plot_run_evalue_step_decoys.py`.
 
-`region_evalue` stays the plain run E-value (or the Karlin-Altschul value for an extended
-region): the plain value never calls more chance hits than its cutoff promises, so it is
-the one to rank and filter by. Use `region_run_evalue_step` to set one cutoff that means
-the same in every alphabet.
+For an extended region with a Karlin-Altschul E-value, `region_evalue` is that value,
+without the factor: its score is not a whole-number run length.
 
 ### Pr(same) in low-complexity regions
 
@@ -520,16 +540,18 @@ six shuffled queries have 199 to 349 chance hits each, and on SCOPe40 under prot
 queries have five or more different-fold hits where chance gives 21 (`region-scaled`: 15).
 `region-scaled` adjusts for each pair's own compositions, so its two misses (gbmr4 on
 mouse at 2.23, hsdm17 on shuffled SCOPe40 at 0.43) are spread over all queries.
-Under `region-scaled`, `region_run_evalue_step` brings the three alphabets within 1.3 times
-of each other at E <= 10: 184 to 238 pairs, against 82 to 164 for the plain run E-value.
-This is the BCL-2 decoy test only, not a proteome (see
-[Reading one cutoff across alphabets](#reading-one-cutoff-across-alphabets)).
+On the BCL-2 decoy test, `region_evalue` (the run E-value times the step factor) brings the
+three alphabets within 1.3 times of each other at E <= 10 under `region-scaled`: 184 to
+238 pairs, against 82 to 164 for the plain run E-value. Under `region` it narrows the gap
+less, 106 to 195 against 66 to 141. This is the BCL-2 decoy test only, not a proteome (see
+[One cutoff across alphabets](#one-cutoff-across-alphabets)).
 
 `region-scaled` has a cost in low-complexity regions, which is why it is not the default.
 Take the DSPP decoy against TBC1D10B above, a chance match of 60 polar positions. DSPP is
 15% hydrophobic and TBC1D10B 53%, so their compositions overlap by 0.832, and scaling
 takes Pr(same) from 0.715 to 0.595. Over 60 positions the run E-value falls from 7.5 (not
-significant) to 1.7e-4 (called significant). The Karlin-Altschul E-value of the same
+significant) to 1.7e-4 (called significant). Under `region`, an exact search reports
+`region_evalue` 6.4 for it: 7.5 times the step factor 0.85, still not significant. The Karlin-Altschul E-value of the same
 region stays at 1,071, so a search with extension, which reports that one as
 `region_evalue`, is not misled; a search without extension is. Elastin's decoy against
 FMN2 stays not significant in the extended region at FMN2 870 (run E-value 37,850). Test
@@ -537,7 +559,8 @@ FMN2 stays not significant in the extended region at FMN2 870 (run E-value 37,85
 
 In an exact search the elastin decoy's longest run against FMN2 is elsewhere: 60 positions
 starting at FMN2 1119, 59 hydrophobic and 1 polar. There `region` gives a run E-value of
-518 and `region-scaled` gives 0.50, which calls this chance match significant (test
+518 (`region_evalue` 458) and `region-scaled` gives 0.50 (`region_evalue` 0.42), which
+calls this chance match significant (test
 `eln_fmn2_exact_run_under_region_and_region_scaled`; k = 19, human-proteome sizes).
 
 `region-part-scaled` is a try at keeping the correction without that cost. A region's
