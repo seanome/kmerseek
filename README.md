@@ -431,8 +431,8 @@ against 0.062 on runs of 7 positions between SCOPe40 domains under protein20, wh
 the run E-value 2.3 times too large. `region-scaled` multiplies by the overlap of the two
 compositions, (sum over classes c of sqrt(p_c q_c))^2, which removes exactly that factor
 and still gives a run all in one class no credit. `region-database` instead takes one
-composition, the database's, for both sides of every pair, as BLAST does. The index counts
-that composition while it is built. An index made by kmerseek 0.5.1 or earlier has none:
+composition, the database's, for both sides of every pair. The index counts that composition
+while it is built. An index made by kmerseek 0.5.1 or earlier has none:
 run `kmerseek calibrate` on it once.
 
 The fits stored in an index are made with one value of `--pr-same-from`. Pass the same
