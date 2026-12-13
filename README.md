@@ -416,12 +416,13 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 
 ### Which `--pr-same-from` to use
 
-`--pr-same-from` chooses what Pr(same) is counted from. There are four values:
+`--pr-same-from` chooses what Pr(same) is counted from. There are five values:
 
 | value | Pr(same) is counted from | use it |
 |---|---|---|
 | `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | for a search without extension, where `region-scaled` calls a low-complexity chance match significant (see the cost below) |
 | `region-scaled` | the same, times the overlap of the two proteins' class compositions | closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`); with extension on, because of the low-complexity cost below |
+| `region-part-scaled` | `region-scaled`, with the overlap applied only as far as the count rests on the two whole proteins | not yet: it passes the low-complexity check and the test decoys, and is not measured on a proteome |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
 
@@ -438,14 +439,16 @@ run `kmerseek calibrate` on it once.
 The fits stored in an index are made with one value of `--pr-same-from`. Pass the same
 value to `kmerseek index` (or `kmerseek calibrate`) and to `kmerseek search`.
 
-![Chance pairs called at a run E-value of 10 under each of the four --pr-same-from values, for three alphabets](docs/images/pr_same_rules_bcl2_decoys.png)
+![Chance pairs called at a run E-value of 10 under each of the five --pr-same-from values, for three alphabets](docs/images/pr_same_rules_bcl2_decoys.png)
 
 The 25 BCL-2-like test proteins against 480 decoys each (other proteins' shuffles, which
 have no relatives, so every pair is a chance pair). A calibrated E-value calls 240 pairs
 at E <= 10; higher is closer to calibrated, and above the dashed line is too many. Open
-circles are `region_run_evalue`, filled circles `region_run_evalue_midp`. Both new values
-come closer to 240 than `region` in every panel, and only `protein` goes over it (gbmr4,
-246). Test `region_run_evalue_on_2mer_shuffled_decoys`; drawn by
+circles are `region_run_evalue`, filled circles `region_run_evalue_midp`. `region-scaled`
+and `region-database` come closer to 240 than `region` in every panel, and only `protein`
+goes over it (gbmr4, 246). `region-part-scaled` sits between `region` and `region-scaled`:
+at `region`'s count under hp_lehninger2 (154 against 153), where runs are long and there
+are two classes, and near `region-scaled`'s under protein20 (106 against 115). Test `region_run_evalue_on_2mer_shuffled_decoys`; drawn by
 `scripts/plot_pr_same_rules_decoys.py`.
 
 On larger databases (seanome/2024-kmerseek-analysis PR 234), chance or different-fold
@@ -477,6 +480,30 @@ region stays at 1,071, so a search with extension, which reports that one as
 `region_evalue`, is not misled; a search without extension is. Elastin's decoy against
 FMN2 stays not significant (run E-value 37,850). Test
 `region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue`.
+
+`region-part-scaled` is a try at keeping the correction without that cost. A region's
+count has two parts: its own A agreeing positions, and alpha pseudo-counts spread by what
+the two whole proteins predict (2 per class). The overlap corrects the second part only,
+so it is raised to that part's share, alpha / (A + alpha):
+
+```text
+pr_same = region's Pr(same) x overlap^(alpha / (A + alpha))
+```
+
+For the DSPP decoy against TBC1D10B, A is 60 and alpha is 4, so the overlap of 0.832
+becomes 0.832^(4/64) = 0.989. For a run of 7 under protein20, alpha is 40 and the share
+is 40/47, so nearly the whole overlap stays.
+
+| chance match, hp_lehninger2 | run E-value, `region` | `region-part-scaled` | `region-scaled` |
+|---|---|---|---|
+| DSPP decoy against TBC1D10B | 7.5 | 3.9 | 1.7e-4 |
+| elastin decoy against FMN2 | 1.4 million | 1.4 million | 37,850 |
+
+Both low-complexity decoys stay not significant, and a short run in a large alphabet,
+where the pilot found `region` most too cautious, keeps most of the correction. The
+exponent is a choice, not derived, and the setting has been run on the test decoys only.
+Tests `region_part_scaled_does_not_call_the_low_complexity_decoys` and
+`region_part_scaled_runs_from_the_proteins_value_to_the_regions`.
 
 ## Finding what a search spends its time on
 
