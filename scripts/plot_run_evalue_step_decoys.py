@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Chance pairs called at E <= 10 by the run E-value and by the run E-value times the step
+share, for each alphabet and each way of counting Pr(same), drawn.
+
+    python scripts/plot_run_evalue_step_decoys.py
+
+The run E-value of a run of L agreeing positions falls by a factor of Pr(same) for each
+extra position, and L is a whole number. So on average chance runs fill only
+(1 - Pr(same)) / ln(1 / Pr(same)) of a cutoff: 0.72 at hp_lehninger2, 0.66 at gbmr4,
+0.34 at protein20. `region_run_evalue_step` multiplies the run E-value by that share.
+
+The 25 BCL-2-like test proteins are searched against 500 decoys (each protein shuffled
+20 times keeping its dipeptide counts), exact search, and each query's own 20 shuffles
+are left out. A decoy has no relatives, so every pair is a chance pair, and a calibrated
+E-value calls 25 x 480 / 500 x 10 = 240 pairs at E <= 10.
+
+The counts are the ones `region_run_evalue_on_2mer_shuffled_decoys` pins
+(src/rust/tests/test_run_evalue.rs); change them here when that test changes.
+
+Writes docs/images/run_evalue_step_bcl2_decoys.{pdf,svg,png}.
+"""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pubfig as pf  # noqa: E402
+
+OUT = "docs/images/run_evalue_step_bcl2_decoys"
+CALIBRATED = 240
+ALPHABETS = ["hp_lehninger2\nk = 15", "gbmr4\nk = 10", "protein20\nk = 5"]
+# --pr-same-from value: ([run E-value <= 10], [run E-value x step share <= 10]), one
+# number per alphabet in the order of ALPHABETS.
+COUNTS = {
+    "protein": ([157, 178, 87], [216, 259, 274]),
+    "region (default)": ([107, 141, 66], [156, 195, 106]),
+    "region-scaled": ([129, 164, 82], [184, 238, 231]),
+    "region-part-scaled": ([110, 150, 81], [157, 209, 210]),
+    "region-database": ([114, 165, 83], [158, 225, 213]),
+}
+
+
+def main():
+    pf.use_style()
+    fig, axs = pf.figure(pf.TWO_COLUMN_MM, 62, ncols=len(COUNTS), sharey=True)
+    xs = list(range(len(ALPHABETS)))
+    for ax, letter, (rule, (plain, step)) in zip(axs, "abcde", COUNTS.items()):
+        ax.axhline(CALIBRATED, color="black", ls="--", label="calibrated: 240 pairs", zorder=1)
+        ax.plot(xs, plain, "o", mfc="white", color=pf.GREY, ms=4, label="run E-value")
+        ax.plot(
+            xs,
+            step,
+            "o",
+            color=pf.OKABE_ITO["blue"],
+            ms=4,
+            label="run E-value x (1 - Pr(same)) / ln(1 / Pr(same))",
+        )
+        for x, n, s in zip(xs, plain, step):
+            for value in (n, s):
+                ax.annotate(
+                    str(value),
+                    (x, value),
+                    xytext=(4, 0),
+                    textcoords="offset points",
+                    va="center",
+                    fontsize=5,
+                    bbox={"fc": "white", "ec": "none", "pad": 0.3},
+                    zorder=3,
+                )
+        ax.set_xticks(xs, ALPHABETS, fontsize=5)
+        ax.set_xlim(-0.4, len(ALPHABETS) - 0.4)
+        ax.set_ylim(0, 300)
+        ax.set_title(rule, loc="left", fontsize=6, pad=2)
+        pf.panel_label(ax, letter, dy_pt=10)
+    axs[0].set_ylabel("Chance pairs called at E <= 10\n(25 queries x 480 decoys)")
+    fig.supxlabel("Alphabet and k; one panel per --pr-same-from value", fontsize=7)
+    pf.shared_legend(fig, ncol=3)
+    pf.save(fig, OUT)
+
+
+if __name__ == "__main__":
+    main()

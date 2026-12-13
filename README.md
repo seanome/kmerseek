@@ -413,6 +413,12 @@ than the calibrated 24 pairs at `gbmr4` under every rule (31 to 41). It does so 
 `protein20` under every rule but `region` (34 to 49). These are 25 proteins and 480 decoys, not a proteome (test
 `region_run_evalue_on_2mer_shuffled_decoys`).
 
+![Chance pairs called at E <= 10 by the run E-value and by the run E-value times the step share, for three alphabets under each --pr-same-from value](docs/images/run_evalue_step_bcl2_decoys.png)
+
+Open grey circles are `region_run_evalue`, filled blue circles `region_run_evalue_step`,
+and the dashed line is the calibrated 240 pairs. Drawn by
+`scripts/plot_run_evalue_step_decoys.py`.
+
 `region_evalue` stays the plain run E-value (or the Karlin-Altschul value for an extended
 region): the plain value never calls more chance hits than its cutoff promises, so it is
 the one to rank and filter by. Use `region_run_evalue_step` to set one cutoff that means
