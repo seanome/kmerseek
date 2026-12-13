@@ -443,8 +443,9 @@ fn fitted_decoy_search(
 /// (30 per run length), fewer than the three run lengths a line needs, so no fit is
 /// stored and the fitted E-value stays empty.
 ///
-/// One test per row: the coverage run (`cargo tarpaulin --timeout 120`) timed out while a
-/// single test ran all twelve searches.
+/// One test per row, so each stays under the 120 s a test may take in the coverage run
+/// (`cargo tarpaulin --timeout 120` in `.github/workflows/coverage.yml`).
+///
 /// Arguments: alphabet, k, Pr(same) rule, closed-form and fitted run E-value at <= 1, 10
 /// and 100, r_run and K_run to 3 decimals.
 #[rstest]
