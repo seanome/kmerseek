@@ -371,7 +371,8 @@ enum Commands {
         /// by kmerseek 0.5.1 or earlier needs `kmerseek calibrate` first. `protein`: the two
         /// whole proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too
         /// small in low-complexity regions. `region-scaled`, read at mid-p
-        /// (`region_run_evalue_midp`), is the recommended one.
+        /// (`region_run_evalue_midp`), is the closest to calibrated on ordinary sequence, but
+        /// its run E-value calls some low-complexity chance matches significant.
         #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
         pr_same_from: PrSameScope,
 
