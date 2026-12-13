@@ -12,9 +12,11 @@ The model's count of runs at least L long in one pair is
 
     (1 - Pr(same)) (m - L + 1) (n - L + 1) Pr(same)^L
 
-with Pr(same) from the two sequences' class compositions, m and n their lengths. This uses
-each decoy's true length; kmerseek estimates the database's residue count from its k-mers,
-so its E-values differ slightly (README, "E-values in the CSV").
+with Pr(same) from the two sequences' class compositions, m and n their lengths. This counts
+one pair at a time, with each decoy's own length. kmerseek takes n as the residue count
+stored in the index for the whole database. It also counts every position as a possible
+start and adds the runs that start at the first position of a diagonal. So its E-values
+differ slightly (README, "E-values in the CSV").
 
     python scripts/run_evalue_decoys.py
 """

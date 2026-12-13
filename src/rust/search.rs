@@ -16,8 +16,9 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, DecoyNull,
-    EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
+    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
+    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
+    MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache};
@@ -766,6 +767,9 @@ pub struct SearchResultCsv {
     pub region_run_evalue: Option<f64>,
     /// region_run_evalue x (1 + region_pr_same) / 2 (see MatchedRegion::run_evalue_midp).
     pub region_run_evalue_midp: Option<f64>,
+    /// region_run_evalue x the share of a cutoff that chance runs fill (see
+    /// MatchedRegion::run_evalue_step).
+    pub region_run_evalue_step: Option<f64>,
     /// region_ka_evalue when present, otherwise region_run_evalue (see
     /// MatchedRegion::evalue). Empty only when both are.
     pub region_evalue: Option<f64>,
@@ -846,6 +850,7 @@ impl SearchResultCsv {
             region_pr_same: region.pr_same,
             region_run_evalue: region.run_evalue,
             region_run_evalue_midp: region.run_evalue_midp,
+            region_run_evalue_step: region.run_evalue_step,
             region_evalue: region.evalue,
             region_evalue_source: region.evalue_source,
         }
@@ -1154,6 +1159,13 @@ pub struct MatchedRegion {
     /// `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
     pub run_evalue_midp: Option<f64>,
 
+    /// `run_evalue` x (1 - pr_same) / ln(1 / pr_same) (`evalue::run_evalue_step`). Run
+    /// lengths are whole numbers, so a cut on `run_evalue` lets through, on average, only
+    /// that share of the chance runs it promises: 0.72 with two classes, 0.34 at protein20.
+    /// This value removes that gap, so one cutoff reads the same in every alphabet.
+    /// Reported beside `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
+    pub run_evalue_step: Option<f64>,
+
     /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise
     /// `run_evalue`. Never the smaller of the two, since picking the better of two tests
     /// makes a region look more significant than either test says. None only when both
@@ -1328,6 +1340,7 @@ impl MatchedRegion {
             pr_same: None,
             run_evalue: None,
             run_evalue_midp: None,
+            run_evalue_step: None,
             evalue: None,
             evalue_source: None,
         }
@@ -2623,6 +2636,10 @@ impl ProteinSearcher {
                 .pr_same
                 .filter(|_| region.run_length > 0)
                 .map(|p| run_evalue_midp(p, region.run_length, m, self.db_n_residues, n_targets));
+            region.run_evalue_step = region
+                .pr_same
+                .filter(|_| region.run_length > 0)
+                .map(|p| run_evalue_step(p, region.run_length, m, self.db_n_residues, n_targets));
             region.choose_evalue();
         }
     }
@@ -6634,6 +6651,52 @@ mod tests {
         assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 37850.29004315043, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
+        Ok(())
+    }
+
+    /// The longest run between notebook 344's elastin decoy and FMN2 in an exact search
+    /// (no extension) at k = 19, with human-proteome sizes as in `nb344_regions`.
+    fn eln_fmn2_exact_best_run(scope: PrSameScope) -> Result<(MatchedRegion, String)> {
+        let temp_dir = TempDir::new()?;
+        let index = ProteomeIndex::new(temp_dir.path().join("t"), 19, 1, "hp_lehninger2", true)?;
+        index.process_fasta(NB344_TARGETS_FASTA, 0, DEFAULT_BATCH_SIZE)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        searcher.set_extension(None);
+        searcher.db_n_residues = NB344_HUMAN_RESIDUES;
+        searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
+        searcher.set_pr_same_scope(scope);
+        let query_index =
+            ProteomeIndex::new(temp_dir.path().join("q"), 19, 1, "hp_lehninger2", true)?;
+        query_index.process_fasta(NB344_DECOYS_FASTA, 0, DEFAULT_BATCH_SIZE)?;
+        query_index.load_state()?;
+        let queries: Vec<ProteinSketch> =
+            query_index.get_signatures().iter().map(|e| e.value().clone()).collect();
+        let results = searcher.search(&queries, &SearchFilters::default())?;
+        let pair = results
+            .iter()
+            .find(|r| r.query_name.starts_with("P15502__") && r.target_name.contains("FMN2_HUMAN"))
+            .ok_or_else(|| anyhow::anyhow!("no elastin decoy x FMN2 pair"))?;
+        let best = pair.matched_regions.iter().max_by_key(|r| r.run_length).unwrap().clone();
+        let seq = best.moltype_seq.clone();
+        Ok((best, seq))
+    }
+
+    /// In an exact search (no extension) the elastin decoy's longest run against FMN2 is not
+    /// the extended region of `nb344_regions` (FMN2 870, 1-based). It is 60 positions
+    /// starting at FMN2 1119 (1-based), 59 hydrophobic and 1 polar. `region` gives it a run
+    /// E-value of 518, not significant; `region-scaled` gives 0.50, which calls this chance
+    /// match significant.
+    #[test]
+    fn eln_fmn2_exact_run_under_region_and_region_scaled() -> Result<()> {
+        let (region, seq) = eln_fmn2_exact_best_run(PrSameScope::Region)?;
+        assert_eq!((region.start, region.target_start, region.run_length), (44, 1118, 60));
+        assert_eq!(seq.bytes().filter(|&c| c == b'h').count(), 59);
+        assert_eq!(seq.bytes().filter(|&c| c == b'p').count(), 1);
+        assert_relative_eq!(region.run_evalue.unwrap(), 517.9878507024121, max_relative = 1e-9);
+        let (scaled, _) = eln_fmn2_exact_best_run(PrSameScope::RegionScaled)?;
+        assert_eq!((scaled.start, scaled.target_start, scaled.run_length), (44, 1118, 60));
+        assert_relative_eq!(scaled.run_evalue.unwrap(), 0.5024853931426377, max_relative = 1e-9);
+        assert_eq!(scaled.evalue, scaled.run_evalue);
         Ok(())
     }
 

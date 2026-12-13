@@ -607,6 +607,35 @@ pub fn run_evalue_midp(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets:
     run_evalue(pr_same, run_length, m, n, n_targets) * (1.0 + pr_same) / 2.0
 }
 
+/// Share of a cutoff that chance runs fill on average, because run lengths are whole
+/// numbers:
+///
+/// share = (1 - pr_same) / ln(1 / pr_same)
+///
+/// Each extra position multiplies `run_evalue` by `pr_same`, so the runs that pass a cut
+/// `E_run <= x` have E-values anywhere from `pr_same x` up to `x`. Averaged over where the
+/// cut falls in that step, the chance runs that pass number `share x`, not `x`. The share is
+/// 0.72 with two equal classes (pr_same 0.50), 0.66 at gbmr4 (0.40) and 0.34 at protein20
+/// (0.061). Without it the same cutoff lets through a different share of chance runs in
+/// each alphabet. 1 at pr_same = 1, the limit.
+pub fn run_step_share(pr_same: f64) -> f64 {
+    debug_assert!(pr_same > 0.0, "pr_same must be positive, got {pr_same}");
+    let one_minus = 1.0 - pr_same;
+    if one_minus < 1e-12 {
+        return 1.0;
+    }
+    // ln(1 / pr_same) = -ln(1 + (pr_same - 1)), accurate when pr_same is close to 1.
+    one_minus / -(pr_same - 1.0).ln_1p()
+}
+
+/// The run E-value times the share of the cutoff that chance runs fill:
+/// `run_evalue` x `run_step_share(pr_same)`. A cut on it lets through, on average, as many
+/// chance runs as it says, in every alphabet. Reported beside `run_evalue`, never in place
+/// of it: see `region_run_evalue_on_2mer_shuffled_decoys`.
+pub fn run_evalue_step(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64) -> f64 {
+    run_evalue(pr_same, run_length, m, n, n_targets) * run_step_share(pr_same)
+}
+
 /// The mismatch penalty and give-up margin a search extends with when it is not given
 /// `--extend-mismatch-penalty`: those of a fit stored in the index, so the search needs no
 /// fit of its own. With `xdrop` given, only fits for that give-up margin count. Among the
@@ -977,6 +1006,7 @@ pub fn write_survival_csv(
 mod tests {
     use super::*;
     use crate::tests::test_fixtures::TEST_BLC2_FASTA;
+    use approx::assert_relative_eq;
     use serde_json::{json, Value};
 
     /// E_run = pr_same^L ((1 - pr_same) m n + n_targets (m - 1) + n), worked by hand. A
@@ -999,6 +1029,32 @@ mod tests {
     fn test_run_evalue_midp_by_hand() {
         assert_eq!(run_evalue_midp(0.5, 16, 300.0, 3000.0, 10.0), 5.218_391_418_457_031);
         assert_eq!(run_evalue_midp(0.25, 8, 300.0, 3000.0, 10.0), 6.494_426_727_294_922);
+    }
+
+    /// share = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
+    /// classes, 0.75 / ln 4 at four. 1 at pr_same = 1 and within 1e-6 of 1 just below it.
+    /// 0.9393 / ln(1 / 0.0607) = 0.3352 at protein20's 0.0607.
+    #[test]
+    fn test_run_step_share_by_hand() {
+        assert_relative_eq!(run_step_share(0.5), 0.721_347_520_444_481_7, max_relative = 1e-15);
+        assert_relative_eq!(run_step_share(0.25), 0.541_010_640_333_361_3, max_relative = 1e-15);
+        assert_eq!(run_step_share(1.0), 1.0);
+        assert!((run_step_share(0.999_999) - 1.0).abs() < 1e-6);
+        assert_relative_eq!(run_step_share(0.0607), 0.335_247_382_942_390_4, max_relative = 1e-15);
+    }
+
+    /// E_step = E_run x share, from the two `run_evalue` values of `test_run_evalue_by_hand`.
+    #[test]
+    fn test_run_evalue_step_by_hand() {
+        let two = run_evalue(0.5, 16, 300.0, 3000.0, 10.0) * run_step_share(0.5);
+        let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0) * run_step_share(0.25);
+        assert_eq!(run_evalue_step(0.5, 16, 300.0, 3000.0, 10.0), two);
+        assert_eq!(run_evalue_step(0.25, 8, 300.0, 3000.0, 10.0), four);
+        assert_relative_eq!(
+            two,
+            6.957_855_224_609_375 * 0.721_347_520_444_481_7,
+            max_relative = 1e-15
+        );
     }
 
     /// The exact expected number of runs of at least L on one diagonal of D positions, D >= L,
