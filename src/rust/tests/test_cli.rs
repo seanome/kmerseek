@@ -1230,6 +1230,8 @@ fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error
     kmerseek()
         .args([
             "index",
+            "--pr-same-from",
+            "region",
             "--input",
             TEST_FASTA_GZ,
             "--output",
@@ -1250,6 +1252,8 @@ fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error
             let mut cmd = kmerseek();
             cmd.args([
                 "search",
+                "--pr-same-from",
+                "region",
                 "--query",
                 TEST_CED9_FASTA,
                 "--target",
@@ -1347,6 +1351,8 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
     kmerseek()
         .args([
             "index",
+            "--pr-same-from",
+            "region",
             "--input",
             TEST_FASTA_GZ,
             "--output",
@@ -1383,6 +1389,8 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
             let mut cmd = kmerseek();
             cmd.args([
                 "search",
+                "--pr-same-from",
+                "region",
                 "--query",
                 TEST_CED9_FASTA,
                 "--target",
@@ -1584,6 +1592,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
         let mut cmd = kmerseek();
         cmd.args([
             "index",
+            "--pr-same-from",
+            "region",
             "--input",
             TEST_FASTA_GZ,
             "--output",
@@ -1749,11 +1759,14 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     let chain = ["--chain-max-gap", "30", "--chain-max-shift", "10"];
     // Rows by region_evalue_source. At penalty 2 every pair here has a positive lambda
     // (HP pairs sit near pr_same 0.5, below 2/3); at 0.67 none does (the cutoff is 0.401).
-    // With pr_same from the whole proteins, chaining joins two of the 322 extended regions
-    // into the one `ka_chain` row; from the region (the default) it joins none here.
+    // With pr_same from the pair's two whole proteins (the default), chaining joins two of
+    // the 322 extended regions into the one `ka_chain` row; from the region it joins none
+    // here. `protein`, the old name of `pair`, still gives the pair's rows.
+    let pair = ["--pr-same-from", "pair"];
     let protein = ["--pr-same-from", "protein"];
+    let region = ["--pr-same-from", "region"];
     type Search<'a> = (&'a str, Vec<&'a str>, &'a [(&'a str, usize)]);
-    let searches: [Search; 5] = [
+    let searches: [Search; 6] = [
         ("exact", vec![], &[("run", 330)]),
         ("extended", extend.to_vec(), &[("ka", 322)]),
         // The whole-protein p-value cut, which scales the chance count of shared k-mers
@@ -1762,12 +1775,17 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
         ("no_lambda", no_lambda.to_vec(), &[("run", 69)]),
         (
             "chained",
+            [extend.as_slice(), chain.as_slice(), pair.as_slice()].concat(),
+            &[("ka", 320), ("ka_chain", 1)],
+        ),
+        (
+            "chained, the old name protein",
             [extend.as_slice(), chain.as_slice(), protein.as_slice()].concat(),
             &[("ka", 320), ("ka_chain", 1)],
         ),
         (
             "chained, pr_same from the region",
-            [extend.as_slice(), chain.as_slice()].concat(),
+            [extend.as_slice(), chain.as_slice(), region.as_slice()].concat(),
             &[("ka", 322)],
         ),
     ];

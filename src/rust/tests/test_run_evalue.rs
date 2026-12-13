@@ -387,10 +387,10 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
     // <= 1 and <= 10, mid-p run E-value at <= 1 and <= 10, run E-value x step share at <= 1
     // and <= 10)
     let expected = [
-        ("hp_lehninger2", 15, PrSameScope::Protein, 8386, [6, 157], [11, 207], [15, 216]),
-        ("hp_lehninger2", 12, PrSameScope::Protein, 11940, [6, 157], [11, 207], [15, 216]),
-        ("gbmr4", 10, PrSameScope::Protein, 11231, [28, 178], [38, 246], [40, 259]),
-        ("protein20", 5, PrSameScope::Protein, 1262, [7, 87], [18, 125], [42, 274]),
+        ("hp_lehninger2", 15, PrSameScope::Pair, 8386, [6, 157], [11, 207], [15, 216]),
+        ("hp_lehninger2", 12, PrSameScope::Pair, 11940, [6, 157], [11, 207], [15, 216]),
+        ("gbmr4", 10, PrSameScope::Pair, 11231, [28, 178], [38, 246], [40, 259]),
+        ("protein20", 5, PrSameScope::Pair, 1262, [7, 87], [18, 125], [42, 274]),
         ("hp_lehninger2", 15, PrSameScope::Region, 8386, [4, 107], [5, 153], [8, 156]),
         ("hp_lehninger2", 12, PrSameScope::Region, 11940, [4, 107], [5, 153], [8, 156]),
         ("gbmr4", 10, PrSameScope::Region, 11231, [18, 141], [30, 177], [31, 195]),
@@ -438,7 +438,7 @@ fn write_region_pr_same_decoy_data() {
     let mut out = std::fs::File::create(dir.join("decoys_pairs_at_or_below.tsv")).unwrap();
     writeln!(out, "alphabet\tksize\trule\tevalue_cutoff\tpairs").unwrap();
     let cutoffs: Vec<f64> = (-16..=12).map(|i| 10f64.powf(f64::from(i) / 4.0)).collect();
-    for (rule, scope) in [("region", PrSameScope::Region), ("protein", PrSameScope::Protein)] {
+    for (rule, scope) in [("region", PrSameScope::Region), ("pair", PrSameScope::Pair)] {
         let (results, _, _) =
             exact_search(TEST_FASTA_GZ, TEST_DECOYS_2MER_GZ, "hp_lehninger2", 15, scope);
         let others: Vec<SearchResult> =

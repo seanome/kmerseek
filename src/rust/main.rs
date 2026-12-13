@@ -113,7 +113,7 @@ enum Commands {
 
         /// Where the fits count each region's chance of two positions sharing a class
         /// from; see `kmerseek search --help`. Search with the same value.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
+        #[arg(long, value_enum, default_value_t = PrSameScope::Pair)]
         pr_same_from: PrSameScope,
 
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
@@ -174,7 +174,7 @@ enum Commands {
 
         /// Where the fits count each region's chance of two positions sharing a class
         /// from; see `kmerseek search --help`. Search with the same value.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
+        #[arg(long, value_enum, default_value_t = PrSameScope::Pair)]
         pr_same_from: PrSameScope,
 
         /// With `--ka-null database`, how the reference queries that mark where relatives
@@ -358,25 +358,24 @@ enum Commands {
         #[arg(long, default_value = "0")]
         chain_max_shift: u32,
 
-        /// Where each region's chance of two positions sharing a class (`region_pr_same`,
-        /// which sets both E-values) is counted from. `region` (default): the region's own
-        /// agreeing positions, so a match between two low-complexity stretches, nearly all
-        /// one class on both sides, is not called significant. `region-scaled`: the same,
-        /// scaled so that an ordinary region gets the whole proteins' value; the default
-        /// comes out above it whenever the two proteins differ in composition, by 13% on
-        /// SCOPe40 under protein20, which makes a 7-position run's E-value 2.3 times too
-        /// large. Fit the index with the same value. `region-database`: the region's
-        /// positions with the database's composition standing for both proteins, so an
-        /// ordinary region gets the database's value, the same for every pair; an index made
-        /// by kmerseek 0.5.1 or earlier needs `kmerseek calibrate` first. `protein`: the two
-        /// whole proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too
-        /// small in low-complexity regions. `region-scaled`, read at mid-p
-        /// (`region_run_evalue_midp`), is the closest to calibrated on ordinary sequence, but
-        /// its run E-value calls some low-complexity chance matches significant. `region-part-scaled`:
-        /// `region-scaled` with the scaling applied only as far as the count rests on the
-        /// whole proteins and not on the region's own positions, so a long low-complexity
-        /// match keeps nearly `region`'s value. Not yet measured on a whole proteome.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
+        /// Where each region's chance of two positions sharing a class (Pr(same), which
+        /// sets both E-values) is counted from. Fit the index with the same value.
+        /// `pair` (default; its old name `protein` still works): the two whole proteins of the
+        /// query-target pair, one value for every region of the pair. On a long match
+        /// between two low-complexity stretches it gives E-values 10 to 113 times too small;
+        /// add --seg-mask, or use `region`, when that matters. `region`: the region's own
+        /// agreeing positions, so such a match is not called significant; it comes out
+        /// above the whole proteins' value whenever the two proteins differ in composition,
+        /// by 13% on SCOPe40 under protein20, which makes a 7-position run's E-value 2.3
+        /// times too large. `region-scaled`: `region` scaled so that an ordinary region gets
+        /// the whole proteins' value; it calls some low-complexity chance matches
+        /// significant. `region-part-scaled`: `region-scaled` with the scaling applied only
+        /// as far as the count rests on the whole proteins, so a long low-complexity match
+        /// keeps nearly `region`'s value; not yet measured on a whole proteome.
+        /// `region-database`: the region's positions with the database's composition
+        /// standing for both proteins; an index made by kmerseek 0.5.1 or earlier needs
+        /// `kmerseek calibrate` first.
+        #[arg(long, value_enum, default_value_t = PrSameScope::Pair)]
         pr_same_from: PrSameScope,
 
         /// Mask low-complexity residues of query and target with SEG (window 12, 2.2 and

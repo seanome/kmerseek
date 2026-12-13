@@ -45,9 +45,9 @@ N_PAIRS, N_TARGETS = 25 * 480, 480
 
 # One colour per rule, the same in panels b and c.
 RULES = {
-    "protein": (pf.OKABE_ITO["vermillion"], "Pr(same) from the two whole proteins (before)"),
-    "region": (pf.OKABE_ITO["blue"], "Pr(same) from the region (this change, the default)"),
-    "protein + SEG": (pf.OKABE_ITO["bluish_green"], "whole proteins, SEG-masked seeds (--seg-mask)"),
+    "pair": (pf.OKABE_ITO["vermillion"], "Pr(same) from the pair's two whole proteins (pair, the default)"),
+    "region": (pf.OKABE_ITO["blue"], "Pr(same) from the region (region)"),
+    "pair + SEG": (pf.OKABE_ITO["bluish_green"], "whole proteins, SEG-masked seeds (--seg-mask)"),
 }
 CASES = [
     ("DSPP decoy x TBC1D10B", "DSPP decoy against TBC1D10B\n(chance match, 60 positions, k = 19)"),
@@ -106,7 +106,7 @@ def plot_residues(ax):
 
 def plot_evalues(ax):
     rows = {(r["case"], r["rule"]): r for r in read_tsv("examples.tsv")}
-    offsets = {"protein": -0.22, "region": 0.0, "protein + SEG": 0.22}
+    offsets = {"pair": -0.22, "region": 0.0, "pair + SEG": 0.22}
     no_region_x = 1e9
     for i, (case, _) in enumerate(CASES):
         ax.axhline(i, color=pf.GREY, lw=0.3, zorder=0)
@@ -138,7 +138,7 @@ def plot_decoys(ax):
     rows = read_tsv("decoys_pairs_at_or_below.tsv")
     xs = [10 ** (i / 20) for i in range(-10, 61)]
     ax.plot(xs, [N_PAIRS * (1 - math.exp(-x / N_TARGETS)) for x in xs], color="black", lw=1)
-    for rule in ("protein", "region"):
+    for rule in ("pair", "region"):
         colour = RULES[rule][0]
         mine = [r for r in rows if r["rule"] == rule and int(r["pairs"]) > 0]
         ax.plot([float(r["evalue_cutoff"]) for r in mine], [int(r["pairs"]) for r in mine], "o-", color=colour, ms=2.5)
