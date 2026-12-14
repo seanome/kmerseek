@@ -29,7 +29,7 @@ RULES = {
     "protein": "protein",
     "region": "region",
     "region-scaled": "region-\nscaled",
-    "region-part-scaled": "region-\npart-\nscaled",
+    "region-length-scaled": "region-\nlength-\nscaled",
     "region-database": "region-\ndatabase",
 }
 # alphabet and k: {rule: (run E-value <= 10, mid-p run E-value <= 10)}
@@ -38,21 +38,21 @@ COUNTS = {
         "protein": (157, 207),
         "region": (107, 153),
         "region-scaled": (129, 177),
-        "region-part-scaled": (110, 154),
+        "region-length-scaled": (110, 154),
         "region-database": (114, 154),
     },
     "gbmr4, k = 10 (4 classes)": {
         "protein": (178, 246),
         "region": (141, 177),
         "region-scaled": (164, 221),
-        "region-part-scaled": (150, 193),
+        "region-length-scaled": (150, 193),
         "region-database": (165, 217),
     },
     "protein20, k = 5 (20 amino acids)": {
         "protein": (87, 125),
         "region": (66, 89),
         "region-scaled": (82, 115),
-        "region-part-scaled": (81, 106),
+        "region-length-scaled": (81, 106),
         "region-database": (83, 95),
     },
 }

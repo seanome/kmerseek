@@ -340,11 +340,11 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// as it is from the whole proteins (38). hp_lehninger2 at k=12 gives the k=15 counts.
 ///
 /// With the overlap applied only as far as the count rests on the whole proteins
-/// (`--pr-same-from region-part-scaled`), the counts fall between the region's and the
+/// (`--pr-same-from region-length-scaled`), the counts fall between the region's and the
 /// scaled ones: close to the region's where runs are long and classes few, close to the
 /// scaled ones under protein20.
 ///
-/// | alphabet      | k  | E <= | run, part-scaled | mid-p, part-scaled | calibrated |
+/// | alphabet      | k  | E <= | run, length-scaled | mid-p, length-scaled | calibrated |
 /// |---------------|----|------|------------------|--------------------|------------|
 /// | hp_lehninger2 | 15 | 1    | 4                | 5                  | 24         |
 /// | hp_lehninger2 | 15 | 10   | 110              | 154                | 240        |
@@ -378,7 +378,7 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// | protein            | 15 / 216                      | 40 / 259   | 42 / 274    | 24 / 240   |
 /// | region             | 8 / 156                       | 31 / 195   | 16 / 106    | 24 / 240   |
 /// | region-scaled      | 12 / 184                      | 41 / 238   | 34 / 231    | 24 / 240   |
-/// | region-part-scaled | 9 / 157                       | 35 / 209   | 34 / 210    | 24 / 240   |
+/// | region-length-scaled | 9 / 157                       | 35 / 209   | 34 / 210    | 24 / 240   |
 /// | region-database    | 8 / 158                       | 37 / 225   | 49 / 213    | 24 / 240   |
 ///
 /// At E <= 10 the three alphabets are within 1.3 times of each other under `protein`
@@ -403,10 +403,10 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
         ("hp_lehninger2", 12, PrSameScope::RegionScaled, 11940, [4, 129], [9, 177], [12, 184]),
         ("gbmr4", 10, PrSameScope::RegionScaled, 11231, [25, 164], [40, 221], [41, 238]),
         ("protein20", 5, PrSameScope::RegionScaled, 1262, [7, 82], [18, 115], [34, 231]),
-        ("hp_lehninger2", 15, PrSameScope::RegionPartScaled, 8386, [4, 110], [5, 154], [9, 157]),
-        ("hp_lehninger2", 12, PrSameScope::RegionPartScaled, 11940, [4, 110], [5, 154], [9, 157]),
-        ("gbmr4", 10, PrSameScope::RegionPartScaled, 11231, [20, 150], [30, 193], [35, 209]),
-        ("protein20", 5, PrSameScope::RegionPartScaled, 1262, [7, 81], [16, 106], [34, 210]),
+        ("hp_lehninger2", 15, PrSameScope::RegionLengthScaled, 8386, [4, 110], [5, 154], [9, 157]),
+        ("hp_lehninger2", 12, PrSameScope::RegionLengthScaled, 11940, [4, 110], [5, 154], [9, 157]),
+        ("gbmr4", 10, PrSameScope::RegionLengthScaled, 11231, [20, 150], [30, 193], [35, 209]),
+        ("protein20", 5, PrSameScope::RegionLengthScaled, 1262, [7, 81], [16, 106], [34, 210]),
         ("hp_lehninger2", 15, PrSameScope::RegionDatabase, 8386, [4, 114], [5, 154], [8, 158]),
         ("hp_lehninger2", 12, PrSameScope::RegionDatabase, 11940, [4, 114], [5, 154], [8, 158]),
         ("gbmr4", 10, PrSameScope::RegionDatabase, 11231, [27, 165], [37, 217], [37, 225]),
