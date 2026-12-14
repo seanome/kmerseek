@@ -2954,7 +2954,7 @@ mod tests {
     }
 
     /// An index stores its rule as the variant's position, so a rule added later must go at
-    /// the end: these are the positions kmerseek 0.6.0 writes, and an index written by an
+    /// the end: these are the positions this version writes, and an index written by an
     /// earlier build of this list must read back as the same rule.
     #[test]
     fn test_pr_same_rule_positions_are_fixed() {
