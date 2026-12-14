@@ -6928,7 +6928,7 @@ mod tests {
         searcher.set_extension(None);
         searcher.db_n_residues = NB344_HUMAN_RESIDUES;
         searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
-        searcher.set_pr_same_scope(scope);
+        searcher.set_pr_same_scope(scope)?;
         let query_index =
             ProteomeIndex::new(temp_dir.path().join("q"), 19, 1, "hp_lehninger2", true)?;
         query_index.process_fasta(NB344_DECOYS_FASTA, 0, DEFAULT_BATCH_SIZE)?;
