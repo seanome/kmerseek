@@ -353,8 +353,13 @@ pub(crate) fn class_sequence(sketch: &ProteinSketch) -> Option<&[u8]> {
 ///
 /// An index records the one rule its fits were made with (`ProteomeIndex::pr_same_rule`),
 /// stored as the variant's position: add a variant only at the end, and move
-/// `index::SCHEMA_VERSION` with any other change to this list.
+/// `index::SCHEMA_VERSION` with any other change to this list. A version that meets a
+/// position past its last variant, written by a later version, loads the index and reads
+/// it as a rule it does not know: the index's fits are not used, and a search counts
+/// Pr(same) by `--pr-same-from`, or `region` without it. The search CSV writes the variant
+/// as `--pr-same-from` takes it (kebab-case); bincode writes only the position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum PrSameScope {
     /// The positions inside each region (`region_pr_same`).
     #[default]
@@ -379,6 +384,15 @@ impl Display for PrSameScope {
         use clap::ValueEnum;
         let value = self.to_possible_value().expect("no PrSameScope variant is skipped");
         f.write_str(value.get_name())
+    }
+}
+
+/// An index's stored rule for messages: its `--pr-same-from` value, or a note that a later
+/// kmerseek wrote one this version does not know (`ProteomeIndex::pr_same_rule`).
+pub fn describe_index_rule(rule: Option<PrSameScope>) -> String {
+    match rule {
+        Some(rule) => rule.to_string(),
+        None => "a rule a later kmerseek wrote, which this version does not know".to_string(),
     }
 }
 
@@ -707,6 +721,9 @@ pub struct SearchResultCsv {
     pub db_n_targets: usize,
     pub db_n_kmers: usize,
     pub run_n_queries: usize,
+    /// The `--pr-same-from` rule this search counted `region_pr_same` by (see
+    /// SearchResult::pr_same_from), e.g. `region-scaled`. The same on every row of a run.
+    pub pr_same_from: PrSameScope,
     // MatchedRegion fields (always present - every CSV row has a matched region)
     pub region_start: u32,
     pub region_end: u32,
@@ -805,6 +822,7 @@ impl SearchResultCsv {
             db_n_targets: result.db_n_targets,
             db_n_kmers: result.db_n_kmers,
             run_n_queries: result.run_n_queries,
+            pr_same_from: result.pr_same_from,
             region_start: region.start,
             region_end: region.end,
             region_subseq: region.subseq.clone(),
@@ -943,6 +961,11 @@ pub struct SearchResult {
     /// folded into any p-value here: a hit's reported significance must not change depending
     /// on what other queries happened to run alongside it in the same invocation.
     pub run_n_queries: usize,
+
+    /// The `--pr-same-from` rule each region's `pr_same` was counted by in this search
+    /// (`ProteinSearcher::pr_same_scope`). Reported per row, like `db_n_targets`, so a
+    /// results file says which rule its E-values were made with.
+    pub pr_same_from: PrSameScope,
 
     /// 1 or more regions of 1+ k-mers overlapping between query and target
     pub matched_regions: Vec<MatchedRegion>,
@@ -1467,9 +1490,9 @@ pub struct ProteinSearcher {
     /// composition stored in the index, or None when it stores none it can use.
     database_classes: Option<PairClasses>,
     /// The `--pr-same-from` rule the index's fits were made with
-    /// (`ProteomeIndex::pr_same_rule`). Its stored fits are used only while
-    /// `pr_same_scope` is this rule.
-    index_rule: PrSameScope,
+    /// (`ProteomeIndex::pr_same_rule`), or None for one this version does not know. Its
+    /// stored fits' K is used only while `pr_same_scope` is this rule.
+    index_rule: Option<PrSameScope>,
     /// Drop shared k-mers that touch a low-complexity residue before regions are built,
     /// set via `set_seg_mask()`. See `seg::seg_mask`.
     seg_mask: bool,
@@ -1532,8 +1555,10 @@ impl ProteinSearcher {
     }
 
     /// Count each region's `pr_same` from where `scope` says. See `PrSameScope`. A searcher
-    /// starts with the index's stored rule (`index_pr_same_rule`). With another rule the
-    /// index's stored fits do not apply, and `resolve_ka` does not read them.
+    /// starts with the index's stored rule (`index_pr_same_rule`), or `Region` when this
+    /// version does not know it. With another rule the K of the index's stored fits does
+    /// not apply, and `resolve_ka` does not use it; their penalty and give-up margin still
+    /// choose how regions are extended, since neither depends on Pr(same).
     /// `RegionDatabase` is refused when the index holds no usable class composition: every
     /// region would be left without a `pr_same`, and so without a run E-value.
     pub fn set_pr_same_scope(&mut self, scope: PrSameScope) -> IndexResult<()> {
@@ -1568,15 +1593,16 @@ impl ProteinSearcher {
         self.pr_same_scope
     }
 
-    /// The `--pr-same-from` rule the index's fits were made with.
-    pub fn index_pr_same_rule(&self) -> PrSameScope {
+    /// The `--pr-same-from` rule the index's fits were made with, or None for one this
+    /// version does not know (`ProteomeIndex::pr_same_rule`).
+    pub fn index_pr_same_rule(&self) -> Option<PrSameScope> {
         self.index_rule
     }
 
-    /// Whether the index's stored fits apply to this search: its Pr(same) rule is the one
-    /// they were made with.
+    /// Whether the K of the index's stored fits applies to this search: its Pr(same) rule
+    /// is the one they were made with.
     pub fn stored_fits_apply(&self) -> bool {
-        self.pr_same_scope == self.index_rule
+        self.index_rule == Some(self.pr_same_scope)
     }
 
     /// Whether the index stores the database's class composition, which
@@ -1824,7 +1850,8 @@ impl ProteinSearcher {
     /// came from, in order of preference: `explicit` (`--ka-k`, with `--ka-r-database` or
     /// else the closed-form lambda, r_database 1); a fit stored in the index for this
     /// scoring, whatever null it used, when this search counts Pr(same) by the rule the
-    /// fit was made with (`stored_fits_apply`); a fresh fit on `settings.n_queries`
+    /// fit was made with (`stored_fits_apply`; under another rule the fit's K is not used,
+    /// though `main` still takes its penalty and give-up margin); a fresh fit on `settings.n_queries`
     /// calibration queries if that is nonzero. Otherwise no K, with the reason in `KaSource::Unfitted`:
     /// the search still extends regions but prints no Karlin-Altschul E-value, because an
     /// E-value without a fit for its own index is not printed.
@@ -1850,7 +1877,8 @@ impl ProteinSearcher {
                     "the index's fit for mismatch penalty {mismatch_penalty}, give-up margin \
                      {xdrop} was made with --pr-same-from {}, not {}, and --ka-queries 0 \
                      forbids fitting one now",
-                    self.index_rule, self.pr_same_scope
+                    describe_index_rule(self.index_rule),
+                    self.pr_same_scope
                 )
             } else {
                 format!(
@@ -1922,10 +1950,11 @@ impl ProteinSearcher {
         // An index whose rule is region-database but which holds no usable composition
         // starts on `Region`, with its stored fits not in use (`stored_fits_apply` is
         // false); `set_pr_same_scope(RegionDatabase)` then says what to run. Loading still
-        // works, so `kmerseek search --pr-same-from region` can read such an index.
+        // works, so `kmerseek search --pr-same-from region` can read such an index. So does
+        // an index whose rule this version does not know: it starts on `Region` too.
         let pr_same_scope = match (index_rule, &database_classes) {
-            (PrSameScope::RegionDatabase, None) => PrSameScope::Region,
-            _ => index_rule,
+            (Some(PrSameScope::RegionDatabase), None) | (None, _) => PrSameScope::Region,
+            (Some(rule), _) => rule,
         };
         Ok(Self {
             index,
@@ -2621,6 +2650,7 @@ impl ProteinSearcher {
         result.db_n_targets = self.stats.total_signatures;
         result.db_n_kmers = self.db_n_kmers;
         result.run_n_queries = total_queries;
+        result.pr_same_from = self.pr_same_scope;
 
         Some(result)
     }
@@ -2999,9 +3029,10 @@ fn calculate_similarity_from_precomputed(
         joint_kmer_freq: 0.0,             // requires two-pass query frequencies
         query_poisson_pvalue: 1.0,        // requires database context
         region_search_space,
-        db_n_targets: 0,  // requires database context
-        db_n_kmers: 0,    // requires database context
-        run_n_queries: 0, // requires a search run
+        db_n_targets: 0,                   // requires database context
+        db_n_kmers: 0,                     // requires database context
+        run_n_queries: 0,                  // requires a search run
+        pr_same_from: PrSameScope::Region, // set by the searcher, with db_n_targets
         matched_regions,
     })
 }
@@ -3870,6 +3901,7 @@ mod tests {
             db_n_targets: 25,
             db_n_kmers: 7629,
             run_n_queries: 4,
+            pr_same_from: PrSameScope::RegionScaled,
             matched_regions: vec![],
         };
 
@@ -3906,6 +3938,15 @@ mod tests {
         assert_eq!(row.db_n_targets, 25);
         assert_eq!(row.db_n_kmers, 7629);
         assert_eq!(row.run_n_queries, 4);
+        assert_eq!(row.pr_same_from, PrSameScope::RegionScaled);
+        // The CSV writes the rule as `--pr-same-from` takes it.
+        let mut writer = csv::Writer::from_writer(vec![]);
+        writer.serialize(&row).unwrap();
+        let text = String::from_utf8(writer.into_inner().unwrap()).unwrap();
+        let mut lines = text.lines().map(|line| line.split(',').collect::<Vec<_>>());
+        let (header, values) = (lines.next().unwrap(), lines.next().unwrap());
+        let column = header.iter().position(|&h| h == "pr_same_from").unwrap();
+        assert_eq!(values[column], "region-scaled");
     }
 
     #[allow(dead_code)] // Test data structure - fields may be used for comparison
@@ -5320,7 +5361,7 @@ mod tests {
             n_queries: 0,
             seed: 1,
         };
-        assert_eq!(searcher.index_pr_same_rule(), PrSameScope::Region);
+        assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
         let (ka, _) = searcher.resolve_ka(None, settings)?;
         assert_eq!(ka.map(|ka| ka.k), Some(0.04));
 
@@ -5781,7 +5822,7 @@ mod tests {
             extension: None,
             pr_same_scope: PrSameScope::default(),
             database_classes: None,
-            index_rule: PrSameScope::default(),
+            index_rule: Some(PrSameScope::default()),
             seg_mask: false,
         };
 
@@ -6722,15 +6763,43 @@ mod tests {
     /// that is a factor of 0.832^60 = 1.6e-5, less the rise of the (1 - Pr(same)) term,
     /// 0.405 / 0.285 = 1.42, and the run E-value falls from 7.5 (not significant) to
     /// 1.7e-4 (called significant), though it is still a chance match. Its Karlin-Altschul
-    /// E-value, which `region_evalue` reports when regions are extended, stays far above 1
-    /// (1,071). A region gets one only when its lambda is positive, which at mismatch
-    /// penalty 2 needs Pr(same) below 2/3, and there is a fit: elastin's decoy against FMN2
-    /// has Pr(same) 0.714 and none, so its `region_evalue` is its run E-value, 37,850, not
+    /// E-value, which `region_evalue` reports when regions are extended, is 1,071 with the
+    /// fit notebook 344 made under `region` (K 0.0008, r_database 0.738). Under `region`
+    /// itself this region has no Karlin-Altschul E-value (Pr(same) 0.715 is past 2/3), and
+    /// a fit made under `region-scaled` can have another r_database: with the same K,
+    /// r_database 1.0 gives 39 and 1.3 gives 0.89, which would call it. A region gets a
+    /// Karlin-Altschul E-value only when its lambda is positive, which at mismatch penalty
+    /// 2 needs Pr(same) below 2/3, and there is a fit: elastin's decoy against FMN2 has
+    /// Pr(same) 0.714 and none, so its `region_evalue` is its run E-value, 37,850, not
     /// significant only because the run E-value is large.
     #[test]
     fn region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue() -> Result<()> {
         let scaled =
             |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::RegionScaled).unwrap();
+        let dspp_ka_evalue_at = |r_database: f64| -> Result<Option<f64>> {
+            let (dspp, _) = nb344_regions(|s| {
+                scaled(s);
+                s.set_extension(Some(ExtensionParams {
+                    scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
+                    ka: Some(KaParams { k: 0.0008, r_database }),
+                    chain_max_gap: 0,
+                    chain_max_shift: 0,
+                }));
+            })?;
+            Ok(dspp.ka_evalue)
+        };
+        // Pinned from this test's own run; with K fixed, E falls by e^(-0.262 lambda S)
+        // from r_database 0.738 to 1.0, so the three values share one lambda S (12.6).
+        assert_relative_eq!(
+            dspp_ka_evalue_at(1.0)?.unwrap(),
+            39.25259559889198,
+            max_relative = 1e-9
+        );
+        assert_relative_eq!(
+            dspp_ka_evalue_at(1.3)?.unwrap(),
+            0.8908427707043531,
+            max_relative = 1e-9
+        );
         let (dspp, eln) = nb344_regions(scaled)?;
         assert_relative_eq!(dspp.pr_same.unwrap(), 0.5946443836869596, epsilon = 1e-12);
         assert_relative_eq!(dspp.run_evalue.unwrap(), 1.7259507283101446e-4, max_relative = 1e-9);

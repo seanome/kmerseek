@@ -42,6 +42,7 @@ fn main() -> anyhow::Result<()> {
             // Show the generated filename
             let generated_filename = auto_index.generate_filename(
                 "bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz",
+                kmerseek::search::PrSameScope::Region,
             );
             println!("Generated filename: {}", generated_filename);
 
