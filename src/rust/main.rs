@@ -745,10 +745,10 @@ fn note_missing_rule_or_fit(
         if !rule_given {
             eprintln!("{}", no_stored_rule_warning(!stored_fits.is_empty()));
         }
-    } else if let (false, true, Some(rule)) =
-        (extension_given, stored_fits.is_empty(), searcher.index_pr_same_rule())
-    {
-        eprintln!("{}", no_fit_note(rule));
+    } else if !extension_given && stored_fits.is_empty() {
+        if let Some(rule) = searcher.index_pr_same_rule() {
+            eprintln!("{}", no_fit_note(rule));
+        }
     }
     Ok(())
 }
