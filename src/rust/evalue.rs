@@ -241,8 +241,8 @@ pub fn run_position_too_narrow(bin_width: f64) -> bool {
 /// one run position wide, so many runs sit near a bin edge, and where the edges fall moves
 /// whole groups of runs from one bin to the next. On the hp_lehninger2 k=15 decoys (test
 /// `fitted_run_evalue_on_2mer_shuffled_decoys`), with Pr(same) from the region, bins
-/// starting 0, 0.25, 0.5 and 0.75 of a position along gave K_run 0.229, 0.349, 0.392 and
-/// 0.326, and 270, 184, 202 and 232 decoy pairs at E <= 10 where 238 are expected.
+/// starting 0, 0.25, 0.5 and 0.75 of a position along gave K_run 0.229, 0.326, 0.392 and
+/// 0.349, and 270, 232, 202 and 184 decoy pairs at E <= 10 where 238 are expected.
 pub const RUN_BIN_OFFSETS: [f64; 4] = [0.0, 0.25, 0.5, 0.75];
 
 /// A bin whose ln count sits more than this many units of counting noise (one unit is
