@@ -98,7 +98,7 @@ fn add_class_residues(
     bytes: &[u8],
     raw_is_class: bool,
 ) -> IndexResult<()> {
-    let stored: StoredSequences = bincode::deserialize(bytes)?;
+    let stored = StoredSequences::from_bytes(bytes)?;
     let sequence = match stored.encoded_sequence {
         Some(encoded) => Some(encoded),
         None if raw_is_class => stored.raw_sequence,

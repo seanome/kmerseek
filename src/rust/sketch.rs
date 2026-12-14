@@ -736,28 +736,38 @@ impl ProteinSketchStore {
 }
 
 /// The stored sequences of one `ProteinSketchStore`, read from its bincode bytes without
-/// building the rest: the name, sequences and key are borrowed from the bytes, and the
-/// k-mer hashes and positions are stepped over without being kept. Counting the classes of
-/// a whole database (`ProteomeIndex::count_and_store_class_counts`) needs only the
-/// sequences, and building each sketch's position map would cost most of that pass.
-///
-/// bincode is not self-describing, so the fields mirror `ProteinSketchStore`'s in order;
-/// test `stored_sequences_reads_what_the_full_store_holds` fails if the two drift apart.
-#[derive(Deserialize)]
+/// building the rest: the sequences are borrowed from the bytes, and the k-mer hashes and
+/// positions are stepped over without being kept. Counting the classes of a whole database
+/// (`ProteomeIndex::count_and_store_class_counts`) needs only the sequences, and building
+/// each sketch's position map would cost most of that pass.
 pub(crate) struct StoredSequences<'a> {
-    #[serde(borrow)]
-    _name: &'a str,
-    _mins: SkippedSeq,
-    _abunds: Option<SkippedSeq>,
-    _kmer_positions: SkippedMap,
     /// `ProteinSketchStore::raw_sequence`.
-    #[serde(borrow)]
     pub raw_sequence: Option<&'a str>,
     /// `ProteinSketchStore::encoded_sequence`.
-    #[serde(borrow)]
     pub encoded_sequence: Option<&'a str>,
-    #[serde(borrow)]
-    _md5sum: &'a str,
+}
+
+/// `ProteinSketchStore`'s fields in order, as bincode writes a struct: name, mins, abunds,
+/// kmer_positions, raw_sequence, encoded_sequence, md5sum. bincode is not self-describing,
+/// so this must follow that struct; test `stored_sequences_reads_what_the_full_store_holds`
+/// fails if the two drift apart.
+type StoredLayout<'a> = (
+    &'a str,
+    SkippedSeq,
+    Option<SkippedSeq>,
+    SkippedMap,
+    Option<&'a str>,
+    Option<&'a str>,
+    &'a str,
+);
+
+impl<'a> StoredSequences<'a> {
+    /// Reads the two sequences out of the bytes of one stored sketch.
+    pub(crate) fn from_bytes(bytes: &'a [u8]) -> bincode::Result<Self> {
+        let (_, _, _, _, raw_sequence, encoded_sequence, _): StoredLayout<'a> =
+            bincode::deserialize(bytes)?;
+        Ok(Self { raw_sequence, encoded_sequence })
+    }
 }
 
 /// A bincode sequence of integers (`Vec<u64>` or `Vec<usize>`, both 8 bytes each), read
@@ -1178,7 +1188,7 @@ mod tests {
             for abunds in [None, Some(vec![1; store.mins.len()])] {
                 store.abunds = abunds;
                 let bytes = bincode::serialize(&store).unwrap();
-                let read: StoredSequences = bincode::deserialize(&bytes).unwrap();
+                let read = StoredSequences::from_bytes(&bytes).unwrap();
                 assert_eq!(read.raw_sequence, Some(SEQ));
                 assert_eq!(read.encoded_sequence, store.encoded_sequence.as_deref());
             }
