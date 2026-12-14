@@ -118,10 +118,11 @@ enum Commands {
         /// Where the fits count each region's chance of two positions sharing a class
         /// from; see `kmerseek search --help`. Stored in the index: a search uses this rule
         /// unless given another, and `kmerseek calibrate` fits with it and refuses any
-        /// other. Default: `pair`, the two whole proteins of the query-target pair. Without
+        /// other. Default: `region-length-scaled`, the region's own agreeing positions scaled
+        /// by the overlap of the two proteins' compositions, less as the region grows. Without
         /// --output, the generated index name ends in `.pr-same-from-<rule>.kmerseek.rocksdb`.
         /// An index made by kmerseek 0.5.1 or earlier stores no rule and reads as `region`.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Pair)]
+        #[arg(long, value_enum, default_value_t = PrSameScope::RegionLengthScaled)]
         pr_same_from: PrSameScope,
 
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
@@ -189,7 +190,8 @@ enum Commands {
         /// Where the fits count each region's chance of two positions sharing a class
         /// from. Omit it: the fits use the rule stored in the index (`region` for an index
         /// that stores none), and any other value is refused, since an index holds fits for
-        /// one rule. An index built by this version stores its rule (`pair` by default). To
+        /// one rule. An index built by this version stores its rule (`region-length-scaled` by
+        /// default). To
         /// fit for another rule, build the index with that `--pr-same-from`.
         /// Not checked with --ka-queries 0, which makes no fit.
         #[arg(long, value_enum)]
@@ -296,9 +298,12 @@ enum Commands {
         /// extended at that penalty, but K comes from a fit made now or --ka-k. An index with
         /// no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
-        /// pair has a positive lambda; exact regions' `region_evalue` is `region_run_evalue`
-        /// times (1 - Pr(same)) / ln(1 / Pr(same)), the share of a cutoff that chance runs
-        /// fill on average.
+        /// region's own Pr(same) (the chance that a query position and a target position fall
+        /// in the same class) gives a positive lambda and the search has a K (see --ka-k);
+        /// other regions' `region_evalue` is
+        /// `region_run_evalue` times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run
+        /// lengths being whole numbers: without it a cut at 10 passes on average 7.2 chance
+        /// runs with two classes and 3.3 at protein20.
         #[arg(long)]
         extend_mismatch_penalty: Option<f64>,
 
@@ -321,12 +326,12 @@ enum Commands {
         ///
         /// The closed form: with +1 for each position where query and target fall in the
         /// same class and -C for each where they differ, lambda is the positive root of
-        /// u e^lambda + (1 - u) e^(-C lambda) = 1, where u is the chance that a random
-        /// query position and a random target position fall in the same class, from the
-        /// two sequences' class frequencies (Karlin & Altschul 1990). See
+        /// u e^lambda + (1 - u) e^(-C lambda) = 1, where u is the chance that a query
+        /// position and a target position fall in the same class: the row's
+        /// `region_pr_same`, counted by --pr-same-from (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
         /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
-        /// falls back to on every other row (times (1 - Pr(same)) / ln(1 / Pr(same))), needs
+        /// falls back to on every other row (times (1 - u) / ln(1 / u), with the same u), needs
         /// no K.
         #[arg(long)]
         ka_k: Option<f64>,
@@ -387,7 +392,7 @@ enum Commands {
 
         /// Where each region's chance of two positions sharing a class (`region_pr_same`, which
         /// sets both E-values) is counted from. Default: the rule stored in the index (`kmerseek
-        /// index --pr-same-from`, whose default is `pair`; `region` for an index that stores
+        /// index --pr-same-from`, whose default is `region-length-scaled`; `region` for an index that stores
         /// none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the two
         /// whole proteins of the query-target pair, one value for every region of the
         /// pair. On a long match between two low-complexity stretches, nearly all one class on
@@ -404,13 +409,15 @@ enum Commands {
         /// fast set by the alphabet's classes: a short run in an alphabet of many classes keeps
         /// nearly `region-scaled`'s value (7 positions under protein20 keep 40/47 of the
         /// scaling), while under hp_lehninger2 a 15-position run keeps 4/19 and a long
-        /// low-complexity match nearly `region`'s value. `region-database`: the region's
+        /// low-complexity match nearly `region`'s value; it keeps the DSPP decoy (3.3) and the
+        /// elastin decoy against FMN2 (1.2 million) not significant. `region-database`: the region's
         /// positions with the database's composition standing for both proteins, so an ordinary
         /// region gets the database's value, the same for every pair; an index made by kmerseek
         /// 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
         /// called at `region_evalue` <= 10 among the BCL-2-like test proteins' shuffles in an
-        /// exact search under three alphabets, against a calibrated 240: `pair` 216, 259 and
-        /// 274; `region-scaled` 184, 238 and 231; `region` 156, 195 and 106. At E <= 1, where
+        /// exact search under three alphabets, against a calibrated 240: `region-length-scaled`
+        /// 157, 209 and 210; `pair` 216, 259 and 274; `region-scaled` 184, 238 and 231;
+        /// `region` 156, 195 and 106. At E <= 1, where
         /// 24 is calibrated, every rule calls too many under gbmr4 (31 to 41) and every rule
         /// but `region` under protein20 (34 to 49; `pair` 42). Extension guards against
         /// low-complexity matches only for a region with a Karlin-Altschul E-value, which
@@ -715,10 +722,11 @@ fn check_calibrate_rule(
 fn no_stored_rule_warning(has_fits: bool) -> String {
     let fits =
         if has_fits { ", and its Karlin-Altschul fits are read as `region` fits" } else { "" };
+    let default = PrSameScope::default();
     format!(
         "  WARNING: this index stores no --pr-same-from rule, so it is searched as \
-         `region`{fits}. New indexes default to `pair`: pass --pr-same-from pair to search \
-         this one that way, or build it again with `kmerseek index`."
+         `region`{fits}. New indexes default to `{default}`: pass --pr-same-from {default} to \
+         search this one that way, or build it again with `kmerseek index`."
     )
 }
 
@@ -745,10 +753,10 @@ fn note_missing_rule_or_fit(
         if !rule_given {
             eprintln!("{}", no_stored_rule_warning(!stored_fits.is_empty()));
         }
-    } else if let (false, true, Some(rule)) =
-        (extension_given, stored_fits.is_empty(), searcher.index_pr_same_rule())
-    {
-        eprintln!("{}", no_fit_note(rule));
+    } else if !extension_given && stored_fits.is_empty() {
+        if let Some(rule) = searcher.index_pr_same_rule() {
+            eprintln!("{}", no_fit_note(rule));
+        }
     }
     Ok(())
 }
@@ -935,7 +943,8 @@ fn main() -> IndexResult<()> {
                 index.enable_compactions()?;
 
                 // The rule goes in before the index is saved, so a failed --kmer-stats-out
-                // write cannot leave a finished index that reads as `region`.
+                // write cannot leave a finished index that stores `pair`, the rule
+                // `ProteomeIndex::new` wrote, when another rule was asked for.
                 index.put_pr_same_rule(pr_same_from)?;
                 eprintln!("Pr(same class) rule stored in the index: {pr_same_from}");
                 // Save the index state for loading

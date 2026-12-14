@@ -280,13 +280,19 @@ fn best_run_evalue_midp(r: &SearchResult) -> f64 {
 }
 
 /// The smallest `region_evalue` among the pair's regions. The search is exact, so every one
-/// is the run E-value times the step factor (`EvalueSource::RunStep`).
+/// should be the run E-value times the step factor (`EvalueSource::RunStep`); `not_run_step`
+/// counts the ones that are not, and the test checks that count after measuring every case.
 fn best_run_evalue_step(r: &SearchResult) -> f64 {
-    r.matched_regions
+    r.matched_regions.iter().filter_map(|region| region.evalue).fold(f64::INFINITY, f64::min)
+}
+
+/// Regions of these pairs whose `region_evalue` is not the run E-value times the step factor.
+fn not_run_step(results: &[SearchResult]) -> usize {
+    results
         .iter()
-        .inspect(|region| assert_eq!(region.evalue_source, Some(EvalueSource::RunStep)))
-        .filter_map(|region| region.evalue)
-        .fold(f64::INFINITY, f64::min)
+        .flat_map(|r| &r.matched_regions)
+        .filter(|region| region.evalue_source != Some(EvalueSource::RunStep))
+        .count()
 }
 
 /// Whether `target` is one of `query`'s own shuffles. TEST_DECOYS_2MER_GZ names each decoy
@@ -309,7 +315,7 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// On the 480 other decoys a calibrated E-value gives 25 x 480 / 500 = 24 query-target
 /// pairs with a best region at E <= 1 and 240 at E <= 10. Pinned as measured, nothing
 /// tuned, with Pr(same) from each region (`--pr-same-from region`) and from the two whole
-/// proteins (`pair`, the default):
+/// proteins (`--pr-same-from pair`):
 ///
 /// | alphabet      | k  | E <= | run, region | mid-p, region | run, proteins | mid-p, proteins | calibrated |
 /// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
@@ -369,20 +375,20 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// E <= 10). The run E-value at hp_lehninger2 with Pr(same) from each region, at every
 /// cutoff from 10^-4 to 1,000, is drawn in `docs/images/run_evalue_checks.png`, panel b.
 ///
-/// Averaged over where the cut falls in that step, chance runs fill only the step factor,
-/// (1 - Pr(same)) / ln(1 / Pr(same)), of the cutoff (`evalue::run_step_factor`): 0.72 at
-/// hp_lehninger2, 0.66 at gbmr4, 0.34 at protein20, with Pr(same) from Swiss-Prot's residue
-/// frequencies. The run E-value times the step factor (`evalue::run_evalue_step`) passes, on
+/// Averaged over where the cut falls in that step, a cut at x passes x times the step factor,
+/// (1 - Pr(same)) / ln(1 / Pr(same)) (`evalue::run_step_factor`), chance runs: 0.72 at
+/// hp_lehninger2, 0.66 at gbmr4, 0.33 at protein20, with Pr(same) from Swiss-Prot's residue
+/// frequencies (`SWISSPROT_2026_03_PERCENT`: 0.50, 0.41 and 0.060). The run E-value times the step factor (`evalue::run_evalue_step`) passes, on
 /// that average, as many chance runs as its cutoff says. It is `region_evalue` here, since
 /// the search is exact. Its counts, pinned as measured:
 ///
-/// | rule                 | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
-/// |----------------------|-------------------------------|----------|-------------|------------|
-/// | pair (default)       | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
-/// | region               | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
-/// | region-scaled        | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
-/// | region-length-scaled | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
-/// | region-database      | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
+/// | rule                           | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
+/// |--------------------------------|-------------------------------|----------|-------------|------------|
+/// | pair                           | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
+/// | region                         | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
+/// | region-scaled                  | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
+/// | region-length-scaled (default) | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
+/// | region-database                | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
 ///
 /// The average does not hold for every set of proteins: at E <= 1 gbmr4 and protein20 pass
 /// 40 and 42 under `pair`, 1.7 and 1.8 times the calibrated 24, and protein20 passes 49
@@ -484,7 +490,7 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
         ("protein20", 5, PrSameScope::RegionDatabase, 1262, [1, 8, 83], [3, 14, 95], [4, 49, 213]),
     ];
     // Every case is measured before any is checked, so one failing run reports them all.
-    let measured: Vec<_> = expected
+    let (measured, not_run_step_counts): (Vec<_>, Vec<usize>) = expected
         .iter()
         .map(|&(moltype, ksize, scope, ..)| {
             let (results, queries, targets) =
@@ -497,10 +503,20 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
             };
             let n = others.len();
             let step = count(best_run_evalue_step);
-            (moltype, ksize, scope, n, count(best_run_evalue), count(best_run_evalue_midp), step)
+            let measured = (
+                moltype,
+                ksize,
+                scope,
+                n,
+                count(best_run_evalue),
+                count(best_run_evalue_midp),
+                step,
+            );
+            (measured, not_run_step(&others))
         })
-        .collect();
+        .unzip();
     assert_eq!(measured, expected);
+    assert_eq!(not_run_step_counts, vec![0; expected.len()]);
 }
 
 /// Decoy pairs at or below each run E-value cutoff, with pr_same from the region and from

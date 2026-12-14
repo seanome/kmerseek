@@ -4,9 +4,11 @@
 scores an ungapped alignment, and reports the result in two CSV columns: `region_ka_evalue`,
 the number of regions at least this good expected between an unrelated query and the
 whole database (smaller is better), and `region_ka_bits`, the same evidence on BLAST's
-bit scale (larger is better). A region that was not extended, or whose pair has no
-positive λ, has an empty `region_ka_evalue` and is ranked by `region_run_evalue` times
-(1 − Pr(same)) / ln(1 / Pr(same)) instead (`region_evalue`, source `run_step`);
+bit scale (larger is better). A region that was not extended, whose own `u` gives no
+positive λ, or that was searched with no K has an empty `region_ka_evalue`, and is ranked
+by `region_run_evalue` times (1 − u) / ln(1 / u) instead (`region_evalue`, source
+`run_step`). u is the row's `region_pr_same`: the chance that a query position and a
+target position fall in the same class, counted by `--pr-same-from` (below);
 the README section "E-values in the CSV" lists every E-value column. This page names every quantity in the formula, says where
 each one comes from, and shows the fit that supplies the two constants. The code is in
 `src/rust/evalue.rs` and the search side of `src/rust/search.rs`.
@@ -56,13 +58,16 @@ it is cheap. λ_pair converts a raw score into nats for the pair at hand. A nat 
 natural-log unit of chance: a region worth x nats is as rare as e^(−x) between
 unrelated sequences.
 
-- `u` (`match_prob` in the code): the chance that two positions drawn at random, one from
-  the query and one from the target, land in the same class. It is the sum over classes of
-  p_query × p_target, computed from this pair's own class frequencies (Schäffer et al.
-  2001), not from one database-wide value. A balanced pair in a two-class alphabet has
-  u ≈ 0.5; a pair of mostly hydrophobic sequences has u near 1.
+- `u` (`match_prob` in the code; `region_pr_same` in the CSV): the chance that two
+  positions drawn at random, one from the query and one from the target, land in the same
+  class. `--pr-same-from` says what it is counted from. By default (`region`) it is counted
+  from the region's own agreeing positions, with pseudo-counts from the two proteins; with
+  `protein` it is the sum over classes of p_query × p_target from this pair's own class
+  frequencies (Schäffer et al. 2001). Either way it is not one database-wide value. A
+  balanced pair in a two-class alphabet has u ≈ 0.5; a pair of mostly hydrophobic
+  sequences has u near 1.
 - `λ_pair`: the positive root of `u·e^λ + (1-u)·e^(-Cλ) = 1` (Karlin & Altschul 1990),
-  solved by bisection once per pair. A positive root exists only when a random aligned
+  solved by bisection for each region's u. A positive root exists only when a random aligned
   position has a negative expected score, that is when `u < C/(1+C)` (2/3 at C = 2).
   Above that line, agreeing is what the two compositions do by chance: λ_pair is 0 and no
   run of agreement is significant at any length. The Poisson count saw a membrane helix
@@ -100,7 +105,7 @@ another pair fits its own on `--ka-queries` database sequences first. A search w
 another `--pr-same-from` still extends at the stored C and X but does not use the stored
 K: it fits its own, or takes `--ka-k`. When there is no fit and no `--ka-k`, the search
 still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` empty and
-reports `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)) as `region_evalue`; the
+reports `region_run_evalue` × (1 − u) / ln(1 / u) as `region_evalue`; the
 search log says why there is no fit.
 
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a

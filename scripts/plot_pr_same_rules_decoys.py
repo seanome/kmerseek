@@ -28,10 +28,10 @@ CALIBRATED = 240
 # marked on a second line), so that five labels fit side by side in one of the three panels
 # of a 183 mm figure at the style's 6 pt tick size.
 RULES = {
-    "pair": "pair\n(default)",
+    "pair": "pair",
     "region": "region",
     "region-scaled": "region-\nscaled",
-    "region-length-scaled": "region-\nlength-\nscaled",
+    "region-length-scaled": "region-\nlength-\nscaled\n(default)",
     "region-database": "region-\ndatabase",
 }
 # alphabet and k: {rule: (run E-value <= 10, mid-p run E-value <= 10)}
