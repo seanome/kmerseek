@@ -898,7 +898,12 @@ pub fn calibrate_index(
         searcher.ensure_database_composition()?;
     }
     searcher.set_pr_same_scope(rule)?;
-    eprintln!("  Pr(same class) from: {rule} (the rule stored in the index)");
+    let source = if searcher.index().stores_pr_same_rule()? {
+        "the rule stored in the index"
+    } else {
+        "no rule stored; read as region"
+    };
+    eprintln!("  Pr(same class) from: {rule} ({source})");
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));

@@ -107,7 +107,7 @@ def plot_residues(ax):
 def plot_evalues(ax):
     rows = {(r["case"], r["rule"]): r for r in read_tsv("examples.tsv")}
     offsets = {"pair": -0.22, "region": 0.0, "pair + SEG": 0.22}
-    no_region_x = 1e9
+    no_region_x = 1e10
     for i, (case, _) in enumerate(CASES):
         ax.axhline(i, color=pf.GREY, lw=0.3, zorder=0)
         for rule, (colour, _) in RULES.items():
@@ -117,10 +117,10 @@ def plot_evalues(ax):
                 ax.plot(no_region_x, y, "x", color=colour, ms=4, mew=1)
                 continue
             e = float(r["evalue"])
-            ax.plot(e, y, "o", color=colour, ms=4)
+            ax.plot(e, y, "o", color=colour, ms=3.5, zorder=3)
             # Labels sit on the side of the dot away from the E = 1 line, on a white box so
             # a row's guide line does not run through the text.
-            label = f"{e:.1e}  (Pr(same) {float(r['pr_same']):.2f})"
+            label = f"{e:.1e} ({float(r['pr_same']):.2f})"
             box = dict(facecolor="white", edgecolor="none", pad=0.5)
             if e < 1:
                 ax.text(e / 12, y, label, va="center", ha="right", bbox=box)
@@ -130,12 +130,17 @@ def plot_evalues(ax):
     ax.set_yticks(range(len(CASES)), [label for _, label in CASES])
     ax.invert_yaxis()
     ax.set_xscale("log")
-    ticks = [1e-40, 1e-30, 1e-20, 1e-10, 1, 1e6]
-    labels = ["1e-40", "1e-30", "1e-20", "1e-10", "1", "1e6", "no\nregion"]
+    # No tick between 1 and the "no region" column, so the two labels stay apart.
+    ticks = [1e-30, 1e-20, 1e-10, 1]
+    labels = ["1e-30", "1e-20", "1e-10", "1", "no\nregion"]
     ax.set_xticks(ticks + [no_region_x], labels)
-    # Room left of 1e-30 for the label of the elastin decoy's 1.6e-18 under `pair`.
-    ax.set_xlim(1e-46, 1e11)
-    ax.set_xlabel("region_evalue (dashed: E = 1; smaller = more significant)\nhp_lehninger2, penalty 2, human-proteome m and n")
+    # Room left of 1e-20 for the label of the elastin decoy's 1.6e-18 under `pair`. The
+    # range is kept short so the DSPP decoy's 6.4 under `region` sits clear of the E = 1 line.
+    ax.set_xlim(1e-34, 1e12)
+    ax.set_xlabel(
+        "region_evalue (dashed: E = 1; smaller = more significant), Pr(same) in brackets\n"
+        "hp_lehninger2, penalty 2, human-proteome m and n"
+    )
 
 
 def plot_decoys(ax):
@@ -164,7 +169,7 @@ def main():
     fig = pf.plt.figure(figsize=(pf.TWO_COLUMN_MM / 25.4, 120 / 25.4), layout="constrained")
     top, bottom = fig.subfigures(2, 1, height_ratios=[1, 1.9])
     a = top.subplots()
-    b, c = bottom.subplots(1, 2, width_ratios=[1.6, 1])
+    b, c = bottom.subplots(1, 2, width_ratios=[2, 1])
     plot_residues(a)
     plot_evalues(b)
     plot_decoys(c)

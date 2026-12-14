@@ -99,7 +99,14 @@ proteome.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity.pr-same-from-pair.kmers
 
 The second is `--remove-low-complexity`.
 
-Removal is **off by default**; existing indexes and workflows are unaffected.
+Removal is **off by default**.
+
+Because every generated name carries the rule, a pipeline that predicts the name kmerseek
+0.5.1 gave an index must add `.pr-same-from-<rule>` before `.kmerseek.rocksdb`, or pass
+`--output`. A cache that names indexes without the rule can hold a 0.5.1 index, which is
+searched as `region`, next to new `pair` ones: pass `--pr-same-from` to both `kmerseek index`
+and `kmerseek search`, or put the rule in the name. The search CSV's `pr_same_from` column
+writes `pair`, also for a search given `--pr-same-from protein`.
 
 Note that only *exact* homopolymers are dropped -- a near-homopolymer such as
 `hhhhhhhhhp` is kept.
@@ -290,8 +297,9 @@ Use `region_evalue`. It is `region_ka_evalue` when the region has one, otherwise
 
 Three of CED9's regions against the 300 human proteins in
 `tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz`,
-`hp_lehninger2` k=19, searched once without and once with `--extend-mismatch-penalty 2`
-(query positions as in the CSV, counted from 0):
+`hp_lehninger2` k=19, with `--pr-same-from region` on the index and both searches, searched
+once without and once with `--extend-mismatch-penalty 2` (query positions as in the CSV,
+counted from 0):
 
 | target | search | query span | length | mismatches | L | `region_run_evalue` | `region_ka_evalue` | `region_evalue` | source |
 |---|---|---|---|---|---|---|---|---|---|
@@ -466,17 +474,18 @@ without the factor: its score is not a whole-number run length.
 
 ### Pr(same) in low-complexity regions
 
-Both E-values depend on Pr(same). Counted from the two whole proteins, they were 10 to 113
-times too small for proteins of 300 residues or more that SEG marks as at least 15%
-low-complexity (notebook 344, seanome/2024-kmerseek-analysis PR 174). Inside such a
+Both E-values depend on Pr(same). Counted from the two whole proteins (the default), they
+are 10 to 113 times too small for proteins of 300 residues or more that SEG marks as at least
+15% low-complexity (notebook 344, seanome/2024-kmerseek-analysis PR 174). Inside such a
 region nearly every position on both sides is in one class, so a long run of agreeing
 positions is expected there, but the whole proteins can still give Pr(same) near 0.5.
 
 The default, `--pr-same-from pair`, counts Pr(same) from the two whole proteins, so in an
 extended search it calls both decoys below significant: the DSPP decoy against TBC1D10B at
 a `region_evalue` of 3.6e-4 and the elastin decoy against FMN2 at 1.6e-18. These use the
-human proteome's m and n and notebook 344's K, given by hand (`--ka-k 0.0008`): that fit
-was made under `region`, and a fit made under `pair` can give another K (test
+human proteome's m and n and notebook 344's K and r_database, given by hand
+(`--ka-k 0.0008 --ka-r-database 0.738`): that fit was made under `region`, and a fit made
+under `pair` can give another K (test
 `nb344_examples_under_each_pr_same_rule`). Both are Karlin-Altschul E-values (source
 `ka`), so the step factor does not touch them. Under `region` they get 6.4 and 1.3
 million, the run E-value times the step factor (source `run_step`). For queries or
@@ -540,23 +549,24 @@ composition while it is built. An index made by kmerseek 0.5.1 or earlier has no
 `kmerseek calibrate --target <index> --ka-queries 0` on it once, which counts and stores it
 and changes nothing else.
 
-An index holds its fits for one value of `--pr-same-from`, the one given to `kmerseek
-index` (`pair` if none was). An index made by kmerseek 0.5.1 or earlier stores no value and
-reads as `region`, the rule its fits were made with, so a search on it without the flag
-uses `region` and prints a warning saying so. Without `--output`, every value, `pair`
-included, adds `.pr-same-from-<value>` to the generated index name, so a new index never
-takes the name kmerseek 0.5.1 gave a `region` index, and `kmerseek index` refuses an output
-that already holds an index.
-`kmerseek search` uses the stored value unless given another. With another value it does
+An index holds its fits for one `--pr-same-from` rule, the one given to `kmerseek index`
+(`pair` if none was). An index that stores no rule, as kmerseek 0.5.1 made them, reads as
+`region`, so a search on it without the flag uses `region` and prints a warning saying so.
+Without `--output`, every rule, `pair` included, adds `.pr-same-from-<rule>` to the generated
+index name, so a new index never takes the name kmerseek 0.5.1 gave a `region` index, and
+`kmerseek index` refuses an output that already holds an index.
+`kmerseek search` uses the stored rule unless given another. With another rule it does
 not use the stored fits' K: the run E-value is unchanged, since it uses no fit, and an
 extended region's Karlin-Altschul K comes from a fit made during the search or `--ka-k`.
 Regions are extended at the penalty and give-up margin of the stored fits, which do
 not depend on Pr(same). When the index holds a fit, the search prints a warning saying so.
-The CSV's `pr_same_from` column says which value a search used. `kmerseek calibrate` fits
-with the stored value and refuses any other; to fit for another value, build the index
-again with it. Fits made with a value other than `region` are stored under their own key,
-`ka_calibration_<value>` (`ka_calibration_pair` for `pair`), which kmerseek 0.5.1 does not
-read.
+When the index stores a rule but holds no fit for it, a search given no `--extend-*` flag
+keeps regions as exact runs and prints a note saying how to extend.
+The CSV's `pr_same_from` column says which rule a search used (`pair`, not `protein`).
+`kmerseek calibrate` fits with the stored rule and refuses any other; to fit for another
+rule, build the index again with it. Fits made with a rule other than `region` are stored
+under their own key, `ka_calibration_<rule>` (`ka_calibration_pair` for `pair`), which
+kmerseek 0.5.1 does not read.
 
 ![Chance pairs called at a run E-value of 10 under each of the five --pr-same-from values, for three alphabets](docs/images/pr_same_rules_bcl2_decoys.png)
 

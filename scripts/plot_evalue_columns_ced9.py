@@ -3,10 +3,12 @@
 for every region CED9 shares with the 300 human BCL2-search proteins, hp_lehninger2 k=19.
 
     F=tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz
-    kmerseek index --input $F --output idx.db --ksize 19 --alphabet hp_lehninger2
+    kmerseek index --input $F --output idx.db --ksize 19 --alphabet hp_lehninger2 \
+        --pr-same-from region
     kmerseek search --query tests/testdata/fasta/ced9.fasta --target idx.db \
         --output ced9_k19_extended.csv --ksize 19 --alphabet hp_lehninger2 \
-        --min-shared-kmers 0 --max-pvalue 1 --extend-mismatch-penalty 2
+        --min-shared-kmers 0 --max-pvalue 1 --extend-mismatch-penalty 2 \
+        --pr-same-from region
     python scripts/plot_evalue_columns_ced9.py ced9_k19_extended.csv \
         -o docs/images/evalue_columns_ced9_bcl2_human_k19
 

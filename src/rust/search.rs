@@ -380,13 +380,9 @@ pub enum PrSameScope {
     RegionDatabase,
     /// The two whole proteins of the query-target pair (`match_probability`): one value
     /// for every region of a pair. The default. Also accepted as `protein` on the command
-    /// line. A stored rule at this variant's position reads as `pair`, and its fits are read
-    /// from `ka_calibration_pair` (`index::ka_calibration_key`), so fits a development build
-    /// stored under `ka_calibration_protein` are not read: build such an index again with
-    /// `kmerseek index`, or fit it again with `kmerseek calibrate`.
+    /// line. Its fits are stored under `ka_calibration_pair` (`index::ka_calibration_key`).
     #[default]
     #[value(alias = "protein")]
-    #[serde(alias = "protein")]
     Pair,
     /// region-scaled, with the overlap of the two proteins' class compositions (how alike
     /// the shares of each class are in the query and the target; 1 when they are the same)
@@ -5401,8 +5397,9 @@ mod tests {
         assert_eq!(n("protein20"), 20);
     }
 
-    /// An index saved by kmerseek 0.5.1 has no class counts. `set_pr_same_scope` then
-    /// refuses `RegionDatabase` with the command that counts them, and
+    /// An index saved by kmerseek 0.5.1 has no class counts and no stored rule, so it is
+    /// searched as `region`. `set_pr_same_scope` then refuses `RegionDatabase` with the
+    /// command that counts them, leaving the searcher on `region`, and
     /// `ensure_database_composition` counts them by reading every target, and gets the
     /// counts the build makes: on the 25 test proteins under hp_lehninger2, 4,637
     /// hydrophobic of 9,288 residues (`test_class_counts_made_at_build_persist_and_skip_repeats`).
@@ -5411,7 +5408,9 @@ mod tests {
         let dir = TempDir::new()?;
         let index = ProteomeIndex::new(dir.path().join("t"), 10, 1, "hp_lehninger2", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        index.drop_pr_same_rule()?;
         let mut searcher = ProteinSearcher::new(index)?;
+        assert_eq!(searcher.pr_same_scope(), PrSameScope::Region);
         assert!(searcher.has_database_composition());
         let StoredComposition::Shares(at_build) = searcher.index.class_composition() else {
             panic!("no composition at build")
@@ -5427,8 +5426,8 @@ mod tests {
             searcher.index.path().display()
         );
         assert!(refused.to_string().contains(&command), "{refused}");
-        // A refused rule leaves the searcher on the rule the new index stores, `pair`.
-        assert_eq!(searcher.pr_same_scope(), PrSameScope::Pair);
+        // A refused rule leaves the searcher on the rule the index is read as.
+        assert_eq!(searcher.pr_same_scope(), PrSameScope::Region);
 
         searcher.ensure_database_composition()?;
         assert!(searcher.has_database_composition());
@@ -6804,6 +6803,7 @@ mod tests {
     /// Returns the region notebook 344 showed for each decoy (0-based starts: DSPP's at 1057
     /// on TBC1D10B 715, elastin's at 45 on FMN2 869), or an error naming the first that is
     /// not found.
+    /// Pr(same) is counted under `region` unless `configure` sets another rule.
     fn nb344_regions(
         configure: impl Fn(&mut ProteinSearcher),
     ) -> Result<(MatchedRegion, MatchedRegion)> {
@@ -7140,91 +7140,137 @@ mod tests {
     /// 1.1860e7 x e^(-0.403782 x 60) = 3.5685e-4 (the table rounds lambda to 4 places, too
     /// few for the E-value's 5 figures).
     fn nb344_example_table() -> Result<String> {
-        let pair = |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::Pair).unwrap();
-        let seg = |s: &mut ProteinSearcher| {
-            s.set_pr_same_scope(PrSameScope::Pair).unwrap();
-            s.set_seg_mask(true);
-        };
-        let (dspp_pair, eln_pair) = nb344_regions(pair)?;
+        let (dspp_pair, eln_pair) = nb344_regions(use_pair)?;
         let (dspp_region, eln_region) = nb344_regions(|_| {})?;
-        // What notebook 344 reported for these two regions.
-        assert_relative_eq!(dspp_pair.pr_same.unwrap(), 0.477, epsilon = 5e-4);
-        assert_relative_eq!(dspp_pair.run_evalue.unwrap(), 4.19e-10, max_relative = 1e-2);
-        assert_eq!((eln_pair.end, eln_pair.n_mismatches), (452, 49));
-        assert_relative_eq!(eln_pair.pr_same.unwrap(), 0.565, epsilon = 5e-4);
-        assert!(eln_pair.ka_evalue.unwrap() < 1e-17);
-        // Under `pair`, the default, both have a positive lambda, so their region_evalue is
-        // the Karlin-Altschul E-value and the step factor does not touch it: both called.
-        for (region, evalue) in [(&dspp_pair, 3.5685e-4), (&eln_pair, 1.6133e-18)] {
-            assert_eq!(region.evalue_source, Some(EvalueSource::Ka));
-            assert_relative_eq!(region.evalue.unwrap(), evalue, max_relative = 1e-4);
-        }
-        // From the region, neither is significant.
-        assert!(dspp_region.pr_same.unwrap() > 0.7);
-        assert!(dspp_region.evalue.unwrap() > 1.0);
-        // This search extends, but under `region` Pr(same) 0.715 is above 2/3, so the region
-        // has no positive lambda and no Karlin-Altschul E-value. Its region_evalue is the run
-        // E-value 7.515 times the step factor 0.849 (`EvalueSource::RunStep`).
-        assert_eq!(dspp_region.ka_evalue, None);
-        assert_eq!(dspp_region.evalue_source, Some(EvalueSource::RunStep));
-        assert_relative_eq!(
-            dspp_region.evalue.unwrap(),
-            6.382_992_933_198_346,
-            max_relative = 1e-9
-        );
-        assert!(eln_region.pr_same.unwrap() > 2.0 / 3.0);
-        assert_eq!(eln_region.ka_evalue, None);
-        // The run E-value 1.4069e6 times the step factor at Pr(same) 0.806, 0.899.
-        assert_eq!(eln_region.evalue_source, Some(EvalueSource::RunStep));
-        assert_relative_eq!(eln_region.evalue.unwrap(), 1.2651e6, max_relative = 1e-4);
+        check_nb344_decoys_under_pair(&dspp_pair, &eln_pair);
+        check_nb344_decoys_under_region(&dspp_region, &eln_region);
         // With SEG neither decoy has a region against its target.
-        assert!(nb344_regions(seg).is_err_and(|e| e.to_string().contains("no ")));
-
-        let ced9_bcl2 = |configure: &dyn Fn(&mut ProteinSearcher)| -> Result<MatchedRegion> {
-            let temp_dir = TempDir::new()?;
-            let index =
-                ProteomeIndex::new(temp_dir.path().join("t"), 15, 1, "hp_lehninger2", true)?;
-            index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
-            let mut searcher = ProteinSearcher::new(index)?;
-            searcher.set_extension(Some(ExtensionParams {
-                scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
-                ka: Some(KaParams { k: 0.0008, r_database: 0.738 }),
-                chain_max_gap: 0,
-                chain_max_shift: 0,
-            }));
-            searcher.db_n_residues = NB344_HUMAN_RESIDUES;
-            searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
-            configure(&mut searcher);
-            let query_index =
-                ProteomeIndex::new(temp_dir.path().join("q"), 15, 1, "hp_lehninger2", true)?;
-            query_index.process_fasta(TEST_CED9_FASTA, 0, DEFAULT_BATCH_SIZE)?;
-            query_index.load_state()?;
-            let query = query_index.get_signatures().iter().next().unwrap().value().clone();
-            let results =
-                searcher.search(std::slice::from_ref(&query), &SearchFilters::default())?;
-            let bcl2 = results.iter().find(|r| r.target_name.contains("BCL2_HUMAN")).unwrap();
-            Ok(bcl2.matched_regions.iter().max_by_key(|r| r.run_length).unwrap().clone())
-        };
-        let bcl2_pair = ced9_bcl2(&pair)?;
-        let bcl2_region = ced9_bcl2(&|s: &mut ProteinSearcher| {
+        assert!(nb344_regions(use_pair_with_seg).is_err_and(|e| e.to_string().contains("no ")));
+        let bcl2_pair = ced9_bcl2_region(&use_pair)?;
+        let bcl2_region = ced9_bcl2_region(&|s: &mut ProteinSearcher| {
             s.set_pr_same_scope(PrSameScope::Region).unwrap()
         })?;
-        let bcl2_seg = ced9_bcl2(&seg)?;
-        assert_eq!((bcl2_pair.length, bcl2_pair.run_length), (26, 19));
-        // A real match: Karlin-Altschul E-values under both rules, 2,325 from the whole
-        // proteins and 3,737 from the region, where Pr(same) rises from 0.502 to 0.514.
-        for (region, evalue) in [(&bcl2_pair, 2324.7), (&bcl2_region, 3736.9)] {
+        let bcl2_seg = ced9_bcl2_region(&use_pair_with_seg)?;
+        check_ced9_bcl2(&bcl2_pair, &bcl2_region, &bcl2_seg);
+        let (dspp, eln, ced9) = ("DSPP decoy x TBC1D10B", "ELN decoy x FMN2", "CED-9 x BCL2");
+        Ok(nb344_tsv(&[
+            (dspp, "pair", Some(&dspp_pair)),
+            (dspp, "region", Some(&dspp_region)),
+            (dspp, "pair + SEG", None),
+            (eln, "pair", Some(&eln_pair)),
+            (eln, "region", Some(&eln_region)),
+            (eln, "pair + SEG", None),
+            (ced9, "pair", Some(&bcl2_pair)),
+            (ced9, "region", Some(&bcl2_region)),
+            (ced9, "pair + SEG", Some(&bcl2_seg)),
+        ]))
+    }
+
+    /// Count Pr(same) from the two whole proteins (`pair`).
+    fn use_pair(searcher: &mut ProteinSearcher) {
+        searcher.set_pr_same_scope(PrSameScope::Pair).unwrap();
+    }
+
+    /// `use_pair` with SEG masking.
+    fn use_pair_with_seg(searcher: &mut ProteinSearcher) {
+        use_pair(searcher);
+        searcher.set_seg_mask(true);
+    }
+
+    /// The two notebook 344 decoys under `pair`: what notebook 344 reported for them, and
+    /// their Karlin-Altschul E-values (from the table on `nb344_example_table`).
+    fn check_nb344_decoys_under_pair(dspp: &MatchedRegion, eln: &MatchedRegion) {
+        assert_relative_eq!(dspp.pr_same.unwrap(), 0.477, epsilon = 5e-4);
+        assert_relative_eq!(dspp.run_evalue.unwrap(), 4.19e-10, max_relative = 1e-2);
+        assert_eq!((eln.end, eln.n_mismatches), (452, 49));
+        assert_relative_eq!(eln.pr_same.unwrap(), 0.565, epsilon = 5e-4);
+        // Both have a positive lambda, so their region_evalue is the Karlin-Altschul
+        // E-value and the step factor does not touch it: both called.
+        for (region, evalue) in [(dspp, 3.5685e-4), (eln, 1.6133e-18)] {
             assert_eq!(region.evalue_source, Some(EvalueSource::Ka));
             assert_relative_eq!(region.evalue.unwrap(), evalue, max_relative = 1e-4);
         }
-        assert_eq!(bcl2_seg.evalue, bcl2_pair.evalue);
+    }
 
+    /// The two notebook 344 decoys under `region`: neither is significant. This search
+    /// extends, but both regions' Pr(same) is above 2/3, the most at which mismatch penalty
+    /// 2 leaves a positive lambda, so neither has a Karlin-Altschul E-value, and
+    /// region_evalue is the run E-value times the step factor (`EvalueSource::RunStep`).
+    ///
+    /// The Pr(same) values were printed by this test. The rest follows from them with the
+    /// run E-value, ((1 - Pr(same)) m n + targets (m - 1) + n) Pr(same)^L, with n = 11,395,293
+    /// residues and 20,600 targets (`nb344_regions`), and the step factor
+    /// (1 - Pr(same)) / ln(1 / Pr(same)):
+    ///
+    /// ```text
+    /// case                    m     L   Pr(same)  run E-value  step factor  region_evalue
+    /// DSPP decoy x TBC1D10B   1301  60  0.71465   7.5151       0.84935      6.3830
+    /// ELN decoy x FMN2        786   33  0.80551   1.4069e6     0.89925      1.2651e6
+    /// ```
+    ///
+    /// For the elastin decoy, (0.19449 x 786 x 11,395,293 + 20,600 x 785 + 11,395,293)
+    /// = 1.7695e9 starts, times 0.80551^33 = 7.9505e-4, gives 1.4069e6.
+    fn check_nb344_decoys_under_region(dspp: &MatchedRegion, eln: &MatchedRegion) {
+        for region in [dspp, eln] {
+            assert_eq!(region.ka_evalue, None);
+            assert_eq!(region.evalue_source, Some(EvalueSource::RunStep));
+        }
+        assert_relative_eq!(dspp.pr_same.unwrap(), 0.714_651_448_508_368_5, max_relative = 1e-12);
+        assert_relative_eq!(dspp.evalue.unwrap(), 6.382_992_933_198_346, max_relative = 1e-9);
+        assert_relative_eq!(eln.pr_same.unwrap(), 0.805_513_074_484_116, max_relative = 1e-12);
+        assert_relative_eq!(eln.run_evalue.unwrap(), 1.406_866_509_937_097e6, max_relative = 1e-9);
+        assert_relative_eq!(eln.evalue.unwrap(), 1.265_130_380_833_768e6, max_relative = 1e-9);
+    }
+
+    /// CED-9 against BCL2 (k = 15), a real match in ordinary sequence: its longest region
+    /// under the rule `configure` sets, with notebook 344's extension settings and fit and
+    /// the human proteome's sizes, as in `nb344_regions`.
+    fn ced9_bcl2_region(configure: &dyn Fn(&mut ProteinSearcher)) -> Result<MatchedRegion> {
+        let temp_dir = TempDir::new()?;
+        let index = ProteomeIndex::new(temp_dir.path().join("t"), 15, 1, "hp_lehninger2", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        searcher.set_extension(Some(ExtensionParams {
+            scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
+            ka: Some(KaParams { k: 0.0008, r_database: 0.738 }),
+            chain_max_gap: 0,
+            chain_max_shift: 0,
+        }));
+        searcher.db_n_residues = NB344_HUMAN_RESIDUES;
+        searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
+        configure(&mut searcher);
+        let query_index =
+            ProteomeIndex::new(temp_dir.path().join("q"), 15, 1, "hp_lehninger2", true)?;
+        query_index.process_fasta(TEST_CED9_FASTA, 0, DEFAULT_BATCH_SIZE)?;
+        query_index.load_state()?;
+        let query = query_index.get_signatures().iter().next().unwrap().value().clone();
+        let results = searcher.search(std::slice::from_ref(&query), &SearchFilters::default())?;
+        let bcl2 = results.iter().find(|r| r.target_name.contains("BCL2_HUMAN")).unwrap();
+        Ok(bcl2.matched_regions.iter().max_by_key(|r| r.run_length).unwrap().clone())
+    }
+
+    /// CED-9/BCL2 under `pair`, `region` and `pair` with SEG: Karlin-Altschul E-values
+    /// under both rules, 2,325 from the whole proteins and 3,737 from the region, where
+    /// Pr(same) rises from 0.502 to 0.514 (from the table on `nb344_example_table`), and
+    /// SEG leaves it alone.
+    fn check_ced9_bcl2(pair: &MatchedRegion, region: &MatchedRegion, seg: &MatchedRegion) {
+        assert_eq!((pair.length, pair.run_length), (26, 19));
+        for (r, evalue) in [(pair, 2324.7), (region, 3736.9)] {
+            assert_eq!(r.evalue_source, Some(EvalueSource::Ka));
+            assert_relative_eq!(r.evalue.unwrap(), evalue, max_relative = 1e-4);
+        }
+        assert_eq!(seg.evalue, pair.evalue);
+    }
+
+    /// The table `write_region_pr_same_figure_data` saves: a header and one row per case
+    /// and rule, `NA` where there is no value or, with no region, no region.
+    fn nb344_tsv(rows: &[(&str, &str, Option<&MatchedRegion>)]) -> String {
         let fmt = |x: Option<f64>| x.map_or("NA".to_string(), |v| format!("{v:.4e}"));
         let mut table = String::from(
             "case\trule\tpr_same\trun_length\tlength\trun_evalue\tka_evalue\tevalue\n",
         );
-        let mut row = |case: &str, rule: &str, r: Option<&MatchedRegion>| {
-            table += &match r {
+        for (case, rule, region) in rows {
+            table += &match region {
                 Some(r) => format!(
                     "{case}\t{rule}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                     fmt(r.pr_same),
@@ -7235,20 +7281,9 @@ mod tests {
                     fmt(r.evalue)
                 ),
                 None => format!("{case}\t{rule}\tNA\t0\t0\tNA\tNA\tNA\n"),
-            }
-        };
-        for (case, pair_region, region_region) in [
-            ("DSPP decoy x TBC1D10B", &dspp_pair, &dspp_region),
-            ("ELN decoy x FMN2", &eln_pair, &eln_region),
-        ] {
-            row(case, "pair", Some(pair_region));
-            row(case, "region", Some(region_region));
-            row(case, "pair + SEG", None);
+            };
         }
-        row("CED-9 x BCL2", "pair", Some(&bcl2_pair));
-        row("CED-9 x BCL2", "region", Some(&bcl2_region));
-        row("CED-9 x BCL2", "pair + SEG", Some(&bcl2_seg));
-        Ok(table)
+        table
     }
 
     /// What each rule costs: the 500 dipeptide-shuffled decoys of the 25 BCL-2-like

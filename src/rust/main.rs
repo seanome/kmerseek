@@ -387,13 +387,15 @@ enum Commands {
 
         /// Where each region's chance of two positions sharing a class (`region_pr_same`, which
         /// sets both E-values) is counted from. Default: the rule stored in the index (`kmerseek
-        /// index --pr-same-from`, whose default is `pair`; `region` for an index made by kmerseek
-        /// 0.5.1 or earlier, which stores none). `pair` (also accepted as `protein`): the two
+        /// index --pr-same-from`, whose default is `pair`; `region` for an index that stores
+        /// none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the two
         /// whole proteins of the query-target pair, one value for every region of the
         /// pair. On a long match between two low-complexity stretches, nearly all one class on
-        /// both sides, it gives E-values 10 to 113 times too small; add --seg-mask, or use
-        /// `region`, when that matters. `region`: the region's own agreeing positions, so such a
-        /// match is not called significant; it comes out above the whole proteins' value
+        /// both sides, its E-values are too small: 10 to 113 times for the run E-value on
+        /// notebook 344's low-complexity proteins, and with extension far more (the DSPP decoy
+        /// against TBC1D10B gets 3.6e-4 under `pair`, 6.4 under `region`). Add --seg-mask, or
+        /// use `region`, when that matters. `region`: the region's own agreeing positions, so
+        /// such a match is not called significant; it comes out above the whole proteins' value
         /// whenever the two proteins differ in composition, by 13% on SCOPe40 under protein20,
         /// which makes a 7-position run's E-value 2.3 times too large. `region-scaled`: `region`
         /// scaled so that an ordinary region gets the whole proteins' value; it too calls some
@@ -709,10 +711,47 @@ fn check_calibrate_rule(
 }
 
 /// Printed by `kmerseek search` given no --pr-same-from on an index that stores no rule.
-const NO_STORED_RULE_WARNING: &str = "  WARNING: this index stores no --pr-same-from rule, \
-     so it was made by kmerseek 0.5.1 or earlier and is searched as `region`, the rule its \
-     fits were made with. New indexes default to `pair`: pass --pr-same-from pair to search \
-     this one that way, or build it again with `kmerseek index`.";
+/// `has_fits`: the index holds Karlin-Altschul fits, which are read as `region` fits.
+fn no_stored_rule_warning(has_fits: bool) -> String {
+    let fits =
+        if has_fits { ", and its Karlin-Altschul fits are read as `region` fits" } else { "" };
+    format!(
+        "  WARNING: this index stores no --pr-same-from rule, so it is searched as \
+         `region`{fits}. New indexes default to `pair`: pass --pr-same-from pair to search \
+         this one that way, or build it again with `kmerseek index`."
+    )
+}
+
+/// Printed by `kmerseek search` given no --extend-* flag on an index whose stored rule
+/// `rule` has no fit, so its regions stay exact runs.
+fn no_fit_note(rule: PrSameScope) -> String {
+    format!(
+        "  NOTE: the index holds no Karlin-Altschul fit for --pr-same-from {rule}, so regions \
+         stay exact runs; pass --extend-mismatch-penalty (with --ka-queries or --ka-k) or run \
+         `kmerseek calibrate`."
+    )
+}
+
+/// Print what `kmerseek search` falls back to when the index does not say how to search:
+/// it stores no rule and none was given (searched as `region`), or it stores a rule with
+/// no fit for it and no --extend-* flag was given (regions stay exact runs).
+fn note_missing_rule_or_fit(
+    searcher: &ProteinSearcher,
+    rule_given: bool,
+    extension_given: bool,
+    stored_fits: &[KaCalibration],
+) -> IndexResult<()> {
+    if !searcher.index().stores_pr_same_rule()? {
+        if !rule_given {
+            eprintln!("{}", no_stored_rule_warning(!stored_fits.is_empty()));
+        }
+    } else if let (false, true, Some(rule)) =
+        (extension_given, stored_fits.is_empty(), searcher.index_pr_same_rule())
+    {
+        eprintln!("{}", no_fit_note(rule));
+    }
+    Ok(())
+}
 
 /// Print why the index's stored fits are not fully used by this search, if they are not:
 /// their rule is not `searched` (their K is unused, their penalty and give-up margin still
@@ -1073,9 +1112,14 @@ fn main() -> IndexResult<()> {
                 let _timer = Timer::start(Step::LoadIndex);
                 ProteinSearcher::load(&target)?
             };
-            if pr_same_from.is_none() && !searcher.index().stores_pr_same_rule()? {
-                eprintln!("{}", NO_STORED_RULE_WARNING);
-            }
+            let stored_fits = searcher.index().ka_calibrations()?;
+            let extension_given = extend_mismatch_penalty.is_some() || extend_xdrop.is_some();
+            note_missing_rule_or_fit(
+                &searcher,
+                pr_same_from.is_some(),
+                extension_given,
+                &stored_fits,
+            )?;
             let pr_same_from = pr_same_from.or(searcher.index_pr_same_rule()).unwrap_or_default();
             searcher.set_pr_same_scope(pr_same_from)?;
             searcher.set_seg_mask(seg_mask);
@@ -1083,7 +1127,6 @@ fn main() -> IndexResult<()> {
                 "  Pr(same class) from: {pr_same_from}; SEG mask: {}",
                 if seg_mask { "on" } else { "off" }
             );
-            let stored_fits = searcher.index().ka_calibrations()?;
             warn_on_rule_mismatch(&searcher, &stored_fits);
             let scoring = extension_scoring(extend_mismatch_penalty, extend_xdrop, &stored_fits)?;
             if let Some(scoring) = scoring {

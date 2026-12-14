@@ -24,7 +24,7 @@ import pubfig as pf  # noqa: E402
 
 OUT = "docs/images/pr_same_rules_bcl2_decoys"
 CALIBRATED = 240
-# --pr-same-from value: tick label, the value itself broken at its hyphens (and the default
+# --pr-same-from rule: tick label, the rule itself broken at its hyphens (and the default
 # marked on a second line), so that five labels fit side by side in one of the three panels
 # of a 183 mm figure at the style's 6 pt tick size.
 RULES = {
@@ -81,14 +81,21 @@ def main():
         )
         for x, n, m in zip(xs, run, midp):
             ax.annotate(str(n), (x, n), xytext=(3, -8), textcoords="offset points")
-            ax.annotate(str(m), (x, m), xytext=(3, 2), textcoords="offset points")
+            # A label within 30 pairs of the calibrated line goes on the side of the dot
+            # away from it, so the dashed line never runs through or touches the number.
+            if m >= CALIBRATED:
+                ax.annotate(str(m), (x, m), xytext=(4, 2), textcoords="offset points", va="bottom")
+            elif m > CALIBRATED - 30:
+                ax.annotate(str(m), (x, m), xytext=(4, -2), textcoords="offset points", va="top")
+            else:
+                ax.annotate(str(m), (x, m), xytext=(3, 2), textcoords="offset points")
         ax.set_xticks(list(xs), list(RULES.values()))
         ax.set_xlim(-0.5, len(RULES) - 0.4)
         ax.set_ylim(0, 285)
         ax.set_title(title, loc="left", pad=2)
         pf.panel_label(ax, letter, dy_pt=10)
     axs[0].set_ylabel("Chance pairs called at E <= 10\n(25 queries x 480 decoys)")
-    axs[1].set_xlabel("--pr-same-from value")
+    axs[1].set_xlabel("--pr-same-from rule")
     pf.shared_legend(fig, ncol=3)
     pf.save(fig, OUT)
 

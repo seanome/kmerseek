@@ -164,6 +164,29 @@ pub fn index_filename(base_name: &str, settings: &FilenameSettings) -> String {
     )
 }
 
+/// The path an index of `base_path` gets from `index_filename`, in the same folder, with
+/// the default `--pr-same-from` rule that `ProteomeIndex::new` stores. The moltype is
+/// written under its current name (`MolType::new`), as `generate_filename` writes it.
+fn auto_index_path(
+    base_path: &Path,
+    ksize: u32,
+    scaled: u32,
+    moltype: &str,
+    remove_low_complexity: bool,
+) -> IndexResult<PathBuf> {
+    let moltype =
+        MolType::new(moltype).map_err(|message| IndexError::ValidationError { message })?;
+    let settings = FilenameSettings {
+        moltype: moltype.get(),
+        ksize,
+        scaled,
+        remove_low_complexity,
+        rule: PrSameScope::default(),
+    };
+    let base_name = base_path.file_name().unwrap_or_default().to_string_lossy();
+    Ok(base_path.with_file_name(index_filename(&base_name, &settings)))
+}
+
 /// What an index holds of the database's class composition
 /// (`ProteomeIndex::class_composition`).
 #[derive(Debug, Clone, PartialEq)]
@@ -1822,17 +1845,7 @@ impl ProteomeIndex {
         moltype: &str,
         store_raw_sequences: bool,
     ) -> IndexResult<Self> {
-        let base_path = base_path.as_ref();
-        let settings = FilenameSettings {
-            moltype,
-            ksize,
-            scaled,
-            remove_low_complexity: false,
-            rule: PrSameScope::default(),
-        };
-        let filename = index_filename(&base_path.file_name().unwrap().to_string_lossy(), &settings);
-        let full_path = base_path.parent().unwrap().join(filename);
-
+        let full_path = auto_index_path(base_path.as_ref(), ksize, scaled, moltype, false)?;
         Self::new(full_path, ksize, scaled, moltype, store_raw_sequences)
     }
 
@@ -2997,12 +3010,12 @@ mod tests {
     }
 
     /// An index stores its rule as the variant's position, so a rule added later must go at
-    /// the end: these are the positions kmerseek 0.6.0 writes, and an index written by an
+    /// the end: these are the positions this code writes, and an index written by an
     /// earlier build of this list must read back as the same rule.
     #[test]
     fn test_pr_same_rule_positions_are_fixed() {
         use crate::search::PrSameScope::*;
-        // Position 3 is `pair`, spelled `protein` on the command line by kmerseek 0.5.1.
+        // Position 3 is `pair`, also accepted as `protein` on the command line.
         let rules = [Region, RegionScaled, RegionDatabase, Pair, RegionLengthScaled];
         for (position, rule) in rules.into_iter().enumerate() {
             let bytes = bincode::serialize(&rule).unwrap();
@@ -4308,6 +4321,37 @@ mod tests {
         }
     }
 
+    /// The builder names its index as `generate_filename` names the index it built, with
+    /// and without low-complexity removal, and writes the moltype under its current name:
+    /// `hp` is the pre-rename spelling of `hp_lehninger2` (`MolType::new`).
+    #[test]
+    fn test_builder_auto_filename_matches_generate_filename() -> Result<()> {
+        let temp_dir = tempdir()?;
+        let base_path = temp_dir.path().join("test.fasta");
+        let expected = [
+            (false, "test.fasta.hp_lehninger2.k10.scaled1.pr-same-from-pair.kmerseek.rocksdb"),
+            (
+                true,
+                concat!(
+                    "test.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
+            ),
+        ];
+        for (remove_low_complexity, name) in expected {
+            let index = ProteomeIndex::builder()
+                .path(&base_path)
+                .ksize(10)
+                .scaled(1)
+                .moltype("hp")
+                .remove_low_complexity(remove_low_complexity)
+                .build_with_auto_filename()?;
+            assert_eq!(index.path(), temp_dir.path().join(name));
+            assert_eq!(index.generate_filename("test.fasta", PrSameScope::Pair), name);
+        }
+        Ok(())
+    }
+
     #[test]
     fn test_bcl2_processing_workflow() {
         // Define the FASTA file path
@@ -5233,7 +5277,7 @@ mod tests {
     }
 
     /// The fits' key for each rule is stored data and must not follow a rename of the rule
-    /// on the command line. The literals are the keys kmerseek 0.6.0 writes.
+    /// on the command line. The literals are the keys this code writes.
     #[test]
     fn test_ka_calibration_key_bytes_are_fixed() {
         use crate::search::PrSameScope::*;
@@ -5432,9 +5476,12 @@ impl ProteomeIndexBuilder {
     }
 
     /// Build the ProteomeIndex with automatic filename generation
-    pub fn build_with_auto_filename(self) -> IndexResult<ProteomeIndex> {
+    /// in the base path's folder, named by `index_filename` from the builder's settings,
+    /// `remove_low_complexity` included.
+    pub fn build_with_auto_filename(mut self) -> IndexResult<ProteomeIndex> {
         let base_path = self
             .path
+            .take()
             .ok_or_else(|| IndexError::BuilderError("Base path is required".to_string()))?;
         let ksize = self
             .ksize
@@ -5444,16 +5491,9 @@ impl ProteomeIndexBuilder {
             .ok_or_else(|| IndexError::BuilderError("Scaled value is required".to_string()))?;
         let moltype = self
             .moltype
+            .as_deref()
             .ok_or_else(|| IndexError::BuilderError("Molecular type is required".to_string()))?;
-
-        let mut index = ProteomeIndex::new_with_auto_filename(
-            base_path,
-            ksize,
-            scaled,
-            &moltype,
-            self.store_raw_sequences,
-        )?;
-        index.set_remove_low_complexity(self.remove_low_complexity);
-        Ok(index)
+        let path = auto_index_path(&base_path, ksize, scaled, moltype, self.remove_low_complexity)?;
+        self.path(path).build()
     }
 }

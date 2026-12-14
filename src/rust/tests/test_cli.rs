@@ -586,16 +586,20 @@ fn test_cli_search_extends_by_default_with_the_index_fit() -> Result<(), Box<dyn
 }
 
 /// `--extend-mismatch-penalty 0` keeps regions exact against an index with a fit, and an
-/// index built with `--ka-queries 0` holds no fit, so an omitted penalty keeps them exact.
+/// index built with `--ka-queries 0` holds no fit, so an omitted penalty keeps them exact
+/// and a note says so. Neither search uses a K (no `Karlin-Altschul:` line).
 #[test]
 fn test_cli_search_exact_with_penalty_zero_or_no_index_fit(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let off = "Seed extension: off (regions are exact runs)";
+    let note = "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from pair";
     let stderr = search_stderr_with_ka_queries("200", &["--extend-mismatch-penalty", "0"])?;
     assert!(stderr.contains(off), "{stderr}");
+    assert!(!stderr.contains(note), "{stderr}");
     let stderr = search_stderr_with_ka_queries("0", &[])?;
     assert!(stderr.contains(off), "{stderr}");
-    assert!(!stderr.contains("Karlin-Altschul"), "{stderr}");
+    assert!(stderr.contains(note), "{stderr}");
+    assert!(!stderr.contains("Karlin-Altschul:"), "{stderr}");
     Ok(())
 }
 
@@ -1784,13 +1788,17 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     // (HP pairs sit near pr_same 0.5, below 2/3); at 0.67 none does (the cutoff is 0.401).
     // With pr_same from the pair's two whole proteins (the default), chaining joins two of
     // the 322 extended regions into the one `ka_chain` row; from the region it joins none
-    // here. `protein`, also accepted for `pair`, gives the same rows as `pair`.
+    // here. `protein`, also accepted for `pair`, gives the same rows as `pair`. The index
+    // stores `pair`, so every search without --pr-same-from counts by `pair`. The exact
+    // search under `region` writes the same 330 rows: exact regions do not depend on
+    // Pr(same), only their E-values do.
     let pair = ["--pr-same-from", "pair"];
     let protein = ["--pr-same-from", "protein"];
     let region = ["--pr-same-from", "region"];
     type Search<'a> = (&'a str, Vec<&'a str>, &'a [(&'a str, usize)]);
-    let searches: [Search; 6] = [
+    let searches: [Search; 7] = [
         ("exact", vec![], &[("run_step", 330)]),
+        ("exact, pr_same from the region", region.to_vec(), &[("run_step", 330)]),
         ("extended", extend.to_vec(), &[("ka", 322)]),
         // The whole-protein p-value cut, which scales the chance count of shared k-mers
         // with the target's size, decides which targets reach this search's rows: here
@@ -2043,8 +2051,10 @@ fn test_cli_pr_same_rule_and_class_counts_only() -> Result<(), Box<dyn std::erro
 
 /// An index that stores no `--pr-same-from` rule, as kmerseek 0.5.1 wrote every index, is
 /// searched as `region` when no rule is given, with a warning that names why and the
-/// default of new indexes. The warning is not printed when a rule is given, nor for an
-/// index that stores one.
+/// default of new indexes, and mentions fits only when the index holds one. The warning is
+/// not printed when a rule is given, nor for an index that stores one. An index that stores
+/// a rule but holds no fit for it is searched with exact regions when no --extend-* flag is
+/// given, with a note that says how to extend.
 #[test]
 fn test_cli_search_warns_on_an_index_without_a_stored_rule(
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -2064,20 +2074,45 @@ fn test_cli_search_warns_on_an_index_without_a_stored_rule(
             .args(extra)
             .assert()
     };
-    let warning = "WARNING: this index stores no --pr-same-from rule, so it was made by \
-                   kmerseek 0.5.1 or earlier and is searched as `region`, the rule its fits \
-                   were made with. New indexes default to `pair`: pass --pr-same-from pair to \
-                   search this one that way, or build it again with `kmerseek index`.";
+    let no_fit_note = "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from pair, so \
+                       regions stay exact runs; pass --extend-mismatch-penalty (with \
+                       --ka-queries or --ka-k) or run `kmerseek calibrate`.";
     search(&[])
         .success()
         .stderr(predicate::str::contains("Pr(same class) from: pair;"))
+        .stderr(predicate::str::contains(no_fit_note))
+        .stderr(predicate::str::contains("Seed extension: off (regions are exact runs)"))
         .stderr(predicate::str::contains("stores no --pr-same-from rule").not());
+    search(&["--extend-mismatch-penalty", "0"])
+        .success()
+        .stderr(predicate::str::contains("holds no Karlin-Altschul fit").not());
 
     crate::ProteomeIndex::open_for_calibration(index_path)?.drop_pr_same_rule()?;
+    let warning = "WARNING: this index stores no --pr-same-from rule, so it is searched as \
+                   `region`. New indexes default to `pair`: pass --pr-same-from pair to search \
+                   this one that way, or build it again with `kmerseek index`.";
     search(&[])
         .success()
         .stderr(predicate::str::contains(warning))
-        .stderr(predicate::str::contains("Pr(same class) from: region;"));
+        .stderr(predicate::str::contains("Pr(same class) from: region;"))
+        .stderr(predicate::str::contains("holds no Karlin-Altschul fit").not());
+
+    // `kmerseek calibrate` on it fits under `region` and says the rule is not stored; the
+    // fit adds the fits clause to the warning.
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "Pr(same class) from: region (no rule stored; read as region)",
+        ))
+        .stderr(predicate::str::contains("--pr-same-from region\n"));
+    let warning_with_fits = "WARNING: this index stores no --pr-same-from rule, so it is \
+                             searched as `region`, and its Karlin-Altschul fits are read as \
+                             `region` fits. New indexes default to `pair`";
+    search(&["--extend-mismatch-penalty", "0"])
+        .success()
+        .stderr(predicate::str::contains(warning_with_fits));
     search(&["--pr-same-from", "pair"])
         .success()
         .stderr(predicate::str::contains("Pr(same class) from: pair;"))
