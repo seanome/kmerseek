@@ -254,12 +254,16 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 
 Every row is one matched region, and every row gets an E-value. `region_ka_evalue` and
 `region_run_evalue` are the number of regions at least this good that an unrelated query
-would turn up in the whole database. On a `run_step` row, `region_evalue` is
-`region_run_evalue` times the step factor, so a cutoff on it passes as many chance regions
-as it says on average over where the cutoff falls, not one region's expected count. Rank
+would turn up in the whole database. When a region has no Karlin-Altschul E-value
+(`region_evalue_source` is `run_step`), `region_evalue` is `region_run_evalue` times the
+step factor ([One cutoff across alphabets](#one-cutoff-across-alphabets)), so a cutoff on
+it passes as many chance regions as it says on average over where the cutoff falls, not
+one region's expected count. Rank
 and filter by `region_evalue`. A value that could not be computed is an empty field,
-never `inf`. awk compares an empty field as text, so `awk '$c <= 10'` keeps such a row:
-filter with `awk '$c != "" && $c <= 10'`.
+never `inf`. Filter with a CSV reader, not awk: `query_name` and `target_name` are FASTA
+headers, which hold spaces and sometimes commas, so awk's fields do not line up with the
+columns. In Python, `df = pandas.read_csv(path); df[df.region_evalue <= 10]` drops
+the empty fields too, since they read as NaN.
 
 | column | what it is | on which rows |
 |---|---|---|
@@ -267,7 +271,7 @@ filter with `awk '$c != "" && $c <= 10'`.
 | `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from` has four other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
 | `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below). Kept for older notebooks; to compare alphabets, use `region_evalue` | all |
-| `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose own `region_pr_same` gives λ > 0; empty otherwise |
+| `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose own `region_pr_same` gives λ > 0, in a search with a K (a fit stored in the index, a fit made at search time, or `--ka-k`); empty otherwise |
 | `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)) ([One cutoff across alphabets](#one-cutoff-across-alphabets)) | all |
 | `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), or `run_step` (the run E-value times that factor) | all |
 | `pr_same_from` | the `--pr-same-from` value `region_pr_same` was counted by, e.g. `region-scaled`; the same on every row of a search | all |
@@ -417,8 +421,8 @@ E_run  = Pr(same)^L × ((1 − Pr(same)) × m × n + n_targets × (m − 1) + n)
 - n_targets: the number of proteins in the database.
 
 The step factor is 0.72 with two classes (Pr(same) about 0.50), 0.66 at `gbmr4` (0.41)
-and 0.34 at `protein20` (0.061), with Pr(same) from Swiss-Prot's residue frequencies: a
-cut at plain run E-value 10 passes on average 7.2, 6.6 and 3.4 chance runs. The mid-p
+and 0.33 at `protein20` (0.060), with Pr(same) from Swiss-Prot's residue frequencies: a
+cut at plain run E-value 10 passes on average 7.2, 6.6 and 3.3 chance runs. The mid-p
 value multiplies by (1 + Pr(same)) / 2 instead, which closes only part of the gap: a cut
 at 10 then passes 9.6, 9.4 and 6.3. `region_run_evalue_midp` is kept for
 older notebooks; to compare alphabets, use `region_evalue`.
@@ -517,7 +521,7 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 |---|---|---|
 | `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | whenever `region_evalue` can come from the run E-value (times the step factor): without extension, and with extension where a region gets no Karlin-Altschul E-value (see the cost below) |
 | `region-scaled` | the same, times the overlap of the two proteins' class compositions | to compare; of the four region values, its `region_evalue` is closest to calibrated on ordinary sequence at E <= 10 (184, 238 and 231 chance pairs against 240 on the BCL-2 decoy test; at E <= 1 it calls too many under gbmr4 and protein20: 41 and 34 against 24), but see the low-complexity cost below |
-| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it keeps the two low-complexity decoys below, DSPP against TBC1D10B and elastin against FMN2, not significant at E <= 1 (run E-values 3.9 and 1.4 million), and gives 0.5 to 2 chance hits per query (at a run E-value of 1, read at mid-p) in 16 of 18 searches of 2,000 shuffled human proteins against the yeast and mouse proteomes and of SCOPe40 (below) |
+| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it keeps the two low-complexity decoys below, DSPP against TBC1D10B and elastin against FMN2, not significant at E <= 1 (run E-values 3.9 and 1.4 million; 337 for elastin's 60-position exact run against FMN2, where `region-scaled` gives 0.50), and gives 0.5 to 2 chance hits per query (at a run E-value of 1, read at mid-p) in 16 of 18 searches of 2,000 shuffled human proteins against the yeast and mouse proteomes and of SCOPe40 (below) |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made with kmerseek 0.4.x or earlier |
 
@@ -586,7 +590,7 @@ queries have five or more different-fold hits where chance gives 21 (`region-sca
 `region-scaled` adjusts for each pair's own compositions, so its two misses (gbmr4 on
 mouse at 2.23, hsdm17 on shuffled SCOPe40 at 0.43) are spread over all queries. In these
 searches neither value brings the alphabets within 2 times of each other (`region-scaled`
-0.63 to 1.85 on yeast, `region` 0.32 to 1.31), and `region_evalue` has not been measured
+0.63 to 1.85 on yeast, `region-database` 0.53 to 1.50), and `region_evalue` has not been measured
 on them.
 On the BCL-2 decoy test, `region_evalue` (the run E-value times the step factor) brings the
 three alphabets within 1.3 times of each other at E <= 10 under `region-scaled`: 184 to
@@ -851,7 +855,8 @@ python scripts/visualize_search.py --csv results.csv \
 plot.
 
 Rows are ordered by `region_evalue` when the CSV has it and otherwise by the
-Benjamini-Hochberg corrected region tail probability; the column headers also sort by
+Benjamini-Hochberg corrected region tail probability, each read from the target's region
+with the highest `region_poisson_score`; the column headers also sort by
 identical residues, run length, run count and shared k-mers, which put
 composition-driven hits (p53, POU4F1) among the family members and show why the
 ranking statistic is the default. The pair view needs every shared k-mer, which the

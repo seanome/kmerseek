@@ -375,10 +375,10 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// E <= 10). The run E-value at hp_lehninger2 with Pr(same) from each region, at every
 /// cutoff from 10^-4 to 1,000, is drawn in `docs/images/run_evalue_checks.png`, panel b.
 ///
-/// Averaged over where the cut falls in that step, chance runs fill only the step factor,
-/// (1 - Pr(same)) / ln(1 / Pr(same)), of the cutoff (`evalue::run_step_factor`): 0.72 at
-/// hp_lehninger2, 0.66 at gbmr4, 0.34 at protein20, with Pr(same) from Swiss-Prot's residue
-/// frequencies. The run E-value times the step factor (`evalue::run_evalue_step`) passes, on
+/// Averaged over where the cut falls in that step, a cut at x passes x times the step factor,
+/// (1 - Pr(same)) / ln(1 / Pr(same)) (`evalue::run_step_factor`), chance runs: 0.72 at
+/// hp_lehninger2, 0.66 at gbmr4, 0.33 at protein20, with Pr(same) from Swiss-Prot's residue
+/// frequencies (`SWISSPROT_2026_03_PERCENT`: 0.50, 0.41 and 0.060). The run E-value times the step factor (`evalue::run_evalue_step`) passes, on
 /// that average, as many chance runs as its cutoff says. It is `region_evalue` here, since
 /// the search is exact. Its counts, pinned as measured:
 ///

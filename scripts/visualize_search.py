@@ -17,7 +17,8 @@ TrEMBL copies of the query. Clicking a row opens the pair view underneath it: th
 plot with protein tracks and one alignment block per run.
 
 Rows are ordered by `region_evalue` when the CSV has it (kmerseek >= 0.5) and otherwise
-by the Benjamini-Hochberg corrected region tail probability. Sorting by identical
+by the Benjamini-Hochberg corrected region tail probability, each read from the target's
+region with the highest `region_poisson_score`. Sorting by identical
 residues or run length instead puts composition-driven hits (p53, POU4F1) among family
 members, which is why the ranking statistic is the default. The page filters rows by
 name, identical residues, the statistic, Swiss-Prot status, fragments and which query
@@ -154,6 +155,20 @@ def ranking(rows):
     return benjamini_hochberg(_target_tail_probabilities(rows)), False
 
 
+def evalue_note(rows):
+    """What the E-value column holds. kmerseek 0.5.x wrote the plain run E-value on rows with
+    no Karlin-Altschul E-value (region_evalue_source `run`); later versions write it times the
+    step factor (`run_step`)."""
+    ka = ("Karlin-Altschul for an extended region whose own Pr(same) (the chance that a query and "
+          "a target position fall in the same class) is low enough that agreement is rare by "
+          "chance (below 2/3 at mismatch penalty 2), in a search with a Karlin-Altschul fit")
+    if any(row.get("region_evalue_source") == "run" for row in rows):
+        return f"E-value of the best region: {ka}, otherwise the run E-value (region_evalue_source)"
+    return (f"E-value of the best region: {ka}, otherwise the run E-value times "
+            "(1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run lengths being whole "
+            "numbers (region_evalue_source)")
+
+
 def score_columns(rows):
     """The page's score columns, the ranking one first. A search run with extension has a
     Karlin-Altschul E-value and bit score per region; without it the page shows the single
@@ -161,7 +176,7 @@ def score_columns(rows):
     if "region_evalue" not in rows[0] or "region_ka_bits" not in rows[0]:
         return []
     return [
-        {"key": "stat", "label": "E-value", "note": "E-value of the best region: Karlin-Altschul for an extended region whose own Pr(same) (the chance that a query and a target position fall in the same class) gives a positive lambda, otherwise the run E-value times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run lengths being whole numbers (region_evalue_source)", "better": "low"},
+        {"key": "stat", "label": "E-value", "note": evalue_note(rows), "better": "low"},
         {"key": "bits", "label": "bits", "note": "Karlin-Altschul bit score of the best region", "better": "high"},
     ]
 
@@ -341,7 +356,7 @@ class SearchReport:
             "alphabet": protein_rows[0]["model"]["alphabet"] if protein_rows else rows[0]["moltype"],
             "classes": protein_rows[0]["model"]["classes"] if protein_rows else [],
             "stat_name": "E-value" if is_evalue else "q-value",
-            "stat_note": "E-value of the best region: Karlin-Altschul for an extended region whose own Pr(same) (the chance that a query and a target position fall in the same class) gives a positive lambda, otherwise the run E-value times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run lengths being whole numbers (region_evalue_source)" if is_evalue else "Benjamini-Hochberg corrected tail probability of the best region",
+            "stat_note": evalue_note(rows) if is_evalue else "Benjamini-Hochberg corrected tail probability of the best region",
             "score_columns": score_columns(rows),
             "n_entries": len(_target_best_rows(rows)),
             "n_proteins": len(fold_entries(rows)),
