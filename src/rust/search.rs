@@ -253,12 +253,27 @@ pub enum RunFitRefusal {
     /// `RUN_MIN_FIT_NATS` (`run_position_too_narrow`); nothing was searched.
     PositionTooNarrow,
     /// Fewer than `RUN_MIN_FIT_POINTS` bins above the peak held `MIN_BIN_COUNT` runs.
-    TooFewBins { offset: f64, usable: usize },
+    TooFewBins {
+        /// The bin placement that failed, in bin widths.
+        offset: f64,
+        /// Bins above the peak that held `MIN_BIN_COUNT` runs.
+        usable: usize,
+    },
     /// The line through the usable bins did not fall: its slope was zero or positive.
-    SlopeNotFalling { offset: f64 },
+    SlopeNotFalling {
+        /// The bin placement that failed, in bin widths.
+        offset: f64,
+    },
     /// The line's first and last bin, at x `lo` and `hi`, lie less than
     /// `RUN_MIN_FIT_NATS` apart.
-    NarrowWindow { offset: f64, lo: f64, hi: f64 },
+    NarrowWindow {
+        /// The bin placement that failed, in bin widths.
+        offset: f64,
+        /// x at the start of the line's first bin, in nats.
+        lo: f64,
+        /// x at the start of the line's last bin, in nats.
+        hi: f64,
+    },
 }
 
 /// The curve one calibration counted, and the line read off it at each bin placement.
