@@ -15,9 +15,9 @@ distance that alone would give. The test asserts the filled points.
 (b) Decoys. The 25 BCL-2-like test proteins against 500 decoys (each protein shuffled 20
 times keeping its dipeptide counts), leaving out each query's own 20 shuffles, which share
 short exact stretches with it. Query-target pairs whose best region has a run E-value at
-or below each cutoff. A calibrated E-value would give, for each query, x chance hits at
-E <= x spread over its 480 other decoys: 12,000 (1 - e^(-x/480)) pairs, about 24 x while x
-is small.
+or below each cutoff. A calibrated E-value counts all 500 decoys, so each of the 12,000
+pairs (25 queries x 480 other decoys) reaches E <= x with chance 1 - e^(-x/500):
+12,000 (1 - e^(-x/500)) pairs, about 24 x while x is small.
 """
 
 import argparse
@@ -34,11 +34,12 @@ from matplotlib.patches import Rectangle  # noqa: E402
 DATA = "docs/images/run_evalue_checks"
 SEQUENCE_LENGTH = 1000
 N_PAIRS = 25 * 480
-N_TARGETS = 480
+# The search's database: all 500 decoys, each query's own 20 included.
+N_TARGETS = 500
 # L0 the test asserts, from region_run_evalue_matches_runs_between_random_sequences.
 ASSERTED_L0 = {"hp_lehninger2": {18, 19, 20}, "gbmr4": {15, 16, 17}}
 # Cutoffs the decoy test pins, from region_run_evalue_on_2mer_shuffled_decoys.
-PINNED_CUTOFFS = (1, 10)
+PINNED_CUTOFFS = (0.1, 1, 10)
 
 # One colour per alphabet-ksize pair, the same in both panels.
 SERIES = {
@@ -78,9 +79,9 @@ def plot_random_sequences(ax):
 
 def plot_decoys(ax):
     rows = read("decoys_pairs_at_or_below.tsv")
-    xs = [10 ** (i / 20) for i in range(-10, 61)]
+    xs = [10 ** (i / 20) for i in range(-20, 61)]
     ax.plot(xs, [N_PAIRS * (1 - math.exp(-x / N_TARGETS)) for x in xs], color="black", lw=1,
-            label="calibrated E-value: 12,000 (1 - e^(-x/480))")
+            label="calibrated E-value: 12,000 (1 - e^(-x/500))")
     for (alphabet, ksize), (colour, _) in SERIES.items():
         mine = [r for r in rows if (r["alphabet"], int(r["ksize"])) == (alphabet, ksize) and int(r["pairs"]) > 0]
         if mine:
@@ -92,10 +93,10 @@ def plot_decoys(ax):
         ax.axvline(x, color=pf.GREY, lw=0.5, ls=":")
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xticks([0.3, 1, 10, 100, 1000], ["0.3", "1", "10", "100", "1000"])
+    ax.set_xticks([0.1, 1, 10, 100, 1000], ["0.1", "1", "10", "100", "1000"])
     ax.set_yticks([1, 10, 100, 1000, 10000], ["1", "10", "100", "1000", "10,000"])
-    ax.set_xlim(0.3, 1000)
-    ax.set_xlabel("region_run_evalue cutoff x\n(dotted: the cutoffs the test pins, 1 and 10)")
+    ax.set_xlim(0.1, 1000)
+    ax.set_xlabel("region_run_evalue cutoff x\n(dotted: the cutoffs the test pins, 0.1, 1 and 10)")
     ax.set_ylabel("query-target pairs with best region at E ≤ x\n(of 12,000)")
 
 
@@ -118,7 +119,7 @@ def main():
         Line2D([], [], color="black", ls="--", lw=0.8,
                       label="(a) dashed: shortfall the sequence ends alone give"),
         Rectangle((0, 0), 1, 1, color=pf.GREY, alpha=0.2, label="(a) within 3 standard deviations"),
-        Line2D([], [], color="black", lw=1, label="(b) calibrated E-value: 12,000 (1 - e^(-x/480))"),
+        Line2D([], [], color="black", lw=1, label="(b) calibrated E-value: 12,000 (1 - e^(-x/500))"),
     ]
     fig.legend(handles=handles, loc="outside upper center", ncol=2, frameon=False)
     pf.panel_label(a, "a")

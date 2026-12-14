@@ -296,9 +296,12 @@ enum Commands {
         /// extended at that penalty, but K comes from a fit made now or --ka-k. An index with
         /// no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
-        /// pair has a positive lambda; exact regions' `region_evalue` is `region_run_evalue`
-        /// times (1 - Pr(same)) / ln(1 / Pr(same)), the share of a cutoff that chance runs
-        /// fill on average.
+        /// region's own Pr(same) (the chance that a query position and a target position fall
+        /// in the same class) gives a positive lambda and the search has a K (see --ka-k);
+        /// other regions' `region_evalue` is
+        /// `region_run_evalue` times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run
+        /// lengths being whole numbers: without it a cut at 10 passes on average 7.2 chance
+        /// runs with two classes and 3.3 at protein20.
         #[arg(long)]
         extend_mismatch_penalty: Option<f64>,
 
@@ -321,12 +324,12 @@ enum Commands {
         ///
         /// The closed form: with +1 for each position where query and target fall in the
         /// same class and -C for each where they differ, lambda is the positive root of
-        /// u e^lambda + (1 - u) e^(-C lambda) = 1, where u is the chance that a random
-        /// query position and a random target position fall in the same class, from the
-        /// two sequences' class frequencies (Karlin & Altschul 1990). See
+        /// u e^lambda + (1 - u) e^(-C lambda) = 1, where u is the chance that a query
+        /// position and a target position fall in the same class: the row's
+        /// `region_pr_same`, counted by --pr-same-from (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
         /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
-        /// falls back to on every other row (times (1 - Pr(same)) / ln(1 / Pr(same))), needs
+        /// falls back to on every other row (times (1 - u) / ln(1 / u), with the same u), needs
         /// no K.
         #[arg(long)]
         ka_k: Option<f64>,

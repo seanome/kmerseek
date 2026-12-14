@@ -34,7 +34,8 @@ mkdir -p "$OUT"
 "$KMERSEEK" index --input "$F" --output "$OUT/idx.db" --ksize 19 --alphabet hp_lehninger2 \
     --pr-same-from region
 for mode in exact extended; do
-    extra=()
+    # The index stores a fit, so a search with no flag would extend: exact needs 0.
+    extra=(--extend-mismatch-penalty 0)
     [[ $mode == extended ]] && extra=(--extend-mismatch-penalty 2)
     "$KMERSEEK" search --query tests/testdata/fasta/ced9.fasta --target "$OUT/idx.db" \
         --output "$OUT/ced9_k19_$mode.csv" --ksize 19 --alphabet hp_lehninger2 \
