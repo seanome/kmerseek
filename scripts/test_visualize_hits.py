@@ -112,6 +112,20 @@ def test_resolve_query_names_no_match_returns_empty():
 
 # --- merge_regions_by_target / _build_hit -----------------------------------
 
+def _step_factor(pr_same):
+    """(1 - pr_same) / ln(1 / pr_same), the share of a cutoff that chance runs fill on
+    average; 1 at pr_same 1 and above, the limit, as evalue::run_step_factor gives."""
+    if pr_same >= 1:
+        return 1.0
+    return (1 - pr_same) / math.log(1 / pr_same)
+
+
+def test_step_factor_matches_rust_at_both_ends():
+    """0.5 / ln 2 at pr_same 0.5 (evalue::test_run_step_factor_by_hand), 1 at pr_same 1."""
+    assert _step_factor(0.5) == pytest.approx(0.721_347_520_444_481_7, rel=1e-15)
+    assert _step_factor(1.0) == 1.0
+
+
 # region_subseq/target_subseq below are real residues 1-10 of CED9 and BCL2
 # (true Bcl-2-family homologs), and moltype_seq is their actual thomas_dill
 # HP encoding (h: A,C,F,I,L,M,V,W,Y; p: D,E,G,H,K,N,P,Q,R,S,T) -- not a made-up motif.
@@ -207,11 +221,8 @@ def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
         "region_run_evalue": run_evalue,
         # The mid-p run E-value: the run E-value x (1 + pr_same) / 2.
         "region_run_evalue_midp": run_evalue * (1 + pr_same) / 2 if run_evalue is not None else None,
-        # Not extended, so region_evalue is the run E-value x the share of a cutoff chance
-        # runs fill: (1 - pr_same) / ln(1 / pr_same).
-        "region_evalue": (
-            run_evalue * (1 - pr_same) / math.log(1 / pr_same) if run_evalue is not None else None
-        ),
+        # Not extended, so region_evalue is the run E-value x the step factor.
+        "region_evalue": run_evalue * _step_factor(pr_same) if run_evalue is not None else None,
         "region_evalue_source": "run_step",
         # A region that stands alone; only --chain-max-gap joins regions into one row.
         "region_n_chained": 1,

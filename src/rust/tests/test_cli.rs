@@ -1417,7 +1417,7 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
         ),
     );
     // Without a fit the regions are still extended, but carry no Karlin-Altschul E-value:
-    // every region_evalue is the run E-value times the step share.
+    // every region_evalue is the run E-value times the step factor.
     let mut reader = csv::Reader::from_path(temp_dir.path().join("out.csv"))?;
     let header = reader.headers()?.clone();
     let col = |name: &str| header.iter().position(|h| h == name).unwrap();

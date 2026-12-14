@@ -295,7 +295,8 @@ enum Commands {
         /// no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
         /// pair has a positive lambda; exact regions' `region_evalue` is `region_run_evalue`
-        /// times (1 - Pr(same)) / ln(1 / Pr(same)), the share of a cutoff chance runs fill.
+        /// times (1 - Pr(same)) / ln(1 / Pr(same)), the share of a cutoff that chance runs
+        /// fill on average.
         #[arg(long)]
         extend_mismatch_penalty: Option<f64>,
 
@@ -323,7 +324,8 @@ enum Commands {
         /// two sequences' class frequencies (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
         /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
-        /// falls back to on every other row, needs no K.
+        /// falls back to on every other row (times (1 - Pr(same)) / ln(1 / Pr(same))), needs
+        /// no K.
         #[arg(long)]
         ka_k: Option<f64>,
 
@@ -342,7 +344,7 @@ enum Commands {
         /// has no fit for this penalty and give-up margin, or has one made with another
         /// --pr-same-from. With 0, or when the fit is refused, regions are still extended
         /// but get no region_ka_bits or region_ka_evalue, and region_evalue is the
-        /// run E-value times the step factor.
+        /// run E-value times (1 - Pr(same)) / ln(1 / Pr(same)).
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -399,20 +401,20 @@ enum Commands {
         /// the same for every pair; an index made by kmerseek 0.5.1 or earlier needs `kmerseek
         /// calibrate --ka-queries 0` first. `protein`: the two whole proteins, as kmerseek 0.4.x
         /// and earlier did; that gave E-values 10 to 113 times too small in low-complexity regions.
-        /// Of the four region rules, `region-scaled` read at mid-p (`region_run_evalue_midp`, the
-        /// run E-value times (1 + Pr(same)) / 2) is the closest to calibrated on ordinary sequence
-        /// at E <= 10 (chance pairs called among the BCL-2-like test proteins' shuffles under
-        /// three alphabets: 177, 221 and 115 against a calibrated 240; `region-length-scaled`
-        /// 154, 193 and 106). At E <= 1 under gbmr4 it calls too many: 40 against a calibrated
-        /// 24, where `region-length-scaled` calls 30 and `region-database` 37. Its run E-value
-        /// also calls some low-complexity chance matches significant. Extension guards
-        /// against that only for a region with a Karlin-Altschul E-value, which needs a fit and, at
-        /// mismatch penalty 2, Pr(same) below 2/3; any other region's `region_evalue` is its run
-        /// E-value. A rule other than the index's is allowed, but the index's fits were made with
-        /// its own rule and their K is not used: an extended region's Karlin-Altschul K comes from
-        /// a fit made now (--ka-queries) or --ka-k. Regions are still extended at the penalty and
-        /// give-up margin of the index's fits, which do not depend on Pr(same). The rule used is
-        /// written in the CSV's `pr_same_from` column.
+        /// Of the four region rules, `region-scaled` gives the `region_evalue` closest to
+        /// calibrated on ordinary sequence at E <= 10 (chance pairs called among the BCL-2-like
+        /// test proteins' shuffles in an exact search under three alphabets: 184, 238 and 231
+        /// against a calibrated 240; `region-length-scaled` 157, 209 and 210). At E <= 1 under
+        /// gbmr4 it calls too many: 41 against a calibrated 24, where `region-length-scaled` calls
+        /// 35 and `region-database` 37. Its run E-value also calls some low-complexity chance
+        /// matches significant. Extension guards against that only for a region with a
+        /// Karlin-Altschul E-value, which needs a fit and, at mismatch penalty 2, Pr(same) below
+        /// 2/3; any other region's `region_evalue` is its run E-value times
+        /// (1 - Pr(same)) / ln(1 / Pr(same)). A rule other than the index's is allowed, but the
+        /// index's fits were made with its own rule and their K is not used: an extended region's
+        /// Karlin-Altschul K comes from a fit made now (--ka-queries) or --ka-k. Regions are
+        /// still extended at the penalty and give-up margin of the index's fits, which do not
+        /// depend on Pr(same). The rule used is written in the CSV's `pr_same_from` column.
         #[arg(long, value_enum)]
         pr_same_from: Option<PrSameScope>,
 

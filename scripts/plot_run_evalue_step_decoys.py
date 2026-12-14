@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Chance pairs called at E <= 10 by the plain run E-value and by region_evalue (the run
-E-value times the step factor), for each alphabet and each way of counting Pr(same), drawn.
+E-value times the step factor, (1 - Pr(same)) / ln(1 / Pr(same))), for each alphabet and
+each way of counting Pr(same), drawn.
 
     python scripts/plot_run_evalue_step_decoys.py
 
 The run E-value of a run of L agreeing positions falls by a factor of Pr(same) for each
-extra position, and L is a whole number. So on average chance runs fill only
-(1 - Pr(same)) / ln(1 / Pr(same)) of a cutoff: 0.72 at hp_lehninger2, 0.66 at gbmr4,
-0.34 at protein20. `region_evalue` multiplies the run E-value by that share when the
+extra position, and L is a whole number. So on average chance runs fill only the step
+factor of a cutoff: 0.72 at hp_lehninger2, 0.66 at gbmr4, 0.34 at protein20, with
+Pr(same) from Swiss-Prot's residue frequencies (0.50, 0.41 and 0.061).
+`region_evalue` multiplies the run E-value by the step factor when the
 region has no Karlin-Altschul E-value, as in this exact search.
 
 The 25 BCL-2-like test proteins are searched against 500 decoys (each protein shuffled
