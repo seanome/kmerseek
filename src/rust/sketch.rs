@@ -735,6 +735,88 @@ impl ProteinSketchStore {
     }
 }
 
+/// The stored sequences of one `ProteinSketchStore`, read from its bincode bytes without
+/// building the rest: the sequences are borrowed from the bytes, and the k-mer hashes and
+/// positions are stepped over without being kept. Counting the classes of a whole database
+/// (`ProteomeIndex::count_and_store_class_counts`) needs only the sequences, and building
+/// each sketch's position map would cost most of that pass.
+pub(crate) struct StoredSequences<'a> {
+    /// `ProteinSketchStore::raw_sequence`.
+    pub raw_sequence: Option<&'a str>,
+    /// `ProteinSketchStore::encoded_sequence`.
+    pub encoded_sequence: Option<&'a str>,
+}
+
+/// `ProteinSketchStore`'s fields in order, as bincode writes a struct: name, mins, abunds,
+/// kmer_positions, raw_sequence, encoded_sequence, md5sum. bincode is not self-describing,
+/// so this must follow that struct; test `stored_sequences_reads_what_the_full_store_holds`
+/// fails if the two drift apart.
+type StoredLayout<'a> = (
+    &'a str,
+    SkippedSeq,
+    Option<SkippedSeq>,
+    SkippedMap,
+    Option<&'a str>,
+    Option<&'a str>,
+    &'a str,
+);
+
+impl<'a> StoredSequences<'a> {
+    /// Reads the two sequences out of the bytes of one stored sketch.
+    pub(crate) fn from_bytes(bytes: &'a [u8]) -> bincode::Result<Self> {
+        let (_, _, _, _, raw_sequence, encoded_sequence, _): StoredLayout<'a> =
+            bincode::deserialize(bytes)?;
+        Ok(Self { raw_sequence, encoded_sequence })
+    }
+}
+
+/// A bincode sequence of integers (`Vec<u64>` or `Vec<usize>`, both 8 bytes each), read
+/// and dropped.
+struct SkippedSeq;
+
+impl<'de> Deserialize<'de> for SkippedSeq {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Visitor;
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = SkippedSeq;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a sequence of integers")
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(
+                self,
+                mut seq: A,
+            ) -> Result<SkippedSeq, A::Error> {
+                while seq.next_element::<u64>()?.is_some() {}
+                Ok(SkippedSeq)
+            }
+        }
+        deserializer.deserialize_seq(Visitor)
+    }
+}
+
+/// `ProteinSketchStore::kmer_positions`, a map of hash to positions, read and dropped.
+struct SkippedMap;
+
+impl<'de> Deserialize<'de> for SkippedMap {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct Visitor;
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = SkippedMap;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a map of k-mer hash to positions")
+            }
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> Result<SkippedMap, A::Error> {
+                while map.next_entry::<u64, SkippedSeq>()?.is_some() {}
+                Ok(SkippedMap)
+            }
+        }
+        deserializer.deserialize_map(Visitor)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1091,5 +1173,27 @@ mod tests {
             0,
         );
         assert!(!store0.has_raw_sequence_storage());
+    }
+
+    /// `StoredSequences` reads the raw and encoded sequences of a stored sketch as the full
+    /// `ProteinSketchStore` holds them, stepping over its k-mer hashes and position map,
+    /// with abundances present and absent. An HP sketch of `SEQ` stores both sequences;
+    /// a protein20 one stores the raw sequence only.
+    #[test]
+    fn stored_sequences_reads_what_the_full_store_holds() {
+        for moltype in ["hp_lehninger2", "protein20"] {
+            let sketch = ProteinSketch::from_protein_sequence("p", SEQ, 5, 1, moltype).unwrap();
+            let mut store = sketch.get_efficient_data().unwrap().clone();
+            assert!(!store.kmer_positions.is_empty() && !store.mins.is_empty());
+            for abunds in [None, Some(vec![1; store.mins.len()])] {
+                store.abunds = abunds;
+                let bytes = bincode::serialize(&store).unwrap();
+                let read = StoredSequences::from_bytes(&bytes).unwrap();
+                assert_eq!(read.raw_sequence, Some(SEQ));
+                assert_eq!(read.encoded_sequence, store.encoded_sequence.as_deref());
+            }
+        }
+        let hp = ProteinSketch::from_protein_sequence("p", SEQ, 5, 1, "hp_lehninger2").unwrap();
+        assert_eq!(hp.get_moltype_sequence(), Some(SEQ_HP_ENCODED));
     }
 }

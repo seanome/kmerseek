@@ -92,18 +92,22 @@ would, and the E-value needs two corrections that the closed form cannot give:
   exists where an exact seed matched, so K is well under 1: 0.020 on SCOPe40, 0.014 to
   0.018 on Swiss-Prot, 0.011 on UniRef50, all at `hp_thomas_dill2` k = 12, C = 2.
 
-Both are fitted by `kmerseek index` and stored in the index under their C and X. A search
-with the same pair reads them back; a search with another pair fits its own on
-`--ka-queries` database sequences first. When there is no fit and no `--ka-k`, the search
+Both are fitted by `kmerseek index` and stored in the index under their C and X, made
+with the index's `--pr-same-from` value, since every region's Pr(same) depends on it. A
+search with the same pair and the same `--pr-same-from` reads them back; a search with
+another pair fits its own on `--ka-queries` database sequences first. A search with
+another `--pr-same-from` still extends at the stored C and X but does not use the stored
+K: it fits its own, or takes `--ka-k`. When there is no fit and no `--ka-k`, the search
 still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` empty and
 reports `region_run_evalue` as `region_evalue`; the search log says why there is no fit.
 
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a
 whole fit given by hand, such as the one another index stored: copy `k` and `r_database`
 from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for the
-mismatch penalty C and give-up margin X it was made with, which the CSV's
-`mismatch_penalty` and `xdrop` columns give, so search with the same
-`--extend-mismatch-penalty` and `--extend-xdrop`; nothing checks this. If two indexes
+mismatch penalty C, give-up margin X and `--pr-same-from` value it was made with, which
+the CSV's `mismatch_penalty`, `xdrop` and `pr_same_from` columns give, so search with the
+same `--extend-mismatch-penalty`, `--extend-xdrop` and `--pr-same-from`; nothing checks
+this. If two indexes
 have the same class composition and length distribution, then searched with one fit they
 differ only in their size n, and their E-values differ by the factor n₁ / n₂ for the same
 score. If their compositions differ, the closed-form λ differs per pair and the ratio is
