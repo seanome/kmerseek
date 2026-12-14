@@ -390,7 +390,7 @@ fn test_cli_search_csv_records_remove_low_complexity() -> Result<(), Box<dyn std
 
 /// Auto-generated names must differ with and without removal, and for every
 /// `--pr-same-from`, or indexing the same FASTA both ways would find the first database in
-/// the way. Every name carries its rule, `pair` included, so none is the name kmerseek 0.5.1
+/// the way. Every name carries its rule, the default `region-length-scaled` included, so none is the name kmerseek 0.5.1
 /// gave a `region` index (`ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb`).
 /// `kmerseek index` refuses an output that already holds something.
 #[test]
@@ -409,7 +409,7 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     index(&[]).success();
     index(&["--remove-low-complexity"]).success();
     index(&["--pr-same-from", "region-scaled"]).success();
-    index(&["--pr-same-from", "region-length-scaled"]).success();
+    index(&["--pr-same-from", "pair"]).success();
     index(&["--pr-same-from", "region"]).success();
 
     // `--alphabet hp_lehninger2` is stored under that name, so that is what the
@@ -422,7 +422,7 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     made.sort();
     // In byte order, the order `made` is sorted in: `-` sorts before `.`.
     let expected: Vec<String> = [
-        ".nolowcomplexity.pr-same-from-pair",
+        ".nolowcomplexity.pr-same-from-region-length-scaled",
         ".pr-same-from-pair",
         ".pr-same-from-region-length-scaled",
         ".pr-same-from-region-scaled",
@@ -432,7 +432,8 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     .map(|segments| format!("{stem}{segments}.kmerseek.rocksdb"))
     .collect();
     assert_eq!(made, expected);
-    let kept_all = temp_dir.path().join(&expected[1]);
+    // The build with no flags: the default rule, region-length-scaled.
+    let kept_all = temp_dir.path().join(&expected[2]);
 
     // The same build again finds the first index in its way and stops before writing.
     index(&[]).failure().stderr(predicate::str::contains(format!(
@@ -592,7 +593,8 @@ fn test_cli_search_extends_by_default_with_the_index_fit() -> Result<(), Box<dyn
 fn test_cli_search_exact_with_penalty_zero_or_no_index_fit(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let off = "Seed extension: off (regions are exact runs)";
-    let note = "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from pair";
+    let note =
+        "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from region-length-scaled";
     let stderr = search_stderr_with_ka_queries("200", &["--extend-mismatch-penalty", "0"])?;
     assert!(stderr.contains(off), "{stderr}");
     assert!(!stderr.contains(note), "{stderr}");
@@ -1495,8 +1497,8 @@ fn test_cli_ka_r_database_reproduces_the_stored_fit() -> Result<(), Box<dyn std:
     let k = first[column("k")].to_string();
     let r_database = first[column("r_database")].to_string();
     // The rule the fit was made with, which a search given this K must count Pr(same) by:
-    // the default, `pair`, as the index was built without --pr-same-from.
-    assert_eq!(&first[column("pr_same_from")], "pair");
+    // the default, `region-length-scaled`, as the index was built without --pr-same-from.
+    assert_eq!(&first[column("pr_same_from")], "region-length-scaled");
     // Those strings must parse back to exactly the fit the index stored, on every row.
     let stored_fit = crate::index::ProteomeIndex::open_for_search(&index_path)?
         .ka_calibration(crate::search::ExtensionScoring::new(
@@ -1786,10 +1788,11 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     let chain = ["--chain-max-gap", "30", "--chain-max-shift", "10"];
     // Rows by region_evalue_source. At penalty 2 every pair here has a positive lambda
     // (HP pairs sit near pr_same 0.5, below 2/3); at 0.67 none does (the cutoff is 0.401).
-    // With pr_same from the pair's two whole proteins (the default), chaining joins two of
+    // With pr_same from the pair's two whole proteins, chaining joins two of
     // the 322 extended regions into the one `ka_chain` row; from the region it joins none
     // here. `protein`, also accepted for `pair`, gives the same rows as `pair`. The index
-    // stores `pair`, so every search without --pr-same-from counts by `pair`. The exact
+    // stores the default, `region-length-scaled`, which the searches without
+    // --pr-same-from count by: its row counts match `pair`'s exact and extended ones. The exact
     // search under `region` writes the same 330 rows: exact regions do not depend on
     // Pr(same), only their E-values do.
     let pair = ["--pr-same-from", "pair"];
@@ -2074,12 +2077,13 @@ fn test_cli_search_warns_on_an_index_without_a_stored_rule(
             .args(extra)
             .assert()
     };
-    let no_fit_note = "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from pair, so \
+    let no_fit_note = "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from \
+                       region-length-scaled, so \
                        regions stay exact runs; pass --extend-mismatch-penalty (with \
                        --ka-queries or --ka-k) or run `kmerseek calibrate`.";
     search(&[])
         .success()
-        .stderr(predicate::str::contains("Pr(same class) from: pair;"))
+        .stderr(predicate::str::contains("Pr(same class) from: region-length-scaled;"))
         .stderr(predicate::str::contains(no_fit_note))
         .stderr(predicate::str::contains("Seed extension: off (regions are exact runs)"))
         .stderr(predicate::str::contains("stores no --pr-same-from rule").not());
@@ -2089,8 +2093,9 @@ fn test_cli_search_warns_on_an_index_without_a_stored_rule(
 
     crate::ProteomeIndex::open_for_calibration(index_path)?.drop_pr_same_rule()?;
     let warning = "WARNING: this index stores no --pr-same-from rule, so it is searched as \
-                   `region`. New indexes default to `pair`: pass --pr-same-from pair to search \
-                   this one that way, or build it again with `kmerseek index`.";
+                   `region`. New indexes default to `region-length-scaled`: pass --pr-same-from \
+                   region-length-scaled to search this one that way, or build it again with \
+                   `kmerseek index`.";
     search(&[])
         .success()
         .stderr(predicate::str::contains(warning))
@@ -2109,7 +2114,7 @@ fn test_cli_search_warns_on_an_index_without_a_stored_rule(
         .stderr(predicate::str::contains("--pr-same-from region\n"));
     let warning_with_fits = "WARNING: this index stores no --pr-same-from rule, so it is \
                              searched as `region`, and its Karlin-Altschul fits are read as \
-                             `region` fits. New indexes default to `pair`";
+                             `region` fits. New indexes default to `region-length-scaled`";
     search(&["--extend-mismatch-penalty", "0"])
         .success()
         .stderr(predicate::str::contains(warning_with_fits));

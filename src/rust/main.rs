@@ -118,10 +118,11 @@ enum Commands {
         /// Where the fits count each region's chance of two positions sharing a class
         /// from; see `kmerseek search --help`. Stored in the index: a search uses this rule
         /// unless given another, and `kmerseek calibrate` fits with it and refuses any
-        /// other. Default: `pair`, the two whole proteins of the query-target pair. Without
+        /// other. Default: `region-length-scaled`, the region's own agreeing positions scaled
+        /// by the overlap of the two proteins' compositions, less as the region grows. Without
         /// --output, the generated index name ends in `.pr-same-from-<rule>.kmerseek.rocksdb`.
         /// An index made by kmerseek 0.5.1 or earlier stores no rule and reads as `region`.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Pair)]
+        #[arg(long, value_enum, default_value_t = PrSameScope::RegionLengthScaled)]
         pr_same_from: PrSameScope,
 
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
@@ -189,7 +190,8 @@ enum Commands {
         /// Where the fits count each region's chance of two positions sharing a class
         /// from. Omit it: the fits use the rule stored in the index (`region` for an index
         /// that stores none), and any other value is refused, since an index holds fits for
-        /// one rule. An index built by this version stores its rule (`pair` by default). To
+        /// one rule. An index built by this version stores its rule (`region-length-scaled` by
+        /// default). To
         /// fit for another rule, build the index with that `--pr-same-from`.
         /// Not checked with --ka-queries 0, which makes no fit.
         #[arg(long, value_enum)]
@@ -390,7 +392,7 @@ enum Commands {
 
         /// Where each region's chance of two positions sharing a class (`region_pr_same`, which
         /// sets both E-values) is counted from. Default: the rule stored in the index (`kmerseek
-        /// index --pr-same-from`, whose default is `pair`; `region` for an index that stores
+        /// index --pr-same-from`, whose default is `region-length-scaled`; `region` for an index that stores
         /// none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the two
         /// whole proteins of the query-target pair, one value for every region of the
         /// pair. On a long match between two low-complexity stretches, nearly all one class on
@@ -407,13 +409,15 @@ enum Commands {
         /// fast set by the alphabet's classes: a short run in an alphabet of many classes keeps
         /// nearly `region-scaled`'s value (7 positions under protein20 keep 40/47 of the
         /// scaling), while under hp_lehninger2 a 15-position run keeps 4/19 and a long
-        /// low-complexity match nearly `region`'s value. `region-database`: the region's
+        /// low-complexity match nearly `region`'s value; it keeps the DSPP decoy (3.3) and the
+        /// elastin decoy against FMN2 (1.2 million) not significant. `region-database`: the region's
         /// positions with the database's composition standing for both proteins, so an ordinary
         /// region gets the database's value, the same for every pair; an index made by kmerseek
         /// 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
         /// called at `region_evalue` <= 10 among the BCL-2-like test proteins' shuffles in an
-        /// exact search under three alphabets, against a calibrated 240: `pair` 216, 259 and
-        /// 274; `region-scaled` 184, 238 and 231; `region` 156, 195 and 106. At E <= 1, where
+        /// exact search under three alphabets, against a calibrated 240: `region-length-scaled`
+        /// 157, 209 and 210; `pair` 216, 259 and 274; `region-scaled` 184, 238 and 231;
+        /// `region` 156, 195 and 106. At E <= 1, where
         /// 24 is calibrated, every rule calls too many under gbmr4 (31 to 41) and every rule
         /// but `region` under protein20 (34 to 49; `pair` 42). Extension guards against
         /// low-complexity matches only for a region with a Karlin-Altschul E-value, which
@@ -718,10 +722,11 @@ fn check_calibrate_rule(
 fn no_stored_rule_warning(has_fits: bool) -> String {
     let fits =
         if has_fits { ", and its Karlin-Altschul fits are read as `region` fits" } else { "" };
+    let default = PrSameScope::default();
     format!(
         "  WARNING: this index stores no --pr-same-from rule, so it is searched as \
-         `region`{fits}. New indexes default to `pair`: pass --pr-same-from pair to search \
-         this one that way, or build it again with `kmerseek index`."
+         `region`{fits}. New indexes default to `{default}`: pass --pr-same-from {default} to \
+         search this one that way, or build it again with `kmerseek index`."
     )
 }
 

@@ -315,7 +315,7 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// On the 480 other decoys a calibrated E-value gives 25 x 480 / 500 = 24 query-target
 /// pairs with a best region at E <= 1 and 240 at E <= 10. Pinned as measured, nothing
 /// tuned, with Pr(same) from each region (`--pr-same-from region`) and from the two whole
-/// proteins (`pair`, the default):
+/// proteins (`--pr-same-from pair`):
 ///
 /// | alphabet      | k  | E <= | run, region | mid-p, region | run, proteins | mid-p, proteins | calibrated |
 /// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
@@ -382,13 +382,13 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// that average, as many chance runs as its cutoff says. It is `region_evalue` here, since
 /// the search is exact. Its counts, pinned as measured:
 ///
-/// | rule                 | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
-/// |----------------------|-------------------------------|----------|-------------|------------|
-/// | pair (default)       | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
-/// | region               | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
-/// | region-scaled        | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
-/// | region-length-scaled | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
-/// | region-database      | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
+/// | rule                           | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
+/// |--------------------------------|-------------------------------|----------|-------------|------------|
+/// | pair                           | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
+/// | region                         | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
+/// | region-scaled                  | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
+/// | region-length-scaled (default) | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
+/// | region-database                | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
 ///
 /// The average does not hold for every set of proteins: at E <= 1 gbmr4 and protein20 pass
 /// 40 and 42 under `pair`, 1.7 and 1.8 times the calibrated 24, and protein20 passes 49

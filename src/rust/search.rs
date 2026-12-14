@@ -351,16 +351,16 @@ pub(crate) fn class_sequence(sketch: &ProteinSketch) -> Option<&[u8]> {
     sequence.map(str::as_bytes)
 }
 
-/// Where `MatchedRegion::pr_same` is counted from. The default is the query-target pair's
-/// two whole proteins; the region rules count it from each region's own positions instead
-/// (see `region_pr_same`).
+/// Where `MatchedRegion::pr_same` is counted from: the query-target pair's two whole
+/// proteins (`Pair`), or each region's own positions (the region rules, see
+/// `region_pr_same`). The default is `RegionLengthScaled`.
 ///
 /// An index records the one rule its fits were made with (`ProteomeIndex::pr_same_rule`),
 /// stored as the variant's position: add a variant only at the end, and move
 /// `index::SCHEMA_VERSION` with any other change to this list. A version that meets a
 /// position past its last variant, written by a later version, loads the index and reads
 /// it as a rule it does not know: the index's fits are not used, and a search counts
-/// Pr(same) by `--pr-same-from`, or `pair` (the default) without it. The search CSV writes
+/// Pr(same) by `--pr-same-from`, or the default without it. The search CSV writes
 /// the variant as `--pr-same-from` takes it (kebab-case); bincode writes only the position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -379,9 +379,8 @@ pub enum PrSameScope {
     /// an index that stores the composition (`ensure_database_composition`).
     RegionDatabase,
     /// The two whole proteins of the query-target pair (`match_probability`): one value
-    /// for every region of a pair. The default. Also accepted as `protein` on the command
-    /// line. Its fits are stored under `ka_calibration_pair` (`index::ka_calibration_key`).
-    #[default]
+    /// for every region of a pair. Also accepted as `protein` on the command line. Its fits
+    /// are stored under `ka_calibration_pair` (`index::ka_calibration_key`).
     #[value(alias = "protein")]
     Pair,
     /// region-scaled, with the overlap of the two proteins' class compositions (how alike
@@ -394,6 +393,8 @@ pub enum PrSameScope {
     /// region's. Positions are paired along the region's first diagonal, so in a chain
     /// whose members shift diagonal the later members' positions are paired off by the
     /// shift: the agreeing positions are undercounted and the overlap applied too fully.
+    /// The default.
+    #[default]
     RegionLengthScaled,
 }
 
@@ -2031,11 +2032,11 @@ impl ProteinSearcher {
         let database_classes = stored_database_classes(&index);
         let index_rule = index.pr_same_rule()?;
         // An index whose rule is region-database but which holds no usable composition
-        // starts on the default rule, `Pair`, with its stored fits not in use
+        // starts on the default rule, `RegionLengthScaled`, with its stored fits not in use
         // (`stored_fits_apply` is false); `set_pr_same_scope(RegionDatabase)` then says what
         // to run. Loading still works, so `kmerseek search --pr-same-from region` can read
         // such an index. So does an index whose rule this version does not know: it starts
-        // on `Pair` too.
+        // on the default too.
         let pr_same_scope = match (index_rule, &database_classes) {
             (Some(PrSameScope::RegionDatabase), None) | (None, _) => PrSameScope::default(),
             (Some(rule), _) => rule,
@@ -6862,7 +6863,7 @@ mod tests {
     }
 
     /// The two notebook 344 decoys and the CED-9/BCL2 match under the three ways of counting
-    /// chance: Pr(same) from the whole proteins (`pair`, the default), from the region,
+    /// chance: Pr(same) from the whole proteins (`pair`), from the region,
     /// and from the whole proteins with SEG masking. `nb344_example_table` holds the checks
     /// and returns the table `write_region_pr_same_figure_data` saves.
     ///

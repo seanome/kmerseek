@@ -35,10 +35,10 @@ ALPHABETS = ["hp_lehninger2\nk = 15", "gbmr4\nk = 10", "protein20\nk = 5"]
 # --pr-same-from value: ([region_run_evalue <= 10], [region_evalue <= 10]), one
 # number per alphabet in the order of ALPHABETS.
 COUNTS = {
-    "pair (default)": ([157, 178, 87], [216, 259, 274]),
+    "pair": ([157, 178, 87], [216, 259, 274]),
     "region": ([107, 141, 66], [156, 195, 106]),
     "region-scaled": ([129, 164, 82], [184, 238, 231]),
-    "region-length-scaled": ([110, 150, 81], [157, 209, 210]),
+    "region-length-scaled (default)": ([110, 150, 81], [157, 209, 210]),
     "region-database": ([114, 165, 83], [158, 225, 213]),
 }
 
