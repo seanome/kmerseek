@@ -40,10 +40,10 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::errors::IndexResult;
-use crate::index::ProteomeIndex;
 use crate::search::{
     karlin_altschul_lambda, ExtensionScoring, KaCalibrationReport, KaCalibrationSettings, KaParams,
-    KaSource, PrSameScope, ProteinSearcher, RunCalibrationReport, DEFAULT_MISMATCH_PENALTY,
+    KaSource, PrSameScope, ProteinSearcher, RunCalibrationReport, RunFitRefusal,
+    DEFAULT_MISMATCH_PENALTY,
 };
 
 /// One fitted (r_database, K), stored in the index under `ka_calibration` and looked up
@@ -215,14 +215,35 @@ pub const MIN_FIT_POINTS: usize = 4;
 /// `MIN_BIN_COUNT` runs would need about 17 times the calibration queries.
 pub const RUN_MIN_FIT_POINTS: usize = 3;
 
-/// Narrowest run-fit window accepted, in nats of x = run_length ln(1 / Pr(same)). Over 2
-/// nats the expected count falls about 7-fold, so the slope r_run is read off a real drop.
-/// A narrower window leaves r_run to counting noise, and a search then carries that slope
-/// out to runs many times longer than any in the fit. Under `cys2`, where nearly every
-/// residue is in one class, Pr(same) is about 0.97, one run position is 0.03 nats, and the
-/// `FIT_WINDOW` bins of a fit span 0.2 nats: a fit there called chance pairs at E-values
-/// down to 1e-95, so it is refused.
+/// Narrowest run-fit window accepted: the distance in nats (natural-log units: x rises by
+/// 1 nat when the expected count falls e-fold) of x = run_length ln(1 / Pr(same)) between
+/// the first and the last bin the line goes through. Over 2 nats the expected count falls
+/// about 7-fold, so the slope r_run is read off a real drop. A narrower window leaves r_run
+/// to counting noise, and a search then carries that slope out to runs many times longer
+/// than any in the fit. Under `cys2`, where nearly every residue is in one class, Pr(same)
+/// is about 0.97, one run position is 0.03 nats, and the `FIT_WINDOW` bins of a fit lie
+/// 0.2 nats apart: a fit there called chance pairs at E-values down to 1e-95, so it is
+/// refused. `FIT_WINDOW` bins next to each other lie `FIT_WINDOW - 1` run positions apart,
+/// so a database whose one run position is under 2 / 7 nats (Pr(same) above 0.75) is
+/// refused before any calibration search (`run_position_too_narrow`).
 pub const RUN_MIN_FIT_NATS: f64 = 2.0;
+
+/// Whether a run fit cannot reach `RUN_MIN_FIT_NATS` at a run position of `bin_width`
+/// nats: `FIT_WINDOW` neighbouring bins lie `(FIT_WINDOW - 1) bin_width` apart. A window
+/// with a gap (a bin under `MIN_BIN_COUNT` between two used ones) could be wider, but above
+/// the peak counts fall with x, so such a gap is counting noise, not more range.
+pub fn run_position_too_narrow(bin_width: f64) -> bool {
+    (FIT_WINDOW - 1) as f64 * bin_width < RUN_MIN_FIT_NATS
+}
+
+/// Where bin 0 of the run fit starts, in bin widths: the run fit is made once for each, and
+/// K_run and r_run are averaged over them. A run length is a whole number and a run bin is
+/// one run position wide, so many runs sit near a bin edge, and where the edges fall moves
+/// whole groups of runs from one bin to the next. On the hp_lehninger2 k=15 decoys (test
+/// `fitted_run_evalue_on_2mer_shuffled_decoys`), with Pr(same) from the region, bins
+/// starting 0, 0.25, 0.5 and 0.75 of a position along gave K_run 0.229, 0.349, 0.392 and
+/// 0.326, and 270, 184, 202 and 232 decoy pairs at E <= 10 where 238 are expected.
+pub const RUN_BIN_OFFSETS: [f64; 4] = [0.0, 0.25, 0.5, 0.75];
 
 /// A bin whose ln count sits more than this many units of counting noise (one unit is
 /// 1 / sqrt(count)) above the line fitted to the bins below it is where related pairs
@@ -428,8 +449,7 @@ pub fn fit_bins(bins: &ScoreBins) -> Option<ScoreFit> {
 /// `fit_bins` with the fewest bins a line may be read off given: `MIN_FIT_POINTS` for
 /// extended regions, `RUN_MIN_FIT_POINTS` for runs.
 pub fn fit_bins_from(bins: &ScoreBins, min_points: usize) -> Option<ScoreFit> {
-    let usable: Vec<(i64, u64)> =
-        tail_bins(&bins.per_bin()).into_iter().filter(|&(_, c)| c >= MIN_BIN_COUNT).collect();
+    let usable = usable_bins(bins);
     if usable.len() < min_points {
         return None;
     }
@@ -467,11 +487,6 @@ pub fn fit_bins_from(bins: &ScoreBins, min_points: usize) -> Option<ScoreFit> {
 /// sequences agree best (on SCOPe40 their slopes differ by 1% over scores 20 to 27).
 pub const REFERENCE_BASE: usize = 8;
 
-/// Bins the ratio baseline of an extended-region fit takes: always `REFERENCE_BASE`.
-pub fn ka_reference_base(_usable: usize) -> usize {
-    REFERENCE_BASE
-}
-
 /// Bins the ratio baseline of a run fit takes, out of `usable` bins: half of them, at least
 /// `RUN_MIN_FIT_POINTS` and at most `REFERENCE_BASE`.
 ///
@@ -503,27 +518,47 @@ pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<Sc
 
 /// `fit_scores_with_reference` on scores already counted per bin.
 pub fn fit_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Option<ScoreFit> {
-    fit_bins_with_reference_from(bins, reference, MIN_FIT_POINTS, ka_reference_base)
+    fit_bins_with_reference_from(bins, reference, MIN_FIT_POINTS, |_| REFERENCE_BASE)
+}
+
+/// Bins above the peak (`tail_bins`) holding at least `MIN_BIN_COUNT` regions, in `bins`
+/// and, when given, in `reference` too: the bins a fit may read its line off.
+pub fn usable_bin_count(bins: &ScoreBins, reference: Option<&ScoreBins>) -> usize {
+    match reference {
+        Some(reference) => usable_bins_with_reference(bins, reference).len(),
+        None => usable_bins(bins).len(),
+    }
+}
+
+/// The bins `fit_bins_from` may use: above the peak, with at least `MIN_BIN_COUNT` regions.
+fn usable_bins(bins: &ScoreBins) -> Vec<(i64, u64)> {
+    tail_bins(&bins.per_bin()).into_iter().filter(|&(_, c)| c >= MIN_BIN_COUNT).collect()
+}
+
+/// The bins `fit_bins_with_reference_from` may use: above the peak of `bins`, with at least
+/// `MIN_BIN_COUNT` regions in `bins` and in `reference`, as (bin, count, reference count).
+fn usable_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Vec<(i64, u64, u64)> {
+    let reference_bins: std::collections::HashMap<i64, u64> =
+        reference.per_bin().into_iter().collect();
+    tail_bins(&bins.per_bin())
+        .into_iter()
+        .filter_map(|(s, c)| {
+            let r = *reference_bins.get(&s)?;
+            (c >= MIN_BIN_COUNT && r >= MIN_BIN_COUNT).then_some((s, c, r))
+        })
+        .collect()
 }
 
 /// `fit_bins_with_reference` with the fewest bins a line may be read off given (see
 /// `fit_bins_from`), and how many of the usable bins the ratio baseline takes
-/// (`ka_reference_base` or `run_reference_base`).
+/// (`REFERENCE_BASE` for extended regions, `run_reference_base` for runs).
 pub fn fit_bins_with_reference_from(
     bins: &ScoreBins,
     reference: &ScoreBins,
     min_points: usize,
     base_len: fn(usize) -> usize,
 ) -> Option<ScoreFit> {
-    let reference_bins: std::collections::HashMap<i64, u64> =
-        reference.per_bin().into_iter().collect();
-    let usable: Vec<(i64, u64, u64)> = tail_bins(&bins.per_bin())
-        .into_iter()
-        .filter_map(|(s, c)| {
-            let r = *reference_bins.get(&s)?;
-            (c >= MIN_BIN_COUNT && r >= MIN_BIN_COUNT).then_some((s, c, r))
-        })
-        .collect();
+    let usable = usable_bins_with_reference(bins, reference);
     if usable.len() < min_points {
         return None;
     }
@@ -693,8 +728,11 @@ impl RunParams {
 ///
 /// The fit is the one `KaCalibration` documents, on x = run_length ln(1 / pr_same) of
 /// every region in place of lambda S: a straight line through ln(regions in each bin of
-/// x), minus its slope `r_run`, its height `k`. As there, bin b covers x in
-/// [b w, (b + 1) w), w = `bin_width`.
+/// x), minus its slope r_run, its height K_run. It is made once for each bin placement of
+/// `RUN_BIN_OFFSETS`: at offset o, bin b covers x in [(b + o) w, (b + 1 + o) w),
+/// w = `bin_width`. `r_run` is the mean of the placements' slopes and `k` the geometric
+/// mean of their heights; `placements` keeps each. The window, bend and curve fields are
+/// those of the placement at offset 0.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunCalibration {
     /// Where the calibration search counted each region's Pr(same) from. A search that
@@ -715,15 +753,16 @@ pub struct RunCalibration {
     pub database_residues: u64,
     /// Regions with a measured run that the calibration queries produced.
     pub n_regions: usize,
-    /// Minus the slope of ln(count) against x, per nat.
+    /// r_run: minus the slope of ln(count) against x, per nat, the mean over `placements`.
     pub r_run: f64,
-    /// The line's height with the query residues, database size and bin width divided out.
+    /// K_run: the line's height with the query residues, database size and bin width
+    /// divided out, the geometric mean over `placements`.
     pub k: f64,
     /// Width of one x bin in nats: ln(1 / Pr(same)) of the database, one run position.
     pub bin_width: f64,
-    /// First bin the line was fitted on, inclusive.
+    /// First bin the line was fitted on at offset 0, inclusive.
     pub score_lo: i64,
-    /// Last bin the line was fitted on, inclusive.
+    /// Last bin the line was fitted on at offset 0, inclusive.
     pub score_hi: i64,
     /// First bin above the fit that sat above the line: where related pairs begin.
     pub bend_score: Option<i64>,
@@ -733,6 +772,54 @@ pub struct RunCalibration {
     pub survival: Vec<(i64, u64)>,
     /// The same for the reference queries; empty for nulls other than `Database`.
     pub reference_survival: Vec<(i64, u64)>,
+    /// The fit at each bin placement of `RUN_BIN_OFFSETS`, in that order.
+    pub placements: Vec<RunPlacement>,
+}
+
+/// The run fit at one placement of the bin edges (`RUN_BIN_OFFSETS`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RunPlacement {
+    /// Where bin 0 starts, in bin widths: bin b covers x in [(b + offset) w, (b + 1 + offset) w).
+    pub offset: f64,
+    /// r_run of this placement.
+    pub r_run: f64,
+    /// K_run of this placement, read at x = 0 whatever the offset (`k_at_offset`).
+    pub k: f64,
+    /// First bin the line was fitted on, inclusive.
+    pub score_lo: i64,
+    /// Last bin the line was fitted on, inclusive.
+    pub score_hi: i64,
+}
+
+impl RunPlacement {
+    /// Nats of x between the first and the last bin the line goes through, the distance
+    /// `RUN_MIN_FIT_NATS` asks for.
+    pub fn span(&self, bin_width: f64) -> f64 {
+        (self.score_hi - self.score_lo) as f64 * bin_width
+    }
+
+    /// The x range of that window, from the start of its first bin to the start of its last.
+    pub fn window(&self, bin_width: f64) -> (f64, f64) {
+        let start = |b: i64| (b as f64 + self.offset) * bin_width;
+        (start(self.score_lo), start(self.score_hi))
+    }
+}
+
+/// K from a line fitted on bins shifted `offset` bin widths along. Bin b then starts at
+/// x = (b + offset) w, so the line's height at bin 0, `k_unshifted` once the sizes are
+/// divided out, is K e^(-r w offset): multiplying by e^(lambda offset), lambda = r w the
+/// slope per bin, gives K back.
+pub fn k_at_offset(k_unshifted: f64, lambda: f64, offset: f64) -> f64 {
+    k_unshifted * (lambda * offset).exp()
+}
+
+/// r_run and K_run over several placements: the mean slope and the geometric mean height.
+/// K enters the E-value as a factor, so its mean is taken on the log scale.
+pub fn average_placements(placements: &[RunPlacement]) -> (f64, f64) {
+    let n = placements.len() as f64;
+    let r_run = placements.iter().map(|p| p.r_run).sum::<f64>() / n;
+    let ln_k = placements.iter().map(|p| p.k.ln()).sum::<f64>() / n;
+    (r_run, ln_k.exp())
 }
 
 impl RunCalibration {
@@ -741,9 +828,16 @@ impl RunCalibration {
         RunParams { k: self.k, r_run: self.r_run }
     }
 
-    /// The fit window in nats of x = run_length ln(1 / pr_same).
+    /// The fit window at offset 0 in nats of x = run_length ln(1 / pr_same), from the start
+    /// of its first bin to the end of its last.
     pub fn x_range(&self) -> (f64, f64) {
         (self.score_lo as f64 * self.bin_width, (self.score_hi + 1) as f64 * self.bin_width)
+    }
+
+    /// The lowest and highest K_run over the placements.
+    pub fn k_spread(&self) -> (f64, f64) {
+        let ks = self.placements.iter().map(|p| p.k);
+        (ks.clone().fold(f64::INFINITY, f64::min), ks.fold(f64::NEG_INFINITY, f64::max))
     }
 
     /// Number of bins the line was fitted on.
@@ -765,7 +859,13 @@ impl std::fmt::Display for RunCalibration {
         if let Some(bend) = self.bend_score {
             write!(f, ", counts rise above the line from x {:.1}", bend as f64 * self.bin_width)?;
         }
-        write!(f, ", rms {:.3}", self.rms_residual)
+        let (k_lo, k_hi) = self.k_spread();
+        write!(
+            f,
+            ", rms {:.3}; mean of {} bin placements, K_run {k_lo:.4} to {k_hi:.4}",
+            self.rms_residual,
+            self.placements.len()
+        )
     }
 }
 
@@ -1022,17 +1122,37 @@ pub enum RunFitChoice {
 }
 
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index and store
-/// the fit in the index, then the run fit as `run_fit` asks. Also prints the closed-form
-/// lambda and K for the database's own composition, so the effect of the seed requirement
-/// and of real sequence structure on each is visible. Each region's Pr(same) is counted
-/// the way the index's stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with
-/// the same rule can use the fits. Under `region-database` the class composition is
-/// stored first when the index lacks it. `survival_out` gets the curve the Karlin-Altschul
-/// fit was read from, written after both fits are stored.
+/// the fit in the index, unless `fit_ka` is false (`kmerseek calibrate --runs-only`), then
+/// the run fit as `run_fit` asks. Each region's Pr(same) is counted the way the index's
+/// stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with the same rule can use
+/// the fits. Under `region-database` the class composition is stored first when the index
+/// lacks it. `survival_out` gets the curve the Karlin-Altschul fit was read from, written
+/// as soon as that fit is stored.
 pub fn calibrate_index(
-    index: ProteomeIndex,
+    mut searcher: ProteinSearcher,
     settings: KaCalibrationSettings,
+    fit_ka: bool,
     run_fit: RunFitChoice,
+    survival_out: Option<&std::path::Path>,
+) -> IndexResult<()> {
+    let rule = searcher.pr_same_scope();
+    eprintln!("Pr(same class) from: {rule} (the rule stored in the index)");
+    store_composition_if_needed(&mut searcher)?;
+    if fit_ka {
+        calibrate_ka_fit(&mut searcher, settings, survival_out)?;
+    } else {
+        eprintln!("Skipping the Karlin-Altschul fit (--runs-only); the fits stored are kept.");
+    }
+    calibrate_runs(&mut searcher, settings, run_fit)
+}
+
+/// Fit r_database and K and store the fit, printing the closed-form lambda and K for the
+/// database's own composition beside it, so the effect of the seed requirement and of real
+/// sequence structure on each is visible. `survival_out` is written right after the fit is
+/// stored, so a bad output path cannot throw the fit away.
+fn calibrate_ka_fit(
+    searcher: &mut ProteinSearcher,
+    settings: KaCalibrationSettings,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
     let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
@@ -1045,10 +1165,6 @@ pub fn calibrate_index(
             String::new()
         }
     );
-    let mut searcher = ProteinSearcher::new(index)?;
-    let rule = searcher.pr_same_scope();
-    eprintln!("  Pr(same class) from: {rule} (the rule stored in the index)");
-    store_composition_if_needed(&mut searcher)?;
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));
@@ -1056,22 +1172,19 @@ pub fn calibrate_index(
         "  Closed form at the database's own match probability {:.3}: K {theory_k} (independent positions, no seed, one lambda for every pair)",
         report.match_probability
     );
-    match &report.fitted {
-        Some(fit) => {
-            eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone())));
-            if let Some(warning) = short_fit_warning(fit) {
-                eprintln!("  {warning}");
-            }
-            searcher.index().put_ka_calibration(fit)?;
-            eprintln!(
-                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}"
-            );
-        }
-        None => eprintln!("  {}", refused_fit_message(&report)),
+    let Some(fit) = &report.fitted else {
+        eprintln!("  {}", refused_fit_message(&report));
+        return Ok(());
+    };
+    eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone())));
+    if let Some(warning) = short_fit_warning(fit) {
+        eprintln!("  {warning}");
     }
-    calibrate_runs(&mut searcher, settings, run_fit)?;
-    // Written after both fits are stored, so a bad output path cannot throw either away.
-    if let (Some(path), Some(fit)) = (survival_out, &report.fitted) {
+    searcher.index().put_ka_calibration(fit)?;
+    eprintln!(
+        "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}"
+    );
+    if let Some(path) = survival_out {
         write_survival_csv(path, fit, &report).map_err(|e| {
             anyhow::anyhow!("could not write --ka-survival-out {}: {e}", path.display())
         })?;
@@ -1087,13 +1200,46 @@ pub fn store_composition_if_needed(searcher: &mut ProteinSearcher) -> IndexResul
     if searcher.pr_same_scope() == PrSameScope::RegionDatabase
         && !searcher.has_database_composition()
     {
-        eprintln!(
-            "  Counting the database's class composition for --pr-same-from region-database..."
-        );
-        searcher.store_database_composition()?;
-        eprintln!("  Stored the class composition in the index");
+        store_composition(searcher)?;
     }
     Ok(())
+}
+
+/// Count and store the database's class composition, saying so.
+fn store_composition(searcher: &mut ProteinSearcher) -> IndexResult<()> {
+    eprintln!("  Counting the database's class composition for --pr-same-from region-database...");
+    searcher.store_database_composition()?;
+    eprintln!("  Stored the class composition in the index");
+    Ok(())
+}
+
+/// Store `rule` as the Pr(same) rule of a newly built index, after the class composition
+/// when `rule` is `region-database` (`ProteinSearcher::store_pr_same_rule`).
+pub fn store_pr_same_rule(searcher: &mut ProteinSearcher, rule: PrSameScope) -> IndexResult<()> {
+    if rule == PrSameScope::RegionDatabase && !searcher.has_database_composition() {
+        store_composition(searcher)?;
+    }
+    searcher.store_pr_same_rule(rule)?;
+    eprintln!("Pr(same class) rule stored in the index: {rule}");
+    Ok(())
+}
+
+/// The stored run fit, if it was made with the index's Pr(same) rule. One made with
+/// another rule is no use to any search of this index and is deleted.
+fn stored_run_fit_for_rule(searcher: &mut ProteinSearcher) -> IndexResult<Option<RunCalibration>> {
+    let rule = searcher.index_pr_same_rule();
+    match searcher.stored_run_fit().cloned() {
+        Some(old) if old.pr_same_from != rule => {
+            eprintln!(
+                "Deleting the stored run fit ({old}): it was made with --pr-same-from {}, and \
+                 this index's rule is {rule}.",
+                old.pr_same_from
+            );
+            searcher.delete_run_fit()?;
+            Ok(None)
+        }
+        stored => Ok(stored),
+    }
 }
 
 /// Fit r_run and K_run on the same calibration queries with extension off, and store the
@@ -1105,53 +1251,54 @@ fn calibrate_runs(
     settings: KaCalibrationSettings,
     choice: RunFitChoice,
 ) -> IndexResult<()> {
-    let stored = searcher.index().run_calibration()?;
-    match (choice, &stored) {
-        (RunFitChoice::Skip, _) => {
-            eprintln!(
-                "Skipping the run fit (--no-run-fit); a run fit already in the index is kept."
-            );
-            return Ok(());
-        }
-        (RunFitChoice::IfMissing, Some(old)) => {
-            eprintln!(
-                "Keeping the run fit the index already holds ({old}). Pass --refit-runs to \
-                 replace it with one made on these calibration queries."
-            );
-            return Ok(());
-        }
-        _ => {}
+    if choice == RunFitChoice::Skip {
+        eprintln!("Skipping the run fit (--no-run-fit); a run fit already in the index is kept.");
+        return Ok(());
+    }
+    let stored = stored_run_fit_for_rule(searcher)?;
+    if let (RunFitChoice::IfMissing, Some(old)) = (choice, &stored) {
+        eprintln!(
+            "Keeping the run fit the index already holds ({old}). Pass --refit-runs to \
+             replace it with one made on these calibration queries."
+        );
+        return Ok(());
     }
     eprintln!("Fitting r_run and K_run for the run E-value on the same queries, extension off...");
     let report = searcher.calibrate_runs(settings)?;
     match (&report.fitted, stored) {
-        (Some(fit), old) => {
-            match old {
-                Some(old) => {
-                    eprintln!("  Replacing the stored run fit.\n  Was: {old}\n  Now: {fit}")
-                }
-                None => eprintln!("  {fit}"),
-            }
-            if let Some(warning) = short_run_fit_warning(fit) {
-                eprintln!("  {warning}");
-            }
-            searcher.index().put_run_calibration(fit)?;
-            eprintln!("  Stored in the index; region_run_fitted_evalue uses it");
-        }
+        (Some(fit), old) => store_run_fit(searcher, fit, old)?,
         (None, None) => eprintln!(
             "  {} Nothing stored; region_run_fitted_evalue stays empty.",
             refused_run_fit_message(&report)
         ),
         (None, Some(old)) => {
-            searcher.index().delete_run_calibration()?;
+            searcher.delete_run_fit()?;
             eprintln!(
                 "  {} The run fit stored before ({old}) is deleted, since it was made on other \
                  calibration queries. region_run_fitted_evalue stays empty and region_evalue \
-                 falls back to region_run_evalue.",
+                 falls back to region_run_evalue where there is no Karlin-Altschul E-value.",
                 refused_run_fit_message(&report)
             );
         }
     }
+    Ok(())
+}
+
+/// Store a new run fit, printing it and the one it replaces.
+fn store_run_fit(
+    searcher: &mut ProteinSearcher,
+    fit: &RunCalibration,
+    old: Option<RunCalibration>,
+) -> IndexResult<()> {
+    match old {
+        Some(old) => eprintln!("  Replacing the stored run fit.\n  Was: {old}\n  Now: {fit}"),
+        None => eprintln!("  {fit}"),
+    }
+    if let Some(warning) = short_run_fit_warning(fit) {
+        eprintln!("  {warning}");
+    }
+    searcher.store_run_fit(fit)?;
+    eprintln!("  Stored in the index; region_run_fitted_evalue uses it");
     Ok(())
 }
 
@@ -1168,19 +1315,35 @@ fn refused_run_fit_message(report: &RunCalibrationReport) -> String {
             report.n_reference_regions
         )
     };
-    match report.refused_window {
-        Some((lo, hi)) => format!(
-            "{searched}, but the line was read off x {lo:.2}..{hi:.2}, {:.2} nats, less than the \
-             {RUN_MIN_FIT_NATS} nats a slope needs: one run position is only {:.3} nats here. \
-             No run fit.",
-            hi - lo,
-            report.bin_width
+    let w = report.bin_width;
+    let why = match report.refusal {
+        Some(RunFitRefusal::PositionTooNarrow) => {
+            return format!(
+                "One run position is only {w:.3} nats here (Pr(same) {:.3}), so the {FIT_WINDOW} \
+                 run lengths a line can use lie less than the {RUN_MIN_FIT_NATS} nats apart a \
+                 slope needs. No run \
+                 fit; nothing was searched for it.",
+                (-w).exp()
+            )
+        }
+        Some(RunFitRefusal::TooFewBins { offset, usable }) => format!(
+            "with bins starting {offset} of a run position along, only {usable} run lengths \
+             above the peak hold {MIN_BIN_COUNT} runs, fewer than the {RUN_MIN_FIT_POINTS} a \
+             line needs"
         ),
-        None => format!(
-            "{searched}, but fewer than {RUN_MIN_FIT_POINTS} run-length bins above the peak \
-             hold {MIN_BIN_COUNT} of them, too few to fit. No run fit."
+        Some(RunFitRefusal::SlopeNotFalling { offset }) => format!(
+            "with bins starting {offset} of a run position along, the counts do not fall with \
+             run length over the bins a line can use"
         ),
-    }
+        Some(RunFitRefusal::NarrowWindow { offset, lo, hi }) => format!(
+            "with bins starting {offset} of a run position along, the line was read off x \
+             {lo:.2}..{hi:.2}, {:.2} nats apart, less than the {RUN_MIN_FIT_NATS} nats a slope \
+             needs: one run position is only {w:.3} nats here",
+            hi - lo
+        ),
+        None => "no line was read".to_string(),
+    };
+    format!("{searched}, but {why}. No run fit.")
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
@@ -1306,7 +1469,6 @@ mod tests {
     fn run_reference_base_leaves_bins_to_test() {
         let bases: Vec<usize> = [3, 4, 6, 7, 8, 12, 16, 20].map(run_reference_base).to_vec();
         assert_eq!(bases, [3, 3, 3, 3, 4, 6, 8, 8]);
-        assert_eq!(ka_reference_base(4), REFERENCE_BASE);
     }
 
     /// E_fitted = K_run m n pr_same^(r_run L). With the closed form's own constants at two

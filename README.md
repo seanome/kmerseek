@@ -340,8 +340,8 @@ of the proteins shuffled with its dipeptide counts kept, 20 per protein
 A query's own 20 shuffles are left out of the count. A shuffle that keeps every adjacent
 residue pair keeps short exact stretches of its source: at `protein20` k=5 a query and its
 own shuffles share 708 runs of 5 or more where the run model predicts 135. A real database
-holds no shuffle of the query. On the other 480 decoys a calibrated E-value gives about 24
-query-target pairs with a best region at E <= 1 (one per query) and 240 at E <= 10. Pairs
+holds no shuffle of the query. On the other 480 decoys a calibrated E-value expects 24
+chance hits at E <= 1 (one per query) and 240 at E <= 10, the "calibrated" column. Pairs
 called, with Pr(same) from each region (the default) and from the two whole proteins
 (`--pr-same-from protein`):
 
@@ -389,44 +389,57 @@ extended region:
 region_run_fitted_evalue = K_run × m × n × Pr(same)^(r_run × L)
 ```
 
-m is the query's length and n the database's residues. `kmerseek index` and
+m is the query's length, n the database's residues and L the run's length. K_run is the
+share of query-database position pairs that start a chance run, and r_run the factor on
+the formula's rate of ln(1 / Pr(same)) per run position. `kmerseek index` and
 `kmerseek calibrate` search the calibration queries (`--ka-queries`, `--ka-null`) once
 more with extension off, count the regions at each value of x = L × ln(1 / Pr(same)), and
 read r_run off the slope of the straight line through ln(count) and K_run off its height.
+x is in nats, natural-log units: one more nat of x means e (2.7) times fewer chance runs.
 The formula alone is r_run = 1 and K_run = 1 − Pr(same). The counts are binned one run
-position wide, and the line needs three run lengths with at least 30 chance regions each,
-spanning at least 2 nats of x. An index with fewer (the 20-letter alphabet on a small
-database) stores no run fit, and neither does `cys2`, where one run position is only 0.03
-nats; the column then stays empty. An index built before this column has no run fit
-either: `kmerseek calibrate` adds one without rebuilding. An index holds one run fit:
-`kmerseek calibrate` keeps it unless given `--refit-runs`, and `--no-run-fit` on `index` or
-`calibrate` skips the fit and saves a search of the calibration queries.
+position wide. A run length is a whole number, so where the bin edges fall moves whole
+groups of runs from one bin to the next: on the decoys below, four placements of the edges
+gave K_run from 0.23 to 0.39 and 184 to 270 chance pairs at E <= 10 for `hp_lehninger2`.
+The fit is therefore made at four placements, a quarter of a run position apart, and
+r_run and K_run are their averages (K_run on the log scale). At every placement the line
+needs three run lengths with at least 30 chance regions each, the first and last at least
+2 nats of x apart. An index with fewer (the 20-letter alphabet on a small database)
+stores no run fit, and neither does `cys2`, where one run position is only 0.03 nats; the
+column then stays empty. An index built before this column has no run fit either:
+`kmerseek calibrate --runs-only` adds one without rebuilding and without adding a
+Karlin-Altschul fit. An index holds one run fit: `kmerseek calibrate` keeps it unless
+given `--refit-runs`, and `--no-run-fit` on `index` or `calibrate` skips the fit and
+saves a search of the calibration queries.
 
 Both fits count Pr(same) the way the index's `--pr-same-from` rule says, which
 `kmerseek index` stores. A search uses that rule unless given another; with another rule
-the stored fits do not apply, and `region_evalue` falls back to `region_run_evalue`. The
-search log says which run fit it uses.
+the stored K_run, r_run and K do not apply: `region_evalue` falls back to
+`region_run_evalue` where there is no Karlin-Altschul E-value, and an extended region's K
+comes from a fit made at search time (`--ka-queries`) or `--ka-k`. Regions are still
+extended at the stored fit's mismatch penalty and give-up margin, which do not depend on
+Pr(same). The search log says which run fit it uses.
 
 On the decoys of the table above, with the fit made on 100 of the 500 decoys shuffled once
 more (test `fitted_run_evalue_on_2mer_shuffled_decoys`):
 
 | alphabet | k | Pr(same) from | run, E <= 1, 10, 100 | fitted, E <= 1, 10, 100 | r_run | K_run |
 |---|---|---|---|---|---|---|
-| `hp_lehninger2` | 15 | region | 4, 107, 1,135 | 20, 270, 2,347 | 1.004 | 0.229 |
-| `gbmr4` | 10 | region | 18, 141, 1,057 | 26, 201, 1,992 | 0.914 | 0.110 |
+| `hp_lehninger2` | 15 | region | 4, 107, 1,135 | 18, 219, 2,091 | 1.018 | 0.318 |
+| `gbmr4` | 10 | region | 18, 141, 1,057 | 27, 203, 2,005 | 0.915 | 0.110 |
 | `protein20` | 5 | region | 6, 66, 697 | no fit | | |
-| `hp_lehninger2` | 15 | proteins | 6, 157, 1,406 | 21, 243, 2,042 | 1.014 | 0.389 |
-| `gbmr4` | 10 | proteins | 28, 178, 1,464 | 47, 351, 2,467 | 1.042 | 0.541 |
+| `hp_lehninger2` | 15 | proteins | 6, 157, 1,406 | 21, 244, 2,052 | 1.014 | 0.388 |
+| `gbmr4` | 10 | proteins | 28, 178, 1,464 | 47, 342, 2,422 | 1.034 | 0.491 |
 | `protein20` | 5 | proteins | 7, 87, 865 | no fit | | |
 
 Calibrated is 24, 238 and 2,175 query-target pairs: each of the 12,000 pairs expects
 x / 500 chance hits at E <= x, and 12,000 × (1 − e^(−x / 500)) of them have at least one
-(23.98, 237.6 and 2,175.2). The table above counts chance hits, 24 and 240; the two
-differ because a pair with two chance hits is one pair. The fitted counts are 0.83 to
-1.14 times calibrated, except `gbmr4` with Pr(same) from the whole proteins at E <= 1 and
-10 (1.96 and 1.48 times): there the fitted E-values are too small. Run lengths are whole
-numbers, so a correct fit gives between Pr(same)^r_run and 1 times the calibrated count,
-as for `region_run_evalue` above.
+(23.98, 237.6 and 2,175.2). The table above gives expected chance hits, 24 and 240; the
+two differ because a pair with two chance hits is one pair. The fitted counts are 0.75 to
+1.13 times calibrated, except `gbmr4` with Pr(same) from the whole proteins at E <= 1, 10
+and 100 (1.96, 1.44 and 1.11 times): there the fitted E-values are too small. Run lengths
+are whole numbers, so a correct fit gives between Pr(same)^r_run and 1 times the
+calibrated count (dashed lines in the figure), as `region_run_evalue` gives between
+Pr(same) and 1.
 
 ![Decoy pairs called by the closed-form and the fitted run E-value](docs/images/run_evalue_fitted_decoys.png)
 

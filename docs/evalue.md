@@ -100,6 +100,13 @@ still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` e
 reports `region_run_fitted_evalue` as `region_evalue`, or `region_run_evalue` when the
 index holds no run fit; the search log says why there is no fit and which run fit it uses.
 
+The fits are made with the index's `--pr-same-from` rule, the way Pr(same) is counted for
+each region, and the index stores that rule. A search with another `--pr-same-from` does
+not use the stored r_database and K, nor the run fit, since both were read off regions
+whose Pr(same) was counted another way. It still extends at the stored fit's C and X,
+which do not depend on Pr(same), and takes K from a fit on `--ka-queries` database
+sequences made before the search, or from `--ka-k`.
+
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a
 whole fit given by hand, such as the one another index stored: copy `k` and `r_database`
 from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for the

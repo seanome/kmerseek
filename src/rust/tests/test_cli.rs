@@ -1343,8 +1343,8 @@ fn test_cli_index_refuses_bad_extension_scoring() -> Result<(), Box<dyn std::err
 /// stopping where their counts rise above the same sequences shuffled. Bins are one run
 /// position, ln 2 nats, and the line is read off bins 12 to 18, x = 8.3 to 13.2 nats.
 const RUN_FIT_FIRST25_DATABASE_25: &str = "25 database queries, 9878 regions, Pr(same) from \
-    region; r_run 0.971 per nat of run_length ln(1 / pr_same) (1 = closed form holds), K_run \
-    0.1682, fit on x 8.3..13.2, rms 0.123";
+    region; r_run 0.978 per nat of run_length ln(1 / pr_same) (1 = closed form holds), K_run \
+    0.2127, fit on x 8.3..13.2, rms 0.123; mean of 4 bin placements, K_run 0.1682 to 0.2661";
 
 /// `kmerseek index` fits r_database and K for its penalty and give-up margin, and the run
 /// E-value's K_run and r_run, and stores them; `kmerseek search` reads them back, lets `--ka-k` override them, extends without a
@@ -1438,9 +1438,10 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
         "Run E-value: fitted, stored in the index: {RUN_FIT_FIRST25_DATABASE_25}"
     )));
     // The index's fits were made with Pr(same) from the region. Searched with it from the
-    // whole proteins they are not used: the run E-value is the closed form, and with no
-    // penalty given the regions stay exact.
-    search(&["--pr-same-from", "protein"])?
+    // whole proteins their K_run, r_run and K are not used: the run E-value is the closed
+    // form, and with --ka-queries 0 no K is fitted now. The regions are still extended at
+    // the stored fit's penalty and give-up margin, which do not depend on Pr(same).
+    search(&["--pr-same-from", "protein", "--ka-queries", "0"])?
         .success()
         .stderr(predicate::str::contains(
             "WARNING: --pr-same-from protein is not the rule this index's fits were made with \
@@ -1450,11 +1451,17 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
             "Run E-value: closed form; the index's run fit is for --pr-same-from region, not \
              protein",
         ))
-        .stderr(predicate::str::contains("Seed extension: off"));
+        .stderr(predicate::str::contains("Seed extension: mismatch penalty 2, give-up margin 8"))
+        .stderr(predicate::str::contains(
+            "Karlin-Altschul: no fit (the index's fits are for --pr-same-from region, not \
+             protein, and --ka-queries 0 forbids fitting one now)",
+        ));
     let mut reader = csv::Reader::from_path(temp_dir.path().join("out.csv"))?;
     let source = reader.headers()?.iter().position(|h| h == "region_evalue_source").unwrap();
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
-    assert_eq!(rows.len(), 330);
+    // Extended at penalty 2, CED-9's 330 exact regions become 322, as in
+    // `test_cli_search_writes_no_inf`; with no K every one is ranked by the closed form.
+    assert_eq!(rows.len(), 322);
     assert!(rows.iter().all(|r| &r[source] == "run"));
     search(&["--extend-mismatch-penalty", "3", "--ka-queries", "25"])?.success().stderr(
         predicate::str::contains(
@@ -1870,6 +1877,16 @@ fn test_cli_region_database_rule_is_stored_with_the_index() -> Result<(), Box<dy
     search(&database, &[])
         .success()
         .stderr(predicate::str::contains("Pr(same class) from: region-database; SEG mask: off"));
+    // `kmerseek index` does not write into a folder that already holds something.
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", &database])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(format!(
+            "{database} already exists. `kmerseek index` writes a new index and does not add \
+             to or refit an existing one: delete it, or choose another --output."
+        )));
     let region = index("region.db", &[])?;
     search(&region, &["--pr-same-from", "region-database"]).failure().stderr(
         predicate::str::contains(
@@ -1948,6 +1965,20 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
     search(&[])?
         .success()
         .stderr(predicate::str::contains("Run E-value: closed form; the index holds no run fit"));
+    // --runs-only adds the run fit back and leaves the Karlin-Altschul fits alone: the
+    // penalty-2 fit stored by the `--ka-queries 20` calls above is still the one a search
+    // reads, not one refitted on these 25 queries.
+    calibrate(&["--runs-only", "--ka-queries", "25"])
+        .success()
+        .stderr(predicate::str::contains("Skipping the Karlin-Altschul fit (--runs-only)"))
+        .stderr(predicate::str::contains(RUN_FIT_FIRST25_DATABASE_25))
+        .stderr(predicate::str::contains("Stored in the index for").not());
+    search(&["--extend-mismatch-penalty", "2"])?
+        .success()
+        .stderr(predicate::str::contains("(stored in the index: 20 database queries"));
+    calibrate(&["--runs-only", "--no-run-fit"])
+        .failure()
+        .stderr(predicate::str::contains("cannot be used with"));
     calibrate(&["--refit-runs", "--no-run-fit"])
         .failure()
         .stderr(predicate::str::contains("cannot be used with"));
