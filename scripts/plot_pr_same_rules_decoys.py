@@ -24,12 +24,14 @@ import pubfig as pf  # noqa: E402
 
 OUT = "docs/images/pr_same_rules_bcl2_decoys"
 CALIBRATED = 240
-# --pr-same-from value: tick label
+# --pr-same-from value: tick label, the value itself broken at its hyphens, so that five
+# labels fit side by side in one of the three panels of a 183 mm figure at the style's
+# 6 pt tick size.
 RULES = {
     "pair": "pair\n(default)",
     "region": "region",
     "region-scaled": "region-\nscaled",
-    "region-part-scaled": "region-\npart-\nscaled",
+    "region-length-scaled": "region-\nlength-\nscaled",
     "region-database": "region-\ndatabase",
 }
 # alphabet and k: {rule: (run E-value <= 10, mid-p run E-value <= 10)}
@@ -38,21 +40,21 @@ COUNTS = {
         "pair": (157, 207),
         "region": (107, 153),
         "region-scaled": (129, 177),
-        "region-part-scaled": (110, 154),
+        "region-length-scaled": (110, 154),
         "region-database": (114, 154),
     },
     "gbmr4, k = 10 (4 classes)": {
         "pair": (178, 246),
         "region": (141, 177),
         "region-scaled": (164, 221),
-        "region-part-scaled": (150, 193),
+        "region-length-scaled": (150, 193),
         "region-database": (165, 217),
     },
     "protein20, k = 5 (20 amino acids)": {
         "pair": (87, 125),
         "region": (66, 89),
         "region-scaled": (82, 115),
-        "region-part-scaled": (81, 106),
+        "region-length-scaled": (81, 106),
         "region-database": (83, 95),
     },
 }
@@ -78,15 +80,15 @@ def main():
             label="run E-value at mid-p (halfway to a run one position longer)",
         )
         for x, n, m in zip(xs, run, midp):
-            ax.annotate(str(n), (x, n), xytext=(3, -6), textcoords="offset points", fontsize=5)
-            ax.annotate(str(m), (x, m), xytext=(3, 2), textcoords="offset points", fontsize=5)
-        ax.set_xticks(list(xs), list(RULES.values()), fontsize=5)
+            ax.annotate(str(n), (x, n), xytext=(3, -8), textcoords="offset points")
+            ax.annotate(str(m), (x, m), xytext=(3, 2), textcoords="offset points")
+        ax.set_xticks(list(xs), list(RULES.values()))
         ax.set_xlim(-0.5, len(RULES) - 0.4)
         ax.set_ylim(0, 285)
-        ax.set_title(title, loc="left", fontsize=6, pad=2)
+        ax.set_title(title, loc="left", pad=2)
         pf.panel_label(ax, letter, dy_pt=10)
     axs[0].set_ylabel("Chance pairs called at E <= 10\n(25 queries x 480 decoys)")
-    fig.supxlabel("--pr-same-from value (what Pr(same) is counted from; see the README table)", fontsize=7)
+    axs[1].set_xlabel("--pr-same-from value")
     pf.shared_legend(fig, ncol=3)
     pf.save(fig, OUT)
 

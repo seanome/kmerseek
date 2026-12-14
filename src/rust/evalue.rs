@@ -564,8 +564,9 @@ pub enum EvalueSource {
     /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
     /// equal.
     KaChain,
-    /// `region_run_evalue`.
-    Run,
+    /// `region_run_evalue` times the step factor, (1 - pr_same) / ln(1 / pr_same)
+    /// (`run_evalue_step`).
+    RunStep,
 }
 
 /// Expected number of runs of at least `run_length` class-identical positions between an
@@ -607,33 +608,42 @@ pub fn run_evalue_midp(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets:
     run_evalue(pr_same, run_length, m, n, n_targets) * (1.0 + pr_same) / 2.0
 }
 
-/// Share of a cutoff that chance runs fill on average, because run lengths are whole
-/// numbers:
+/// The step factor: the share of a cutoff that chance runs fill on average, because run
+/// lengths are whole numbers:
 ///
-/// share = (1 - pr_same) / ln(1 / pr_same)
+/// step factor = (1 - pr_same) / ln(1 / pr_same)
 ///
 /// Each extra position multiplies `run_evalue` by `pr_same`, so the runs that pass a cut
 /// `E_run <= x` have E-values anywhere from `pr_same x` up to `x`. Averaged over where the
-/// cut falls in that step, the chance runs that pass number `share x`, not `x`. The share is
-/// 0.72 with two equal classes (pr_same 0.50), 0.66 at gbmr4 (0.40) and 0.34 at protein20
-/// (0.061). Without it the same cutoff lets through a different share of chance runs in
-/// each alphabet. 1 at pr_same = 1, the limit.
-pub fn run_step_share(pr_same: f64) -> f64 {
+/// cut falls in that step (evenly on a log scale), the chance runs that pass number
+/// `step factor x`, not `x`. The step factor is 0.72 with two equal classes (pr_same 0.50),
+/// 0.66 at gbmr4 (0.41, its pr_same with Swiss-Prot's residue frequencies) and 0.34 at
+/// protein20 (0.061). Without it the same cutoff lets through a different share of chance
+/// runs in each alphabet. 1 at pr_same = 1, the limit.
+pub fn run_step_factor(pr_same: f64) -> f64 {
     debug_assert!(pr_same > 0.0, "pr_same must be positive, got {pr_same}");
     let one_minus = 1.0 - pr_same;
     if one_minus < 1e-12 {
         return 1.0;
     }
-    // ln(1 / pr_same) = -ln(1 + (pr_same - 1)), accurate when pr_same is close to 1.
-    one_minus / -(pr_same - 1.0).ln_1p()
+    // ln(1 / pr_same). Near 1, -ln(1 + (pr_same - 1)) keeps the digits that -ln(pr_same)
+    // loses; far below 1, pr_same - 1 rounds to -1 (below about 1e-16) and ln_1p gives -inf,
+    // so -ln(pr_same) is used there.
+    let ln_inverse = if pr_same < 0.5 { -pr_same.ln() } else { -(pr_same - 1.0).ln_1p() };
+    one_minus / ln_inverse
 }
 
-/// The run E-value times the share of the cutoff that chance runs fill:
-/// `run_evalue` x `run_step_share(pr_same)`. A cut on it lets through, on average, as many
-/// chance runs as it says, in every alphabet. Reported beside `run_evalue`, never in place
-/// of it: see `region_run_evalue_on_2mer_shuffled_decoys`.
+/// The run E-value times the step factor: `run_evalue` x `run_step_factor(pr_same)`. This is
+/// `region_evalue` for a region with no Karlin-Altschul E-value; `region_run_evalue` keeps
+/// the plain value. What holds is an average: over where a cut falls in one step, the chance
+/// runs that pass `E_step <= x` number `x`. One set of proteins can still be off. On the
+/// BCL-2 decoy test with Pr(same) from the two whole proteins, 216, 259 and 274 pairs pass
+/// E <= 10 under hp_lehninger2, gbmr4 and protein20, where 240 is calibrated; at E <= 1,
+/// gbmr4 and protein20 pass 40 and 42, where 24 is: 1.7 and 1.8 times calibrated. The most
+/// in that test is 49 at protein20 with Pr(same) from `region-database`, 2.0 times. See
+/// `region_run_evalue_on_2mer_shuffled_decoys`.
 pub fn run_evalue_step(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64) -> f64 {
-    run_evalue(pr_same, run_length, m, n, n_targets) * run_step_share(pr_same)
+    run_evalue(pr_same, run_length, m, n, n_targets) * run_step_factor(pr_same)
 }
 
 /// The mismatch penalty and give-up margin a search extends with when it is not given
@@ -860,13 +870,14 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
 /// built and store the fit in the index. Also prints the closed-form lambda and K for the
 /// database's own composition, so the effect of the seed requirement and of real sequence
-/// structure on each is visible. `pr_same_from` is where the calibration search counts each
-/// region's Pr(same) from; a search must use the same. `survival_out` gets the curve the
-/// fit was read from.
+/// structure on each is visible. Each region's Pr(same) is counted the way the index's
+/// stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with the same rule can use
+/// the fit. Under `region-database` the class composition is counted and stored first when
+/// the index lacks it; under the other rules nothing is counted. Refused on an index whose
+/// rule this version does not know. `survival_out` gets the curve the fit was read from.
 pub fn calibrate_index(
     index: ProteomeIndex,
     settings: KaCalibrationSettings,
-    pr_same_from: crate::search::PrSameScope,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
     let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
@@ -880,9 +891,14 @@ pub fn calibrate_index(
         }
     );
     let mut searcher = ProteinSearcher::new(index)?;
-    searcher.set_pr_same_scope(pr_same_from);
-    searcher.ensure_database_composition()?;
-    eprintln!("  Pr(same class) from: {pr_same_from:?}");
+    let Some(rule) = searcher.index_pr_same_rule() else {
+        return Err(crate::index::unknown_rule_error(searcher.index().path()));
+    };
+    if rule == crate::search::PrSameScope::RegionDatabase {
+        searcher.ensure_database_composition()?;
+    }
+    searcher.set_pr_same_scope(rule)?;
+    eprintln!("  Pr(same class) from: {rule} (the rule stored in the index)");
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));
@@ -899,10 +915,11 @@ pub fn calibrate_index(
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             searcher.index().put_ka_calibration(fit)?;
             eprintln!(
-                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}"
+                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
+                 --extend-xdrop {xdrop} --pr-same-from {rule}"
             );
             if let Some(path) = survival_out {
-                write_survival_csv(path, fit, &report).map_err(|e| {
+                write_survival_csv(path, fit, &report, rule).map_err(|e| {
                     anyhow::anyhow!("could not write --ka-survival-out {}: {e}", path.display())
                 })?;
                 eprintln!("  Survival curve written to {}", path.display());
@@ -936,11 +953,15 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 
 /// One row per bin of x = lambda S: the count of regions at or above it, the fitted
 /// line's count, the reference count, and whether the bin was inside the fit window.
-/// `scripts/plot_ka_survival.py` draws it.
+/// `rule` is the `--pr-same-from` rule the fit was made with, written in the last column,
+/// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
+/// --ka-r-database must count Pr(same) by the same rule. `scripts/plot_ka_survival.py`
+/// draws it.
 pub fn write_survival_csv(
     path: &std::path::Path,
     fit: &KaCalibration,
     report: &KaCalibrationReport,
+    rule: crate::search::PrSameScope,
 ) -> IndexResult<()> {
     let mut w = csv::Writer::from_path(path)?;
     w.write_record([
@@ -963,6 +984,7 @@ pub fn write_survival_csv(
         "query_residues",
         "database_residues",
         "bin_width",
+        "pr_same_from",
     ])?;
     // The fit is a line through ln(regions in the bin at x); its survival is the same line
     // divided by (1 - e^(-r_database w)).
@@ -996,6 +1018,7 @@ pub fn write_survival_csv(
             fit.query_residues.to_string(),
             fit.database_residues.to_string(),
             fit.bin_width.to_string(),
+            rule.to_string(),
         ])?;
     }
     w.flush()?;
@@ -1031,23 +1054,36 @@ mod tests {
         assert_eq!(run_evalue_midp(0.25, 8, 300.0, 3000.0, 10.0), 6.494_426_727_294_922);
     }
 
-    /// share = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
+    /// step factor = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
     /// classes, 0.75 / ln 4 at four. 1 at pr_same = 1 and within 1e-6 of 1 just below it.
     /// 0.9393 / ln(1 / 0.0607) = 0.3352 at protein20's 0.0607.
     #[test]
-    fn test_run_step_share_by_hand() {
-        assert_relative_eq!(run_step_share(0.5), 0.721_347_520_444_481_7, max_relative = 1e-15);
-        assert_relative_eq!(run_step_share(0.25), 0.541_010_640_333_361_3, max_relative = 1e-15);
-        assert_eq!(run_step_share(1.0), 1.0);
-        assert!((run_step_share(0.999_999) - 1.0).abs() < 1e-6);
-        assert_relative_eq!(run_step_share(0.0607), 0.335_247_382_942_390_4, max_relative = 1e-15);
+    fn test_run_step_factor_by_hand() {
+        assert_relative_eq!(run_step_factor(0.5), 0.721_347_520_444_481_7, max_relative = 1e-15);
+        assert_relative_eq!(run_step_factor(0.25), 0.541_010_640_333_361_3, max_relative = 1e-15);
+        assert_eq!(run_step_factor(1.0), 1.0);
+        assert!((run_step_factor(0.999_999) - 1.0).abs() < 1e-6);
+        assert_relative_eq!(run_step_factor(0.0607), 0.335_247_382_942_390_4, max_relative = 1e-15);
     }
 
-    /// E_step = E_run x share, from the two `run_evalue` values of `test_run_evalue_by_hand`.
+    /// At a tiny pr_same, 1 - pr_same rounds to 1 and ln(1 / pr_same) = 20 ln 10 =
+    /// 46.051701859880914 at 1e-20, so the factor is 1 / 46.0517... = 0.021714724095162590.
+    /// `ln_1p(pr_same - 1)` would give ln_1p(-1) = -inf there, and a factor of 0.
+    #[test]
+    fn test_run_step_factor_tiny_pr_same() {
+        assert_relative_eq!(run_step_factor(1e-20), 0.021_714_724_095_162_59, max_relative = 1e-15);
+        assert_relative_eq!(
+            run_step_factor(1e-300),
+            1.0 / 690.775_527_898_213_7,
+            max_relative = 1e-15
+        );
+    }
+
+    /// E_step = E_run x step factor, from the two `run_evalue` values of `test_run_evalue_by_hand`.
     #[test]
     fn test_run_evalue_step_by_hand() {
-        let two = run_evalue(0.5, 16, 300.0, 3000.0, 10.0) * run_step_share(0.5);
-        let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0) * run_step_share(0.25);
+        let two = run_evalue(0.5, 16, 300.0, 3000.0, 10.0) * run_step_factor(0.5);
+        let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0) * run_step_factor(0.25);
         assert_eq!(run_evalue_step(0.5, 16, 300.0, 3000.0, 10.0), two);
         assert_eq!(run_evalue_step(0.25, 8, 300.0, 3000.0, 10.0), four);
         assert_relative_eq!(

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Region E-values before and after counting Pr(same class) from the region, drawn.
+"""Region E-values with Pr(same class) from the pair's two whole proteins and from the region.
 
     cargo test --no-default-features --lib write_region_pr_same -- --ignored
     python scripts/plot_region_pr_same_nb344.py
@@ -11,11 +11,11 @@ always, while the two whole proteins (DSPP 15% hydrophobic, TBC1D10B 53%) give a
 0.48.
 
 (b) The E-value each rule reports (`region_evalue`: the Karlin-Altschul one when there is
-one, else the run E-value) for the two notebook 344 decoys and for CED-9 against BCL2, a
-real match. hp_lehninger2, mismatch penalty 2, give-up margin 8, K 0.0008 and r_database
-0.738 as notebook 344's index fitted, m and n of the human proteome (11,395,293 residues,
-20,600 proteins). Decoys at k = 19, CED-9/BCL2 at k = 15. With SEG masking neither decoy
-keeps a region.
+one, else the run E-value times the step factor, (1 - Pr(same)) / ln(1 / Pr(same))) for
+the two notebook 344 decoys and for CED-9 against BCL2, a real match. hp_lehninger2,
+mismatch penalty 2, give-up margin 8, K 0.0008 and r_database 0.738 as notebook 344's index
+fitted, m and n of the human proteome (11,395,293 residues, 20,600 proteins). Decoys at
+k = 19, CED-9/BCL2 at k = 15. With SEG masking neither decoy keeps a region.
 
 (c) The cost on ordinary sequence: the 25 BCL-2-like test proteins against 500 decoys
 (each shuffled 20 times keeping its dipeptide counts), exact search at hp_lehninger2
@@ -45,7 +45,7 @@ N_PAIRS, N_TARGETS = 25 * 480, 480
 
 # One colour per rule, the same in panels b and c.
 RULES = {
-    "pair": (pf.OKABE_ITO["vermillion"], "Pr(same) from the pair's two whole proteins (pair, the default)"),
+    "pair": (pf.OKABE_ITO["vermillion"], "Pr(same) from the whole proteins (pair, the default)"),
     "region": (pf.OKABE_ITO["blue"], "Pr(same) from the region (region)"),
     "pair + SEG": (pf.OKABE_ITO["bluish_green"], "whole proteins, SEG-masked seeds (--seg-mask)"),
 }

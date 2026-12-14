@@ -161,7 +161,7 @@ def score_columns(rows):
     if "region_evalue" not in rows[0] or "region_ka_bits" not in rows[0]:
         return []
     return [
-        {"key": "stat", "label": "E-value", "note": "E-value of the best region: Karlin-Altschul for an extended region, the run E-value otherwise (region_evalue_source)", "better": "low"},
+        {"key": "stat", "label": "E-value", "note": "E-value of the best region: Karlin-Altschul for an extended region, the run E-value times (1 - Pr(same)) / ln(1 / Pr(same)) otherwise (region_evalue_source)", "better": "low"},
         {"key": "bits", "label": "bits", "note": "Karlin-Altschul bit score of the best region", "better": "high"},
     ]
 
@@ -341,7 +341,7 @@ class SearchReport:
             "alphabet": protein_rows[0]["model"]["alphabet"] if protein_rows else rows[0]["moltype"],
             "classes": protein_rows[0]["model"]["classes"] if protein_rows else [],
             "stat_name": "E-value" if is_evalue else "q-value",
-            "stat_note": "E-value of the best region: Karlin-Altschul for an extended region, the run E-value otherwise (region_evalue_source)" if is_evalue else "Benjamini-Hochberg corrected tail probability of the best region",
+            "stat_note": "E-value of the best region: Karlin-Altschul for an extended region, the run E-value times (1 - Pr(same)) / ln(1 / Pr(same)) otherwise (region_evalue_source)" if is_evalue else "Benjamini-Hochberg corrected tail probability of the best region",
             "score_columns": score_columns(rows),
             "n_entries": len(_target_best_rows(rows)),
             "n_proteins": len(fold_entries(rows)),

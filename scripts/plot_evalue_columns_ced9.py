@@ -13,8 +13,8 @@ for every region CED9 shares with the 300 human BCL2-search proteins, hp_lehning
 scripts/evalue_columns_ced9.sbatch runs the kmerseek commands as a Sherlock job.
 
 Without --extend-mismatch-penalty every row's region_evalue is its region_run_evalue
-(the x axis); with it, every row whose pair has a positive lambda reports
-region_ka_evalue (the y axis).
+(the x axis) times (1 - Pr(same)) / ln(1 / Pr(same)); with it, every row whose pair has a
+positive lambda reports region_ka_evalue (the y axis).
 """
 
 import argparse
@@ -25,7 +25,7 @@ import matplotlib
 matplotlib.use("Agg")
 import pubfig as pf
 
-LOW, HIGH = 0.5, 200
+LOW, HIGH = 0.3, 500
 LABELLED = {"BCL2_HUMAN", "CUL1_HUMAN", "AKT1_HUMAN"}
 
 
@@ -116,7 +116,7 @@ def main():
     label_targets(ax, rows)
     ax.set_xlim(LOW, HIGH)
     ax.set_ylim(LOW, HIGH)
-    ax.set_xlabel("region_run_evalue\n(longest exact run only; region_evalue without extension)")
+    ax.set_xlabel("region_run_evalue\n(longest exact run only)")
     ax.set_ylabel("region_ka_evalue\n(whole extended region; region_evalue with extension)")
     pf.shared_legend(
         fig, ncol=1, title="CED9 vs 300 human BCL2-search proteins, hp_lehninger2 k=19"

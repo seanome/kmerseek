@@ -21,7 +21,7 @@ use crate::evalue::{
     MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
-use crate::index::{ProteomeIndex, SearchCache};
+use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
 use crate::kmer_protein_index::KmerProteinIndex;
 use crate::profile::{Step, Timer};
 use crate::seg;
@@ -162,7 +162,8 @@ pub struct ExtensionParams {
     /// `scoring`, a fit run before the search, or `--ka-k` (`ProteinSearcher::resolve_ka`).
     /// None when there is no fit: regions are still extended, `region_ka_bits` and
     /// `region_ka_evalue` stay empty, no region is chained, and `region_evalue` is
-    /// `region_run_evalue`, which needs no K.
+    /// `region_run_evalue` times the step factor (`evalue::run_step_factor`), which needs
+    /// no K.
     pub ka: Option<KaParams>,
     /// Chain colinear regions at most this many residues apart (on the query) into one
     /// region scored with Karlin-Altschul sum statistics. 0 leaves every region on its own.
@@ -276,7 +277,8 @@ impl Display for KaSource {
             KaSource::Unfitted(reason) => write!(
                 f,
                 "no fit ({reason}); regions are extended but not chained, region_ka_bits \
-                 and region_ka_evalue are left empty, and region_evalue is region_run_evalue"
+                 and region_ka_evalue are left empty, and region_evalue is the run E-value \
+                 times (1 - Pr(same)) / ln(1 / Pr(same))"
             ),
         }
     }
@@ -350,15 +352,19 @@ pub(crate) fn class_sequence(sketch: &ProteinSketch) -> Option<&[u8]> {
 }
 
 /// Where `MatchedRegion::pr_same` is counted from. The default is the query-target pair's
-/// two whole proteins; the region rules count it from each region's own positions instead.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum)]
+/// two whole proteins; the region rules count it from each region's own positions instead
+/// (see `region_pr_same`).
+///
+/// An index records the one rule its fits were made with (`ProteomeIndex::pr_same_rule`),
+/// stored as the variant's position: add a variant only at the end, and move
+/// `index::SCHEMA_VERSION` with any other change to this list. A version that meets a
+/// position past its last variant, written by a later version, loads the index and reads
+/// it as a rule it does not know: the index's fits are not used, and a search counts
+/// Pr(same) by `--pr-same-from`, or `pair` (the default) without it. The search CSV writes
+/// the variant as `--pr-same-from` takes it (kebab-case); bincode writes only the position.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, clap::ValueEnum, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum PrSameScope {
-    /// The two whole proteins of the query-target pair (`match_probability`): one value
-    /// for every region of a pair. Its old name, `protein`, is still accepted on the command
-    /// line.
-    #[default]
-    #[value(alias = "protein")]
-    Pair,
     /// The positions inside each region (`region_pr_same`). A run that stays in one class
     /// raises its own Pr(same), so a long low-complexity run is not over-credited.
     Region,
@@ -366,17 +372,48 @@ pub enum PrSameScope {
     /// overlap (`region_pr_same_scaled`), so a region whose classes come in the shares the
     /// proteins predict gets the whole proteins' value exactly.
     RegionScaled,
-    /// `RegionScaled`, with the overlap applied only as far as the count rests on the two
-    /// whole proteins and not on the region's own agreeing positions
-    /// (`region_pr_same_part_scaled`). A short region in an alphabet of many classes gets
-    /// nearly `RegionScaled`'s value; a long region of few classes, the case low-complexity
-    /// matches are, gets nearly `Region`'s.
-    RegionPartScaled,
     /// The positions inside each region, with the database's class composition in place
     /// of the two proteins' (`database_classes`): a region whose classes come in the shares
     /// the database predicts gets the database's Pr(same), the same for every pair. Needs
     /// an index that stores the composition (`ensure_database_composition`).
     RegionDatabase,
+    /// The two whole proteins of the query-target pair (`match_probability`): one value
+    /// for every region of a pair. The default. Its old name, `protein`, is still accepted
+    /// on the command line. Stored at the position `protein` had, so an index fitted with
+    /// `protein` reads as `pair`.
+    #[default]
+    #[value(alias = "protein")]
+    #[serde(alias = "protein")]
+    Pair,
+    /// region-scaled, with the overlap of the two proteins' class compositions (how alike
+    /// the shares of each class are in the query and the target; 1 when they are the same)
+    /// applied only as far as the count rests on the two whole proteins, not on the
+    /// region's own agreeing positions (`region_pr_same_length_scaled`). Its effect fades
+    /// as the agreeing positions grow; their number counts, not the region's span. A short
+    /// region in an alphabet of many classes gets nearly region-scaled's value; a long
+    /// region in an alphabet of few classes, the case of low-complexity matches, nearly
+    /// region's. Positions are paired along the region's first diagonal, so in a chain
+    /// whose members shift diagonal the later members' positions are paired off by the
+    /// shift: the agreeing positions are undercounted and the overlap applied too fully.
+    RegionLengthScaled,
+}
+
+/// The value as `--pr-same-from` takes it, e.g. `region-database`.
+impl Display for PrSameScope {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        use clap::ValueEnum;
+        let value = self.to_possible_value().expect("no PrSameScope variant is skipped");
+        f.write_str(value.get_name())
+    }
+}
+
+/// An index's stored rule for messages: its `--pr-same-from` value, or a note that a later
+/// kmerseek wrote one this version does not know (`ProteomeIndex::pr_same_rule`).
+pub fn describe_index_rule(rule: Option<PrSameScope>) -> String {
+    match rule {
+        Some(rule) => rule.to_string(),
+        None => "a rule a later kmerseek wrote, which this version does not know".to_string(),
+    }
 }
 
 /// Pseudo-counts per class that `region_pr_same` adds to a region's counts, spread over the
@@ -397,7 +434,9 @@ pub struct PairClasses {
     pub pr_same: f64,
     /// Expected class shares of an agreeing position.
     pub agree_shares: ClassComposition,
-    /// Classes present in both proteins.
+    /// Classes the pseudo-counts of `region_pr_same` are spread over: those present in
+    /// both proteins (`pair_classes`), or every class of the alphabet for the database's
+    /// statistics (`database_classes`).
     pub n_classes: usize,
     /// How much the two compositions overlap: (sum over classes c of sqrt(p_c q_c))^2, the
     /// squared Bhattacharyya coefficient. 1 when the compositions are the same, less
@@ -448,6 +487,17 @@ fn database_classes(composition: &ClassComposition, moltype: &str) -> Option<Pai
     Some(PairClasses { pr_same, agree_shares, n_classes, overlap: 1.0 })
 }
 
+/// `database_classes` of the composition the index stores, or None when it stores none it
+/// can use.
+fn stored_database_classes(index: &ProteomeIndex) -> Option<PairClasses> {
+    match index.class_composition() {
+        StoredComposition::Shares(shares) => {
+            database_classes(&composition_from_shares(&shares), index.moltype())
+        }
+        StoredComposition::Missing | StoredComposition::Empty => None,
+    }
+}
+
 /// Chance that a query and a target position share a class, inside `region`:
 ///
 /// ```text
@@ -456,9 +506,10 @@ fn database_classes(composition: &ClassComposition, moltype: &str) -> Option<Pai
 /// f_c = (a_c + alpha s_c) / (A + alpha)
 /// a_c    agreeing positions of the region in class c (both residues the same letter),
 ///        on its diagonal from (start, target_start); A their sum
-/// s_c    the share of agreeing positions in class c that the whole proteins predict
-///        (`PairClasses::agree_shares`)
-/// alpha  PR_SAME_PSEUDOCOUNTS_PER_CLASS x the classes present in both proteins
+/// s_c    the share of agreeing positions in class c that the whole proteins predict, or
+///        under `PrSameScope::RegionDatabase` the database (`PairClasses::agree_shares`)
+/// alpha  PR_SAME_PSEUDOCOUNTS_PER_CLASS x `PairClasses::n_classes`: the classes present
+///        in both proteins, or under `RegionDatabase` the classes of the alphabet
 /// ```
 ///
 /// Why not the whole proteins. A region between two low-complexity stretches has nearly
@@ -551,13 +602,27 @@ fn region_pr_same_scaled(
 /// `region_pr_same`. `region_pr_same_scaled` multiplies by the whole overlap however long
 /// the region is. That is right for the part of the count that is the whole proteins'
 /// prediction (it is what makes f_c = s_c give the whole proteins' value) and wrong for the
-/// part the region itself shows: a region of 60 polar positions between a protein that is
-/// 15% hydrophobic and one that is 53% has the same composition on both sides, whatever
-/// the whole proteins have. For that region w is 4 / 64 and the overlap of 0.832 becomes
-/// 0.989; for a run of 7 under protein20 w is 40 / 47 and nearly the whole overlap stays.
+/// part the region itself shows: a region of 60 agreeing positions, 58 polar and 2
+/// hydrophobic, between a protein that is 15% hydrophobic and one that is 53% has the same
+/// composition on both sides, whatever the whole proteins have. For that region w is 4 / 64
+/// and the overlap of 0.832 becomes 0.989. How fast the overlap fades depends on the
+/// alphabet. alpha is 2 per letter present in both proteins (`pair_classes` counts every
+/// letter, so X, B, Z or U add to it): 4 under hp_lehninger2 when both proteins hold both
+/// classes, and under protein20 40 when both hold all 20 amino acids and no other letter.
+/// Then 60 agreeing positions keep w = 4 / 64 under hp_lehninger2 but 40 / 100 under
+/// protein20, and a run of 7 under protein20 keeps w = 40 / 47, nearly the whole overlap.
 /// With no agreeing position w is 1 and the value is the whole proteins', as for
 /// `region_pr_same_scaled`. The exponent is a choice, not derived.
-fn region_pr_same_part_scaled(
+///
+/// The per-position value fades toward `region_pr_same` as A grows, but the run E-value's
+/// Pr(same)^L does not lose the overlap: for a run of L positions whose agreeing positions
+/// are the region's (A = L) the factor is overlap^(alpha L / (L + alpha)), which levels off
+/// at overlap^alpha instead of falling as overlap^L does under `region_pr_same_scaled`.
+///
+/// Positions are paired along the region's first diagonal, so in a chain whose members
+/// shift diagonal the later members' positions are paired off by the shift: A is
+/// undercounted and w too large.
+fn region_pr_same_length_scaled(
     q: &[u8],
     t: &[u8],
     region: &MatchedRegion,
@@ -729,6 +794,9 @@ pub struct SearchResultCsv {
     pub db_n_targets: usize,
     pub db_n_kmers: usize,
     pub run_n_queries: usize,
+    /// The `--pr-same-from` rule this search counted `region_pr_same` by (see
+    /// SearchResult::pr_same_from), e.g. `region-scaled`. The same on every row of a run.
+    pub pr_same_from: PrSameScope,
     // MatchedRegion fields (always present - every CSV row has a matched region)
     pub region_start: u32,
     pub region_end: u32,
@@ -770,13 +838,11 @@ pub struct SearchResultCsv {
     pub region_run_evalue: Option<f64>,
     /// region_run_evalue x (1 + region_pr_same) / 2 (see MatchedRegion::run_evalue_midp).
     pub region_run_evalue_midp: Option<f64>,
-    /// region_run_evalue x the share of a cutoff that chance runs fill (see
-    /// MatchedRegion::run_evalue_step).
-    pub region_run_evalue_step: Option<f64>,
-    /// region_ka_evalue when present, otherwise region_run_evalue (see
-    /// MatchedRegion::evalue). Empty only when both are.
+    /// region_ka_evalue when present, otherwise region_run_evalue times the share of a
+    /// cutoff that chance runs fill (see MatchedRegion::evalue). Empty only when neither
+    /// can be computed.
     pub region_evalue: Option<f64>,
-    /// `ka`, `ka_chain` or `run`: which E-value region_evalue is.
+    /// `ka`, `ka_chain` or `run_step`: which E-value region_evalue is.
     pub region_evalue_source: Option<EvalueSource>,
 }
 
@@ -830,6 +896,7 @@ impl SearchResultCsv {
             db_n_targets: result.db_n_targets,
             db_n_kmers: result.db_n_kmers,
             run_n_queries: result.run_n_queries,
+            pr_same_from: result.pr_same_from,
             region_start: region.start,
             region_end: region.end,
             region_subseq: region.subseq.clone(),
@@ -853,7 +920,6 @@ impl SearchResultCsv {
             region_pr_same: region.pr_same,
             region_run_evalue: region.run_evalue,
             region_run_evalue_midp: region.run_evalue_midp,
-            region_run_evalue_step: region.run_evalue_step,
             region_evalue: region.evalue,
             region_evalue_source: region.evalue_source,
         }
@@ -969,6 +1035,11 @@ pub struct SearchResult {
     /// folded into any p-value here: a hit's reported significance must not change depending
     /// on what other queries happened to run alongside it in the same invocation.
     pub run_n_queries: usize,
+
+    /// The `--pr-same-from` rule each region's `pr_same` was counted by in this search
+    /// (`ProteinSearcher::pr_same_scope`). Reported per row, like `db_n_targets`, so a
+    /// results file says which rule its E-values were made with.
+    pub pr_same_from: PrSameScope,
 
     /// 1 or more regions of 1+ k-mers overlapping between query and target
     pub matched_regions: Vec<MatchedRegion>,
@@ -1143,10 +1214,16 @@ pub struct MatchedRegion {
     /// members'.
     pub run_length: u32,
 
-    /// Chance that one query position and one target position fall in the same class: from
-    /// the region's agreeing positions (`region_pr_same`), or with `PrSameScope::Pair`
-    /// from the two whole proteins' class compositions (`match_probability`). None when
-    /// either sequence is not stored.
+    /// Chance that one query position and one target position fall in the same class, as
+    /// `PrSameScope` says: from the region's agreeing positions (`Region`,
+    /// `region_pr_same`), the same times the overlap of the two proteins' compositions
+    /// (`RegionScaled`, `region_pr_same_scaled`), the same times that overlap raised to the
+    /// whole proteins' share of the counts (`RegionLengthScaled`,
+    /// `region_pr_same_length_scaled`), the region's agreeing positions with the database's
+    /// composition for both proteins (`RegionDatabase`, `database_classes`), or the two
+    /// whole proteins' class compositions (`Protein`, `match_probability`). None when either
+    /// sequence is not stored, and for a region outside either stored sequence under the
+    /// four region rules.
     pub pr_same: Option<f64>,
 
     /// Expected number of runs at least `run_length` long between an unrelated query and
@@ -1162,17 +1239,14 @@ pub struct MatchedRegion {
     /// `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
     pub run_evalue_midp: Option<f64>,
 
-    /// `run_evalue` x (1 - pr_same) / ln(1 / pr_same) (`evalue::run_evalue_step`). Run
-    /// lengths are whole numbers, so a cut on `run_evalue` lets through, on average, only
-    /// that share of the chance runs it promises: 0.72 with two classes, 0.34 at protein20.
-    /// This value removes that gap, so one cutoff reads the same in every alphabet.
-    /// Reported beside `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
-    pub run_evalue_step: Option<f64>,
-
-    /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise
-    /// `run_evalue`. Never the smaller of the two, since picking the better of two tests
-    /// makes a region look more significant than either test says. None only when both
-    /// are.
+    /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise `run_evalue`
+    /// times the step factor, (1 - pr_same) / ln(1 / pr_same) (`evalue::run_evalue_step`). Run
+    /// lengths are whole numbers, so a cut on `run_evalue` lets through, on average, only that
+    /// share of the chance runs it promises: 0.72 with two classes, 0.34 at protein20. The step
+    /// factor removes that gap on average, so one cutoff reads the same in every alphabet. Never
+    /// the smaller of the Karlin-Altschul and run values, since picking the better of two tests
+    /// makes a region look more significant than either test says. None only when neither can be
+    /// computed.
     pub evalue: Option<f64>,
 
     /// Which of the two `evalue` is (see `EvalueSource`).
@@ -1343,18 +1417,18 @@ impl MatchedRegion {
             pr_same: None,
             run_evalue: None,
             run_evalue_midp: None,
-            run_evalue_step: None,
             evalue: None,
             evalue_source: None,
         }
     }
 
-    /// Set `evalue` and `evalue_source` from `ka_evalue` and `run_evalue`.
-    fn choose_evalue(&mut self) {
+    /// Set `evalue` and `evalue_source` from `ka_evalue`, or else from `run_step`, the run
+    /// E-value times the step factor (`evalue::run_evalue_step`).
+    fn choose_evalue(&mut self, run_step: Option<f64>) {
         let ka_source = if self.n_chained > 1 { EvalueSource::KaChain } else { EvalueSource::Ka };
-        (self.evalue, self.evalue_source) = match (self.ka_evalue, self.run_evalue) {
+        (self.evalue, self.evalue_source) = match (self.ka_evalue, run_step) {
             (Some(e), _) => (Some(e), Some(ka_source)),
-            (None, Some(e)) => (Some(e), Some(EvalueSource::Run)),
+            (None, Some(e)) => (Some(e), Some(EvalueSource::RunStep)),
             (None, None) => (None, None),
         };
     }
@@ -1494,8 +1568,12 @@ pub struct ProteinSearcher {
     /// Where each region's `pr_same` is counted from, set via `set_pr_same_scope()`.
     pr_same_scope: PrSameScope,
     /// The database's class statistics for `PrSameScope::RegionDatabase`: from the
-    /// composition stored in the index, or None when it stores none.
+    /// composition stored in the index, or None when it stores none it can use.
     database_classes: Option<PairClasses>,
+    /// The `--pr-same-from` rule the index's fits were made with
+    /// (`ProteomeIndex::pr_same_rule`), or None for one this version does not know. Its
+    /// stored fits' K is used only while `pr_same_scope` is this rule.
+    index_rule: Option<PrSameScope>,
     /// Drop shared k-mers that touch a low-complexity residue before regions are built,
     /// set via `set_seg_mask()`. See `seg::seg_mask`.
     seg_mask: bool,
@@ -1557,9 +1635,55 @@ impl ProteinSearcher {
         self.extension = params;
     }
 
-    /// Choose what each region's `pr_same` is counted from. See `PrSameScope`.
-    pub fn set_pr_same_scope(&mut self, scope: PrSameScope) {
+    /// Count each region's `pr_same` from where `scope` says. See `PrSameScope`. A searcher
+    /// starts with the index's stored rule (`index_pr_same_rule`), or `Pair` when this
+    /// version does not know it. With another rule the K of the index's stored fits does
+    /// not apply, and `resolve_ka` does not use it; their penalty and give-up margin still
+    /// choose how regions are extended, since neither depends on Pr(same).
+    /// `RegionDatabase` is refused when the index holds no usable class composition: every
+    /// region would be left without a `pr_same`, and so without a run E-value.
+    pub fn set_pr_same_scope(&mut self, scope: PrSameScope) -> IndexResult<()> {
+        if scope == PrSameScope::RegionDatabase && self.database_classes.is_none() {
+            return Err(self.no_composition_error());
+        }
         self.pr_same_scope = scope;
+        Ok(())
+    }
+
+    /// Why `RegionDatabase` cannot be used on this index, and what to run.
+    fn no_composition_error(&self) -> IndexError {
+        let path = self.index.path().display();
+        let message = match self.index.class_composition() {
+            StoredComposition::Empty => format!(
+                "--pr-same-from region-database needs the database's class composition, but \
+                 the index at {path} holds no sequences to count it from"
+            ),
+            _ => format!(
+                "--pr-same-from region-database needs the database's class composition, and \
+                 the index at {path} stores none it can use (it was made by kmerseek 0.5.1 \
+                 or earlier, or its class counts do not add up to its residue count). Count \
+                 and store it with `kmerseek calibrate --target {path} --ka-queries 0`, which \
+                 changes nothing else in the index"
+            ),
+        };
+        anyhow::anyhow!(message).into()
+    }
+
+    /// Where each region's `pr_same` is counted from in this search.
+    pub fn pr_same_scope(&self) -> PrSameScope {
+        self.pr_same_scope
+    }
+
+    /// The `--pr-same-from` rule the index's fits were made with, or None for one this
+    /// version does not know (`ProteomeIndex::pr_same_rule`).
+    pub fn index_pr_same_rule(&self) -> Option<PrSameScope> {
+        self.index_rule
+    }
+
+    /// Whether the K of the index's stored fits applies to this search: its Pr(same) rule
+    /// is the one they were made with.
+    pub fn stored_fits_apply(&self) -> bool {
+        self.index_rule == Some(self.pr_same_scope)
     }
 
     /// Whether the index stores the database's class composition, which
@@ -1570,37 +1694,19 @@ impl ProteinSearcher {
 
     /// Make sure the index stores the database's class composition, which
     /// `PrSameScope::RegionDatabase` needs. An index built by this version counted it while
-    /// it was built, and nothing is done. One saved by kmerseek 0.5.1 or earlier has none:
-    /// its classes are counted here on every target, not a sample, with one read of each
-    /// stored sequence, and stored. Counts are whole numbers, so the order of the targets
-    /// does not change the result. A target read from RocksDB here is dropped once it is
-    /// counted, not put in `sig_cache`: the cache would otherwise hold the whole database.
+    /// it was built, and nothing is done. One saved by kmerseek 0.5.1 or earlier has none,
+    /// nor does one whose counts do not add up to its residue count: its classes are
+    /// counted on every stored sequence and stored
+    /// (`ProteomeIndex::count_and_store_class_counts`), which needs the index open
+    /// read-write. An index that holds no sequences still has no composition afterwards.
     pub fn ensure_database_composition(&mut self) -> IndexResult<()> {
-        if self.index.class_composition()?.is_some() {
+        if self.database_classes.is_some() {
             return Ok(());
         }
-        let mut class_counts = [0u64; 256];
-        let mut count = |target: &ProteinSketch| {
-            for &b in class_sequence(target).unwrap_or_default() {
-                class_counts[b as usize] += 1;
-            }
-        };
-        for md5 in &self.target_list {
-            if let Some(entry) = self.index.get_signatures().get(md5) {
-                count(entry.value());
-            } else if let Some(entry) = self.sig_cache.get(md5) {
-                count(entry.value());
-            } else if let Some(target) = self.index.get_signature_by_md5(md5)? {
-                count(&target);
-            }
+        if self.index.class_composition() == StoredComposition::Missing {
+            self.index.count_and_store_class_counts()?;
         }
-        self.index.put_class_counts(&class_counts)?;
-        self.database_classes = match self.index.class_composition()? {
-            Some(shares) => {
-                database_classes(&composition_from_shares(&shares), self.index.moltype())
-            }
-            None => None,
-        };
+        self.database_classes = stored_database_classes(&self.index);
         Ok(())
     }
 
@@ -1824,10 +1930,13 @@ impl ProteinSearcher {
     /// The r_database and K a search should use for `settings.scoring`, and where they
     /// came from, in order of preference: `explicit` (`--ka-k`, with `--ka-r-database` or
     /// else the closed-form lambda, r_database 1); a fit stored in the index for this
-    /// scoring, whatever null it used; a fresh fit on `settings.n_queries` calibration
-    /// queries if that is nonzero. Otherwise no K, with the reason in `KaSource::Unfitted`:
-    /// the search still extends regions but prints no Karlin-Altschul E-value, because an
-    /// E-value without a fit for its own index is not printed.
+    /// scoring, whatever null it used, when this search counts Pr(same) by the rule the
+    /// fit was made with (`stored_fits_apply`; under another rule the fit's K is not used,
+    /// though `main` still takes its penalty and give-up margin); a fresh fit on
+    /// `settings.n_queries` calibration queries if that is nonzero. Otherwise no K, with the
+    /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
+    /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
+    /// printed.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -1838,15 +1947,27 @@ impl ProteinSearcher {
                 if params.r_database == 1.0 { KaSource::Given } else { KaSource::GivenFit };
             return Ok((Some(params), source));
         }
-        if let Some(stored) = self.index.ka_calibration(settings.scoring)? {
+        let stored = self.index.ka_calibration(settings.scoring)?;
+        let stored_rule_differs = stored.is_some() && !self.stored_fits_apply();
+        if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
             return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored))));
         }
         let ExtensionScoring { mismatch_penalty, xdrop } = settings.scoring;
         if settings.n_queries == 0 {
-            let reason = format!(
-                "the index has none for mismatch penalty {mismatch_penalty}, give-up margin \
-                 {xdrop}, and --ka-queries 0 forbids fitting one now"
-            );
+            let reason = if stored_rule_differs {
+                format!(
+                    "the index's fit for mismatch penalty {mismatch_penalty}, give-up margin \
+                     {xdrop} was made with --pr-same-from {}, not {}, and --ka-queries 0 \
+                     forbids fitting one now",
+                    describe_index_rule(self.index_rule),
+                    self.pr_same_scope
+                )
+            } else {
+                format!(
+                    "the index has none for mismatch penalty {mismatch_penalty}, give-up \
+                     margin {xdrop}, and --ka-queries 0 forbids fitting one now"
+                )
+            };
             return Ok((None, KaSource::Unfitted(reason)));
         }
         let report = self.calibrate_ka(settings)?;
@@ -1906,9 +2027,17 @@ impl ProteinSearcher {
             total_signatures: cache.target_list.len(),
             kmer_protein_index: kmer_protein_index.clone(),
         };
-        let database_classes = match index.class_composition()? {
-            Some(shares) => database_classes(&composition_from_shares(&shares), index.moltype()),
-            None => None,
+        let database_classes = stored_database_classes(&index);
+        let index_rule = index.pr_same_rule()?;
+        // An index whose rule is region-database but which holds no usable composition
+        // starts on the default rule, `Pair`, with its stored fits not in use
+        // (`stored_fits_apply` is false); `set_pr_same_scope(RegionDatabase)` then says what
+        // to run. Loading still works, so `kmerseek search --pr-same-from region` can read
+        // such an index. So does an index whose rule this version does not know: it starts
+        // on `Pair` too.
+        let pr_same_scope = match (index_rule, &database_classes) {
+            (Some(PrSameScope::RegionDatabase), None) | (None, _) => PrSameScope::default(),
+            (Some(rule), _) => rule,
         };
         Ok(Self {
             index,
@@ -1921,8 +2050,9 @@ impl ProteinSearcher {
             db_n_kmers,
             db_n_residues,
             extension: None,
-            pr_same_scope: PrSameScope::default(),
+            pr_same_scope,
             database_classes,
+            index_rule,
             seg_mask: false,
         })
     }
@@ -2507,8 +2637,22 @@ impl ProteinSearcher {
                 let lambda = |pr_same: f64| {
                     karlin_altschul_lambda(pr_same, params.scoring.mismatch_penalty) * ka.r_database
                 };
-                // The whole pair's lambda: chaining is tried only when it is positive.
-                let ka_lambda = lambda(classes.pr_same);
+                // The whole pair's lambda: chaining is tried only when it is positive, and a
+                // chained region with no pr_same of its own falls back to it. Under
+                // `RegionDatabase` the background both sides are drawn from is the
+                // database's composition, so the pair-level Pr(same) is the database's. Under
+                // `Protein` it is the value every region gets; under `RegionScaled` it is
+                // what an ordinary region gets; under `Region` an ordinary region gets a
+                // little more (`region_pr_same_scaled`), so the gate is slightly looser
+                // than the regions it lets through. Under `RegionLengthScaled` an ordinary
+                // region also gets more, between the two, and nearer `Region`'s value the
+                // more agreeing positions it has (`region_pr_same_length_scaled`), so the
+                // gate is looser than those regions as well.
+                let pair_pr_same = match (self.pr_same_scope, &self.database_classes) {
+                    (PrSameScope::RegionDatabase, Some(database)) => database.pr_same,
+                    _ => classes.pr_same,
+                };
+                let ka_lambda = lambda(pair_pr_same);
                 let n = self.db_n_residues;
                 for region in result.matched_regions.iter_mut() {
                     let matches = region.length as f64 - region.n_mismatches as f64;
@@ -2592,13 +2736,14 @@ impl ProteinSearcher {
         result.db_n_targets = self.stats.total_signatures;
         result.db_n_kmers = self.db_n_kmers;
         result.run_n_queries = total_queries;
+        result.pr_same_from = self.pr_same_scope;
 
         Some(result)
     }
 
-    /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With any of
-    /// the three region scopes a region outside either stored sequence gets None, as
-    /// `measure_runs` gives it no run length.
+    /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With any of the
+    /// four region scopes (all but `Protein`) a region outside either stored sequence gets
+    /// None, as `measure_runs` gives it no run length.
     fn set_pr_same(
         &self,
         regions: &mut [MatchedRegion],
@@ -2617,7 +2762,9 @@ impl ProteinSearcher {
                 PrSameScope::Pair => Some(classes.pr_same),
                 PrSameScope::Region => region_pr_same(q, t, region, classes),
                 PrSameScope::RegionScaled => region_pr_same_scaled(q, t, region, classes),
-                PrSameScope::RegionPartScaled => region_pr_same_part_scaled(q, t, region, classes),
+                PrSameScope::RegionLengthScaled => {
+                    region_pr_same_length_scaled(q, t, region, classes)
+                }
                 PrSameScope::RegionDatabase => self
                     .database_classes
                     .as_ref()
@@ -2639,11 +2786,11 @@ impl ProteinSearcher {
                 .pr_same
                 .filter(|_| region.run_length > 0)
                 .map(|p| run_evalue_midp(p, region.run_length, m, self.db_n_residues, n_targets));
-            region.run_evalue_step = region
+            let run_step = region
                 .pr_same
                 .filter(|_| region.run_length > 0)
                 .map(|p| run_evalue_step(p, region.run_length, m, self.db_n_residues, n_targets));
-            region.choose_evalue();
+            region.choose_evalue(run_step);
         }
     }
 
@@ -2975,9 +3122,10 @@ fn calculate_similarity_from_precomputed(
         joint_kmer_freq: 0.0,             // requires two-pass query frequencies
         query_poisson_pvalue: 1.0,        // requires database context
         region_search_space,
-        db_n_targets: 0,  // requires database context
-        db_n_kmers: 0,    // requires database context
-        run_n_queries: 0, // requires a search run
+        db_n_targets: 0,                   // requires database context
+        db_n_kmers: 0,                     // requires database context
+        run_n_queries: 0,                  // requires a search run
+        pr_same_from: PrSameScope::Region, // set by the searcher, with db_n_targets
         matched_regions,
     })
 }
@@ -3846,6 +3994,7 @@ mod tests {
             db_n_targets: 25,
             db_n_kmers: 7629,
             run_n_queries: 4,
+            pr_same_from: PrSameScope::RegionScaled,
             matched_regions: vec![],
         };
 
@@ -3882,6 +4031,15 @@ mod tests {
         assert_eq!(row.db_n_targets, 25);
         assert_eq!(row.db_n_kmers, 7629);
         assert_eq!(row.run_n_queries, 4);
+        assert_eq!(row.pr_same_from, PrSameScope::RegionScaled);
+        // The CSV writes the rule as `--pr-same-from` takes it.
+        let mut writer = csv::Writer::from_writer(vec![]);
+        writer.serialize(&row).unwrap();
+        let text = String::from_utf8(writer.into_inner().unwrap()).unwrap();
+        let mut lines = text.lines().map(|line| line.split(',').collect::<Vec<_>>());
+        let (header, values) = (lines.next().unwrap(), lines.next().unwrap());
+        let column = header.iter().position(|&h| h == "pr_same_from").unwrap();
+        assert_eq!(values[column], "region-scaled");
     }
 
     #[allow(dead_code)] // Test data structure - fields may be used for comparison
@@ -5098,7 +5256,7 @@ mod tests {
         let dir = TempDir::new()?;
         let mut searcher = searcher_on_flipped_target(&dir)?;
         // pr_same from the whole proteins, so both members have the lambda worked out below.
-        searcher.set_pr_same_scope(PrSameScope::Pair);
+        searcher.set_pr_same_scope(PrSameScope::Pair)?;
         let (q, _) = one_flip_pair();
         let strict = ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
@@ -5142,7 +5300,7 @@ mod tests {
         // 25-residue span, which holds the gap's positions neither member had.
         let dir = TempDir::new()?;
         let mut searcher = searcher_on_flipped_target(&dir)?;
-        searcher.set_pr_same_scope(PrSameScope::Region);
+        searcher.set_pr_same_scope(PrSameScope::Region)?;
         let (q, t) = one_flip_pair();
         searcher.set_extension(Some(ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
@@ -5168,7 +5326,7 @@ mod tests {
         // RegionScaled: the same value times the two compositions' overlap.
         let overlap =
             q_comp.iter().zip(&t_comp).map(|(&p, &q)| (p * q).sqrt()).sum::<f64>().powi(2);
-        searcher.set_pr_same_scope(PrSameScope::RegionScaled);
+        searcher.set_pr_same_scope(PrSameScope::RegionScaled)?;
         let scaled = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
         assert_relative_eq!(overlap, 0.9983896773119376, epsilon = 1e-12);
         // 0.5011135960740905 x 0.9983896773119376
@@ -5177,22 +5335,22 @@ mod tests {
             0.5003066414810358,
             epsilon = 1e-12
         );
-        // RegionPartScaled: the overlap raised to the whole proteins' share of the counts.
-        searcher.set_pr_same_scope(PrSameScope::RegionPartScaled);
-        let part = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        // RegionLengthScaled: the overlap raised to the whole proteins' share of the counts.
+        searcher.set_pr_same_scope(PrSameScope::RegionLengthScaled)?;
+        let length_scaled = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
         let (_, protein_share) =
             region_pr_same_and_protein_share(q_seq, t_seq, chain, &classes).unwrap();
         // 24 agreeing positions and 4 pseudo-counts.
         assert_relative_eq!(protein_share, 4.0 / 28.0, epsilon = 1e-12);
         // 0.5011135960740905 x 0.9983896773119376^(4 / 28)
         assert_relative_eq!(
-            part[0].matched_regions[0].pr_same.unwrap(),
+            length_scaled[0].matched_regions[0].pr_same.unwrap(),
             0.500998237208501,
             epsilon = 1e-12
         );
         // RegionDatabase: the region's counts with the one target's composition, counted
         // while the index was built, on both sides.
-        searcher.set_pr_same_scope(PrSameScope::RegionDatabase);
+        searcher.set_pr_same_scope(PrSameScope::RegionDatabase)?;
         assert!(searcher.has_database_composition());
         let with = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
         let database = database_classes(&t_comp, "hp_lehninger2").unwrap();
@@ -5224,12 +5382,10 @@ mod tests {
         );
     }
 
-    /// An index saved by kmerseek 0.5.1 has no class counts. `ensure_database_composition`
-    /// then counts them by reading every target, and gets the counts the build makes: on
-    /// the 25 test proteins under hp_lehninger2, 4,637 hydrophobic of 9,288 residues.
-    /// One `X` per 100 residues of an HP database leaves the class count at the
-    /// alphabet's 2, so the pseudo-count weight stays 4 and not 6. protein20 gets 20 even
-    /// when the database shows only 3 letters.
+    /// `database_classes` spreads the pseudo-counts over the alphabet's classes, not the
+    /// letters seen in the database. One `X` per 100 residues of an HP database leaves the
+    /// class count at the alphabet's 2, so the pseudo-count weight stays 4 and not 6, and
+    /// protein20 gets 20 even when the database shows only 3 letters.
     #[test]
     fn database_classes_counts_the_alphabets_classes_not_the_letters_seen() {
         let mut composition = [0.0; 256];
@@ -5242,6 +5398,11 @@ mod tests {
         assert_eq!(n("protein20"), 20);
     }
 
+    /// An index saved by kmerseek 0.5.1 has no class counts. `set_pr_same_scope` then
+    /// refuses `RegionDatabase` with the command that counts them, and
+    /// `ensure_database_composition` counts them by reading every target, and gets the
+    /// counts the build makes: on the 25 test proteins under hp_lehninger2, 4,637
+    /// hydrophobic of 9,288 residues (`test_class_counts_made_at_build_persist_and_skip_repeats`).
     #[test]
     fn test_ensure_database_composition_matches_the_build_count() -> Result<()> {
         let dir = TempDir::new()?;
@@ -5249,15 +5410,79 @@ mod tests {
         index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
         let mut searcher = ProteinSearcher::new(index)?;
         assert!(searcher.has_database_composition());
-        let at_build = searcher.index.class_composition()?.unwrap();
+        let StoredComposition::Shares(at_build) = searcher.index.class_composition() else {
+            panic!("no composition at build")
+        };
         assert_eq!(at_build[b'h' as usize], 4637.0 / 9288.0);
 
         searcher.index.drop_class_counts()?;
         searcher.database_classes = None;
-        assert_eq!(searcher.index.class_composition()?, None);
+        assert_eq!(searcher.index.class_composition(), StoredComposition::Missing);
+        let refused = searcher.set_pr_same_scope(PrSameScope::RegionDatabase).unwrap_err();
+        let command = format!(
+            "`kmerseek calibrate --target {} --ka-queries 0`",
+            searcher.index.path().display()
+        );
+        assert!(refused.to_string().contains(&command), "{refused}");
+        assert_eq!(searcher.pr_same_scope(), PrSameScope::Region);
+
         searcher.ensure_database_composition()?;
         assert!(searcher.has_database_composition());
-        assert_eq!(searcher.index.class_composition()?.unwrap(), at_build);
+        assert_eq!(searcher.index.class_composition(), StoredComposition::Shares(at_build));
+        searcher.set_pr_same_scope(PrSameScope::RegionDatabase)?;
+        Ok(())
+    }
+
+    /// An index with no stored sequences has empty class counts, and `RegionDatabase` is
+    /// refused with that reason, not with the command for an old index, which could not
+    /// help.
+    #[test]
+    fn test_region_database_refused_on_an_index_without_sequences() -> Result<()> {
+        let dir = TempDir::new()?;
+        let index = ProteomeIndex::new(dir.path().join("t"), 10, 1, "hp_lehninger2", false)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        searcher.ensure_database_composition()?;
+        let refused = searcher.set_pr_same_scope(PrSameScope::RegionDatabase).unwrap_err();
+        assert!(refused.to_string().contains("holds no sequences to count it from"), "{refused}");
+        Ok(())
+    }
+
+    /// A Karlin-Altschul fit stored in the index is used only by a search that counts
+    /// Pr(same) with the rule the index's fits were made with (`region` for an index that
+    /// stores none). Under another rule it is skipped: with `--ka-queries 0` the search
+    /// is left without a fit, and the reason names both rules.
+    #[test]
+    fn test_resolve_ka_uses_a_stored_fit_only_under_its_rule() -> Result<()> {
+        let dir = TempDir::new()?;
+        let index = ProteomeIndex::new(dir.path().join("t"), 10, 1, "hp_lehninger2", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        let settings = KaCalibrationSettings {
+            scoring,
+            null: DecoyNull::Database,
+            reference: DecoyNull::default(),
+            reference_shuffles: 1,
+            n_queries: 0,
+            seed: 1,
+        };
+        assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
+        let (ka, _) = searcher.resolve_ka(None, settings)?;
+        assert_eq!(ka.map(|ka| ka.k), Some(0.04));
+
+        searcher.set_pr_same_scope(PrSameScope::RegionScaled)?;
+        assert!(!searcher.stored_fits_apply());
+        let (ka, source) = searcher.resolve_ka(None, settings)?;
+        assert_eq!(ka, None);
+        let KaSource::Unfitted(reason) = source else { panic!("{source}") };
+        assert_eq!(
+            reason,
+            "the index's fit for mismatch penalty 2, give-up margin 8 was made with \
+             --pr-same-from region, not region-scaled, and --ka-queries 0 forbids fitting \
+             one now"
+        );
         Ok(())
     }
 
@@ -5704,6 +5929,7 @@ mod tests {
             extension: None,
             pr_same_scope: PrSameScope::default(),
             database_classes: None,
+            index_rule: Some(PrSameScope::default()),
             seg_mask: false,
         };
 
@@ -6367,7 +6593,7 @@ mod tests {
         let index = ProteomeIndex::new(temp_dir.path().join("t"), 15, 1, "hp_lehninger2", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
         let mut searcher = ProteinSearcher::new(index)?;
-        searcher.set_pr_same_scope(PrSameScope::Pair);
+        searcher.set_pr_same_scope(PrSameScope::Pair)?;
         let query_index =
             ProteomeIndex::new(temp_dir.path().join("q"), 15, 1, "hp_lehninger2", true)?;
         query_index.process_fasta(TEST_CED9_FASTA, 0, DEFAULT_BATCH_SIZE)?;
@@ -6404,7 +6630,7 @@ mod tests {
         // the shares s_h = hq ht / pr_same, s_p = (1 - hq)(1 - ht) / pr_same, and 2
         // pseudo-counts for each of the 2 classes, f_h = (n_h + 4 s_h) / 23 and
         // pr_same = 1 / (sqrt f_h + sqrt f_p)^2.
-        searcher.set_pr_same_scope(PrSameScope::Region);
+        searcher.set_pr_same_scope(PrSameScope::Region)?;
         let results = searcher.search(std::slice::from_ref(&query), &SearchFilters::default())?;
         let bcl2 = results.iter().find(|r| r.target_name.contains("BCL2_HUMAN")).unwrap();
         let local = &bcl2.matched_regions[0];
@@ -6424,10 +6650,11 @@ mod tests {
     /// CED-9 against the 25 BCL-2-like proteins, extended at hp_lehninger2 k=15. The pair
     /// CED-9/BCL2 has pr_same 0.502. At mismatch penalty 0.67 a positive lambda needs pr_same
     /// below 0.67 / 1.67 = 0.401, so there is none: no Karlin-Altschul E-value, and
-    /// region_evalue falls back to the run E-value. At penalty 2 the cutoff is 2/3, lambda is
-    /// positive, and region_evalue is the Karlin-Altschul one.
+    /// region_evalue falls back to the run E-value times the step factor
+    /// (`EvalueSource::RunStep`). At penalty 2 the cutoff is 2/3, lambda is positive, and
+    /// region_evalue is the Karlin-Altschul one.
     #[test]
-    fn region_evalue_falls_back_to_run_evalue_without_a_positive_lambda() -> Result<()> {
+    fn region_evalue_falls_back_to_run_step_without_a_positive_lambda() -> Result<()> {
         let temp_dir = TempDir::new()?;
         let index = ProteomeIndex::new(temp_dir.path().join("t"), 15, 1, "hp_lehninger2", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
@@ -6438,7 +6665,7 @@ mod tests {
         query_index.load_state()?;
         let query = query_index.get_signatures().iter().next().unwrap().value().clone();
         // The penalties below are chosen around the whole proteins' pr_same.
-        searcher.set_pr_same_scope(PrSameScope::Pair);
+        searcher.set_pr_same_scope(PrSameScope::Pair)?;
         let mut best_bcl2_region = |mismatch_penalty: f64| -> Result<MatchedRegion> {
             searcher.set_extension(Some(ExtensionParams {
                 scoring: ExtensionScoring { mismatch_penalty, xdrop: 8.0 },
@@ -6459,8 +6686,11 @@ mod tests {
         assert_eq!((flat.length, flat.n_mismatches, flat.run_length), (99, 41, 19));
         assert_relative_eq!(flat.run_evalue.unwrap(), 2.734_975_961_520_32, epsilon = 1e-9);
         assert_eq!(flat.ka_evalue, None);
-        assert_eq!(flat.evalue, flat.run_evalue);
-        assert_eq!(flat.evalue_source, Some(EvalueSource::Run));
+        // region_evalue is the run E-value times the step factor at this pr_same.
+        let factor = crate::evalue::run_step_factor(flat.pr_same.unwrap());
+        assert_eq!(flat.evalue, Some(flat.run_evalue.unwrap() * factor));
+        assert_relative_eq!(flat.evalue.unwrap(), 1.977_014_700_787_926_6, epsilon = 1e-9);
+        assert_eq!(flat.evalue_source, Some(EvalueSource::RunStep));
 
         let steep = best_bcl2_region(2.0)?;
         // K m n e^(-lambda S) with n the 9,288 database residues: the same region, K and n as
@@ -6472,18 +6702,26 @@ mod tests {
         Ok(())
     }
 
-    /// A Karlin-Altschul E-value wins over the run E-value, and is labelled `ka_chain` when
-    /// the row is a chain of regions, whose E-value is computed another way.
+    /// A Karlin-Altschul E-value wins over the run E-value times the step factor, and is
+    /// labelled `ka_chain` when the row is a chain of regions, whose E-value is computed
+    /// another way. Without one, the run E-value times the step factor: at pr_same 0.5, a
+    /// run of 16 and the sizes of `test_run_evalue_by_hand`, 6.958 x 0.5 / ln 2 = 5.019.
     #[test]
     fn choose_evalue_labels_each_source() {
         let unscored = MatchedRegion::unscored("q", "t", &MolType::new("hp_lehninger2").unwrap());
-        let with = |ka: Option<f64>, run: Option<f64>, n_chained: u32| {
-            let mut r =
-                MatchedRegion { ka_evalue: ka, run_evalue: run, n_chained, ..unscored.clone() };
-            r.choose_evalue();
+        let with = |ka: Option<f64>, run_step: Option<f64>, n_chained: u32| {
+            let mut r = MatchedRegion { ka_evalue: ka, n_chained, ..unscored.clone() };
+            r.choose_evalue(run_step);
             (r.evalue, r.evalue_source)
         };
-        assert_eq!(with(None, Some(3.0), 1), (Some(3.0), Some(EvalueSource::Run)));
+        let step = run_evalue_step(0.5, 16, 300.0, 3000.0, 10.0);
+        let (e, source) = with(None, Some(step), 1);
+        assert_relative_eq!(
+            e.unwrap(),
+            6.957_855_224_609_375 * 0.721_347_520_444_481_7,
+            max_relative = 1e-15
+        );
+        assert_eq!(source, Some(EvalueSource::RunStep));
         assert_eq!(with(Some(2.0), Some(3.0), 1), (Some(2.0), Some(EvalueSource::Ka)));
         assert_eq!(with(Some(2.0), Some(3.0), 2), (Some(2.0), Some(EvalueSource::KaChain)));
         assert_eq!(with(None, None, 1), (None, None));
@@ -6576,7 +6814,7 @@ mod tests {
         searcher.db_n_residues = NB344_HUMAN_RESIDUES;
         searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
         // The region rule, which these examples were measured under; `configure` may change it.
-        searcher.set_pr_same_scope(PrSameScope::Region);
+        searcher.set_pr_same_scope(PrSameScope::Region).unwrap();
         configure(&mut searcher);
         let query_index =
             ProteomeIndex::new(temp_dir.path().join("q"), 19, 1, "hp_lehninger2", true)?;
@@ -6603,8 +6841,9 @@ mod tests {
     }
 
     /// Notebook 344's worst run E-value: a dipeptide shuffle of DSPP against the KE repeat of
-    /// TBC1D10B, decoy 1058-1117 on target 716-775 (1-based), 60 positions all in one class
-    /// and 58 of them polar on each side. Counted from the two whole proteins (DSPP 15%
+    /// TBC1D10B, decoy 1058-1117 on target 716-775 (1-based), 60 positions where both sides
+    /// are in the same class, 58 of them polar and 2 hydrophobic (I against G at the first
+    /// position, I against A at the second-last). Counted from the two whole proteins (DSPP 15%
     /// hydrophobic, TBC1D10B 53%) Pr(same class) is 0.477, which made the run E-value
     /// 4.2e-10 for what is a chance match between two polar stretches. With Pr(same) from
     /// the region it is not significant.
@@ -6639,16 +6878,54 @@ mod tests {
 
     /// What `region-scaled` costs in a low-complexity region: the DSPP decoy against
     /// TBC1D10B of `region_run_evalue_holds_in_a_low_complexity_region`, a chance match of
-    /// 60 polar positions. DSPP is 15% hydrophobic and TBC1D10B 53%, so their compositions
-    /// overlap by 0.832, and scaling by that takes Pr(same) from 0.715 to 0.595. Over 60
-    /// positions that is a factor of 0.832^60, and the run E-value falls from 7.5 (not
-    /// significant) to 1.7e-4 (called significant), though it is still a chance match. The
-    /// Karlin-Altschul E-value, which `region_evalue` reports when regions are extended,
-    /// stays far above 1 (1,071). A search without extension reports the run E-value.
-    /// Elastin's decoy against FMN2 stays not significant (run E-value 37,850).
+    /// 60 positions where both sides are in the same class, 58 of them polar and 2
+    /// hydrophobic. DSPP is 15% hydrophobic and TBC1D10B 53%, so their compositions overlap
+    /// by 0.832, and scaling by that takes Pr(same) from 0.715 to 0.595. Over 60 positions
+    /// that is a factor of 0.832^60 = 1.6e-5, less the rise of the (1 - Pr(same)) term,
+    /// 0.405 / 0.285 = 1.42, and the run E-value falls from 7.5 (not significant) to
+    /// 1.7e-4 (called significant), though it is still a chance match. Its Karlin-Altschul
+    /// E-value, which `region_evalue` reports when regions are extended, is 1,071 with the
+    /// fit notebook 344 made under `region` (K 0.0008, r_database 0.738). Under `region`
+    /// itself this region has no Karlin-Altschul E-value (Pr(same) 0.715 is past 2/3), and
+    /// a fit made under `region-scaled` can have another r_database: with the same K,
+    /// r_database 1.0 gives 39 and 1.3 gives 0.89, which would call it. A region gets a
+    /// Karlin-Altschul E-value only when its lambda is positive, which at mismatch penalty
+    /// 2 needs Pr(same) below 2/3, and there is a fit: elastin's decoy against FMN2 has
+    /// Pr(same) 0.714 and none, so its `region_evalue` is its run E-value times the step
+    /// factor, not significant only because the run E-value is large:
+    ///
+    /// ```text
+    /// step factor  = (1 - 0.7136) / ln(1 / 0.7136) = 0.84877
+    /// region_evalue = 37,850.29 x 0.84877            = 32,126.2
+    /// ```
     #[test]
     fn region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue() -> Result<()> {
-        let scaled = |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::RegionScaled);
+        let scaled =
+            |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::RegionScaled).unwrap();
+        let dspp_ka_evalue_at = |r_database: f64| -> Result<Option<f64>> {
+            let (dspp, _) = nb344_regions(|s| {
+                scaled(s);
+                s.set_extension(Some(ExtensionParams {
+                    scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
+                    ka: Some(KaParams { k: 0.0008, r_database }),
+                    chain_max_gap: 0,
+                    chain_max_shift: 0,
+                }));
+            })?;
+            Ok(dspp.ka_evalue)
+        };
+        // Pinned from this test's own run; with K fixed, E falls by e^(-0.262 lambda S)
+        // from r_database 0.738 to 1.0, so the three values share one lambda S (12.6).
+        assert_relative_eq!(
+            dspp_ka_evalue_at(1.0)?.unwrap(),
+            39.25259559889198,
+            max_relative = 1e-9
+        );
+        assert_relative_eq!(
+            dspp_ka_evalue_at(1.3)?.unwrap(),
+            0.8908427707043531,
+            max_relative = 1e-9
+        );
         let (dspp, eln) = nb344_regions(scaled)?;
         assert_relative_eq!(dspp.pr_same.unwrap(), 0.5946443836869596, epsilon = 1e-12);
         assert_relative_eq!(dspp.run_evalue.unwrap(), 1.7259507283101446e-4, max_relative = 1e-9);
@@ -6657,6 +6934,8 @@ mod tests {
         assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 37850.29004315043, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
+        assert_relative_eq!(eln.evalue.unwrap(), 32126.22081462186, max_relative = 1e-9);
+        assert_eq!(eln.evalue_source, Some(EvalueSource::RunStep));
         Ok(())
     }
 
@@ -6670,7 +6949,7 @@ mod tests {
         searcher.set_extension(None);
         searcher.db_n_residues = NB344_HUMAN_RESIDUES;
         searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
-        searcher.set_pr_same_scope(scope);
+        searcher.set_pr_same_scope(scope)?;
         let query_index =
             ProteomeIndex::new(temp_dir.path().join("q"), 19, 1, "hp_lehninger2", true)?;
         query_index.process_fasta(NB344_DECOYS_FASTA, 0, DEFAULT_BATCH_SIZE)?;
@@ -6702,17 +6981,28 @@ mod tests {
         let (scaled, _) = eln_fmn2_exact_best_run(PrSameScope::RegionScaled)?;
         assert_eq!((scaled.start, scaled.target_start, scaled.run_length), (44, 1118, 60));
         assert_relative_eq!(scaled.run_evalue.unwrap(), 0.5024853931426377, max_relative = 1e-9);
-        assert_eq!(scaled.evalue, scaled.run_evalue);
+        // region_evalue is the run E-value times the step factor: 457.7 and 0.419.
+        assert_relative_eq!(region.evalue.unwrap(), 457.651_203_741_984_3, max_relative = 1e-9);
+        assert_relative_eq!(scaled.evalue.unwrap(), 0.419_186_118_988_603_2, max_relative = 1e-9);
         Ok(())
     }
 
-    /// The two ends of `region_pr_same_part_scaled`, on DSPP's and TBC1D10B's whole-protein
-    /// shares (15% and 53% hydrophobic). A region with no agreeing position rests on the
-    /// proteins alone and gets their Pr(same), 0.15 x 0.53 + 0.85 x 0.47 = 0.479. A region
-    /// of 1,000 agreeing polar positions rests on itself: 0.950, against 0.795 from
-    /// `region_pr_same_scaled`.
+    /// The two ends of `region_pr_same_length_scaled`, on DSPP's and TBC1D10B's whole-protein
+    /// shares rounded to 15% and 53% hydrophobic. Rounded, the two compositions overlap by
+    /// 0.835, not the real pair's 0.832, so 0.795 here is not comparable with the 0.595 of
+    /// `region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue`. A region with
+    /// no agreeing position rests on the proteins alone and gets their Pr(same),
+    /// 0.15 x 0.53 + 0.85 x 0.47 = 0.479. A region of 1,000 agreeing polar positions rests
+    /// on itself, with alpha 4 (2 classes present in both proteins):
+    ///
+    /// ```text
+    /// length-scaled  = 0.9511018599599059 x 0.8354281133693019^(4 / 1004) = 0.9504207551380062
+    /// region-scaled  = 0.9511018599599059 x 0.8354281133693019             = 0.7945772324883382
+    /// ```
+    ///
+    /// where 0.9511 is `region_pr_same`'s value for the region and 0.8354 the overlap.
     #[test]
-    fn region_part_scaled_runs_from_the_proteins_value_to_the_regions() -> Result<()> {
+    fn region_length_scaled_runs_from_the_proteins_value_to_the_regions() -> Result<()> {
         let (p, q) = ([0.15_f64, 0.85], [0.53_f64, 0.47]);
         let pr_same = p[0] * q[0] + p[1] * q[1];
         let mut agree_shares = [0.0; 256];
@@ -6724,35 +7014,78 @@ mod tests {
         (region.start, region.end, region.target_start) = (0, 1000, 0);
         let (polar, hydrophobic) = (vec![b'p'; 1000], vec![b'h'; 1000]);
         // No position agrees: the whole proteins' value.
-        let none = region_pr_same_part_scaled(&polar, &hydrophobic, &region, &pair).unwrap();
+        let none = region_pr_same_length_scaled(&polar, &hydrophobic, &region, &pair).unwrap();
         assert_relative_eq!(none, pr_same, epsilon = 1e-12);
         assert_relative_eq!(none, 0.479, epsilon = 1e-12);
         // 1,000 agreeing polar positions.
-        let all = region_pr_same_part_scaled(&polar, &polar, &region, &pair).unwrap();
+        let all = region_pr_same_length_scaled(&polar, &polar, &region, &pair).unwrap();
         let plain = region_pr_same(&polar, &polar, &region, &pair).unwrap();
         assert_relative_eq!(all, plain * overlap.powf(4.0 / 1004.0), epsilon = 1e-12);
         let scaled = region_pr_same_scaled(&polar, &polar, &region, &pair).unwrap();
+        assert_relative_eq!(plain, 0.9511018599599059, epsilon = 1e-12);
+        assert_relative_eq!(overlap, 0.8354281133693019, epsilon = 1e-12);
         assert_relative_eq!(all, 0.9504207551380062, epsilon = 1e-12);
         assert_relative_eq!(scaled, 0.7945772324883382, epsilon = 1e-12);
         Ok(())
     }
 
-    /// The same two decoys under `region-part-scaled`, which applies the overlap only as
-    /// far as the count rests on the whole proteins. For the DSPP region that share is
-    /// 4 pseudo-counts of 64 counts, so the overlap of 0.832 becomes 0.832^(4/64) = 0.989,
-    /// Pr(same) is 0.706 against `region`'s 0.715, and the run E-value is 3.9: not
-    /// significant, where `region-scaled` gave 1.7e-4.
+    /// The same two decoys under `region-length-scaled`, which applies the overlap only as
+    /// far as the count rests on the whole proteins: Pr(same) is `region`'s value times
+    /// overlap^(alpha / (A + alpha)), with A the region's agreeing positions and alpha 4
+    /// (2 pseudo-counts for each of the 2 classes present in both proteins). The overlap is
+    /// `region-scaled`'s value divided by `region`'s.
+    ///
+    /// ```text
+    ///            region Pr(same)      overlap             A    share     Pr(same)
+    /// DSPP       0.7146514485083685   0.832076090978491   60   4 / 64    0.7064874777015739
+    /// elastin    0.805513074484116    0.8859147844436429  358  4 / 362   0.804435614145007
+    /// ```
+    ///
+    /// DSPP's overlap of 0.832 becomes 0.989, and its run E-value is 3.9 against `region`'s
+    /// 7.5: not significant, where `region-scaled` gave 1.7e-4. Elastin's 407 positions
+    /// hold 49 mismatches, so 358 agree and the overlap of 0.886 becomes 0.9987. Its longest
+    /// run is 33, so its run E-value moves from `region`'s 1,406,867 by
+    /// (0.80444 / 0.80551)^33 x (1 - 0.80444) / (1 - 0.80551) = 0.957 x 1.0055 = 0.962
+    /// (0.96201 with the diagonals term, which does not depend on Pr(same)) to 1,353,418.
+    /// Neither region has a Karlin-Altschul E-value, so the `region_evalue` a user cuts on is
+    /// the run E-value times the step factor, (1 - Pr(same)) / ln(1 / Pr(same)):
+    ///
+    /// ```text
+    ///            step factor                              region_evalue
+    /// DSPP       (1 - 0.70649) / ln(1 / 0.70649) = 0.84476   3.87874 x 0.84476   = 3.2766
+    /// elastin    (1 - 0.80444) / ln(1 / 0.80444) = 0.89867   1,353,418 x 0.89867 = 1,216,282
+    /// ```
+    ///
+    /// DSPP stays above 1, so it is still not called at E <= 1.
+    /// The DSPP region drawn residue by residue, and both decoys under `region`, `protein`
+    /// and SEG: `docs/images/region_pr_same_nb344.png`.
     #[test]
-    fn region_part_scaled_does_not_call_the_low_complexity_decoys() -> Result<()> {
-        let part = |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::RegionPartScaled);
-        let (dspp, eln) = nb344_regions(part)?;
+    fn region_length_scaled_does_not_call_the_low_complexity_decoys() -> Result<()> {
+        let (dspp, eln) =
+            nb344_regions(|s| s.set_pr_same_scope(PrSameScope::RegionLengthScaled).unwrap())?;
+        let (dspp_region, eln_region) = nb344_regions(|_| {})?;
+        assert_relative_eq!(dspp_region.pr_same.unwrap(), 0.7146514485083685, epsilon = 1e-12);
+        assert_relative_eq!(eln_region.pr_same.unwrap(), 0.805513074484116, epsilon = 1e-12);
+        assert_relative_eq!(
+            eln_region.run_evalue.unwrap(),
+            1406866.5099370966,
+            max_relative = 1e-9
+        );
+        assert_eq!((eln.length, eln.n_mismatches, eln.run_length), (407, 49, 33));
         // 0.7146514485083685 x 0.832076090978491^(4 / 64)
         assert_relative_eq!(dspp.pr_same.unwrap(), 0.7064874777015739, epsilon = 1e-12);
         assert_relative_eq!(dspp.run_evalue.unwrap(), 3.8787432182907358, max_relative = 1e-9);
         assert_eq!(dspp.ka_evalue, None);
+        // 0.805513074484116 x 0.8859147844436429^(4 / 362)
         assert_relative_eq!(eln.pr_same.unwrap(), 0.804435614145007, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 1353417.9321745709, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
+        // region_evalue: the run E-value times the step factor.
+        assert_relative_eq!(dspp.evalue.unwrap(), 3.276616364918453, max_relative = 1e-9);
+        assert_eq!(dspp.evalue_source, Some(EvalueSource::RunStep));
+        assert!(dspp.evalue.unwrap() > 1.0);
+        assert_relative_eq!(eln.evalue.unwrap(), 1216281.6894966443, max_relative = 1e-9);
+        assert_eq!(eln.evalue_source, Some(EvalueSource::RunStep));
         Ok(())
     }
 
@@ -6779,12 +7112,12 @@ mod tests {
     /// The checks of `nb344_examples_under_each_pr_same_rule`, and the table of what each rule
     /// gave: one row per case and rule, `NA` where there is no value.
     fn nb344_example_table() -> Result<String> {
-        let protein = |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::Pair);
+        let pair = |s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::Pair).unwrap();
         let seg = |s: &mut ProteinSearcher| {
-            s.set_pr_same_scope(PrSameScope::Pair);
+            s.set_pr_same_scope(PrSameScope::Pair).unwrap();
             s.set_seg_mask(true);
         };
-        let (dspp_before, eln_before) = nb344_regions(protein)?;
+        let (dspp_before, eln_before) = nb344_regions(pair)?;
         let (dspp_after, eln_after) = nb344_regions(|_| {})?;
         // What notebook 344 reported for these two regions.
         assert_relative_eq!(dspp_before.pr_same.unwrap(), 0.477, epsilon = 5e-4);
@@ -6792,12 +7125,26 @@ mod tests {
         assert_eq!((eln_before.end, eln_before.n_mismatches), (452, 49));
         assert_relative_eq!(eln_before.pr_same.unwrap(), 0.565, epsilon = 5e-4);
         assert!(eln_before.ka_evalue.unwrap() < 1e-17);
+        // Under `pair`, the default, both have a positive lambda, so their region_evalue is
+        // the Karlin-Altschul E-value and the step factor does not touch it: both called.
+        for (region, evalue) in [(&dspp_before, 3.5685e-4), (&eln_before, 1.6133e-18)] {
+            assert_eq!(region.evalue_source, Some(EvalueSource::Ka));
+            assert_relative_eq!(region.evalue.unwrap(), evalue, max_relative = 1e-4);
+        }
         // From the region, neither is significant.
         assert!(dspp_after.pr_same.unwrap() > 0.7);
         assert!(dspp_after.evalue.unwrap() > 1.0);
+        // This search extends, but under `region` Pr(same) 0.715 is above 2/3, so the region
+        // has no positive lambda and no Karlin-Altschul E-value. Its region_evalue is the run
+        // E-value 7.515 times the step factor 0.849 (`EvalueSource::RunStep`).
+        assert_eq!(dspp_after.ka_evalue, None);
+        assert_eq!(dspp_after.evalue_source, Some(EvalueSource::RunStep));
+        assert_relative_eq!(dspp_after.evalue.unwrap(), 6.382_992_933_198_346, max_relative = 1e-9);
         assert!(eln_after.pr_same.unwrap() > 2.0 / 3.0);
         assert_eq!(eln_after.ka_evalue, None);
-        assert!(eln_after.evalue.unwrap() > 1.0);
+        // The run E-value 1.4069e6 times the step factor at Pr(same) 0.806, 0.899.
+        assert_eq!(eln_after.evalue_source, Some(EvalueSource::RunStep));
+        assert_relative_eq!(eln_after.evalue.unwrap(), 1.2651e6, max_relative = 1e-4);
         // With SEG neither decoy has a region against its target.
         assert!(nb344_regions(seg).is_err_and(|e| e.to_string().contains("no ")));
 
@@ -6826,14 +7173,18 @@ mod tests {
             let bcl2 = results.iter().find(|r| r.target_name.contains("BCL2_HUMAN")).unwrap();
             Ok(bcl2.matched_regions.iter().max_by_key(|r| r.run_length).unwrap().clone())
         };
-        let bcl2_before = ced9_bcl2(&protein)?;
-        let bcl2_after =
-            ced9_bcl2(&|s: &mut ProteinSearcher| s.set_pr_same_scope(PrSameScope::Region))?;
+        let bcl2_before = ced9_bcl2(&pair)?;
+        let bcl2_after = ced9_bcl2(&|s: &mut ProteinSearcher| {
+            s.set_pr_same_scope(PrSameScope::Region).unwrap()
+        })?;
         let bcl2_seg = ced9_bcl2(&seg)?;
         assert_eq!((bcl2_before.length, bcl2_before.run_length), (26, 19));
-        // From the region, Pr(same) rises from 0.502 to 0.514 and the E-value from 2,325
-        // to 3,737: 1.61 times, a real match still found either way.
-        assert_relative_eq!(bcl2_after.pr_same.unwrap(), 0.513_53, epsilon = 1e-5);
+        // A real match: Karlin-Altschul E-values under both rules, 2,325 from the whole
+        // proteins and 3,737 from the region, where Pr(same) rises from 0.502 to 0.514.
+        for (region, evalue) in [(&bcl2_before, 2324.7), (&bcl2_after, 3736.9)] {
+            assert_eq!(region.evalue_source, Some(EvalueSource::Ka));
+            assert_relative_eq!(region.evalue.unwrap(), evalue, max_relative = 1e-4);
+        }
         let growth = bcl2_after.evalue.unwrap() / bcl2_before.evalue.unwrap();
         assert!((1.0..3.0).contains(&growth), "CED-9/BCL2 E-value grew {growth:.2} times");
         assert_eq!(bcl2_seg.evalue, bcl2_before.evalue);
@@ -6900,7 +7251,7 @@ mod tests {
         ];
         let mut medians = Vec::new();
         for (name, scope, seg) in rules {
-            searcher.set_pr_same_scope(scope);
+            searcher.set_pr_same_scope(scope)?;
             searcher.set_seg_mask(seg);
             let mut times = Vec::new();
             let mut n_regions = 0;
@@ -7578,9 +7929,11 @@ mod ka_calibration_tests {
         let index_path = temp_dir.path().join("index");
         let index = ProteomeIndex::new(&index_path, 12, 1, "hp_lehninger2", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
-        let mut searcher = ProteinSearcher::new(index)?;
-        // The fits below are worked out with lambda from the whole proteins.
-        searcher.set_pr_same_scope(PrSameScope::Pair);
+        // The fits below are worked out with lambda from the whole proteins. Stored as the
+        // index's rule, so a fit stored here is one the searcher may read back.
+        index.put_pr_same_rule(PrSameScope::Pair)?;
+        let searcher = ProteinSearcher::new(index)?;
+        assert_eq!(searcher.pr_same_scope(), PrSameScope::Pair);
         Ok((temp_dir, searcher))
     }
 
@@ -7775,10 +8128,7 @@ mod ka_calibration_tests {
         let temp_dir = TempDir::new()?;
         let index = ProteomeIndex::new(temp_dir.path().join("index"), ksize, 1, "protein20", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
-        let mut searcher = ProteinSearcher::new(index)?;
-        // The calibration numbers below were measured with Pr(same) from each region.
-        searcher.set_pr_same_scope(PrSameScope::Region);
-        Ok((temp_dir, searcher))
+        Ok((temp_dir, ProteinSearcher::new(index)?))
     }
 
     /// Notebook 342's protein20 scoring: mismatch penalty 0.14, give-up margin 0.57.

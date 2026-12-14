@@ -5,7 +5,7 @@ use std::path::Path;
 
 use tempfile::TempDir;
 
-use crate::evalue::{run_evalue, SplitMix64};
+use crate::evalue::{run_evalue, EvalueSource, SplitMix64};
 use crate::index::ProteomeIndex;
 use crate::search::{
     PrSameScope, ProteinSearcher, SearchFilters, SearchResult, DEFAULT_BATCH_SIZE,
@@ -106,7 +106,7 @@ fn exact_search(
         ProteomeIndex::new(dir.path().join("t"), ksize, SCALED_ALL_KMERS, moltype, true).unwrap();
     index.process_fasta(target_fasta, 0, DEFAULT_BATCH_SIZE).unwrap();
     let mut searcher = ProteinSearcher::new(index).unwrap();
-    searcher.set_pr_same_scope(scope);
+    searcher.set_pr_same_scope(scope).unwrap();
     // process_fasta streams sketches to disk; read them back to recount compositions.
     searcher.index().load_state().unwrap();
     let targets = sorted_by_name(searcher.index());
@@ -279,10 +279,13 @@ fn best_run_evalue_midp(r: &SearchResult) -> f64 {
         .fold(f64::INFINITY, f64::min)
 }
 
+/// The smallest `region_evalue` among the pair's regions. The search is exact, so every one
+/// is the run E-value times the step factor (`EvalueSource::RunStep`).
 fn best_run_evalue_step(r: &SearchResult) -> f64 {
     r.matched_regions
         .iter()
-        .filter_map(|region| region.run_evalue_step)
+        .inspect(|region| assert_eq!(region.evalue_source, Some(EvalueSource::RunStep)))
+        .filter_map(|region| region.evalue)
         .fold(f64::INFINITY, f64::min)
 }
 
@@ -305,8 +308,8 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 ///
 /// On the 480 other decoys a calibrated E-value gives 25 x 480 / 500 = 24 query-target
 /// pairs with a best region at E <= 1 and 240 at E <= 10. Pinned as measured, nothing
-/// tuned, with Pr(same) from each region (the default) and from the two whole proteins
-/// (`--pr-same-from protein`):
+/// tuned, with Pr(same) from each region (`--pr-same-from region`) and from the two whole
+/// proteins (`pair`, the default):
 ///
 /// | alphabet      | k  | E <= | run, region | mid-p, region | run, proteins | mid-p, proteins | calibrated |
 /// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
@@ -319,36 +322,38 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// | protein20     | 5  | 1    | 6           | 7             | 7             | 18              | 24         |
 /// | protein20     | 5  | 10   | 66          | 89            | 87            | 125             | 240        |
 ///
-/// The same counts with the two other ways of counting Pr(same) from the region: scaled by
-/// the overlap of the two proteins' compositions (`--pr-same-from region-scaled`), and with
-/// the database's composition as the background (`--pr-same-from region-database`):
+/// The same counts with two of the three other ways of counting Pr(same) from the region:
+/// scaled by the overlap of the two proteins' compositions (`--pr-same-from region-scaled`),
+/// and with the database's composition as the background (`--pr-same-from region-database`).
+/// The third, `--pr-same-from region-length-scaled`, has its own table below. Calibrated is
+/// 24 at E <= 1 and 240 at E <= 10, as above:
 ///
-/// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database | calibrated |
-/// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
-/// | hp_lehninger2 | 15 | 1    | 4           | 9             | 4             | 5               | 24         |
-/// | hp_lehninger2 | 15 | 10   | 129         | 177           | 114           | 154             | 240        |
-/// | gbmr4         | 10 | 1    | 25          | 40            | 27            | 37              | 24         |
-/// | gbmr4         | 10 | 10   | 164         | 221           | 165           | 217             | 240        |
-/// | protein20     | 5  | 1    | 7           | 18            | 8             | 14              | 24         |
-/// | protein20     | 5  | 10   | 82          | 115           | 83            | 95              | 240        |
+/// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database |
+/// |---------------|----|------|-------------|---------------|---------------|-----------------|
+/// | hp_lehninger2 | 15 | 1    | 4           | 9             | 4             | 5               |
+/// | hp_lehninger2 | 15 | 10   | 129         | 177           | 114           | 154             |
+/// | gbmr4         | 10 | 1    | 25          | 40            | 27            | 37              |
+/// | gbmr4         | 10 | 10   | 164         | 221           | 165           | 217             |
+/// | protein20     | 5  | 1    | 7           | 18            | 8             | 14              |
+/// | protein20     | 5  | 10   | 82          | 115           | 83            | 95              |
 ///
 /// Both come closer to calibrated than the region alone and stay at or below it at
 /// E <= 10. At E <= 1 gbmr4 is above calibrated with both (40 and 37 at mid-p against 24),
 /// as it is from the whole proteins (38). hp_lehninger2 at k=12 gives the k=15 counts.
 ///
 /// With the overlap applied only as far as the count rests on the whole proteins
-/// (`--pr-same-from region-part-scaled`), the counts fall between the region's and the
+/// (`--pr-same-from region-length-scaled`), the counts fall between the region's and the
 /// scaled ones: close to the region's where runs are long and classes few, close to the
 /// scaled ones under protein20.
 ///
-/// | alphabet      | k  | E <= | run, part-scaled | mid-p, part-scaled | calibrated |
-/// |---------------|----|------|------------------|--------------------|------------|
-/// | hp_lehninger2 | 15 | 1    | 4                | 5                  | 24         |
-/// | hp_lehninger2 | 15 | 10   | 110              | 154                | 240        |
-/// | gbmr4         | 10 | 1    | 20               | 30                 | 24         |
-/// | gbmr4         | 10 | 10   | 150              | 193                | 240        |
-/// | protein20     | 5  | 1    | 7                | 16                 | 24         |
-/// | protein20     | 5  | 10   | 81               | 106                | 240        |
+/// | alphabet      | k  | E <= | run, length-scaled | mid-p, length-scaled | calibrated |
+/// |---------------|----|------|--------------------|----------------------|------------|
+/// | hp_lehninger2 | 15 | 1    | 4                  | 5                    | 24         |
+/// | hp_lehninger2 | 15 | 10   | 110                | 154                  | 240        |
+/// | gbmr4         | 10 | 1    | 20                 | 30                   | 24         |
+/// | gbmr4         | 10 | 10   | 150                | 193                  | 240        |
+/// | protein20     | 5  | 1    | 7                  | 16                   | 24         |
+/// | protein20     | 5  | 10   | 81                 | 106                  | 240        |
 ///
 /// From the region, both E-values stay below calibrated at E <= 10. These proteins have no
 /// long low-complexity stretch for the region rule to correct, so it only adds the small
@@ -364,49 +369,119 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// E <= 10). The run E-value at hp_lehninger2 with Pr(same) from each region, at every
 /// cutoff from 10^-4 to 1,000, is drawn in `docs/images/run_evalue_checks.png`, panel b.
 ///
-/// Averaged over where the cut falls in that step, chance runs fill only
-/// (1 - Pr(same)) / ln(1 / Pr(same)) of the cutoff (`evalue::run_step_share`): 0.72 at
-/// hp_lehninger2, 0.66 at gbmr4, 0.34 at protein20. The run E-value times that share
-/// (`run_evalue_step`) removes the gap on average. Its counts, pinned as measured:
+/// Averaged over where the cut falls in that step, chance runs fill only the step factor,
+/// (1 - Pr(same)) / ln(1 / Pr(same)), of the cutoff (`evalue::run_step_factor`): 0.72 at
+/// hp_lehninger2, 0.66 at gbmr4, 0.34 at protein20, with Pr(same) from Swiss-Prot's residue
+/// frequencies. The run E-value times the step factor (`evalue::run_evalue_step`) passes, on
+/// that average, as many chance runs as its cutoff says. It is `region_evalue` here, since
+/// the search is exact. Its counts, pinned as measured:
 ///
-/// | rule               | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10   | protein20 5 | calibrated |
-/// |--------------------|-------------------------------|------------|-------------|------------|
-/// | protein            | 15 / 216                      | 40 / 259   | 42 / 274    | 24 / 240   |
-/// | region             | 8 / 156                       | 31 / 195   | 16 / 106    | 24 / 240   |
-/// | region-scaled      | 12 / 184                      | 41 / 238   | 34 / 231    | 24 / 240   |
-/// | region-part-scaled | 9 / 157                       | 35 / 209   | 34 / 210    | 24 / 240   |
-/// | region-database    | 8 / 158                       | 37 / 225   | 49 / 213    | 24 / 240   |
+/// | rule                 | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
+/// |----------------------|-------------------------------|----------|-------------|------------|
+/// | pair (default)       | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
+/// | region               | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
+/// | region-scaled        | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
+/// | region-length-scaled | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
+/// | region-database      | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
 ///
-/// At E <= 10 the three alphabets are within 1.3 times of each other under `protein`
-/// (216 to 274) and `region-scaled` (184 to 238), where the plain run E-value is about 2
-/// times apart (87 to 178, 82 to 164). Under `region` protein20 stays low (106 against 156
-/// and 195). hp_lehninger2 at k=12 gives the k=15 counts here too.
+/// The average does not hold for every set of proteins: at E <= 1 gbmr4 and protein20 pass
+/// 40 and 42 under `pair`, 1.7 and 1.8 times the calibrated 24, and protein20 passes 49
+/// under `region-database`, 2.0 times, the most in the table. At E <= 10 the three alphabets
+/// are within 1.3 times of each other under `pair` (216 to 274) and `region-scaled` (184
+/// to 238), where the plain run E-value is about 2 times apart (87 to 178, 82 to 164). Under
+/// `region` protein20 stays low (106 against 156 and 195). hp_lehninger2 at k=12 gives the
+/// k=15 counts here too. The test also pins every count at E <= 0.1, where 2.4 is
+/// calibrated.
 #[test]
 fn region_run_evalue_on_2mer_shuffled_decoys() {
     // (alphabet, k, Pr(same) rule, pairs with a region against other decoys, run E-value at
-    // <= 1 and <= 10, mid-p run E-value at <= 1 and <= 10, run E-value x step share at <= 1
-    // and <= 10)
+    // <= 0.1, <= 1 and <= 10, mid-p run E-value at the same cutoffs, region_evalue (run
+    // E-value x step factor) at the same cutoffs)
     let expected = [
-        ("hp_lehninger2", 15, PrSameScope::Pair, 8386, [6, 157], [11, 207], [15, 216]),
-        ("hp_lehninger2", 12, PrSameScope::Pair, 11940, [6, 157], [11, 207], [15, 216]),
-        ("gbmr4", 10, PrSameScope::Pair, 11231, [28, 178], [38, 246], [40, 259]),
-        ("protein20", 5, PrSameScope::Pair, 1262, [7, 87], [18, 125], [42, 274]),
-        ("hp_lehninger2", 15, PrSameScope::Region, 8386, [4, 107], [5, 153], [8, 156]),
-        ("hp_lehninger2", 12, PrSameScope::Region, 11940, [4, 107], [5, 153], [8, 156]),
-        ("gbmr4", 10, PrSameScope::Region, 11231, [18, 141], [30, 177], [31, 195]),
-        ("protein20", 5, PrSameScope::Region, 1262, [6, 66], [7, 89], [16, 106]),
-        ("hp_lehninger2", 15, PrSameScope::RegionScaled, 8386, [4, 129], [9, 177], [12, 184]),
-        ("hp_lehninger2", 12, PrSameScope::RegionScaled, 11940, [4, 129], [9, 177], [12, 184]),
-        ("gbmr4", 10, PrSameScope::RegionScaled, 11231, [25, 164], [40, 221], [41, 238]),
-        ("protein20", 5, PrSameScope::RegionScaled, 1262, [7, 82], [18, 115], [34, 231]),
-        ("hp_lehninger2", 15, PrSameScope::RegionPartScaled, 8386, [4, 110], [5, 154], [9, 157]),
-        ("hp_lehninger2", 12, PrSameScope::RegionPartScaled, 11940, [4, 110], [5, 154], [9, 157]),
-        ("gbmr4", 10, PrSameScope::RegionPartScaled, 11231, [20, 150], [30, 193], [35, 209]),
-        ("protein20", 5, PrSameScope::RegionPartScaled, 1262, [7, 81], [16, 106], [34, 210]),
-        ("hp_lehninger2", 15, PrSameScope::RegionDatabase, 8386, [4, 114], [5, 154], [8, 158]),
-        ("hp_lehninger2", 12, PrSameScope::RegionDatabase, 11940, [4, 114], [5, 154], [8, 158]),
-        ("gbmr4", 10, PrSameScope::RegionDatabase, 11231, [27, 165], [37, 217], [37, 225]),
-        ("protein20", 5, PrSameScope::RegionDatabase, 1262, [8, 83], [14, 95], [49, 213]),
+        ("hp_lehninger2", 15, PrSameScope::Pair, 8386, [0, 6, 157], [0, 11, 207], [0, 15, 216]),
+        ("hp_lehninger2", 12, PrSameScope::Pair, 11940, [0, 6, 157], [0, 11, 207], [0, 15, 216]),
+        ("gbmr4", 10, PrSameScope::Pair, 11231, [3, 28, 178], [4, 38, 246], [4, 40, 259]),
+        ("protein20", 5, PrSameScope::Pair, 1262, [1, 7, 87], [3, 18, 125], [4, 42, 274]),
+        ("hp_lehninger2", 15, PrSameScope::Region, 8386, [0, 4, 107], [0, 5, 153], [0, 8, 156]),
+        ("hp_lehninger2", 12, PrSameScope::Region, 11940, [0, 4, 107], [0, 5, 153], [0, 8, 156]),
+        ("gbmr4", 10, PrSameScope::Region, 11231, [2, 18, 141], [4, 30, 177], [4, 31, 195]),
+        ("protein20", 5, PrSameScope::Region, 1262, [1, 6, 66], [1, 7, 89], [1, 16, 106]),
+        (
+            "hp_lehninger2",
+            15,
+            PrSameScope::RegionScaled,
+            8386,
+            [0, 4, 129],
+            [0, 9, 177],
+            [0, 12, 184],
+        ),
+        (
+            "hp_lehninger2",
+            12,
+            PrSameScope::RegionScaled,
+            11940,
+            [0, 4, 129],
+            [0, 9, 177],
+            [0, 12, 184],
+        ),
+        ("gbmr4", 10, PrSameScope::RegionScaled, 11231, [3, 25, 164], [4, 40, 221], [6, 41, 238]),
+        ("protein20", 5, PrSameScope::RegionScaled, 1262, [1, 7, 82], [3, 18, 115], [4, 34, 231]),
+        (
+            "hp_lehninger2",
+            15,
+            PrSameScope::RegionLengthScaled,
+            8386,
+            [0, 4, 110],
+            [0, 5, 154],
+            [0, 9, 157],
+        ),
+        (
+            "hp_lehninger2",
+            12,
+            PrSameScope::RegionLengthScaled,
+            11940,
+            [0, 4, 110],
+            [0, 5, 154],
+            [0, 9, 157],
+        ),
+        (
+            "gbmr4",
+            10,
+            PrSameScope::RegionLengthScaled,
+            11231,
+            [2, 20, 150],
+            [4, 30, 193],
+            [4, 35, 209],
+        ),
+        (
+            "protein20",
+            5,
+            PrSameScope::RegionLengthScaled,
+            1262,
+            [1, 7, 81],
+            [3, 16, 106],
+            [4, 34, 210],
+        ),
+        (
+            "hp_lehninger2",
+            15,
+            PrSameScope::RegionDatabase,
+            8386,
+            [0, 4, 114],
+            [0, 5, 154],
+            [0, 8, 158],
+        ),
+        (
+            "hp_lehninger2",
+            12,
+            PrSameScope::RegionDatabase,
+            11940,
+            [0, 4, 114],
+            [0, 5, 154],
+            [0, 8, 158],
+        ),
+        ("gbmr4", 10, PrSameScope::RegionDatabase, 11231, [1, 27, 165], [3, 37, 217], [4, 37, 225]),
+        ("protein20", 5, PrSameScope::RegionDatabase, 1262, [1, 8, 83], [3, 14, 95], [4, 49, 213]),
     ];
     // Every case is measured before any is checked, so one failing run reports them all.
     let measured: Vec<_> = expected
@@ -417,8 +492,9 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
             assert_eq!((queries.len(), targets.len()), (25, 500));
             let others: Vec<SearchResult> =
                 results.into_iter().filter(|r| !is_own_shuffle(r)).collect();
-            let count =
-                |e: fn(&SearchResult) -> f64| [1.0, 10.0].map(|x| pairs_at_or_below(&others, x, e));
+            let count = |e: fn(&SearchResult) -> f64| {
+                [0.1, 1.0, 10.0].map(|x| pairs_at_or_below(&others, x, e))
+            };
             let n = others.len();
             let step = count(best_run_evalue_step);
             (moltype, ksize, scope, n, count(best_run_evalue), count(best_run_evalue_midp), step)

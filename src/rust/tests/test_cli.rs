@@ -388,31 +388,27 @@ fn test_cli_search_csv_records_remove_low_complexity() -> Result<(), Box<dyn std
     Ok(())
 }
 
-/// Auto-generated names must differ with and without removal, or indexing the
-/// same FASTA both ways would silently clobber the first database.
+/// Auto-generated names must differ with and without removal, and with a `--pr-same-from`
+/// other than the default `pair`, or indexing the same FASTA both ways would find the first
+/// database in the way. `kmerseek index` refuses an output that already holds something.
 #[test]
 fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
     let fasta = temp_dir.path().join("ced9.fasta");
     std::fs::copy(TEST_CED9_FASTA, &fasta)?;
-
-    for flag in [false, true] {
-        let mut cmd = kmerseek();
-        cmd.args([
-            "index",
-            "--input",
-            fasta.to_str().unwrap(),
-            "--ksize",
-            "8",
-            "--alphabet",
-            "hp_lehninger2",
-        ]);
-        if flag {
-            cmd.arg("--remove-low-complexity");
-        }
-        cmd.assert().success();
-    }
+    let index = |extra: &[&str]| {
+        kmerseek()
+            .args(["index", "--input", fasta.to_str().unwrap()])
+            .args(["--ksize", "8", "--alphabet", "hp_lehninger2"])
+            .args(extra)
+            .assert()
+    };
+    index(&[]).success();
+    index(&["--remove-low-complexity"]).success();
+    index(&["--pr-same-from", "region-scaled"]).success();
+    index(&["--pr-same-from", "region-length-scaled"]).success();
+    index(&["--pr-same-from", "region"]).success();
 
     // `--alphabet hp_lehninger2` is stored under that name, so that is what the
     // generated filename carries.
@@ -420,9 +416,27 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     let removed = temp_dir
         .path()
         .join("ced9.fasta.hp_lehninger2.k8.scaled1.nolowcomplexity.kmerseek.rocksdb");
+    let scaled_rule = temp_dir
+        .path()
+        .join("ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-scaled.kmerseek.rocksdb");
     assert!(kept_all.exists(), "index keeping every k-mer should keep its historical name");
     assert!(removed.exists(), "index with removal should get its own name");
+    let length_scaled_rule = temp_dir.path().join(
+        "ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb",
+    );
+    assert!(scaled_rule.exists(), "index with another Pr(same) rule should get its own name");
+    assert!(length_scaled_rule.exists(), "each Pr(same) rule should get its own name");
+    // `region`, the default up to kmerseek 0.5.1, is no longer the default, so it is named.
+    let region_rule = temp_dir
+        .path()
+        .join("ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region.kmerseek.rocksdb");
+    assert!(region_rule.exists(), "a region index should be named for its rule");
 
+    // The same build again finds the first index in its way and stops before writing.
+    index(&[]).failure().stderr(predicate::str::contains(format!(
+        "{} already exists. `kmerseek index` writes a new index",
+        kept_all.display()
+    )));
     Ok(())
 }
 
@@ -1227,6 +1241,8 @@ fn test_cli_search_extend_mismatch_penalty() -> Result<(), Box<dyn std::error::E
 fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
     let index_path = temp_dir.path().join("target_index.db");
+    // The fits below were measured with Pr(same) from each region; the index stores that
+    // rule and every search here uses it.
     kmerseek()
         .args([
             "index",
@@ -1252,8 +1268,6 @@ fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error
             let mut cmd = kmerseek();
             cmd.args([
                 "search",
-                "--pr-same-from",
-                "region",
                 "--query",
                 TEST_CED9_FASTA,
                 "--target",
@@ -1348,6 +1362,8 @@ fn test_cli_index_refuses_bad_extension_scoring() -> Result<(), Box<dyn std::err
 fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
     let index_path = temp_dir.path().join("target_index.db");
+    // The fits below were measured with Pr(same) from each region; the index stores that
+    // rule and every search here uses it.
     kmerseek()
         .args([
             "index",
@@ -1389,8 +1405,6 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
             let mut cmd = kmerseek();
             cmd.args([
                 "search",
-                "--pr-same-from",
-                "region",
                 "--query",
                 TEST_CED9_FASTA,
                 "--target",
@@ -1417,7 +1431,7 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
         ),
     );
     // Without a fit the regions are still extended, but carry no Karlin-Altschul E-value:
-    // every region_evalue is the run E-value.
+    // every region_evalue is the run E-value times the step factor.
     let mut reader = csv::Reader::from_path(temp_dir.path().join("out.csv"))?;
     let header = reader.headers()?.clone();
     let col = |name: &str| header.iter().position(|h| h == name).unwrap();
@@ -1430,7 +1444,7 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
     let extended = rows.iter().filter(|r| r[mismatches].parse::<u32>().unwrap() > 0).count();
     assert_eq!(extended, 71);
     assert!(rows.iter().all(|r| r[ka_evalue].is_empty()));
-    assert!(rows.iter().all(|r| r[source].starts_with("run")));
+    assert!(rows.iter().all(|r| &r[source] == "run_step"));
     search(&["--extend-mismatch-penalty", "3", "--ka-queries", "25"])?.success().stderr(
         predicate::str::contains(
             "Karlin-Altschul: K 0.0505, r_database 0.916 (fitted now: 25 database queries, 9854 regions; r_database 0.916",
@@ -1474,6 +1488,9 @@ fn test_cli_ka_r_database_reproduces_the_stored_fit() -> Result<(), Box<dyn std:
     let first = reader.records().next().expect("one row per score bin")?;
     let k = first[column("k")].to_string();
     let r_database = first[column("r_database")].to_string();
+    // The rule the fit was made with, which a search given this K must count Pr(same) by:
+    // the default, `pair`, as the index was built without --pr-same-from.
+    assert_eq!(&first[column("pr_same_from")], "pair");
     // Those strings must parse back to exactly the fit the index stored, on every row.
     let stored_fit = crate::index::ProteomeIndex::open_for_search(&index_path)?
         .ka_calibration(crate::search::ExtensionScoring::new(
@@ -1590,6 +1607,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
         let stem = survival.file_stem().unwrap().to_str().unwrap();
         let out = temp_dir.path().join(format!("index_{n_queries}_{null}_{stem}.db"));
         let mut cmd = kmerseek();
+        // The fits below were measured with Pr(same) from each region.
         cmd.args([
             "index",
             "--pr-same-from",
@@ -1698,6 +1716,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "query_residues",
             "database_residues",
             "bin_width",
+            "pr_same_from",
         ]
     );
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
@@ -1715,7 +1734,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     // got there. The line is written at full precision so its tail can be plotted on a log
     // axis.
     assert_eq!((&rows[28][1], &rows[28][2], &rows[28][3]), ("1", "0.09476199040546565", ""));
-    // Fit constants repeat on every row.
+    // Fit constants repeat on every row; the last is the rule the fit was made with, the
+    // default, as the index was built without --pr-same-from.
     let constants = |r: &csv::StringRecord| r.iter().skip(5).map(str::to_owned).collect::<Vec<_>>();
     assert!(rows.iter().all(|r| constants(r) == constants(&rows[0])));
     assert_eq!(
@@ -1734,7 +1754,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "1525",
             "1566",
             "9288",
-            "0.5"
+            "0.5",
+            "region"
         ]
     );
     Ok(())
@@ -1767,12 +1788,12 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     let region = ["--pr-same-from", "region"];
     type Search<'a> = (&'a str, Vec<&'a str>, &'a [(&'a str, usize)]);
     let searches: [Search; 6] = [
-        ("exact", vec![], &[("run", 330)]),
+        ("exact", vec![], &[("run_step", 330)]),
         ("extended", extend.to_vec(), &[("ka", 322)]),
         // The whole-protein p-value cut, which scales the chance count of shared k-mers
         // with the target's size, decides which targets reach this search's rows: here
         // ASPP2 (33 rows) and FBX10 (24) fail it and the shorter B2CL1 (8) passes.
-        ("no_lambda", no_lambda.to_vec(), &[("run", 69)]),
+        ("no_lambda", no_lambda.to_vec(), &[("run_step", 69)]),
         (
             "chained",
             [extend.as_slice(), chain.as_slice(), pair.as_slice()].concat(),
@@ -1864,18 +1885,156 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
     search(&["--extend-mismatch-penalty", "2"])?.success().stderr(predicate::str::contains(
         "Karlin-Altschul: no fit (the index has none for mismatch penalty 2, give-up margin 8",
     ));
+    // Under another Pr(same) rule the stored fit still sets the penalty for its give-up
+    // margin, 1.5 for 6 rather than the fallback 2, though its K is not used.
+    search(&["--pr-same-from", "region-scaled", "--extend-xdrop", "6"])?
+        .success()
+        .stderr(predicate::str::contains("Seed extension: mismatch penalty 1.5, give-up margin 6"))
+        .stderr(predicate::str::contains("so their K is not used"));
 
-    // --ka-queries 0 asks to fit nothing, which calibrate cannot do.
+    // --ka-queries 0 fits nothing; this index counted its classes when it was built, so
+    // there is nothing to store either.
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
         .assert()
+        .success()
+        .stderr(predicate::str::contains("The index already stores its class counts"));
+    // With --ka-queries 0 a flag that only sets up a fit would do nothing, so it is
+    // refused before the index is opened.
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
+        .args(["--extend-xdrop", "6", "--ka-survival-out", "unused.csv"])
+        .assert()
         .failure()
-        .stderr(predicate::str::contains("--ka-queries must be at least 1"));
-    // A bad penalty is refused before the index is opened, with the index's wording.
+        .stderr(predicate::str::contains(
+            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-survival-out would do nothing",
+        ));
+    // A bad penalty is refused before the index is opened, with the index's wording: the
+    // default --ka-queries, 200, asks for a fit, so the penalty is checked.
     kmerseek()
         .args(["calibrate", "--target", index_path, "--extend-mismatch-penalty=-1"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("--extend-mismatch-penalty must be above 0 (got -1)"));
+    Ok(())
+}
+
+/// `--pr-same-from region-length-scaled` is stored in the index like any other rule, and a
+/// search given no rule reads it back: it says so on stderr and writes it on every row.
+#[test]
+fn test_cli_pr_same_rule_region_length_scaled_read_back() -> Result<(), Box<dyn std::error::Error>>
+{
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("target_index.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .args(["--pr-same-from", "region-length-scaled"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "Pr(same class) rule stored in the index: region-length-scaled",
+        ));
+    let out = temp_dir.path().join("out.csv");
+    kmerseek()
+        .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+        .args(["--output", out.to_str().unwrap(), "--ka-queries", "0"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: region-length-scaled;"));
+    let mut reader = csv::Reader::from_path(&out)?;
+    let column = reader.headers()?.iter().position(|h| h == "pr_same_from").unwrap();
+    let rules: std::collections::BTreeSet<String> =
+        reader.records().map(|r| r.map(|r| r[column].to_string())).collect::<Result<_, _>>()?;
+    let expected = std::collections::BTreeSet::from(["region-length-scaled".to_string()]);
+    assert_eq!(rules, expected);
+    Ok(())
+}
+
+/// The index keeps the one `--pr-same-from` rule its fits were made with. A search uses it
+/// when given none; another rule leaves the stored fit's K unused, still extends at its
+/// penalty and give-up margin, and prints a warning only when the index holds a fit.
+/// `kmerseek calibrate` refuses another rule when it fits. On an index without class
+/// counts, as kmerseek 0.5.1 wrote them, a `region-database` search stops and names the
+/// command that counts them, `kmerseek calibrate --ka-queries 0`, which stores them and no
+/// fit, and accepts any --pr-same-from since it makes no fit.
+#[test]
+fn test_cli_pr_same_rule_and_class_counts_only() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("target_index.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .args(["--pr-same-from", "region-scaled"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) rule stored in the index: region-scaled"));
+    let out = temp_dir.path().join("out.csv");
+    let search = |extra: &[&str]| {
+        kmerseek()
+            .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+            .args(["--output", out.to_str().unwrap(), "--ka-queries", "0"])
+            .args(extra)
+            .assert()
+    };
+    // No fit stored yet, so another rule leaves nothing unused and there is no warning.
+    search(&["--pr-same-from", "region"])
+        .success()
+        .stderr(predicate::str::contains("WARNING").not())
+        .stderr(predicate::str::contains("Seed extension: off"));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "Stored in the index for --extend-mismatch-penalty 2 --extend-xdrop 8 \
+             --pr-same-from region-scaled",
+        ));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--pr-same-from", "region"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "--pr-same-from region: this index's fits are made with --pr-same-from \
+             region-scaled",
+        ));
+
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: region-scaled;"))
+        .stderr(predicate::str::contains("(stored in the index: 25 database queries"))
+        .stderr(predicate::str::contains("WARNING: --pr-same-from").not());
+    search(&["--pr-same-from", "region", "--extend-mismatch-penalty", "2"])
+        .success()
+        .stderr(predicate::str::contains(
+            "WARNING: --pr-same-from region is not the rule this index's fits were made with \
+             (region-scaled)",
+        ))
+        .stderr(predicate::str::contains("was made with --pr-same-from region-scaled, not region"));
+    // Without --extend-mismatch-penalty the stored fit still sets how regions are extended.
+    search(&["--pr-same-from", "region"])
+        .success()
+        .stderr(predicate::str::contains("Seed extension: mismatch penalty 2, give-up margin 8"));
+    // Every row says which rule it was counted by.
+    let mut reader = csv::Reader::from_path(&out)?;
+    let column = reader.headers()?.iter().position(|h| h == "pr_same_from").unwrap();
+    let rules: std::collections::BTreeSet<String> =
+        reader.records().map(|r| r.map(|r| r[column].to_string())).collect::<Result<_, _>>()?;
+    assert_eq!(rules, std::collections::BTreeSet::from(["region".to_string()]));
+
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_class_counts()?;
+    search(&["--pr-same-from", "region-database"]).failure().stderr(predicate::str::contains(
+        format!("`kmerseek calibrate --target {index_path} --ka-queries 0`"),
+    ));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
+        .args(["--pr-same-from", "region-database"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Stored class counts: 9288 residues in 2 classes"))
+        .stderr(predicate::str::contains("Fitting").not());
+    search(&["--pr-same-from", "region-database"]).success();
     Ok(())
 }
