@@ -12,9 +12,10 @@ for every region CED9 shares with the 300 human BCL2-search proteins, hp_lehning
 
 scripts/evalue_columns_ced9.sbatch runs the kmerseek commands as a Sherlock job.
 
-Without --extend-mismatch-penalty every row's region_evalue is its region_run_evalue
-(the x axis); with it, every row whose pair has a positive lambda reports
-region_ka_evalue (the y axis).
+Every row whose pair has a positive lambda in the extended search reports
+region_ka_evalue (the y axis). An exact row reports region_run_evalue (the x axis) on an
+index that holds no run fit, as the index these CSVs came from did, and
+region_run_fitted_evalue on an index that holds one.
 """
 
 import argparse
@@ -116,7 +117,7 @@ def main():
     label_targets(ax, rows)
     ax.set_xlim(LOW, HIGH)
     ax.set_ylim(LOW, HIGH)
-    ax.set_xlabel("region_run_evalue\n(longest exact run only; region_evalue without extension)")
+    ax.set_xlabel("region_run_evalue\n(longest exact run only, formula alone)")
     ax.set_ylabel("region_ka_evalue\n(whole extended region; region_evalue with extension)")
     pf.shared_legend(
         fig, ncol=1, title="CED9 vs 300 human BCL2-search proteins, hp_lehninger2 k=19"

@@ -19,7 +19,7 @@ use crate::aminoacid::AminoAcidAmbiguity;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{KaCalibration, RunCalibration};
 use crate::kmer_protein_index::{KmerProteinIndex, KmerProteinIndexWriter};
-use crate::search::ExtensionScoring;
+use crate::search::{ExtensionScoring, PrSameScope};
 use crate::sketch::{ProteinSketch, ProteinSketchStore};
 use crate::types::KmerSize;
 use crate::types::MolType;
@@ -59,12 +59,23 @@ const KMERSEEK_VERSION_KEY: &[u8] = b"kmerseek_version";
 /// `SCHEMA_VERSION` must move with any such change.
 const KA_CALIBRATION_KEY: &[u8] = b"ka_calibration";
 /// Key of the one `RunCalibration` an index holds. An index built before the fitted run
-/// E-value has no such key and reads as "no run fit".
+/// E-value has no such key and reads as "no run fit". Its layout is part of the on-disk
+/// schema: bincode is not self-describing, so a field added to, removed from or reordered
+/// in `RunCalibration` reads an older index's fit as wrong numbers rather than failing.
+/// `SCHEMA_VERSION` must move with any such change.
 const RUN_CALIBRATION_KEY: &[u8] = b"run_calibration";
 /// Key of the database's class composition: a bincode `Vec<f64>`, the share of residues in
-/// each class, by class byte. An index built before `--pr-same-from region-database` has
-/// no such key and reads as "no composition stored".
+/// each class, by class byte. Stored only for an index whose rule is
+/// `--pr-same-from region-database`; any other index has no such key and reads as "no
+/// composition stored". Its layout is part of the on-disk schema: `SCHEMA_VERSION` must move
+/// with any change to it.
 const CLASS_COMPOSITION_KEY: &[u8] = b"class_composition";
+/// Key of the one `--pr-same-from` rule the index's fits were made with: a bincode
+/// `PrSameScope`. An index built before the rule was stored has no such key and reads as
+/// `region`, the rule every such index was fitted with. bincode stores the variant's
+/// position, so reordering, removing or inserting a `PrSameScope` variant reads an older
+/// index's rule as another; `SCHEMA_VERSION` must move with any such change.
+const PR_SAME_RULE_KEY: &[u8] = b"pr_same_rule";
 
 /// Number of hash-range shards the k-mer-to-protein index is split into on disk.
 ///
@@ -1520,6 +1531,28 @@ impl ProteomeIndex {
     /// Store the run fit, replacing any earlier one.
     pub fn put_run_calibration(&self, calibration: &RunCalibration) -> IndexResult<()> {
         self.db.put(RUN_CALIBRATION_KEY, bincode::serialize(calibration)?)?;
+        Ok(())
+    }
+
+    /// Delete the run fit, if there is one. A search then reports only the closed-form run
+    /// E-value.
+    pub fn delete_run_calibration(&self) -> IndexResult<()> {
+        self.db.delete(RUN_CALIBRATION_KEY)?;
+        Ok(())
+    }
+
+    /// The `--pr-same-from` rule this index's fits were made with: `region` for an index
+    /// that stores none, since every index built before the rule was stored used it.
+    pub fn pr_same_rule(&self) -> IndexResult<PrSameScope> {
+        match self.db.get(PR_SAME_RULE_KEY)? {
+            Some(bytes) => Ok(bincode::deserialize(&bytes)?),
+            None => Ok(PrSameScope::Region),
+        }
+    }
+
+    /// Store the `--pr-same-from` rule the index's fits are made with.
+    pub fn put_pr_same_rule(&self, rule: PrSameScope) -> IndexResult<()> {
+        self.db.put(PR_SAME_RULE_KEY, bincode::serialize(&rule)?)?;
         Ok(())
     }
 

@@ -78,3 +78,8 @@ harness = false
 [[bench]]
 name = "benchmark_cli"
 harness = false
+
+[lints.rust]
+# cargo tarpaulin builds with --cfg=tarpaulin; tests too slow for its coverage run are
+# marked #[cfg_attr(tarpaulin, ignore)]. Declared here so the cfg is not an unknown one.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(tarpaulin)'] }

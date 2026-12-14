@@ -263,18 +263,21 @@ never `inf`, so a numeric filter such as `awk '$c <= 10'` cannot read it as 0.
 | `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_fitted_evalue`, otherwise `region_run_evalue` | all |
 | `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), `run_fitted`, or `run` | all |
 
-`region_evalue` is never the smaller of the two E-values. Picking the better of two tests
-makes a region look more significant than either test says.
+`region_evalue` is never the smallest of these E-values. Picking the best of several
+tests makes a region look more significant than any one test says.
 
 ### Which one to use
 
-Use `region_evalue`. `region_run_evalue` and `region_ka_evalue` are the two values it is
-chosen from, and `region_evalue_source` says which one it is. Which one you get depends
-only on whether the search was run with `--extend-mismatch-penalty`:
+Use `region_evalue`. It is the first present of `region_ka_evalue`,
+`region_run_fitted_evalue` and `region_run_evalue`, and `region_evalue_source` says which
+one it is:
 
-- without it, every region is exact and `region_evalue` is `region_run_fitted_evalue`, or
-  `region_run_evalue` when the index holds no run fit;
-- with it, `region_evalue` is `region_ka_evalue` on every row whose pair has λ > 0.
+- an extended region whose pair has λ > 0 gets `region_ka_evalue`. A search extends
+  regions at `--extend-mismatch-penalty` when given one, and otherwise at the penalty of
+  the Karlin-Altschul fit stored in the index. An index built with `--ka-queries 0` stores
+  no fit, and a search on it without `--extend-mismatch-penalty` keeps every region exact;
+- every other region gets `region_run_fitted_evalue` when the index holds a run fit made
+  with the search's `--pr-same-from` rule, and `region_run_evalue` when it does not.
 
 Three of CED9's regions against the 300 human proteins in
 `tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz`,
@@ -388,29 +391,42 @@ region_run_fitted_evalue = K_run × m × n × Pr(same)^(r_run × L)
 
 m is the query's length and n the database's residues. `kmerseek index` and
 `kmerseek calibrate` search the calibration queries (`--ka-queries`, `--ka-null`) once
-more with extension off, count the regions at each value of L × ln(1 / Pr(same)), and read
-r_run off the slope of the straight line through ln(count) and K_run off its height. The
-formula alone is r_run = 1 and K_run = 1 − Pr(same). The counts are binned one run
-position wide, and the line needs three run lengths with at least 30 chance regions
-each. An index with fewer (the 20-letter alphabet on a small database) stores no run fit,
-and the column stays empty. An index built before this column has no run fit either:
-`kmerseek calibrate` adds one without rebuilding.
+more with extension off, count the regions at each value of x = L × ln(1 / Pr(same)), and
+read r_run off the slope of the straight line through ln(count) and K_run off its height.
+The formula alone is r_run = 1 and K_run = 1 − Pr(same). The counts are binned one run
+position wide, and the line needs three run lengths with at least 30 chance regions each,
+spanning at least 2 nats of x. An index with fewer (the 20-letter alphabet on a small
+database) stores no run fit, and neither does `cys2`, where one run position is only 0.03
+nats; the column then stays empty. An index built before this column has no run fit
+either: `kmerseek calibrate` adds one without rebuilding. An index holds one run fit:
+`kmerseek calibrate` keeps it unless given `--refit-runs`, and `--no-run-fit` on `index` or
+`calibrate` skips the fit and saves a search of the calibration queries.
+
+Both fits count Pr(same) the way the index's `--pr-same-from` rule says, which
+`kmerseek index` stores. A search uses that rule unless given another; with another rule
+the stored fits do not apply, and `region_evalue` falls back to `region_run_evalue`. The
+search log says which run fit it uses.
 
 On the decoys of the table above, with the fit made on 100 of the 500 decoys shuffled once
 more (test `fitted_run_evalue_on_2mer_shuffled_decoys`):
 
 | alphabet | k | Pr(same) from | run, E <= 1, 10, 100 | fitted, E <= 1, 10, 100 | r_run | K_run |
 |---|---|---|---|---|---|---|
-| `hp_lehninger2` | 15 | region | 4, 107, 1,135 | 9, 154, 1,344 | 1.029 | 0.559 |
-| `gbmr4` | 10 | region | 18, 141, 1,057 | 17, 152, 1,372 | 0.913 | 0.160 |
+| `hp_lehninger2` | 15 | region | 4, 107, 1,135 | 20, 270, 2,347 | 1.004 | 0.229 |
+| `gbmr4` | 10 | region | 18, 141, 1,057 | 26, 201, 1,992 | 0.914 | 0.110 |
 | `protein20` | 5 | region | 6, 66, 697 | no fit | | |
-| `hp_lehninger2` | 15 | proteins | 6, 157, 1,406 | 6, 181, 1,545 | 1.012 | 0.534 |
-| `gbmr4` | 10 | proteins | 28, 178, 1,464 | 36, 224, 1,678 | 1.027 | 0.725 |
+| `hp_lehninger2` | 15 | proteins | 6, 157, 1,406 | 21, 243, 2,042 | 1.014 | 0.389 |
+| `gbmr4` | 10 | proteins | 28, 178, 1,464 | 47, 351, 2,467 | 1.042 | 0.541 |
 | `protein20` | 5 | proteins | 7, 87, 865 | no fit | | |
 
-Calibrated is 24, 240 and about 2,175 (at E <= 100 a calibrated E-value calls some pairs
-twice, and a pair is counted once). Run lengths are whole numbers, so a correct fit gives
-between Pr(same) and 1 times the calibrated count, as for `region_run_evalue` above.
+Calibrated is 24, 238 and 2,175 query-target pairs: each of the 12,000 pairs expects
+x / 500 chance hits at E <= x, and 12,000 × (1 − e^(−x / 500)) of them have at least one
+(23.98, 237.6 and 2,175.2). The table above counts chance hits, 24 and 240; the two
+differ because a pair with two chance hits is one pair. The fitted counts are 0.83 to
+1.14 times calibrated, except `gbmr4` with Pr(same) from the whole proteins at E <= 1 and
+10 (1.96 and 1.48 times): there the fitted E-values are too small. Run lengths are whole
+numbers, so a correct fit gives between Pr(same)^r_run and 1 times the calibrated count,
+as for `region_run_evalue` above.
 
 ![Decoy pairs called by the closed-form and the fitted run E-value](docs/images/run_evalue_fitted_decoys.png)
 

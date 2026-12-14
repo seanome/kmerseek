@@ -43,7 +43,7 @@ use crate::errors::IndexResult;
 use crate::index::ProteomeIndex;
 use crate::search::{
     karlin_altschul_lambda, ExtensionScoring, KaCalibrationReport, KaCalibrationSettings, KaParams,
-    KaSource, ProteinSearcher, DEFAULT_MISMATCH_PENALTY,
+    KaSource, PrSameScope, ProteinSearcher, RunCalibrationReport, DEFAULT_MISMATCH_PENALTY,
 };
 
 /// One fitted (r_database, K), stored in the index under `ka_calibration` and looked up
@@ -214,6 +214,15 @@ pub const MIN_FIT_POINTS: usize = 4;
 /// fit, and each further position there is about 17 times rarer, so a fourth bin with
 /// `MIN_BIN_COUNT` runs would need about 17 times the calibration queries.
 pub const RUN_MIN_FIT_POINTS: usize = 3;
+
+/// Narrowest run-fit window accepted, in nats of x = run_length ln(1 / Pr(same)). Over 2
+/// nats the expected count falls about 7-fold, so the slope r_run is read off a real drop.
+/// A narrower window leaves r_run to counting noise, and a search then carries that slope
+/// out to runs many times longer than any in the fit. Under `cys2`, where nearly every
+/// residue is in one class, Pr(same) is about 0.97, one run position is 0.03 nats, and the
+/// `FIT_WINDOW` bins of a fit span 0.2 nats: a fit there called chance pairs at E-values
+/// down to 1e-95, so it is refused.
+pub const RUN_MIN_FIT_NATS: f64 = 2.0;
 
 /// A bin whose ln count sits more than this many units of counting noise (one unit is
 /// 1 / sqrt(count)) above the line fitted to the bins below it is where related pairs
@@ -456,7 +465,24 @@ pub fn fit_bins_from(bins: &ScoreBins, min_points: usize) -> Option<ScoreFit> {
 
 /// Bins the ratio baseline is fitted on: the lowest usable ones, where real and shuffled
 /// sequences agree best (on SCOPe40 their slopes differ by 1% over scores 20 to 27).
-const REFERENCE_BASE: usize = 8;
+pub const REFERENCE_BASE: usize = 8;
+
+/// Bins the ratio baseline of an extended-region fit takes: always `REFERENCE_BASE`.
+pub fn ka_reference_base(_usable: usize) -> usize {
+    REFERENCE_BASE
+}
+
+/// Bins the ratio baseline of a run fit takes, out of `usable` bins: half of them, at least
+/// `RUN_MIN_FIT_POINTS` and at most `REFERENCE_BASE`.
+///
+/// Why not `REFERENCE_BASE` as for extended regions: a run bin is one run position wide,
+/// so a run fit often has 8 usable bins or fewer, and a baseline of 8 would take all of
+/// them and test none for relatives. Taking half leaves the upper bins to the test: with 4
+/// usable bins one is tested, with 6 three. With 3 there is nothing left to test, and the
+/// fit is read off a line that may hold relatives.
+pub fn run_reference_base(usable: usize) -> usize {
+    REFERENCE_BASE.min(RUN_MIN_FIT_POINTS.max(usable / 2))
+}
 
 /// Fit ln(regions with score S) against S for `scores`, stopping where the curve starts to
 /// rise relative to `reference`, the same queries shuffled.
@@ -477,15 +503,17 @@ pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<Sc
 
 /// `fit_scores_with_reference` on scores already counted per bin.
 pub fn fit_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Option<ScoreFit> {
-    fit_bins_with_reference_from(bins, reference, MIN_FIT_POINTS)
+    fit_bins_with_reference_from(bins, reference, MIN_FIT_POINTS, ka_reference_base)
 }
 
-/// `fit_bins_with_reference` with the fewest bins a line may be read off given; see
-/// `fit_bins_from`.
+/// `fit_bins_with_reference` with the fewest bins a line may be read off given (see
+/// `fit_bins_from`), and how many of the usable bins the ratio baseline takes
+/// (`ka_reference_base` or `run_reference_base`).
 pub fn fit_bins_with_reference_from(
     bins: &ScoreBins,
     reference: &ScoreBins,
     min_points: usize,
+    base_len: fn(usize) -> usize,
 ) -> Option<ScoreFit> {
     let reference_bins: std::collections::HashMap<i64, u64> =
         reference.per_bin().into_iter().collect();
@@ -500,7 +528,7 @@ pub fn fit_bins_with_reference_from(
         return None;
     }
     let ratio = |&(s, c, r): &(i64, u64, u64)| (s as f64, (c as f64).ln() - (r as f64).ln());
-    let base: Vec<(f64, f64)> = usable.iter().take(REFERENCE_BASE).map(ratio).collect();
+    let base: Vec<(f64, f64)> = usable.iter().take(base_len(usable.len())).map(ratio).collect();
     let (slope, intercept) = line_through_f64(&base);
     let mut accepted = base.len();
     let mut bend_score = None;
@@ -665,9 +693,13 @@ impl RunParams {
 ///
 /// The fit is the one `KaCalibration` documents, on x = run_length ln(1 / pr_same) of
 /// every region in place of lambda S: a straight line through ln(regions in each bin of
-/// x), minus its slope `r_run`, its height `k`.
+/// x), minus its slope `r_run`, its height `k`. As there, bin b covers x in
+/// [b w, (b + 1) w), w = `bin_width`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct RunCalibration {
+    /// Where the calibration search counted each region's Pr(same) from. A search that
+    /// counts it another way does not use this fit.
+    pub pr_same_from: PrSameScope,
     /// What the calibration queries were.
     pub null: DecoyNull,
     /// For the `Database` null, how the reference queries that decide where the fit stops
@@ -708,23 +740,32 @@ impl RunCalibration {
     pub fn params(&self) -> RunParams {
         RunParams { k: self.k, r_run: self.r_run }
     }
+
+    /// The fit window in nats of x = run_length ln(1 / pr_same).
+    pub fn x_range(&self) -> (f64, f64) {
+        (self.score_lo as f64 * self.bin_width, (self.score_hi + 1) as f64 * self.bin_width)
+    }
+
+    /// Number of bins the line was fitted on.
+    pub fn n_fit_points(&self) -> i64 {
+        self.score_hi - self.score_lo + 1
+    }
 }
 
+/// One line: what was searched, what was fitted, and where the line was read.
 impl std::fmt::Display for RunCalibration {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (lo, hi) = self.x_range();
         write!(
             f,
-            "{} {} queries, {} regions; r_run {:.3} per nat of run_length ln(1 / pr_same) \
-             (1 = closed form holds), K_run {:.4}, fit on x {:.1}..{:.1}, rms {:.3}",
-            self.n_queries,
-            self.null,
-            self.n_regions,
-            self.r_run,
-            self.k,
-            self.score_lo as f64 * self.bin_width,
-            (self.score_hi + 1) as f64 * self.bin_width,
-            self.rms_residual,
-        )
+            "{} {} queries, {} regions, Pr(same) from {}; r_run {:.3} per nat of run_length \
+             ln(1 / pr_same) (1 = closed form holds), K_run {:.4}, fit on x {lo:.1}..{hi:.1}",
+            self.n_queries, self.null, self.n_regions, self.pr_same_from, self.r_run, self.k,
+        )?;
+        if let Some(bend) = self.bend_score {
+            write!(f, ", counts rise above the line from x {:.1}", bend as f64 * self.bin_width)?;
+        }
+        write!(f, ", rms {:.3}", self.rms_residual)
     }
 }
 
@@ -949,16 +990,49 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
     })
 }
 
-/// Fit r_database and K on `settings.n_queries` calibration queries of the index just
-/// built and store the fit in the index. Also prints the closed-form lambda and K for the
-/// database's own composition, so the effect of the seed requirement and of real sequence
-/// structure on each is visible. `pr_same_from` is where the calibration search counts each
-/// region's Pr(same) from; a search must use the same. `survival_out` gets the curve the
-/// fit was read from.
+/// The warning to print for a run fit whose window spans fewer nats than a full
+/// Karlin-Altschul window (`FIT_WINDOW` bins of `BIN_WIDTH`, 4 nats), as
+/// `short_fit_warning` does for a Karlin-Altschul fit with fewer bins. Nats, not bins: a run
+/// bin is one run position, 0.7 nats wide with 2 classes and 2.8 with 20, so a full window
+/// of 8 run bins would ask for far longer runs than an extended-region fit reads. None for
+/// a window of 4 nats or more.
+pub fn short_run_fit_warning(fit: &RunCalibration) -> Option<String> {
+    let (lo, hi) = fit.x_range();
+    (hi - lo < FIT_WINDOW as f64 * BIN_WIDTH).then(|| {
+        let stop = fit.bend_score.map_or("the chance runs ran out above it".to_string(), |b| {
+            format!("counts rise above the line from x {:.1}", b as f64 * fit.bin_width)
+        });
+        format!(
+            "WARNING: the run fit has only {} bins (x {lo:.1}..{hi:.1}); {stop}. A slope read \
+             off few bins is uncertain. More --ka-queries gives a second opinion.",
+            fit.n_fit_points()
+        )
+    })
+}
+
+/// Whether `calibrate_index` fits the run E-value's K_run and r_run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunFitChoice {
+    /// Fit none (`--no-run-fit`); a run fit already stored is kept.
+    Skip,
+    /// Fit only when the index holds no run fit.
+    IfMissing,
+    /// Fit, and replace any run fit stored (`kmerseek calibrate --refit-runs`).
+    Refit,
+}
+
+/// Fit r_database and K on `settings.n_queries` calibration queries of the index and store
+/// the fit in the index, then the run fit as `run_fit` asks. Also prints the closed-form
+/// lambda and K for the database's own composition, so the effect of the seed requirement
+/// and of real sequence structure on each is visible. Each region's Pr(same) is counted
+/// the way the index's stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with
+/// the same rule can use the fits. Under `region-database` the class composition is
+/// stored first when the index lacks it. `survival_out` gets the curve the Karlin-Altschul
+/// fit was read from, written after both fits are stored.
 pub fn calibrate_index(
     index: ProteomeIndex,
     settings: KaCalibrationSettings,
-    pr_same_from: crate::search::PrSameScope,
+    run_fit: RunFitChoice,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
     let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
@@ -972,9 +1046,9 @@ pub fn calibrate_index(
         }
     );
     let mut searcher = ProteinSearcher::new(index)?;
-    searcher.set_pr_same_scope(pr_same_from);
-    searcher.store_database_composition()?;
-    eprintln!("  Pr(same class) from: {pr_same_from:?}");
+    let rule = searcher.pr_same_scope();
+    eprintln!("  Pr(same class) from: {rule} (the rule stored in the index)");
+    store_composition_if_needed(&mut searcher)?;
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));
@@ -988,45 +1062,125 @@ pub fn calibrate_index(
             if let Some(warning) = short_fit_warning(fit) {
                 eprintln!("  {warning}");
             }
-            // Store before writing the CSV, so a bad output path cannot throw away the fit.
             searcher.index().put_ka_calibration(fit)?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}"
             );
-            if let Some(path) = survival_out {
-                write_survival_csv(path, fit, &report).map_err(|e| {
-                    anyhow::anyhow!("could not write --ka-survival-out {}: {e}", path.display())
-                })?;
-                eprintln!("  Survival curve written to {}", path.display());
-            }
         }
         None => eprintln!("  {}", refused_fit_message(&report)),
     }
-    calibrate_runs(&mut searcher, settings)
+    calibrate_runs(&mut searcher, settings, run_fit)?;
+    // Written after both fits are stored, so a bad output path cannot throw either away.
+    if let (Some(path), Some(fit)) = (survival_out, &report.fitted) {
+        write_survival_csv(path, fit, &report).map_err(|e| {
+            anyhow::anyhow!("could not write --ka-survival-out {}: {e}", path.display())
+        })?;
+        eprintln!("  Survival curve written to {}", path.display());
+    }
+    Ok(())
+}
+
+/// Under `PrSameScope::RegionDatabase`, count and store the database's class composition
+/// when the index does not hold it yet. Under every other rule nothing is counted: only
+/// `region-database` reads it, and counting reads every stored sequence.
+pub fn store_composition_if_needed(searcher: &mut ProteinSearcher) -> IndexResult<()> {
+    if searcher.pr_same_scope() == PrSameScope::RegionDatabase
+        && !searcher.has_database_composition()
+    {
+        eprintln!(
+            "  Counting the database's class composition for --pr-same-from region-database..."
+        );
+        searcher.store_database_composition()?;
+        eprintln!("  Stored the class composition in the index");
+    }
+    Ok(())
 }
 
 /// Fit r_run and K_run on the same calibration queries with extension off, and store the
-/// fit in the index. With too few runs to fit, nothing is stored and searches report only
-/// the closed-form `region_run_evalue`.
+/// fit in the index, as `choice` asks. A fit that replaces a stored one prints both. A
+/// refused fit stores nothing and deletes any run fit stored before, so searches report
+/// only the closed-form `region_run_evalue`.
 fn calibrate_runs(
     searcher: &mut ProteinSearcher,
     settings: KaCalibrationSettings,
+    choice: RunFitChoice,
 ) -> IndexResult<()> {
+    let stored = searcher.index().run_calibration()?;
+    match (choice, &stored) {
+        (RunFitChoice::Skip, _) => {
+            eprintln!(
+                "Skipping the run fit (--no-run-fit); a run fit already in the index is kept."
+            );
+            return Ok(());
+        }
+        (RunFitChoice::IfMissing, Some(old)) => {
+            eprintln!(
+                "Keeping the run fit the index already holds ({old}). Pass --refit-runs to \
+                 replace it with one made on these calibration queries."
+            );
+            return Ok(());
+        }
+        _ => {}
+    }
     eprintln!("Fitting r_run and K_run for the run E-value on the same queries, extension off...");
     let report = searcher.calibrate_runs(settings)?;
-    match &report.fitted {
-        Some(fit) => {
-            eprintln!("  {fit}");
+    match (&report.fitted, stored) {
+        (Some(fit), old) => {
+            match old {
+                Some(old) => {
+                    eprintln!("  Replacing the stored run fit.\n  Was: {old}\n  Now: {fit}")
+                }
+                None => eprintln!("  {fit}"),
+            }
+            if let Some(warning) = short_run_fit_warning(fit) {
+                eprintln!("  {warning}");
+            }
             searcher.index().put_run_calibration(fit)?;
             eprintln!("  Stored in the index; region_run_fitted_evalue uses it");
         }
-        None => eprintln!(
-            "  {} queries gave {} runs, too few score bins to fit; nothing stored, and \
-             region_run_fitted_evalue stays empty.",
-            report.n_queries, report.n_regions
+        (None, None) => eprintln!(
+            "  {} Nothing stored; region_run_fitted_evalue stays empty.",
+            refused_run_fit_message(&report)
         ),
+        (None, Some(old)) => {
+            searcher.index().delete_run_calibration()?;
+            eprintln!(
+                "  {} The run fit stored before ({old}) is deleted, since it was made on other \
+                 calibration queries. region_run_fitted_evalue stays empty and region_evalue \
+                 falls back to region_run_evalue.",
+                refused_run_fit_message(&report)
+            );
+        }
     }
     Ok(())
+}
+
+/// Why no run fit was made.
+fn refused_run_fit_message(report: &RunCalibrationReport) -> String {
+    let searched = if report.n_reference_queries == 0 {
+        format!("{} queries gave {} runs", report.n_queries, report.n_regions)
+    } else {
+        format!(
+            "{} queries gave {} runs and {} shuffled queries gave {} chance runs",
+            report.n_queries,
+            report.n_regions,
+            report.n_reference_queries,
+            report.n_reference_regions
+        )
+    };
+    match report.refused_window {
+        Some((lo, hi)) => format!(
+            "{searched}, but the line was read off x {lo:.2}..{hi:.2}, {:.2} nats, less than the \
+             {RUN_MIN_FIT_NATS} nats a slope needs: one run position is only {:.3} nats here. \
+             No run fit.",
+            hi - lo,
+            report.bin_width
+        ),
+        None => format!(
+            "{searched}, but fewer than {RUN_MIN_FIT_POINTS} run-length bins above the peak \
+             hold {MIN_BIN_COUNT} of them, too few to fit. No run fit."
+        ),
+    }
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
@@ -1144,6 +1298,15 @@ mod tests {
     fn test_run_evalue_midp_by_hand() {
         assert_eq!(run_evalue_midp(0.5, 16, 300.0, 3000.0, 10.0), 5.218_391_418_457_031);
         assert_eq!(run_evalue_midp(0.25, 8, 300.0, 3000.0, 10.0), 6.494_426_727_294_922);
+    }
+
+    /// The run fit's ratio baseline takes half the usable bins, at least 3 and at most 8, so
+    /// with 4 usable bins or more at least one is tested for relatives.
+    #[test]
+    fn run_reference_base_leaves_bins_to_test() {
+        let bases: Vec<usize> = [3, 4, 6, 7, 8, 12, 16, 20].map(run_reference_base).to_vec();
+        assert_eq!(bases, [3, 3, 3, 3, 4, 6, 8, 8]);
+        assert_eq!(ka_reference_base(4), REFERENCE_BASE);
     }
 
     /// E_fitted = K_run m n pr_same^(r_run L). With the closed form's own constants at two

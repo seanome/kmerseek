@@ -4,16 +4,18 @@
     python scripts/plot_run_evalue_fitted.py
 
 The 25 BCL-2-like test proteins against 500 decoys (each protein shuffled 20 times keeping
-its dipeptide counts), leaving out each query's own 20 shuffles. For each cutoff x, the
-query-target pairs whose best region has an E-value at or below x, divided by the number a
-calibrated E-value gives: 12,000 (1 - e^(-0.96 x / 480)), which is 24, 240 and 2,175 at
-x = 1, 10 and 100. K_run and r_run are fitted on 100 of the 500 decoys, shuffled once
-more, so the 25 queries are held out of the fit.
+its dipeptide counts), leaving out each query's own 20 shuffles: 12,000 query-target
+pairs. For each cutoff x, the pairs whose best region has an E-value at or below x,
+divided by the number a calibrated E-value gives. Each pair expects x / 500 chance hits,
+so 12,000 (1 - e^(-x / 500)) pairs have at least one: 23.98, 237.6 and 2,175.2, written
+24, 238 and 2,175, at x = 1, 10 and 100. K_run and r_run are fitted on 100 of the 500
+decoys, shuffled once more, so the 25 queries are held out of the fit.
 
 The counts are the ones the test `fitted_run_evalue_on_2mer_shuffled_decoys` pins
 (src/rust/tests/test_run_evalue.rs); change them here when that test changes. A run
 length is a whole number, so the runs passing a cutoff have E-values from the cutoff
-times Pr(same) up to the cutoff: a correct E-value lands in the shaded band.
+times Pr(same) up to the cutoff: a correct E-value lands in the shaded band. Above it,
+the E-values are too small.
 """
 
 import math
@@ -29,10 +31,10 @@ CUTOFFS = [1, 10, 100]
 N_PAIRS = 25 * 480
 # (alphabet, k, Pr(same) counted from, database Pr(same), closed-form counts, fitted counts)
 CASES = [
-    ("hp_lehninger2", 15, "each region", 0.50, [4, 107, 1135], [9, 154, 1344]),
-    ("gbmr4", 10, "each region", 0.41, [18, 141, 1057], [17, 152, 1372]),
-    ("hp_lehninger2", 15, "the two proteins", 0.50, [6, 157, 1406], [6, 181, 1545]),
-    ("gbmr4", 10, "the two proteins", 0.41, [28, 178, 1464], [36, 224, 1678]),
+    ("hp_lehninger2", 15, "each region", 0.50, [4, 107, 1135], [20, 270, 2347]),
+    ("gbmr4", 10, "each region", 0.41, [18, 141, 1057], [26, 201, 1992]),
+    ("hp_lehninger2", 15, "the two proteins", 0.50, [6, 157, 1406], [21, 243, 2042]),
+    ("gbmr4", 10, "the two proteins", 0.41, [28, 178, 1464], [47, 351, 2467]),
 ]
 CLOSED_FORM = pf.OKABE_ITO["vermillion"]
 FITTED = pf.OKABE_ITO["blue"]
@@ -40,8 +42,8 @@ BAND = "#dddddd"
 
 
 def calibrated(cutoff):
-    """Pairs a calibrated E-value calls at `cutoff`: 0.96 x chance hits per query on 480 decoys."""
-    return N_PAIRS * (1 - math.exp(-0.96 * cutoff / 480))
+    """Pairs a calibrated E-value calls at `cutoff`: each pair expects cutoff / 500 chance hits."""
+    return N_PAIRS * (1 - math.exp(-cutoff / 500))
 
 
 def draw_case(ax, case):
@@ -54,7 +56,8 @@ def draw_case(ax, case):
     ax.set_xscale("log")
     ax.set_xticks(CUTOFFS, [str(x) for x in CUTOFFS])
     ax.minorticks_off()
-    ax.set_ylim(0, 2)
+    # Headroom above 2 keeps the panel label clear of gbmr4 from the proteins at E <= 1 (1.96).
+    ax.set_ylim(0, 2.5)
     ax.set_xlabel("E-value cutoff")
     ax.text(0.03, 0.97, f"{alphabet}, k = {ksize}\nPr(same) from {scope}",
             transform=ax.transAxes, va="top", fontsize=6)

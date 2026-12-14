@@ -5,7 +5,8 @@ scores an ungapped alignment, and reports the result in two CSV columns: `region
 the number of regions at least this good expected between an unrelated query and the
 whole database (smaller is better), and `region_ka_bits`, the same evidence on BLAST's
 bit scale (larger is better). A region that was not extended, or whose pair has no
-positive λ, has an empty `region_ka_evalue` and is ranked by `region_run_evalue` instead;
+positive λ, has an empty `region_ka_evalue` and is ranked by the run E-value instead:
+`region_run_fitted_evalue` when the index holds a run fit, `region_run_evalue` when not;
 the README section "E-values in the CSV" lists every E-value column. This page names every quantity in the formula, says where
 each one comes from, and shows the fit that supplies the two constants. The code is in
 `src/rust/evalue.rs` and the search side of `src/rust/search.rs`.
@@ -96,7 +97,8 @@ Both are fitted by `kmerseek index` and stored in the index under their C and X.
 with the same pair reads them back; a search with another pair fits its own on
 `--ka-queries` database sequences first. When there is no fit and no `--ka-k`, the search
 still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` empty and
-reports `region_run_evalue` as `region_evalue`; the search log says why there is no fit.
+reports `region_run_fitted_evalue` as `region_evalue`, or `region_run_evalue` when the
+index holds no run fit; the search log says why there is no fit and which run fit it uses.
 
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a
 whole fit given by hand, such as the one another index stored: copy `k` and `r_database`
