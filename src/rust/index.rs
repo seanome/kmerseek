@@ -2953,10 +2953,6 @@ mod tests {
         Ok(())
     }
 
-    /// A rule a later kmerseek added at the end of `PrSameScope` is stored as the next
-    /// position, 4 (bincode writes a variant as its position, a 4-byte little-endian u32).
-    /// It reads as a rule this version does not know instead of stopping every load: no
-    /// fits are read, and a fit cannot be stored.
     /// An index stores its rule as the variant's position, so a rule added later must go at
     /// the end: these are the positions kmerseek 0.6.0 writes, and an index written by an
     /// earlier build of this list must read back as the same rule.
@@ -2970,6 +2966,10 @@ mod tests {
         }
     }
 
+    /// A rule a later kmerseek added at the end of `PrSameScope` is stored as the next
+    /// position, 5 (bincode writes a variant as its position, a 4-byte little-endian u32).
+    /// It reads as a rule this version does not know instead of stopping every load: no
+    /// fits are read, and a fit cannot be stored.
     #[test]
     fn test_unknown_pr_same_rule_reads_as_none() -> Result<()> {
         use crate::evalue::KaCalibration;
@@ -5168,7 +5168,10 @@ mod tests {
         };
         assert_eq!(
             index_filename("x.fasta", &settings),
-            "x.fasta.hp_lehninger2.k15.scaled1.nolowcomplexity.pr-same-from-region-database.kmerseek.rocksdb"
+            concat!(
+                "x.fasta.hp_lehninger2.k15.scaled1.nolowcomplexity",
+                ".pr-same-from-region-database.kmerseek.rocksdb"
+            )
         );
         let region = FilenameSettings {
             remove_low_complexity: false,

@@ -258,7 +258,7 @@ never `inf`, so a numeric filter such as `awk '$c <= 10'` cannot read it as 0.
 | column | what it is | on which rows |
 |---|---|---|
 | `region_run_length` | L, the longest run inside the region where query and target are in the same class at every position. The region's length for an exact region; the longest stretch without a mismatch for an extended one. | all |
-| `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from` has three other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
+| `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from` has four other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
 | `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below) | all |
 | `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose pair has λ > 0; empty otherwise |
@@ -425,8 +425,8 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 | value | Pr(same) is counted from | use it |
 |---|---|---|
 | `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | whenever `region_evalue` can be the run E-value: without extension, and with extension where a region gets no Karlin-Altschul E-value (see the cost below) |
-| `region-scaled` | the same, times the overlap of the two proteins' class compositions | to compare; of the three region values, closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`, the run E-value times (1 + Pr(same)) / 2), but see the low-complexity cost below |
-| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it passes the low-complexity check, and is inside the rule in 16 of 18 proteome and SCOPe40 searches (below) |
+| `region-scaled` | the same, times the overlap of the two proteins' class compositions | to compare; of the four region values, closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`, the run E-value times (1 + Pr(same)) / 2; see the decoy figure below), but see the low-complexity cost below |
+| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it keeps the two low-complexity decoys below, DSPP against TBC1D10B and elastin against FMN2, not significant (run E-values 3.9 and 1.4 million), and gives 0.5 to 2 chance hits per query (at a run E-value of 1, read at mid-p) in 16 of 18 searches of 2,000 shuffled human proteins against the yeast and mouse proteomes and of SCOPe40 (below) |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made with kmerseek 0.4.x or earlier |
 
@@ -466,7 +466,9 @@ circles are `region_run_evalue`, filled circles `region_run_evalue_midp`. `regio
 and `region-database` come closer to 240 than `region` in every panel, and only `protein`
 goes over it (gbmr4, 246). `region-length-scaled` sits between `region` and `region-scaled`:
 at `region`'s count under hp_lehninger2 (154 against 153), where runs are long and there
-are two classes, and near `region-scaled`'s under protein20 (106 against 115). Test `region_run_evalue_on_2mer_shuffled_decoys`; drawn by
+are two classes, and near `region-scaled`'s under protein20 (106 against 115). Of the four
+region values, `region-scaled` at mid-p comes closest to 240 in all three panels (177, 221
+and 115). Test `region_run_evalue_on_2mer_shuffled_decoys`; drawn by
 `scripts/plot_pr_same_rules_decoys.py`.
 
 On larger databases (seanome/2024-kmerseek-analysis PR 234), chance or different-fold
@@ -515,25 +517,28 @@ E-value, and it stays not significant only because its run E-value is 37,850. Te
 
 `region-length-scaled` is a try at keeping the correction without that cost. A region's
 count has two parts: its own A agreeing positions, and alpha pseudo-counts spread by what
-the two whole proteins predict (2 per class). The overlap corrects the second part only,
-so it is raised to that part's share, alpha / (A + alpha):
+the two whole proteins predict (2 per class present in both proteins). The overlap corrects
+the second part only, so it is raised to that part's share, alpha / (A + alpha):
 
 ```text
 pr_same = region's Pr(same) x overlap^(alpha / (A + alpha))
 ```
 
 For the DSPP decoy against TBC1D10B, A is 60 and alpha is 4, so the overlap of 0.832
-becomes 0.832^(4/64) = 0.989. For a run of 7 under protein20, alpha is 40 and the share
-is 40/47, so nearly the whole overlap stays.
+becomes 0.832^(4/64) = 0.989. Under protein20 alpha is 2 per amino acid present in both
+proteins, so up to 40: for a run of 7 between two proteins that each hold all 20 amino
+acids the share is 40/47, so nearly the whole overlap stays.
 
 | chance match, hp_lehninger2 | run E-value, `region` | `region-length-scaled` | `region-scaled` |
 |---|---|---|---|
 | DSPP decoy against TBC1D10B | 7.5 | 3.9 | 1.7e-4 |
 | elastin decoy against FMN2 | 1.4 million | 1.4 million | 37,850 |
 
-Both low-complexity decoys stay not significant, and a short run in a large alphabet,
-where the pilot found `region` most too cautious, keeps most of the correction. The
-exponent is a choice, not derived. On the larger databases above it is inside the rule in
+Both low-complexity decoys stay not significant, and a short run in a large alphabet keeps
+most of the correction. That is where the searches of seanome/2024-kmerseek-analysis PR 234
+(2,000 shuffled human proteins against yeast and mouse, and SCOPe40) found `region` most
+too cautious: on SCOPe40 under protein20 it makes a 7-position run's E-value 2.3 times too
+large. The exponent is a choice, not derived. On the larger databases above it is inside the rule in
 16 of its 18 searches, the same count as `region-scaled`. Every proteome search is inside,
 including mouse gbmr4 (1.63, where `region-scaled` gives 2.23) and mouse hsdm17 (0.87).
 The two misses are hsdm17 on SCOPe40: 0.45 on the real queries and 0.36 on the shuffled
