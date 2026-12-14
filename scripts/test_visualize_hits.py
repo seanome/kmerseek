@@ -113,17 +113,21 @@ def test_resolve_query_names_no_match_returns_empty():
 # --- merge_regions_by_target / _build_hit -----------------------------------
 
 def _step_factor(pr_same):
-    """(1 - pr_same) / ln(1 / pr_same), the share of a cutoff that chance runs fill on
-    average; 1 at pr_same 1 and above, the limit, as evalue::run_step_factor gives."""
-    if pr_same >= 1:
+    """(1 - pr_same) / ln(1 / pr_same), written as evalue::run_step_factor writes it: 1 when
+    1 - pr_same is below 1e-12 (the limit at 1), otherwise (1 - pr_same) / -ln(pr_same)."""
+    one_minus = 1 - pr_same
+    if one_minus < 1e-12:
         return 1.0
-    return (1 - pr_same) / math.log(1 / pr_same)
+    return one_minus / -math.log(pr_same)
 
 
-def test_step_factor_matches_rust_at_both_ends():
-    """0.5 / ln 2 at pr_same 0.5 (evalue::test_run_step_factor_by_hand), 1 at pr_same 1."""
+def test_step_factor_matches_rust():
+    """The values evalue::test_run_step_factor_by_hand and test_run_step_factor_tiny_pr_same
+    pin: 0.5 / ln 2 at 0.5, 1 at 1 and within 1e-12 of it, 1 / (20 ln 10) at 1e-20."""
     assert _step_factor(0.5) == pytest.approx(0.721_347_520_444_481_7, rel=1e-15)
     assert _step_factor(1.0) == 1.0
+    assert _step_factor(1 - 1e-13) == 1.0
+    assert _step_factor(1e-20) == pytest.approx(0.021_714_724_095_162_59, rel=1e-15)
 
 
 # region_subseq/target_subseq below are real residues 1-10 of CED9 and BCL2

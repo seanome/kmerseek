@@ -4,17 +4,22 @@ for every region CED9 shares with the 300 human BCL2-search proteins, hp_lehning
 
     F=tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz
     kmerseek index --input $F --output idx.db --ksize 19 --alphabet hp_lehninger2
-    kmerseek search --query tests/testdata/fasta/ced9.fasta --target idx.db \
-        --output ced9_k19_extended.csv --ksize 19 --alphabet hp_lehninger2 \
-        --min-shared-kmers 0 --max-pvalue 1 --extend-mismatch-penalty 2
+    for p in 0 2; do
+        kmerseek search --query tests/testdata/fasta/ced9.fasta --target idx.db \
+            --output ced9_k19_penalty$p.csv --ksize 19 --alphabet hp_lehninger2 \
+            --min-shared-kmers 0 --max-pvalue 1 --extend-mismatch-penalty $p
+    done
+    mv ced9_k19_penalty0.csv ced9_k19_exact.csv
+    mv ced9_k19_penalty2.csv ced9_k19_extended.csv
     python scripts/plot_evalue_columns_ced9.py ced9_k19_extended.csv \
         -o docs/images/evalue_columns_ced9_bcl2_human_k19
 
 scripts/evalue_columns_ced9.sbatch runs the kmerseek commands as a Sherlock job.
 
-Without --extend-mismatch-penalty every row's region_evalue is its region_run_evalue
-(the x axis) times (1 - Pr(same)) / ln(1 / Pr(same)); with it, every row whose pair has a
-positive lambda reports region_ka_evalue (the y axis).
+With --extend-mismatch-penalty 0 the search is exact and every row's region_evalue is its
+region_run_evalue (the x axis) times (1 - Pr(same)) / ln(1 / Pr(same)). Without the flag
+the search extends at the penalty of the fit `kmerseek index` stored (2). With penalty 2,
+every row whose own Pr(same) gives a positive lambda reports region_ka_evalue (the y axis).
 """
 
 import argparse

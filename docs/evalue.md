@@ -4,9 +4,10 @@
 scores an ungapped alignment, and reports the result in two CSV columns: `region_ka_evalue`,
 the number of regions at least this good expected between an unrelated query and the
 whole database (smaller is better), and `region_ka_bits`, the same evidence on BLAST's
-bit scale (larger is better). A region that was not extended, or whose pair has no
+bit scale (larger is better). A region that was not extended, or whose own `u` gives no
 positive λ, has an empty `region_ka_evalue` and is ranked by `region_run_evalue` times
-(1 − Pr(same)) / ln(1 / Pr(same)) instead (`region_evalue`, source `run_step`);
+(1 − u) / ln(1 / u) instead (`region_evalue`, source `run_step`), where u is the chance
+that a query position and a target position fall in the same class (below);
 the README section "E-values in the CSV" lists every E-value column. This page names every quantity in the formula, says where
 each one comes from, and shows the fit that supplies the two constants. The code is in
 `src/rust/evalue.rs` and the search side of `src/rust/search.rs`.
@@ -100,7 +101,7 @@ another pair fits its own on `--ka-queries` database sequences first. A search w
 another `--pr-same-from` still extends at the stored C and X but does not use the stored
 K: it fits its own, or takes `--ka-k`. When there is no fit and no `--ka-k`, the search
 still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` empty and
-reports `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)) as `region_evalue`; the
+reports `region_run_evalue` × (1 − u) / ln(1 / u) as `region_evalue`; the
 search log says why there is no fit.
 
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a

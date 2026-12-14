@@ -16,9 +16,8 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_step_factor, DecoyNull,
+    EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -832,9 +831,8 @@ pub struct SearchResultCsv {
     pub region_run_evalue: Option<f64>,
     /// region_run_evalue x (1 + region_pr_same) / 2 (see MatchedRegion::run_evalue_midp).
     pub region_run_evalue_midp: Option<f64>,
-    /// region_ka_evalue when present, otherwise region_run_evalue times the share of a
-    /// cutoff that chance runs fill (see MatchedRegion::evalue). Empty only when neither
-    /// can be computed.
+    /// region_ka_evalue when present, otherwise region_run_evalue times the step factor
+    /// (see MatchedRegion::evalue). Empty only when neither can be computed.
     pub region_evalue: Option<f64>,
     /// `ka`, `ka_chain` or `run_step`: which E-value region_evalue is.
     pub region_evalue_source: Option<EvalueSource>,
@@ -1235,9 +1233,10 @@ pub struct MatchedRegion {
 
     /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise `run_evalue`
     /// times the step factor, (1 - pr_same) / ln(1 / pr_same) (`evalue::run_evalue_step`). Run
-    /// lengths are whole numbers, so a cut on `run_evalue` lets through, on average, only that
-    /// share of the chance runs it promises: 0.72 with two classes, 0.34 at protein20. The step
-    /// factor removes that gap on average, so one cutoff reads the same in every alphabet. Never
+    /// lengths are whole numbers, so a cut at `run_evalue` 10 passes on average 7.2 chance runs
+    /// with two classes and 3.4 at protein20, not 10. The step factor makes it 10 on average
+    /// over where the cut falls; one set of proteins can still differ by alphabet (see
+    /// `region_run_evalue_on_2mer_shuffled_decoys`). Never
     /// the smaller of the Karlin-Altschul and run values, since picking the better of two tests
     /// makes a region look more significant than either test says. None only when neither can be
     /// computed.
@@ -2771,19 +2770,15 @@ impl ProteinSearcher {
     fn score_runs(&self, regions: &mut [MatchedRegion], m: f64) {
         let n_targets = self.stats.total_signatures as f64;
         for region in regions.iter_mut() {
-            region.run_evalue = region
+            // The run E-value once, then its mid-p and step-factor versions from it: the same
+            // products `evalue::run_evalue_midp` and `evalue::run_evalue_step` compute.
+            let run = region
                 .pr_same
                 .filter(|_| region.run_length > 0)
-                .map(|p| run_evalue(p, region.run_length, m, self.db_n_residues, n_targets));
-            region.run_evalue_midp = region
-                .pr_same
-                .filter(|_| region.run_length > 0)
-                .map(|p| run_evalue_midp(p, region.run_length, m, self.db_n_residues, n_targets));
-            let run_step = region
-                .pr_same
-                .filter(|_| region.run_length > 0)
-                .map(|p| run_evalue_step(p, region.run_length, m, self.db_n_residues, n_targets));
-            region.choose_evalue(run_step);
+                .map(|p| (p, run_evalue(p, region.run_length, m, self.db_n_residues, n_targets)));
+            region.run_evalue = run.map(|(_, e)| e);
+            region.run_evalue_midp = run.map(|(p, e)| e * (1.0 + p) / 2.0);
+            region.choose_evalue(run.map(|(p, e)| e * run_step_factor(p)));
         }
     }
 
@@ -6706,7 +6701,7 @@ mod tests {
             r.choose_evalue(run_step);
             (r.evalue, r.evalue_source)
         };
-        let step = run_evalue_step(0.5, 16, 300.0, 3000.0, 10.0);
+        let step = crate::evalue::run_evalue_step(0.5, 16, 300.0, 3000.0, 10.0);
         let (e, source) = with(None, Some(step), 1);
         assert_relative_eq!(
             e.unwrap(),
@@ -6958,7 +6953,22 @@ mod tests {
 
     /// In an exact search (no extension) the elastin decoy's longest run against FMN2 is not
     /// the extended region of `nb344_regions` (FMN2 870, 1-based). It is 60 positions
-    /// starting at FMN2 1119 (1-based), 59 hydrophobic and 1 polar. `region` gives it a run
+    /// starting at FMN2 1119 (1-based), 59 hydrophobic and 1 polar (h: AFGILMPVWY):
+    ///
+    /// ```text
+    /// ELN decoy    45  FPGGVLPGAGAAPGGLGVLGVVGAAAAAAD  74
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhp
+    ///                  ||||||||||||||||||||||||||||||
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhp
+    /// FMN2       1119  PPPPPLPGAGIPPPPPLPGAGIPPPPPLPR  1148
+    ///
+    /// ELN decoy    75  AAGGFGLPGAGAAGLLGVGAAAGPGLGVGI  104
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+    ///                  ||||||||||||||||||||||||||||||
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+    /// FMN2       1149  VGIPPPPPLPGAGIPPPPPLPGAGIPPPPP  1178
+    /// ```
+    /// `region` gives it a run
     /// E-value of 518, not significant; `region-scaled` gives 0.50, which calls this chance
     /// match significant.
     #[test]

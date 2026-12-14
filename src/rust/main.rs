@@ -294,9 +294,11 @@ enum Commands {
         /// extended at that penalty, but K comes from a fit made now or --ka-k. An index with
         /// no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
-        /// pair has a positive lambda; exact regions' `region_evalue` is `region_run_evalue`
-        /// times (1 - Pr(same)) / ln(1 / Pr(same)), the share of a cutoff that chance runs
-        /// fill on average.
+        /// region's own Pr(same) (the chance that a query position and a target position fall
+        /// in the same class) gives a positive lambda; other regions' `region_evalue` is
+        /// `region_run_evalue` times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run
+        /// lengths being whole numbers: without it a cut at 10 passes on average 7.2 chance
+        /// runs with two classes and 3.4 at protein20.
         #[arg(long)]
         extend_mismatch_penalty: Option<f64>,
 
@@ -324,7 +326,7 @@ enum Commands {
         /// two sequences' class frequencies (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
         /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
-        /// falls back to on every other row (times (1 - Pr(same)) / ln(1 / Pr(same))), needs
+        /// falls back to on every other row (times (1 - u) / ln(1 / u)), needs
         /// no K.
         #[arg(long)]
         ka_k: Option<f64>,
@@ -405,8 +407,8 @@ enum Commands {
         /// calibrated on ordinary sequence at E <= 10 (chance pairs called among the BCL-2-like
         /// test proteins' shuffles in an exact search under three alphabets: 184, 238 and 231
         /// against a calibrated 240; `region-length-scaled` 157, 209 and 210). At E <= 1 under
-        /// gbmr4 it calls too many: 41 against a calibrated 24, where `region-length-scaled` calls
-        /// 35 and `region-database` 37. Its run E-value also calls some low-complexity chance
+        /// gbmr4 and protein20 it calls too many: 41 and 34 against a calibrated 24, where
+        /// `region-length-scaled` calls 35 and 34 and `region-database` 37 and 49. Its run E-value also calls some low-complexity chance
         /// matches significant. Extension guards against that only for a region with a
         /// Karlin-Altschul E-value, which needs a fit and, at mismatch penalty 2, Pr(same) below
         /// 2/3; any other region's `region_evalue` is its run E-value times
