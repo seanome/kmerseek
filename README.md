@@ -209,15 +209,16 @@ regions](#prsame-in-low-complexity-regions)), gives λ as the positive root of
 `u e^λ + (1 - u) e^(-Cλ) = 1`. When `u ≥ C / (1 + C)` no positive root exists, which is
 what two hydrophobic runs look like, and the region gets 0 bits and an empty
 `region_ka_evalue`: agreement is what those two stretches do by default. Its
-`region_evalue` is then the run E-value times the step factor (see [One cutoff across
-alphabets](#one-cutoff-across-alphabets)). The
-same happens on every row when the index has no fit for the penalty and none can be made:
-the regions are still extended, and the log says why there is no K. `K` is the
-fraction of the m × n cells that can start a region. It depends on the alphabet, the
-seed length, the penalty, the give-up margin and the database, so `kmerseek index` fits
-it on the index itself (`--ka-queries`, 200 by default): it searches that many of the
-index's own sequences against it, and reads K and a correction to λ, `r_database`, off
-the straight line that ln(regions at score S) makes against S below the related pairs.
+`region_evalue` is then the run E-value times the step factor, (1 − Pr(same)) /
+ln(1 / Pr(same)), which corrects for run lengths being whole numbers (see [One cutoff
+across alphabets](#one-cutoff-across-alphabets)). The same happens on every row when the
+index has no fit for the penalty and none can be made: the regions are still extended,
+and the log says why there is no K. `K` is the fraction of the m × n cells that can start
+a region. It depends on the alphabet, the seed length, the penalty, the give-up margin
+and the database, so `kmerseek index` fits it on the index itself (`--ka-queries`, 200 by
+default): it searches that many of the index's own sequences against it, and reads K and
+a correction to λ, `r_database`, off the straight line that ln(regions at score S) makes
+against S below the related pairs.
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`
@@ -251,8 +252,11 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 
 ## E-values in the CSV
 
-Every row is one matched region, and every row gets an E-value. It is the number of
-regions at least this good that an unrelated query would turn up in the whole database. Rank
+Every row is one matched region, and every row gets an E-value. `region_ka_evalue` and
+`region_run_evalue` are the number of regions at least this good that an unrelated query
+would turn up in the whole database. On a `run_step` row, `region_evalue` is
+`region_run_evalue` times the step factor, so a cutoff on it passes as many chance regions
+as it says on average over where the cutoff falls, not one region's expected count. Rank
 and filter by `region_evalue`. A value that could not be computed is an empty field,
 never `inf`, so a numeric filter such as `awk '$c <= 10'` cannot read it as 0.
 
@@ -272,13 +276,14 @@ makes a region look more significant than either test says.
 
 ### Which one to use
 
-Use `region_evalue`. It is chosen from `region_ka_evalue` and `region_run_evalue`, and
-`region_evalue_source` says which one it came from. Which one you get depends
-only on whether the search was run with `--extend-mismatch-penalty`:
+Use `region_evalue`. It is `region_ka_evalue` when the region has one, otherwise
+`region_run_evalue` times the step factor, and `region_evalue_source` says which (`ka`,
+`ka_chain` or `run_step`):
 
-- without it, every region is exact and `region_evalue` is `region_run_evalue` times
-  (1 − Pr(same)) / ln(1 / Pr(same));
-- with it, `region_evalue` is `region_ka_evalue` on every row whose pair has λ > 0.
+- in an exact search (`--extend-mismatch-penalty 0`, or no flag on an index with no fit),
+  every row is `run_step`;
+- in an extended search, a row is `ka` (or `ka_chain`) when its pair has λ > 0 and there
+  is a K, and `run_step` when the pair has no positive λ or there is no fit.
 
 Three of CED9's regions against the 300 human proteins in
 `tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz`,
@@ -294,9 +299,7 @@ Three of CED9's regions against the 300 human proteins in
 | BCL2_HUMAN | exact | 162-181 | 19 | 0 | 19 | 79.5 | empty | 58.6 | `run_step` |
 | BCL2_HUMAN | extended | 162-188 | 26 | 2 | 19 | 51.7 | 32.1 | 32.1 | `ka` |
 
-These numbers come from a new run of the commands in `scripts/plot_evalue_columns_ced9.py`;
-the earlier table was measured before Pr(same) was counted from each region, so its run
-E-values, the index's fit (K, `r_database`) and its region count all differ from these.
+These numbers come from a run of the commands in `scripts/plot_evalue_columns_ced9.py`.
 
 In the exact search `region_evalue` is `region_run_evalue` times the step factor,
 (1 − Pr(same)) / ln(1 / Pr(same)), 0.72 to 0.74 here
@@ -440,7 +443,8 @@ Under `region`, `protein20` stays low, at 106.
 
 The cost: `region_evalue` can call more chance hits than its cutoff says. At E <= 1 it
 calls 40 pairs at `gbmr4` and 42 at `protein20` under `protein`, where 24 is calibrated.
-40 and 42 are 1.7 times the calibrated 24: inside 0.5 to 2 times, but too many. The step
+40 and 42 are 1.7 and 1.8 times the calibrated 24: inside 0.5 to 2 times, but too many.
+The most in the table is 49, at `protein20` under `region-database`, 2.0 times. The step
 factor is right on average over where a cutoff falls, not for every set of proteins. At
 `gbmr4` it calls
 more than 24 under every rule (31 to 41), and at `protein20` under every rule but `region`

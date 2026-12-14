@@ -7037,6 +7037,16 @@ mod tests {
     /// run is 33, so its run E-value moves from `region`'s 1,406,867 by
     /// (0.80444 / 0.80551)^33 x (1 - 0.80444) / (1 - 0.80551) = 0.957 x 1.0055 = 0.962
     /// (0.96201 with the diagonals term, which does not depend on Pr(same)) to 1,353,418.
+    /// Neither region has a Karlin-Altschul E-value, so the `region_evalue` a user cuts on is
+    /// the run E-value times the step factor, (1 - Pr(same)) / ln(1 / Pr(same)):
+    ///
+    /// ```text
+    ///            step factor                              region_evalue
+    /// DSPP       (1 - 0.70649) / ln(1 / 0.70649) = 0.84476   3.87874 x 0.84476   = 3.2766
+    /// elastin    (1 - 0.80444) / ln(1 / 0.80444) = 0.89867   1,353,418 x 0.89867 = 1,216,282
+    /// ```
+    ///
+    /// DSPP stays above 1, so it is still not called at E <= 1.
     /// The DSPP region drawn residue by residue, and both decoys under `region`, `protein`
     /// and SEG: `docs/images/region_pr_same_nb344.png`.
     #[test]
@@ -7060,6 +7070,12 @@ mod tests {
         assert_relative_eq!(eln.pr_same.unwrap(), 0.804435614145007, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 1353417.9321745709, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
+        // region_evalue: the run E-value times the step factor.
+        assert_relative_eq!(dspp.evalue.unwrap(), 3.276616364918453, max_relative = 1e-9);
+        assert_eq!(dspp.evalue_source, Some(EvalueSource::RunStep));
+        assert!(dspp.evalue.unwrap() > 1.0);
+        assert_relative_eq!(eln.evalue.unwrap(), 1216281.6894966443, max_relative = 1e-9);
+        assert_eq!(eln.evalue_source, Some(EvalueSource::RunStep));
         Ok(())
     }
 

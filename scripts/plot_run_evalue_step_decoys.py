@@ -42,6 +42,22 @@ COUNTS = {
     "region-database": ([114, 165, 83], [158, 225, 213]),
 }
 
+# A count this close to the calibrated line would have its label drawn over the line.
+NEAR_LINE = 10
+
+
+def annotate_count(ax, x, value):
+    """Write the count to the right of its marker. A count within NEAR_LINE of the
+    calibrated line gets its label just below the line (or just above it, for a count
+    above 240), so the label does not cover the line."""
+    style = {"fontsize": 5, "bbox": {"fc": "white", "ec": "none", "pad": 0.3}, "zorder": 3}
+    if abs(value - CALIBRATED) > NEAR_LINE:
+        ax.annotate(str(value), (x, value), xytext=(4, 0), textcoords="offset points", va="center", **style)
+    elif value <= CALIBRATED:
+        ax.annotate(str(value), (x, CALIBRATED), xytext=(4, -2), textcoords="offset points", va="top", **style)
+    else:
+        ax.annotate(str(value), (x, CALIBRATED), xytext=(4, 2), textcoords="offset points", va="bottom", **style)
+
 
 def main():
     pf.use_style()
@@ -60,16 +76,7 @@ def main():
         )
         for x, n, s in zip(xs, plain, step):
             for value in (n, s):
-                ax.annotate(
-                    str(value),
-                    (x, value),
-                    xytext=(4, 0),
-                    textcoords="offset points",
-                    va="center",
-                    fontsize=5,
-                    bbox={"fc": "white", "ec": "none", "pad": 0.3},
-                    zorder=3,
-                )
+                annotate_count(ax, x, value)
         ax.set_xticks(xs, ALPHABETS, fontsize=5)
         ax.set_xlim(-0.4, len(ALPHABETS) - 0.4)
         ax.set_ylim(0, 300)

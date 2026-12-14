@@ -385,7 +385,8 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// | region-database      | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
 ///
 /// The average does not hold for every set of proteins: at E <= 1 gbmr4 and protein20 pass
-/// 40 and 42 under `protein`, 1.7 times the calibrated 24. At E <= 10 the three alphabets
+/// 40 and 42 under `protein`, 1.7 and 1.8 times the calibrated 24, and protein20 passes 49
+/// under `region-database`, 2.0 times, the most in the table. At E <= 10 the three alphabets
 /// are within 1.3 times of each other under `protein` (216 to 274) and `region-scaled` (184
 /// to 238), where the plain run E-value is about 2 times apart (87 to 178, 82 to 164). Under
 /// `region` protein20 stays low (106 against 156 and 195). hp_lehninger2 at k=12 gives the

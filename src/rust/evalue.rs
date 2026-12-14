@@ -626,8 +626,11 @@ pub fn run_step_factor(pr_same: f64) -> f64 {
     if one_minus < 1e-12 {
         return 1.0;
     }
-    // ln(1 / pr_same) = -ln(1 + (pr_same - 1)), accurate when pr_same is close to 1.
-    one_minus / -(pr_same - 1.0).ln_1p()
+    // ln(1 / pr_same). Near 1, -ln(1 + (pr_same - 1)) keeps the digits that -ln(pr_same)
+    // loses; far below 1, pr_same - 1 rounds to -1 (below about 1e-16) and ln_1p gives -inf,
+    // so -ln(pr_same) is used there.
+    let ln_inverse = if pr_same < 0.5 { -pr_same.ln() } else { -(pr_same - 1.0).ln_1p() };
+    one_minus / ln_inverse
 }
 
 /// The run E-value times the step factor: `run_evalue` x `run_step_factor(pr_same)`. This is
@@ -636,7 +639,8 @@ pub fn run_step_factor(pr_same: f64) -> f64 {
 /// runs that pass `E_step <= x` number `x`. One set of proteins can still be off. On the
 /// BCL-2 decoy test with Pr(same) from the two whole proteins, 216, 259 and 274 pairs pass
 /// E <= 10 under hp_lehninger2, gbmr4 and protein20, where 240 is calibrated; at E <= 1,
-/// gbmr4 and protein20 pass 40 and 42, where 24 is: 1.7 times calibrated. See
+/// gbmr4 and protein20 pass 40 and 42, where 24 is: 1.7 and 1.8 times calibrated. The most
+/// in that test is 49 at protein20 with Pr(same) from `region-database`, 2.0 times. See
 /// `region_run_evalue_on_2mer_shuffled_decoys`.
 pub fn run_evalue_step(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64) -> f64 {
     run_evalue(pr_same, run_length, m, n, n_targets) * run_step_factor(pr_same)
@@ -1060,6 +1064,19 @@ mod tests {
         assert_eq!(run_step_factor(1.0), 1.0);
         assert!((run_step_factor(0.999_999) - 1.0).abs() < 1e-6);
         assert_relative_eq!(run_step_factor(0.0607), 0.335_247_382_942_390_4, max_relative = 1e-15);
+    }
+
+    /// At a tiny pr_same, 1 - pr_same rounds to 1 and ln(1 / pr_same) = 20 ln 10 =
+    /// 46.051701859880914 at 1e-20, so the factor is 1 / 46.0517... = 0.021714724095162590.
+    /// `ln_1p(pr_same - 1)` would give ln_1p(-1) = -inf there, and a factor of 0.
+    #[test]
+    fn test_run_step_factor_tiny_pr_same() {
+        assert_relative_eq!(run_step_factor(1e-20), 0.021_714_724_095_162_59, max_relative = 1e-15);
+        assert_relative_eq!(
+            run_step_factor(1e-300),
+            1.0 / 690.775_527_898_213_7,
+            max_relative = 1e-15
+        );
     }
 
     /// E_step = E_run x step factor, from the two `run_evalue` values of `test_run_evalue_by_hand`.
