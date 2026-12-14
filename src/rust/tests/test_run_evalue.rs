@@ -106,7 +106,7 @@ fn exact_search(
         ProteomeIndex::new(dir.path().join("t"), ksize, SCALED_ALL_KMERS, moltype, true).unwrap();
     index.process_fasta(target_fasta, 0, DEFAULT_BATCH_SIZE).unwrap();
     let mut searcher = ProteinSearcher::new(index).unwrap();
-    searcher.set_pr_same_scope(scope);
+    searcher.set_pr_same_scope(scope).unwrap();
     // process_fasta streams sketches to disk; read them back to recount compositions.
     searcher.index().load_state().unwrap();
     let targets = sorted_by_name(searcher.index());

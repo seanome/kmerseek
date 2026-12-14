@@ -831,13 +831,14 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
 /// built and store the fit in the index. Also prints the closed-form lambda and K for the
 /// database's own composition, so the effect of the seed requirement and of real sequence
-/// structure on each is visible. `pr_same_from` is where the calibration search counts each
-/// region's Pr(same) from; a search must use the same. `survival_out` gets the curve the
-/// fit was read from.
+/// structure on each is visible. Each region's Pr(same) is counted the way the index's
+/// stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with the same rule can use
+/// the fit. Under `region-database` the class composition is counted and stored first when
+/// the index lacks it; under the other rules nothing is counted. `survival_out` gets the
+/// curve the fit was read from.
 pub fn calibrate_index(
     index: ProteomeIndex,
     settings: KaCalibrationSettings,
-    pr_same_from: crate::search::PrSameScope,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
     let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
@@ -851,9 +852,12 @@ pub fn calibrate_index(
         }
     );
     let mut searcher = ProteinSearcher::new(index)?;
-    searcher.set_pr_same_scope(pr_same_from);
-    searcher.ensure_database_composition()?;
-    eprintln!("  Pr(same class) from: {pr_same_from:?}");
+    let rule = searcher.index_pr_same_rule();
+    if rule == crate::search::PrSameScope::RegionDatabase {
+        searcher.ensure_database_composition()?;
+    }
+    searcher.set_pr_same_scope(rule)?;
+    eprintln!("  Pr(same class) from: {rule} (the rule stored in the index)");
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));
@@ -870,7 +874,7 @@ pub fn calibrate_index(
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             searcher.index().put_ka_calibration(fit)?;
             eprintln!(
-                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}"
+                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop} --pr-same-from {rule}"
             );
             if let Some(path) = survival_out {
                 write_survival_csv(path, fit, &report).map_err(|e| {

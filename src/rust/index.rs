@@ -19,8 +19,8 @@ use crate::aminoacid::AminoAcidAmbiguity;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::KaCalibration;
 use crate::kmer_protein_index::{KmerProteinIndex, KmerProteinIndexWriter};
-use crate::search::ExtensionScoring;
-use crate::sketch::{ProteinSketch, ProteinSketchStore};
+use crate::search::{ExtensionScoring, PrSameScope};
+use crate::sketch::{ProteinSketch, ProteinSketchStore, StoredSequences};
 use crate::types::KmerSize;
 use crate::types::MolType;
 
@@ -60,9 +60,31 @@ const KMERSEEK_VERSION_KEY: &[u8] = b"kmerseek_version";
 const KA_CALIBRATION_KEY: &[u8] = b"ka_calibration";
 /// Key of the database's class counts: a bincode `Vec<u64>` of 256 numbers, the residues in
 /// each class over every stored sequence, by class byte. Written with the metadata. An
-/// index built with kmerseek 0.5.1 or earlier has no such key and reads as "no composition
-/// stored".
+/// index built with kmerseek 0.5.1 or earlier has no such key, and counts whose sum is not
+/// the metadata's `total_residues` are not used; both read as "no composition stored"
+/// (`StoredComposition::Missing`). Its layout is part of the on-disk schema:
+/// `SCHEMA_VERSION` must move with any change to it.
 const CLASS_COUNTS_KEY: &[u8] = b"class_counts";
+/// Key of the one `--pr-same-from` rule the index's fits were made with: a bincode
+/// `PrSameScope`. An index built before the rule was stored has no such key and reads as
+/// `region`, the rule every such index was fitted with. bincode stores the variant's
+/// position, so reordering, removing or inserting a `PrSameScope` variant reads an older
+/// index's rule as another; `SCHEMA_VERSION` must move with any such change.
+const PR_SAME_RULE_KEY: &[u8] = b"pr_same_rule";
+
+/// What an index holds of the database's class composition
+/// (`ProteomeIndex::class_composition`).
+#[derive(Debug, Clone, PartialEq)]
+pub enum StoredComposition {
+    /// No class counts that can be used: none stored (an index made by kmerseek 0.5.1 or
+    /// earlier), or counts whose sum is not the index's `total_residues`.
+    Missing,
+    /// Class counts stored, but the index holds no residues: it stores no sequences to
+    /// count.
+    Empty,
+    /// The share of residues in each class, by class byte: 256 numbers that sum to 1.
+    Shares(Vec<f64>),
+}
 
 /// Number of hash-range shards the k-mer-to-protein index is split into on disk.
 ///
@@ -278,6 +300,10 @@ pub struct ProteomeIndex {
     // None for a freshly constructed index (nothing saved yet) and for indexes
     // built before version stamping existed.
     kmerseek_version: Option<String>,
+
+    // Whether the database was opened read-only (`open_for_search`), so nothing can be
+    // stored in it. Checked before a long pass whose result would be written.
+    read_only: bool,
 }
 
 impl ProteomeIndex {
@@ -417,6 +443,7 @@ impl ProteomeIndex {
             kmer_windows_examined: AtomicUsize::new(0),
             low_complexity_kmers_removed: AtomicUsize::new(0),
             kmerseek_version,
+            read_only: false,
         }
     }
 
@@ -1290,7 +1317,9 @@ impl ProteomeIndex {
         // multiple search processes to query the same index concurrently. This is the
         // only read-only open; `load()` and `get_index_parameters()` build on it.
         let db = DB::open_for_read_only(&opts, path, false)?;
-        Self::from_saved_db(db)
+        let mut index = Self::from_saved_db(db)?;
+        index.read_only = true;
+        Ok(index)
     }
 
     /// Open a finished index read-write, to store a Karlin-Altschul fit in it
@@ -1535,23 +1564,113 @@ impl ProteomeIndex {
         }
     }
 
-    /// The database's class composition as last saved: the share of residues in each
-    /// class, by class byte. None for an index saved without class counts (kmerseek 0.5.1
-    /// or earlier) and for one with no residues.
-    pub fn class_composition(&self) -> IndexResult<Option<Vec<f64>>> {
-        let Some(counts) = self.read_class_counts()? else {
-            return Ok(None);
-        };
+    /// The database's class composition, from the class counts the index holds. Counts
+    /// whose sum is not `total_residues` read as `Missing`: they cannot be the composition
+    /// of the sequences the run E-value's n counts.
+    pub fn class_composition(&self) -> StoredComposition {
+        let state = self.ingest.lock();
+        let Some(counts) = &state.class_counts else { return StoredComposition::Missing };
         let total: u64 = counts.iter().sum();
-        Ok((total > 0).then(|| counts.iter().map(|&n| n as f64 / total as f64).collect()))
+        if total != state.total_residues {
+            return StoredComposition::Missing;
+        }
+        if total == 0 {
+            return StoredComposition::Empty;
+        }
+        StoredComposition::Shares(counts.iter().map(|&n| n as f64 / total as f64).collect())
     }
 
-    /// Store class counts made by reading every stored sequence, for an index that was
-    /// saved without them. Later sequences are added to these counts.
-    pub fn put_class_counts(&self, counts: &[u64; 256]) -> IndexResult<()> {
-        self.db.put(CLASS_COUNTS_KEY, bincode::serialize(&counts.to_vec())?)?;
-        self.ingest.lock().class_counts = Some(counts.to_vec());
+    /// Residues in each class over every stored sequence, by class byte, read from the
+    /// `sig_{md5}` keys in parallel. Only the sequences are decoded (`StoredSequences`). The
+    /// class sequence is the one `search::class_sequence` uses: the encoded sequence, or the
+    /// raw one for `protein20`, which stores no encoded one.
+    fn count_class_residues(&self) -> IndexResult<Vec<u64>> {
+        use rayon::prelude::*;
+        let total_signatures = self.signature_count();
+        let chunks = total_signatures.div_ceil(self.target_chunk);
+        let mut md5s = Vec::with_capacity(total_signatures);
+        for chunk in 0..chunks {
+            md5s.extend(self.read_target_chunk(chunk, chunks)?);
+        }
+        let raw_is_class = self.moltype == "protein20";
+        md5s.par_iter()
+            .map(|md5| -> IndexResult<Vec<u64>> {
+                let mut counts = vec![0u64; 256];
+                let Some(bytes) = self.db.get(format!("sig_{md5}").as_bytes())? else {
+                    return Err(IndexError::CorruptIndex(format!("signature {md5} is missing")));
+                };
+                let stored: StoredSequences = bincode::deserialize(&bytes)?;
+                let sequence = match stored.encoded_sequence {
+                    Some(encoded) => Some(encoded),
+                    None if raw_is_class => stored.raw_sequence,
+                    None => None,
+                };
+                for &class in sequence.unwrap_or_default().as_bytes() {
+                    counts[class as usize] += 1;
+                }
+                Ok(counts)
+            })
+            .try_reduce(
+                || vec![0u64; 256],
+                |mut a, b| {
+                    a.iter_mut().zip(b).for_each(|(x, y)| *x += y);
+                    Ok(a)
+                },
+            )
+    }
+
+    /// Count the database's classes by reading every stored sequence once, and store the
+    /// counts, for an index saved without usable ones (kmerseek 0.5.1 or earlier, or counts
+    /// that do not add up to `total_residues`). Later sequences are added to these counts.
+    /// Refused on an index opened read-only, before anything is read, and when the count
+    /// does not come to `total_residues`: then nothing is stored.
+    pub fn count_and_store_class_counts(&self) -> IndexResult<()> {
+        if self.read_only {
+            return Err(anyhow::anyhow!(
+                "the index at {} is open read-only, so class counts cannot be stored in it; \
+                 open it with `ProteomeIndex::open_for_calibration`",
+                self.db.path().display()
+            )
+            .into());
+        }
+        let n_sequences = self.signature_count();
+        eprintln!("  Counting the database's classes over {n_sequences} stored sequences...");
+        let counts = self.count_class_residues()?;
+        let counted: u64 = counts.iter().sum();
+        let total_residues = self.total_residues();
+        if counted != total_residues {
+            return Err(IndexError::CorruptIndex(format!(
+                "counted {counted} residues in the stored class sequences, but the index \
+                 holds {total_residues}; class counts not stored. A sequence stored without \
+                 its encoded form under a reduced alphabet has residues but no classes: \
+                 rebuild the index with `kmerseek index`"
+            )));
+        }
+        self.db.put(CLASS_COUNTS_KEY, bincode::serialize(&counts)?)?;
+        let n_classes = counts.iter().filter(|&&n| n > 0).count();
+        eprintln!("  Stored class counts: {counted} residues in {n_classes} classes");
+        self.ingest.lock().class_counts = Some(counts);
         Ok(())
+    }
+
+    /// The `--pr-same-from` rule this index's fits were made with: `region` for an index
+    /// that stores none, since every index built before the rule was stored used it.
+    pub fn pr_same_rule(&self) -> IndexResult<PrSameScope> {
+        match self.db.get(PR_SAME_RULE_KEY)? {
+            Some(bytes) => Ok(bincode::deserialize(&bytes)?),
+            None => Ok(PrSameScope::Region),
+        }
+    }
+
+    /// Store the `--pr-same-from` rule the index's fits are made with.
+    pub fn put_pr_same_rule(&self, rule: PrSameScope) -> IndexResult<()> {
+        self.db.put(PR_SAME_RULE_KEY, bincode::serialize(&rule)?)?;
+        Ok(())
+    }
+
+    /// Directory of the index's database.
+    pub fn path(&self) -> &Path {
+        self.db.path()
     }
 
     /// Remove the saved class counts, leaving the index as kmerseek 0.5.1 wrote it.
@@ -1965,7 +2084,10 @@ mod tests {
 
     use tempfile::tempdir;
 
-    use crate::index::{ProteomeIndex, SmallestN, SCHEMA_VERSION};
+    use crate::index::{
+        ProteomeIndex, SmallestN, StoredComposition, CLASS_COUNTS_KEY, SCHEMA_VERSION,
+    };
+    use crate::search::PrSameScope;
     use rocksdb::{Direction, IteratorMode};
     use std::cmp::Reverse;
     // Private to the module; needed to forge an unstamped index in
@@ -2654,10 +2776,93 @@ mod tests {
         }
         let reopened = ProteomeIndex::open_for_search(&db_path)?;
         assert_eq!(counts(&reopened)?, (4637, 4651, 9288));
-        let shares = reopened.class_composition()?.unwrap();
+        let StoredComposition::Shares(shares) = reopened.class_composition() else {
+            panic!("no composition: {:?}", reopened.class_composition())
+        };
         assert_eq!(shares.len(), 256);
         assert_eq!(shares[b'h' as usize], 4637.0 / 9288.0);
         assert_eq!(shares[b'p' as usize], 4651.0 / 9288.0);
+        Ok(())
+    }
+
+    /// The class counts are checked against `total_residues`, the n of the run E-value,
+    /// so they describe the same sequences. Every index this version builds passes: under
+    /// protein20, which stores no encoded sequence, both count the raw residues, here the
+    /// 25 test proteins' 9,288, of which 866 are L and 678 A (counted from the FASTA with
+    /// Python's `collections.Counter` over the 25 distinct sequences). Counts with the
+    /// wrong sum, here 1 residue short, read as missing, and
+    /// `count_and_store_class_counts` recounts them from the stored sequences.
+    #[test]
+    fn test_class_counts_must_add_up_to_total_residues() -> Result<()> {
+        let dir = tempdir()?;
+        let db_path = dir.path().join("p20.db");
+        let index = ProteomeIndex::new(&db_path, 5, 1, "protein20", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+        let at_build = index.read_class_counts()?.unwrap();
+        assert_eq!(index.total_residues(), 9288);
+        assert_eq!(at_build.iter().sum::<u64>(), 9288);
+        assert_eq!((at_build[b'L' as usize], at_build[b'A' as usize]), (866, 678));
+
+        let mut short = at_build.clone();
+        short[b'L' as usize] -= 1;
+        index.db.put(CLASS_COUNTS_KEY, bincode::serialize(&short)?)?;
+        index.ingest.lock().class_counts = Some(short);
+        assert_eq!(index.class_composition(), StoredComposition::Missing);
+        index.count_and_store_class_counts()?;
+        assert_eq!(index.read_class_counts()?, Some(at_build.clone()));
+        let StoredComposition::Shares(shares) = index.class_composition() else {
+            panic!("no composition after recounting")
+        };
+        assert_eq!(shares[b'L' as usize], 866.0 / 9288.0);
+        Ok(())
+    }
+
+    /// No class counts at all reads as missing; counts of an index that stores no
+    /// sequences (built with `store_raw_sequences` false) read as empty, not missing,
+    /// since there is nothing to count. Counting needs the index open read-write: through
+    /// `open_for_search` it is refused before any sequence is read, and nothing is stored.
+    #[test]
+    fn test_class_composition_missing_empty_and_read_only() -> Result<()> {
+        let dir = tempdir()?;
+        let no_sequences = ProteomeIndex::new(dir.path().join("bare.db"), 10, 1, "hp", false)?;
+        no_sequences.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+        assert_eq!(no_sequences.total_residues(), 0);
+        assert_eq!(no_sequences.class_composition(), StoredComposition::Empty);
+
+        let db_path = dir.path().join("old.db");
+        {
+            let index = ProteomeIndex::new(&db_path, 10, 1, "hp_lehninger2", true)?;
+            index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+            index.drop_class_counts()?;
+        }
+        let read_only = ProteomeIndex::open_for_search(&db_path)?;
+        assert_eq!(read_only.class_composition(), StoredComposition::Missing);
+        let refused = read_only.count_and_store_class_counts().unwrap_err().to_string();
+        assert!(refused.contains("is open read-only"), "{refused}");
+        drop(read_only);
+        let writable = ProteomeIndex::open_for_calibration(&db_path)?;
+        assert_eq!(writable.read_class_counts()?, None);
+        writable.count_and_store_class_counts()?;
+        let counts = writable.read_class_counts()?.unwrap();
+        assert_eq!((counts[b'h' as usize], counts[b'p' as usize]), (4637, 4651));
+        Ok(())
+    }
+
+    /// The `--pr-same-from` rule an index's fits were made with: `region` when none is
+    /// stored, as for every index made before the rule was stored, and the stored one
+    /// after `put_pr_same_rule`, read back after reopening.
+    #[test]
+    fn test_pr_same_rule_absent_reads_region() -> Result<()> {
+        let dir = tempdir()?;
+        let db_path = dir.path().join("rule.db");
+        {
+            let index = ProteomeIndex::new(&db_path, 10, 1, "hp_lehninger2", true)?;
+            index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+            assert_eq!(index.pr_same_rule()?, PrSameScope::Region);
+            index.put_pr_same_rule(PrSameScope::RegionDatabase)?;
+        }
+        let reopened = ProteomeIndex::open_for_search(&db_path)?;
+        assert_eq!(reopened.pr_same_rule()?, PrSameScope::RegionDatabase);
         Ok(())
     }
 

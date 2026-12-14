@@ -420,8 +420,8 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 
 | value | Pr(same) is counted from | use it |
 |---|---|---|
-| `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | for a search without extension, where `region-scaled` calls a low-complexity chance match significant (see the cost below) |
-| `region-scaled` | the same, times the overlap of the two proteins' class compositions | closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`); with extension on, because of the low-complexity cost below |
+| `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | whenever `region_evalue` can be the run E-value: without extension, and with extension where a region gets no Karlin-Altschul E-value (see the cost below) |
+| `region-scaled` | the same, times the overlap of the two proteins' class compositions | of the three region values, closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`, the run E-value times (1 + Pr(same)) / 2); see the low-complexity cost below before using it |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
 
@@ -429,14 +429,22 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 never do, so an ordinary region gets a Pr(same) above the whole proteins' value: 0.070
 against 0.062 on runs of 7 positions between SCOPe40 domains under protein20, which makes
 the run E-value 2.3 times too large. `region-scaled` multiplies by the overlap of the two
-compositions, (sum over classes c of sqrt(p_c q_c))^2, which removes exactly that factor
-and still gives a run all in one class no credit. `region-database` instead takes one
-composition, the database's, for both sides of every pair. The index counts that composition
-while it is built. An index made by kmerseek 0.5.1 or earlier has none:
-run `kmerseek calibrate` on it once.
+compositions, (sum over classes c of sqrt(p_c q_c))^2, where p_c and q_c are the shares
+of class c in the query and in the target. That removes exactly that factor. A run all in
+one class then gets Pr(same) equal to the overlap rather than 1, so it counts as some
+evidence where `region` counts it as none. `region-database` instead takes one
+composition, the database's, for both sides of every pair. The index counts that
+composition while it is built. An index made by kmerseek 0.5.1 or earlier has none: run
+`kmerseek calibrate --target <index> --ka-queries 0` on it once, which counts and stores it
+and changes nothing else.
 
-The fits stored in an index are made with one value of `--pr-same-from`. Pass the same
-value to `kmerseek index` (or `kmerseek calibrate`) and to `kmerseek search`.
+An index holds its fits for one value of `--pr-same-from`, the one given to `kmerseek
+index` (`region` if none was, and for every index made before the value was stored).
+`kmerseek search` uses that value unless given another. With another value it prints a
+warning and does not use the stored fits: the run E-value is the closed form, and
+extension needs a Karlin-Altschul fit made during the search or `--ka-k`. `kmerseek
+calibrate` fits with the stored value and refuses any other; to fit for another value,
+build the index again with it.
 
 ![Chance pairs called at a run E-value of 10 under each of the four --pr-same-from values, for three alphabets](docs/images/pr_same_rules_bcl2_decoys.png)
 
@@ -450,9 +458,13 @@ come closer to 240 than `region` in every panel, and only `protein` goes over it
 
 On larger databases (seanome/2024-kmerseek-analysis PR 234), chance or different-fold
 hits per query at a run E-value of 1, read at mid-p, where 1 is calibrated and the rule
-set beforehand was 0.5 to 2:
+set beforehand was 0.5 to 2. The `region-database` column was measured with an earlier
+version of it (kmerseek bb66e4f), which added 2 pseudo-counts per letter seen in the
+database rather than per class of the alphabet. The two differ only where a database holds
+letters outside the alphabet (X, U, B, Z), so the shipped version has not been rerun on
+these searches and its numbers may differ there:
 
-| search | `region` | `region-scaled` | `region-database` |
+| search | `region` | `region-scaled` | `region-database` (bb66e4f) |
 |---|---|---|---|
 | 2,000 shuffled human proteins against yeast, 6 alphabets | 0.32 to 1.31 | 0.63 to 1.85 | 0.53 to 1.50 |
 | the same against mouse, 6 alphabets | 0.40 to 1.49 | 0.77 to 2.23 | 1.05 to 2.60 |
@@ -469,13 +481,19 @@ mouse at 2.23, hsdm17 on shuffled SCOPe40 at 0.43) are spread over all queries. 
 value brings the alphabets within a factor of 2 of each other.
 
 `region-scaled` has a cost in low-complexity regions, which is why it is not the default.
-Take the DSPP decoy against TBC1D10B above, a chance match of 60 polar positions. DSPP is
+Take the DSPP decoy against TBC1D10B above, a chance match of 60 positions where both
+sides are in the same class at every position, 58 of them polar and 2 hydrophobic. DSPP is
 15% hydrophobic and TBC1D10B 53%, so their compositions overlap by 0.832, and scaling
 takes Pr(same) from 0.715 to 0.595. Over 60 positions the run E-value falls from 7.5 (not
 significant) to 1.7e-4 (called significant). The Karlin-Altschul E-value of the same
-region stays at 1,071, so a search with extension, which reports that one as
-`region_evalue`, is not misled; a search without extension is. Elastin's decoy against
-FMN2 stays not significant (run E-value 37,850). Test
+region stays at 1,071, and with extension `region_evalue` reports that one, so this region
+is not called. Extension protects a region only when it has a Karlin-Altschul E-value,
+though. That needs a positive lambda, which at mismatch penalty 2 means Pr(same) below 2/3,
+and a fit (stored in the index for the same `--pr-same-from`, made during the search, or
+`--ka-k`). A region scaled to Pr(same) 2/3 or more, or any region of a search with
+`--ka-queries 0` and no fit, gets the run E-value as `region_evalue`, as without extension.
+Elastin's decoy against FMN2 is one such region: Pr(same) 0.714, so no Karlin-Altschul
+E-value, and it stays not significant only because its run E-value is 37,850. Test
 `region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue`.
 
 ## Finding what a search spends its time on

@@ -1,7 +1,10 @@
 use clap::{Parser, Subcommand, ValueEnum};
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
-use kmerseek::evalue::{calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull};
+use kmerseek::evalue::{
+    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, KaCalibration,
+};
+use kmerseek::index::StoredComposition;
 use kmerseek::profile::{self, Step, Timer};
 use kmerseek::search::{
     ExtensionParams, ExtensionScoring, KaCalibrationSettings, KaParams, KaSource, PrSameScope,
@@ -112,7 +115,9 @@ enum Commands {
         ka_null: DecoyNull,
 
         /// Where the fits count each region's chance of two positions sharing a class
-        /// from; see `kmerseek search --help`. Search with the same value.
+        /// from; see `kmerseek search --help`. Stored in the index: a search uses this rule
+        /// unless given another, and `kmerseek calibrate` fits with it and refuses any
+        /// other.
         #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
         pr_same_from: PrSameScope,
 
@@ -144,7 +149,9 @@ enum Commands {
     /// Fit and store the Karlin-Altschul r_database and K of an existing index for one more
     /// mismatch penalty and give-up margin. `kmerseek index` fits one pair when it builds
     /// the index. A search at another `--extend-mismatch-penalty` then reads the fit stored
-    /// here instead of fitting its own on every run.
+    /// here instead of fitting its own on every run. With `--ka-queries 0` it fits nothing
+    /// and only counts and stores the database's class composition, for an index made by
+    /// kmerseek 0.5.1 or earlier that `--pr-same-from region-database` is to be used on.
     Calibrate {
         /// Index directory, as written by `kmerseek index`. Opened read-write, so no
         /// search may have it open at the same time.
@@ -160,7 +167,9 @@ enum Commands {
         extend_xdrop: f64,
 
         /// How many database sequences to search against the index to fit r_database and
-        /// K; see `kmerseek index --help`. Must be at least 1.
+        /// K; see `kmerseek index --help`. 0 fits nothing: it counts the database's class
+        /// composition and stores it if the index has none it can use, and changes nothing
+        /// else.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -173,9 +182,11 @@ enum Commands {
         ka_null: DecoyNull,
 
         /// Where the fits count each region's chance of two positions sharing a class
-        /// from; see `kmerseek search --help`. Search with the same value.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
-        pr_same_from: PrSameScope,
+        /// from. Omit it: the fits use the rule stored in the index (`region` for an index
+        /// that stores none), and any other value is refused, since an index holds fits for
+        /// one rule. To fit for another rule, build the index with that `--pr-same-from`.
+        #[arg(long, value_enum)]
+        pr_same_from: Option<PrSameScope>,
 
         /// With `--ka-null database`, how the reference queries that mark where relatives
         /// begin are made; see `kmerseek index --help`.
@@ -359,22 +370,29 @@ enum Commands {
         chain_max_shift: u32,
 
         /// Where each region's chance of two positions sharing a class (`region_pr_same`,
-        /// which sets both E-values) is counted from. `region` (default): the region's own
-        /// agreeing positions, so a match between two low-complexity stretches, nearly all
-        /// one class on both sides, is not called significant. `region-scaled`: the same,
-        /// scaled so that an ordinary region gets the whole proteins' value; the default
-        /// comes out above it whenever the two proteins differ in composition, by 13% on
-        /// SCOPe40 under protein20, which makes a 7-position run's E-value 2.3 times too
-        /// large. Fit the index with the same value. `region-database`: the region's
+        /// which sets both E-values) is counted from. Default: the rule stored in the index
+        /// (`kmerseek index --pr-same-from`; `region` for an index that stores none).
+        /// `region`: the region's own agreeing positions, so a match between two
+        /// low-complexity stretches, nearly all one class on both sides, is not called
+        /// significant. `region-scaled`: the same, scaled so that an ordinary region gets
+        /// the whole proteins' value; `region` comes out above it whenever the two proteins
+        /// differ in composition, by 13% on SCOPe40 under protein20, which makes a
+        /// 7-position run's E-value 2.3 times too large. `region-database`: the region's
         /// positions with the database's composition standing for both proteins, so an
         /// ordinary region gets the database's value, the same for every pair; an index made
-        /// by kmerseek 0.5.1 or earlier needs `kmerseek calibrate` first. `protein`: the two
-        /// whole proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too
-        /// small in low-complexity regions. `region-scaled`, read at mid-p
-        /// (`region_run_evalue_midp`), is the closest to calibrated on ordinary sequence, but
-        /// its run E-value calls some low-complexity chance matches significant.
-        #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
-        pr_same_from: PrSameScope,
+        /// by kmerseek 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first.
+        /// `protein`: the two whole proteins, as before kmerseek 0.4.0; that gave E-values
+        /// 10 to 113 times too small in low-complexity regions. Of the three region rules,
+        /// `region-scaled` read at mid-p (`region_run_evalue_midp`, the run E-value times
+        /// (1 + Pr(same)) / 2) is the closest to calibrated on ordinary sequence, but its
+        /// run E-value calls some low-complexity chance matches significant. Extension
+        /// guards against that only for a region with a Karlin-Altschul E-value, which
+        /// needs a fit and, at mismatch penalty 2, Pr(same) below 2/3; any other region's
+        /// `region_evalue` is its run E-value. A rule other than the index's is allowed, but
+        /// the index's fits were made with its own rule and are not used: extension then
+        /// needs a fit made now (--ka-queries) or --ka-k.
+        #[arg(long, value_enum)]
+        pr_same_from: Option<PrSameScope>,
 
         /// Mask low-complexity residues of query and target with SEG (window 12, 2.2 and
         /// 2.5 bits) before regions are built: a shared k-mer touching a masked residue
@@ -596,7 +614,7 @@ fn check_extension_flags(penalty: Option<f64>, xdrop: Option<f64>) -> IndexResul
 fn extension_scoring(
     penalty: Option<f64>,
     xdrop: Option<f64>,
-    index: &ProteomeIndex,
+    stored_fits: &[KaCalibration],
 ) -> IndexResult<Option<ExtensionScoring>> {
     match penalty {
         Some(p) if p != 0.0 => ExtensionScoring::new(p, xdrop.unwrap_or(DEFAULT_XDROP))
@@ -605,7 +623,7 @@ fn extension_scoring(
         Some(_) => Ok(None),
         // A give-up margin with no stored fit for it still asks for extension: extend at the
         // default penalty, and let the search fit K for it.
-        None => Ok(scoring_from_stored_fits(&index.ka_calibrations()?, xdrop).or_else(|| {
+        None => Ok(scoring_from_stored_fits(stored_fits, xdrop).or_else(|| {
             xdrop.map(|x| ExtensionScoring { mismatch_penalty: DEFAULT_MISMATCH_PENALTY, xdrop: x })
         })),
     }
@@ -747,6 +765,8 @@ fn main() -> IndexResult<()> {
 
                 // Save the index state for loading
                 index.save_state_with_kmer_stats(kmer_stats_out.as_deref())?;
+                index.put_pr_same_rule(pr_same_from)?;
+                eprintln!("Pr(same class) rule stored in the index: {pr_same_from}");
 
                 if let Some(scoring) = scoring {
                     let settings = KaCalibrationSettings {
@@ -757,7 +777,7 @@ fn main() -> IndexResult<()> {
                         n_queries: ka_queries,
                         seed: ka_seed,
                     };
-                    calibrate_index(index, settings, pr_same_from, ka_survival_out.as_deref())?;
+                    calibrate_index(index, settings, ka_survival_out.as_deref())?;
                 } else {
                     eprintln!(
                         "Skipping the Karlin-Altschul fit (--ka-queries 0); a search will \
@@ -919,21 +939,27 @@ fn main() -> IndexResult<()> {
                 let _timer = Timer::start(Step::LoadIndex);
                 ProteinSearcher::load(&target)?
             };
-            searcher.set_pr_same_scope(pr_same_from);
-            if pr_same_from == PrSameScope::RegionDatabase && !searcher.has_database_composition() {
-                return Err(anyhow::anyhow!(
-                    "--pr-same-from region-database needs the database's composition in the \
-                     index: run `kmerseek calibrate --pr-same-from region-database` on it first"
-                )
-                .into());
-            }
+            let index_rule = searcher.index_pr_same_rule();
+            let pr_same_from = pr_same_from.unwrap_or(index_rule);
+            searcher.set_pr_same_scope(pr_same_from)?;
             searcher.set_seg_mask(seg_mask);
             eprintln!(
-                "  Pr(same class) from: {pr_same_from:?}; SEG mask: {}",
+                "  Pr(same class) from: {pr_same_from}; SEG mask: {}",
                 if seg_mask { "on" } else { "off" }
             );
-            let scoring =
-                extension_scoring(extend_mismatch_penalty, extend_xdrop, searcher.index())?;
+            if !searcher.stored_fits_apply() {
+                eprintln!(
+                    "  WARNING: --pr-same-from {pr_same_from} is not the rule this index's fits \
+                     were made with ({index_rule}), so they are not used: extension needs \
+                     --extend-mismatch-penalty with a fit made now (--ka-queries) or --ka-k."
+                );
+            }
+            let stored_fits = if searcher.stored_fits_apply() {
+                searcher.index().ka_calibrations()?
+            } else {
+                vec![]
+            };
+            let scoring = extension_scoring(extend_mismatch_penalty, extend_xdrop, &stored_fits)?;
             if let Some(scoring) = scoring {
                 eprintln!(
                     "  Seed extension: mismatch penalty {}, give-up margin {}, chain gap {} shift {}",
@@ -1299,15 +1325,32 @@ fn main() -> IndexResult<()> {
             ka_reference_shuffles,
             ka_survival_out,
         } => {
-            if ka_queries == 0 {
-                return Err(
-                    anyhow::anyhow!("--ka-queries must be at least 1 to fit anything").into()
-                );
-            }
-            let scoring = ExtensionScoring::new(extend_mismatch_penalty, extend_xdrop)
-                .map_err(|message| anyhow::anyhow!(message))?;
+            // A bad penalty fails before the index is opened; --ka-queries 0 fits nothing,
+            // so it needs none.
+            let scoring = if ka_queries > 0 {
+                Some(
+                    ExtensionScoring::new(extend_mismatch_penalty, extend_xdrop)
+                        .map_err(|message| anyhow::anyhow!(message))?,
+                )
+            } else {
+                None
+            };
             eprintln!("Opening index {} read-write", target.display());
             let index = ProteomeIndex::open_for_calibration(&target)?;
+            let stored_rule = index.pr_same_rule()?;
+            if let Some(asked) = pr_same_from.filter(|&asked| asked != stored_rule) {
+                return Err(anyhow::anyhow!(
+                    "--pr-same-from {asked}: this index's fits are made with --pr-same-from \
+                     {stored_rule}, and an index holds fits for one rule. Omit the flag to fit \
+                     with {stored_rule}, or build an index with `kmerseek index \
+                     --pr-same-from {asked}`."
+                )
+                .into());
+            }
+            let Some(scoring) = scoring else {
+                store_class_counts_only(&index)?;
+                return Ok(());
+            };
             let settings = KaCalibrationSettings {
                 scoring,
                 null: ka_null,
@@ -1316,7 +1359,7 @@ fn main() -> IndexResult<()> {
                 n_queries: ka_queries,
                 seed: ka_seed,
             };
-            calibrate_index(index, settings, pr_same_from, ka_survival_out.as_deref())?;
+            calibrate_index(index, settings, ka_survival_out.as_deref())?;
         }
         Commands::Pair { query, target, query_name, target_name, output, ksize, alphabet } => {
             run_pair(&query, &target, query_name, target_name, output, ksize, alphabet.into())?;
@@ -1324,6 +1367,25 @@ fn main() -> IndexResult<()> {
     }
 
     Ok(())
+}
+
+/// `kmerseek calibrate --ka-queries 0`: count the database's class composition and store
+/// it when the index has none it can use, and change nothing else.
+fn store_class_counts_only(index: &ProteomeIndex) -> IndexResult<()> {
+    match index.class_composition() {
+        StoredComposition::Missing => index.count_and_store_class_counts(),
+        StoredComposition::Empty => {
+            eprintln!("The index holds no sequences, so there are no classes to count.");
+            Ok(())
+        }
+        StoredComposition::Shares(_) => {
+            eprintln!(
+                "The index already stores its class counts; nothing to do (--ka-queries 0 \
+                 fits nothing)."
+            );
+            Ok(())
+        }
+    }
 }
 
 fn run_pair(

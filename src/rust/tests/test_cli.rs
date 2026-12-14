@@ -1847,17 +1847,87 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
         "Karlin-Altschul: no fit (the index has none for mismatch penalty 2, give-up margin 8",
     ));
 
-    // --ka-queries 0 asks to fit nothing, which calibrate cannot do.
+    // --ka-queries 0 fits nothing; this index counted its classes when it was built, so
+    // there is nothing to store either.
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
         .assert()
-        .failure()
-        .stderr(predicate::str::contains("--ka-queries must be at least 1"));
+        .success()
+        .stderr(predicate::str::contains("The index already stores its class counts"));
     // A bad penalty is refused before the index is opened, with the index's wording.
     kmerseek()
         .args(["calibrate", "--target", index_path, "--extend-mismatch-penalty=-1"])
         .assert()
         .failure()
         .stderr(predicate::str::contains("--extend-mismatch-penalty must be above 0 (got -1)"));
+    Ok(())
+}
+
+/// The index keeps the one `--pr-same-from` rule its fits were made with. A search uses it
+/// when given none; another rule prints a warning and leaves the stored fit unused.
+/// `kmerseek calibrate` refuses another rule. On an index without class counts, as
+/// kmerseek 0.5.1 wrote them, a `region-database` search stops and names the command that
+/// counts them, `kmerseek calibrate --ka-queries 0`, which stores them and no fit.
+#[test]
+fn test_cli_pr_same_rule_and_class_counts_only() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("target_index.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .args(["--pr-same-from", "region-scaled"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) rule stored in the index: region-scaled"));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "Stored in the index for --extend-mismatch-penalty 2 --extend-xdrop 8 \
+             --pr-same-from region-scaled",
+        ));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--pr-same-from", "region"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "--pr-same-from region: this index's fits are made with --pr-same-from \
+             region-scaled",
+        ));
+
+    let out = temp_dir.path().join("out.csv");
+    let search = |extra: &[&str]| {
+        kmerseek()
+            .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+            .args(["--output", out.to_str().unwrap(), "--ka-queries", "0"])
+            .args(extra)
+            .assert()
+    };
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: region-scaled;"))
+        .stderr(predicate::str::contains("(stored in the index: 25 database queries"))
+        .stderr(predicate::str::contains("WARNING: --pr-same-from").not());
+    search(&["--pr-same-from", "region", "--extend-mismatch-penalty", "2"])
+        .success()
+        .stderr(predicate::str::contains(
+            "WARNING: --pr-same-from region is not the rule this index's fits were made with \
+             (region-scaled)",
+        ))
+        .stderr(predicate::str::contains("was made with --pr-same-from region-scaled, not region"));
+
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_class_counts()?;
+    search(&["--pr-same-from", "region-database"]).failure().stderr(predicate::str::contains(
+        format!("`kmerseek calibrate --target {index_path} --ka-queries 0`"),
+    ));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Stored class counts: 9288 residues in 2 classes"))
+        .stderr(predicate::str::contains("Fitting").not());
+    search(&["--pr-same-from", "region-database"]).success();
     Ok(())
 }
