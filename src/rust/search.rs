@@ -7197,9 +7197,24 @@ mod tests {
     /// 2 leaves a positive lambda, so neither has a Karlin-Altschul E-value, and
     /// region_evalue is the run E-value times the step factor (`EvalueSource::RunStep`).
     ///
-    /// The Pr(same) values were printed by this test. The rest follows from them with the
-    /// run E-value, ((1 - Pr(same)) m n + targets (m - 1) + n) Pr(same)^L, with n = 11,395,293
-    /// residues and 20,600 targets (`nb344_regions`), and the step factor
+    /// Pr(same) is `region_pr_same`: 1 / (sqrt f_h + sqrt f_p)^2, with
+    /// f_c = (a_c + 4 s_c) / (A + 4), a_c the region's agreeing positions in class c, A their
+    /// sum, 4 pseudo-counts (2 for each of the 2 classes), and s_c the share of class c the
+    /// whole proteins predict for an agreeing position, p_c q_c / (p_h q_h + p_p q_p):
+    ///
+    /// ```text
+    /// case                    query h      target h      s_h      a_h  a_p  Pr(same)
+    /// DSPP decoy x TBC1D10B   193 of 1301  430 of 808    0.16538    2   58  0.71465
+    /// ELN decoy x FMN2        691 of 786   1008 of 1722  0.91126  353    5  0.80551
+    /// ```
+    ///
+    /// For the DSPP decoy, f_h = (2 + 4 x 0.16538) / 64 = 0.041586 and f_p = 0.95841, so
+    /// Pr(same) = 1 / (0.20393 + 0.97899)^2 = 0.71465. The elastin decoy's region is 407
+    /// positions long, 358 of them agreeing, and its run length L is 33.
+    ///
+    /// The rest follows from Pr(same) with the run E-value,
+    /// ((1 - Pr(same)) m n + targets (m - 1) + n) Pr(same)^L, with n = 11,395,293 residues
+    /// and 20,600 targets (`nb344_regions`), and the step factor
     /// (1 - Pr(same)) / ln(1 / Pr(same)):
     ///
     /// ```text
