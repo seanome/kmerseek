@@ -549,7 +549,8 @@ fn region_pr_same(q: &[u8], t: &[u8], region: &MatchedRegion, pair: &PairClasses
 /// value: between SCOPe40 domains under protein20, 0.070 on runs of 7 positions where the
 /// whole proteins give 0.062, and a run E-value 2.3 times too large (2024-kmerseek-analysis
 /// PR 234). Multiplying by the overlap removes that: f_c = s_c gives the whole proteins'
-/// value exactly, and a region of one class gives the overlap, at most 1.
+/// value exactly, and a region of one class gives its `region_pr_same` value times the
+/// overlap, so less than under `region_pr_same`.
 fn region_pr_same_scaled(
     q: &[u8],
     t: &[u8],

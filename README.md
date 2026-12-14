@@ -435,8 +435,8 @@ against 0.062 on runs of 7 positions between SCOPe40 domains under protein20, wh
 the run E-value 2.3 times too large. `region-scaled` multiplies by the overlap of the two
 compositions, (sum over classes c of sqrt(p_c q_c))^2, where p_c and q_c are the shares
 of class c in the query and in the target. That removes exactly that factor. A run all in
-one class then gets Pr(same) equal to the overlap rather than 1, so it counts as some
-evidence where `region` counts it as none. `region-database` instead takes one
+one class then gets its `region` value times the overlap, so it counts as more evidence
+than under `region`. `region-database` instead takes one
 composition, the database's, for both sides of every pair. The index counts that
 composition while it is built. An index made by kmerseek 0.5.1 or earlier has none: run
 `kmerseek calibrate --target <index> --ka-queries 0` on it once, which counts and stores it
