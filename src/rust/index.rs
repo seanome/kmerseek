@@ -70,10 +70,16 @@ const KA_CALIBRATION_KEY: &[u8] = b"ka_calibration";
 /// The key an index's Karlin-Altschul fits are stored under for Pr(same) rule `rule`:
 /// `KA_CALIBRATION_KEY` for `region`, `ka_calibration_<rule>` for any other, e.g.
 /// `ka_calibration_region-database`.
-fn ka_calibration_key(rule: PrSameScope) -> Vec<u8> {
+///
+/// WHY a literal per rule, not the rule's `--pr-same-from` name: the key is stored data, so
+/// renaming a rule on the command line must not move where its fits are read from.
+fn ka_calibration_key(rule: PrSameScope) -> &'static [u8] {
     match rule {
-        PrSameScope::Region => KA_CALIBRATION_KEY.to_vec(),
-        other => format!("ka_calibration_{other}").into_bytes(),
+        PrSameScope::Region => KA_CALIBRATION_KEY,
+        PrSameScope::RegionScaled => b"ka_calibration_region-scaled",
+        PrSameScope::RegionDatabase => b"ka_calibration_region-database",
+        PrSameScope::Pair => b"ka_calibration_pair",
+        PrSameScope::RegionLengthScaled => b"ka_calibration_region-length-scaled",
     }
 }
 
@@ -142,21 +148,20 @@ pub struct FilenameSettings<'a> {
 }
 
 /// The filename `kmerseek index` gives an index of `base_name` when no `--output` is given,
-/// e.g. `x.fasta.hp_lehninger2.k15.scaled1.kmerseek.rocksdb`.
+/// e.g. `x.fasta.hp_lehninger2.k15.scaled1.pr-same-from-pair.kmerseek.rocksdb`.
 ///
 /// WHY the `.nolowcomplexity` and `.pr-same-from-<rule>` segments: both settings exist for
 /// A/B comparison, so indexing the same FASTA with and without one must not resolve to the
-/// same path, or the second build would find the first in its way. Indexes with every k-mer
-/// and the default rule keep their historical filename. The default is `pair` (it was
-/// `region` up to kmerseek 0.5.1), so a `region` index now gets `.pr-same-from-region`.
+/// same path, or the second build would find the first in its way. Every rule, the default
+/// `pair` included, gets its segment: kmerseek 0.5.1 named a `region` index with no
+/// segment, so a name without one always means an index that stores no rule.
 pub fn index_filename(base_name: &str, settings: &FilenameSettings) -> String {
     let FilenameSettings { moltype, ksize, scaled, remove_low_complexity, rule } = *settings;
     let low_complexity = if remove_low_complexity { ".nolowcomplexity" } else { "" };
-    let rule = match rule {
-        PrSameScope::Pair => String::new(),
-        other => format!(".pr-same-from-{other}"),
-    };
-    format!("{base_name}.{moltype}.k{ksize}.scaled{scaled}{low_complexity}{rule}.kmerseek.rocksdb")
+    format!(
+        "{base_name}.{moltype}.k{ksize}.scaled{scaled}{low_complexity}.pr-same-from-{rule}\
+         .kmerseek.rocksdb"
+    )
 }
 
 /// What an index holds of the database's class composition
@@ -466,6 +471,9 @@ impl ProteomeIndex {
         ProteomeIndexBuilder::new()
     }
 
+    /// Open the database at `path` for writing, creating it if it does not exist. A
+    /// database this call creates stores `PrSameScope::default()` as its `--pr-same-from`
+    /// rule (`put_pr_same_rule` replaces it); an existing one keeps what it stores.
     pub fn new<P: AsRef<Path>>(
         path: P,
         ksize: u32,
@@ -487,10 +495,13 @@ impl ProteomeIndex {
             message,
         })?;
 
+        // RocksDB writes `CURRENT` when it creates a database, so its absence means this
+        // call creates one.
+        let creates_database = !path.as_ref().join("CURRENT").exists();
         let opts = Self::create_rocksdb_options(true);
         let db = DB::open(&opts, path)?;
 
-        Ok(Self::assemble(
+        let index = Self::assemble(
             db,
             moltype,
             ksize,
@@ -499,7 +510,13 @@ impl ProteomeIndex {
             false,
             None,
             DEFAULT_TARGET_CHUNK,
-        ))
+        );
+        // WHY only a new database: an existing one without the key was made by kmerseek
+        // 0.5.1 or earlier, whose fits are `region` fits, and must keep reading as `region`.
+        if creates_database {
+            index.put_pr_same_rule(PrSameScope::default())?;
+        }
+        Ok(index)
     }
 
     /// Build the struct around an open database. Every constructor ends here so the
@@ -1751,6 +1768,12 @@ impl ProteomeIndex {
         }
     }
 
+    /// Whether the index stores a `--pr-same-from` rule. False for an index made by kmerseek
+    /// 0.5.1 or earlier, which `pr_same_rule` reads as `region`.
+    pub fn stores_pr_same_rule(&self) -> IndexResult<bool> {
+        Ok(self.db.get(PR_SAME_RULE_KEY)?.is_some())
+    }
+
     /// Store the `--pr-same-from` rule the index's fits are made with.
     pub fn put_pr_same_rule(&self, rule: PrSameScope) -> IndexResult<()> {
         self.db.put(PR_SAME_RULE_KEY, bincode::serialize(&rule)?)?;
@@ -1760,6 +1783,14 @@ impl ProteomeIndex {
     /// Directory of the index's database.
     pub fn path(&self) -> &Path {
         self.db.path()
+    }
+
+    /// Remove the stored `--pr-same-from` rule, leaving the index as kmerseek 0.5.1 wrote
+    /// it in that respect.
+    #[cfg(test)]
+    pub(crate) fn drop_pr_same_rule(&self) -> IndexResult<()> {
+        self.db.delete(PR_SAME_RULE_KEY)?;
+        Ok(())
     }
 
     /// Remove the saved class counts, leaving the index as kmerseek 0.5.1 wrote it.
@@ -1792,13 +1823,14 @@ impl ProteomeIndex {
         store_raw_sequences: bool,
     ) -> IndexResult<Self> {
         let base_path = base_path.as_ref();
-        let filename = format!(
-            "{}.{}.k{}.scaled{}.kmerseek.rocksdb",
-            base_path.file_name().unwrap().to_string_lossy(),
+        let settings = FilenameSettings {
             moltype,
             ksize,
-            scaled
-        );
+            scaled,
+            remove_low_complexity: false,
+            rule: PrSameScope::default(),
+        };
+        let filename = index_filename(&base_path.file_name().unwrap().to_string_lossy(), &settings);
         let full_path = base_path.parent().unwrap().join(filename);
 
         Self::new(full_path, ksize, scaled, moltype, store_raw_sequences)
@@ -2936,18 +2968,28 @@ mod tests {
         Ok(())
     }
 
-    /// The `--pr-same-from` rule an index's fits were made with: `region` when none is
-    /// stored, as for every index made before the rule was stored, and the stored one
-    /// after `put_pr_same_rule`, read back after reopening.
+    /// The `--pr-same-from` rule an index's fits were made with. A database that
+    /// `ProteomeIndex::new` creates stores the default, `pair`. One that stores none, as
+    /// every index kmerseek 0.5.1 made, reads as `region`, and `new` on such an existing
+    /// database leaves it storing none. The stored rule is read back after reopening.
     #[test]
-    fn test_pr_same_rule_absent_reads_region() -> Result<()> {
+    fn test_pr_same_rule_new_stores_pair_and_absent_reads_region() -> Result<()> {
         let dir = tempdir()?;
         let db_path = dir.path().join("rule.db");
         {
             let index = ProteomeIndex::new(&db_path, 10, 1, "hp_lehninger2", true)?;
             index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+            assert_eq!(index.pr_same_rule()?, Some(PrSameScope::Pair));
+            assert!(index.stores_pr_same_rule()?);
+            index.drop_pr_same_rule()?;
+            assert!(!index.stores_pr_same_rule()?);
             assert_eq!(index.pr_same_rule()?, Some(PrSameScope::Region));
-            index.put_pr_same_rule(PrSameScope::RegionDatabase)?;
+        }
+        {
+            let existing = ProteomeIndex::new(&db_path, 10, 1, "hp_lehninger2", true)?;
+            assert!(!existing.stores_pr_same_rule()?);
+            assert_eq!(existing.pr_same_rule()?, Some(PrSameScope::Region));
+            existing.put_pr_same_rule(PrSameScope::RegionDatabase)?;
         }
         let reopened = ProteomeIndex::open_for_search(&db_path)?;
         assert_eq!(reopened.pr_same_rule()?, Some(PrSameScope::RegionDatabase));
@@ -2960,7 +3002,7 @@ mod tests {
     #[test]
     fn test_pr_same_rule_positions_are_fixed() {
         use crate::search::PrSameScope::*;
-        // `Pair` was named `Protein` and keeps its position.
+        // Position 3 is `pair`, spelled `protein` on the command line by kmerseek 0.5.1.
         let rules = [Region, RegionScaled, RegionDatabase, Pair, RegionLengthScaled];
         for (position, rule) in rules.into_iter().enumerate() {
             let bytes = bincode::serialize(&rule).unwrap();
@@ -2971,13 +3013,14 @@ mod tests {
     /// A rule a later kmerseek added at the end of `PrSameScope` is stored as the next
     /// position, 5 (bincode writes a variant as its position, a 4-byte little-endian u32).
     /// It reads as a rule this version does not know instead of stopping every load: no
-    /// fits are read, and a fit cannot be stored.
+    /// fits are read, a fit cannot be stored, and a searcher starts on the default, `pair`.
     #[test]
     fn test_unknown_pr_same_rule_reads_as_none() -> Result<()> {
         use crate::evalue::KaCalibration;
-        use crate::search::ExtensionScoring;
+        use crate::search::{ExtensionScoring, ProteinSearcher};
         let dir = tempdir()?;
         let index = ProteomeIndex::new(dir.path().join("u.db"), 10, 1, "protein20", false)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
         index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
         // Every position up to 4 is a rule this version knows; 5 is one it does not.
@@ -2986,6 +3029,27 @@ mod tests {
         assert_eq!(index.ka_calibrations()?, Vec::new());
         let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02));
         assert!(refused.unwrap_err().to_string().contains("does not know"));
+        let searcher = ProteinSearcher::new(index)?;
+        assert_eq!(searcher.index_pr_same_rule(), None);
+        assert_eq!(searcher.pr_same_scope(), PrSameScope::Pair);
+        Ok(())
+    }
+
+    /// An index whose rule is `region-database` but which holds no class counts it can use
+    /// (as when the counts are missing) still loads, and its searcher starts on the
+    /// default, `pair`, not on the stored rule it cannot run.
+    #[test]
+    fn test_region_database_index_without_counts_starts_on_pair() -> Result<()> {
+        use crate::search::ProteinSearcher;
+        let dir = tempdir()?;
+        let index = ProteomeIndex::new(dir.path().join("d.db"), 10, 1, "hp_lehninger2", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+        index.put_pr_same_rule(PrSameScope::RegionDatabase)?;
+        index.drop_class_counts()?;
+        assert_eq!(index.class_composition(), StoredComposition::Missing);
+        let searcher = ProteinSearcher::new(index)?;
+        assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::RegionDatabase));
+        assert_eq!(searcher.pr_same_scope(), PrSameScope::Pair);
         Ok(())
     }
 
@@ -4208,9 +4272,27 @@ mod tests {
         // The moltype in the filename is the normalized name, so passing a pre-rename
         // spelling still produces a file named after the current alphabet.
         let test_cases = vec![
-            (16, 5, "hp_lehninger2", "test.fasta.hp_lehninger2.k16.scaled5.kmerseek.rocksdb"),
-            (10, 1, "protein20", "test.fasta.protein20.k10.scaled1.kmerseek.rocksdb"),
-            (8, 100, "dayhoff6", "test.fasta.dayhoff6.k8.scaled100.kmerseek.rocksdb"),
+            (
+                16,
+                5,
+                "hp_lehninger2",
+                concat!(
+                    "test.fasta.hp_lehninger2.k16.scaled5",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
+            ),
+            (
+                10,
+                1,
+                "protein20",
+                concat!("test.fasta.protein20.k10.scaled1", ".pr-same-from-pair.kmerseek.rocksdb"),
+            ),
+            (
+                8,
+                100,
+                "dayhoff6",
+                concat!("test.fasta.dayhoff6.k8.scaled100", ".pr-same-from-pair.kmerseek.rocksdb"),
+            ),
         ];
 
         for (ksize, scaled, moltype, expected) in test_cases {
@@ -4252,7 +4334,10 @@ mod tests {
                     .unwrap();
 
             // Verify the generated filename
-            let expected_filename = format!("bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz.{}.k{}.scaled{}.kmerseek.rocksdb", stored_moltype, ksize, scaled);
+            let expected_filename = format!(
+                "{}.{stored_moltype}.k{ksize}.scaled{scaled}.pr-same-from-pair.kmerseek.rocksdb",
+                "bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz"
+            );
             let generated_filename = auto_index.generate_filename(
                 "bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz",
                 crate::search::PrSameScope::Pair,
@@ -4354,15 +4439,33 @@ mod tests {
 
         // Test with various filename patterns
         let test_cases = vec![
-            ("simple.fasta", "simple.fasta.hp_lehninger2.k16.scaled5.kmerseek.rocksdb"),
+            (
+                "simple.fasta",
+                concat!(
+                    "simple.fasta.hp_lehninger2.k16.scaled5",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
+            ),
             (
                 "complex-name_with.underscores.fasta.gz",
-                "complex-name_with.underscores.fasta.gz.hp_lehninger2.k16.scaled5.kmerseek.rocksdb",
+                concat!(
+                    "complex-name_with.underscores.fasta.gz.hp_lehninger2.k16.scaled5",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
             ),
-            ("no_extension", "no_extension.hp_lehninger2.k16.scaled5.kmerseek.rocksdb"),
+            (
+                "no_extension",
+                concat!(
+                    "no_extension.hp_lehninger2.k16.scaled5",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
+            ),
             (
                 "multiple.dots.in.name.fasta",
-                "multiple.dots.in.name.fasta.hp_lehninger2.k16.scaled5.kmerseek.rocksdb",
+                concat!(
+                    "multiple.dots.in.name.fasta.hp_lehninger2.k16.scaled5",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
             ),
         ];
 
@@ -4378,10 +4481,16 @@ mod tests {
         // Test with different molecular types
         // Pre-rename spellings normalize, so the filename names the current alphabet.
         let moltype_cases = vec![
-            ("hp_lehninger2", "test.fasta.hp_lehninger2.k8.scaled10.kmerseek.rocksdb"),
-            ("protein20", "test.fasta.protein20.k8.scaled10.kmerseek.rocksdb"),
-            ("dayhoff6", "test.fasta.dayhoff6.k8.scaled10.kmerseek.rocksdb"),
-            ("protein20", "test.fasta.protein20.k8.scaled10.kmerseek.rocksdb"),
+            (
+                "hp_lehninger2",
+                concat!(
+                    "test.fasta.hp_lehninger2.k8.scaled10",
+                    ".pr-same-from-pair.kmerseek.rocksdb"
+                ),
+            ),
+            ("protein20", "test.fasta.protein20.k8.scaled10.pr-same-from-pair.kmerseek.rocksdb"),
+            ("dayhoff6", "test.fasta.dayhoff6.k8.scaled10.pr-same-from-pair.kmerseek.rocksdb"),
+            ("protein20", "test.fasta.protein20.k8.scaled10.pr-same-from-pair.kmerseek.rocksdb"),
         ];
 
         for (moltype, expected) in moltype_cases {
@@ -5123,17 +5232,35 @@ mod tests {
         Ok(())
     }
 
+    /// The fits' key for each rule is stored data and must not follow a rename of the rule
+    /// on the command line. The literals are the keys kmerseek 0.6.0 writes.
+    #[test]
+    fn test_ka_calibration_key_bytes_are_fixed() {
+        use crate::search::PrSameScope::*;
+        let expected: [(crate::search::PrSameScope, &[u8]); 5] = [
+            (Region, b"ka_calibration"),
+            (RegionScaled, b"ka_calibration_region-scaled"),
+            (RegionDatabase, b"ka_calibration_region-database"),
+            (Pair, b"ka_calibration_pair"),
+            (RegionLengthScaled, b"ka_calibration_region-length-scaled"),
+        ];
+        for (rule, key) in expected {
+            assert_eq!(super::ka_calibration_key(rule), key, "{rule}");
+        }
+    }
+
     /// A `region` index keeps its Karlin-Altschul fits under `ka_calibration`, the key
     /// kmerseek 0.5.1 reads. Under any other Pr(same) rule they go under
     /// `ka_calibration_<rule>`, so 0.5.1, which reads `ka_calibration` with no rule check,
-    /// finds no fit instead of taking a `region-database` fit for a `region` one.
+    /// finds no fit instead of taking a `region-database` fit for a `region` one. A new
+    /// index stores `pair`, so its fits go under `ka_calibration_pair`.
     #[test]
     fn test_ka_calibration_key_follows_the_pr_same_rule() -> Result<()> {
         use crate::evalue::KaCalibration;
         use crate::search::{ExtensionScoring, PrSameScope};
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
         let raw_keys = |index: &ProteomeIndex| -> Result<Vec<String>> {
-            let keys = ["ka_calibration", "ka_calibration_region-database"];
+            let keys = ["ka_calibration", "ka_calibration_pair", "ka_calibration_region-database"];
             Ok(keys
                 .into_iter()
                 .filter(|k| index.db.get(k.as_bytes()).map(|v| v.is_some()).unwrap_or(false))
@@ -5142,6 +5269,7 @@ mod tests {
         };
         let dir = tempdir()?;
         let region = ProteomeIndex::new(dir.path().join("r.db"), 10, 1, "protein20", false)?;
+        region.put_pr_same_rule(PrSameScope::Region)?;
         region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
         assert_eq!(raw_keys(&region)?, ["ka_calibration"]);
 
@@ -5149,14 +5277,19 @@ mod tests {
         database.put_pr_same_rule(PrSameScope::RegionDatabase)?;
         database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02))?;
         assert_eq!(raw_keys(&database)?, ["ka_calibration_region-database"]);
+
+        let pair = ProteomeIndex::new(dir.path().join("p.db"), 10, 1, "protein20", false)?;
+        pair.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03))?;
+        assert_eq!(raw_keys(&pair)?, ["ka_calibration_pair"]);
         assert_eq!(database.ka_calibration(scoring)?.map(|c| c.k), Some(0.02));
         Ok(())
     }
 
-    /// The generated name gets a `.pr-same-from-<rule>` segment for a rule other than the
-    /// default `pair`, after `.nolowcomplexity`, and none for `pair`.
+    /// The generated name gets a `.pr-same-from-<rule>` segment for every rule, the default
+    /// `pair` included, after `.nolowcomplexity`, so no new name is the segment-free name
+    /// kmerseek 0.5.1 gave a `region` index.
     #[test]
-    fn test_index_filename_names_a_rule_other_than_pair() {
+    fn test_index_filename_names_every_rule() {
         use super::{index_filename, FilenameSettings};
         use crate::search::PrSameScope;
         let settings = FilenameSettings {
@@ -5177,7 +5310,7 @@ mod tests {
             FilenameSettings { remove_low_complexity: false, rule: PrSameScope::Pair, ..settings };
         assert_eq!(
             index_filename("x.fasta", &pair),
-            "x.fasta.hp_lehninger2.k15.scaled1.kmerseek.rocksdb"
+            "x.fasta.hp_lehninger2.k15.scaled1.pr-same-from-pair.kmerseek.rocksdb"
         );
         let region = FilenameSettings { rule: PrSameScope::Region, ..pair };
         assert_eq!(

@@ -118,9 +118,9 @@ enum Commands {
         /// Where the fits count each region's chance of two positions sharing a class
         /// from; see `kmerseek search --help`. Stored in the index: a search uses this rule
         /// unless given another, and `kmerseek calibrate` fits with it and refuses any
-        /// other. Without --output, a rule other than `pair` adds `.pr-same-from-<rule>`
-        /// to the generated index name. An index made by kmerseek 0.5.1 or earlier stores no
-        /// rule and reads as `region`.
+        /// other. Default: `pair`, the two whole proteins of the query-target pair. Without
+        /// --output, the generated index name ends in `.pr-same-from-<rule>.kmerseek.rocksdb`.
+        /// An index made by kmerseek 0.5.1 or earlier stores no rule and reads as `region`.
         #[arg(long, value_enum, default_value_t = PrSameScope::Pair)]
         pr_same_from: PrSameScope,
 
@@ -189,7 +189,8 @@ enum Commands {
         /// Where the fits count each region's chance of two positions sharing a class
         /// from. Omit it: the fits use the rule stored in the index (`region` for an index
         /// that stores none), and any other value is refused, since an index holds fits for
-        /// one rule. To fit for another rule, build the index with that `--pr-same-from`.
+        /// one rule. An index built by this version stores its rule (`pair` by default). To
+        /// fit for another rule, build the index with that `--pr-same-from`.
         /// Not checked with --ka-queries 0, which makes no fit.
         #[arg(long, value_enum)]
         pr_same_from: Option<PrSameScope>,
@@ -387,8 +388,8 @@ enum Commands {
         /// Where each region's chance of two positions sharing a class (`region_pr_same`, which
         /// sets both E-values) is counted from. Default: the rule stored in the index (`kmerseek
         /// index --pr-same-from`, whose default is `pair`; `region` for an index made by kmerseek
-        /// 0.5.1 or earlier, which stores none). `pair` (its old name `protein` still works):
-        /// the two whole proteins of the query-target pair, one value for every region of the
+        /// 0.5.1 or earlier, which stores none). `pair` (also accepted as `protein`): the two
+        /// whole proteins of the query-target pair, one value for every region of the
         /// pair. On a long match between two low-complexity stretches, nearly all one class on
         /// both sides, it gives E-values 10 to 113 times too small; add --seg-mask, or use
         /// `region`, when that matters. `region`: the region's own agreeing positions, so such a
@@ -407,16 +408,17 @@ enum Commands {
         /// 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
         /// called at `region_evalue` <= 10 among the BCL-2-like test proteins' shuffles in an
         /// exact search under three alphabets, against a calibrated 240: `pair` 216, 259 and
-        /// 274; `region-scaled` 184, 238 and 231; `region` 156, 195 and 106. At E <= 1 under
-        /// gbmr4 and protein20 every rule but `region` calls too many (`pair` 40 and 42 against
-        /// a calibrated 24). Extension guards against low-complexity matches only for a region
-        /// with a Karlin-Altschul E-value, which needs a fit and, at mismatch penalty 2,
-        /// Pr(same) below 2/3; any other region's `region_evalue` is its run E-value times
-        /// (1 - Pr(same)) / ln(1 / Pr(same)). A rule other than the index's is allowed, but the
-        /// index's fits were made with its own rule and their K is not used: an extended region's
-        /// Karlin-Altschul K comes from a fit made now (--ka-queries) or --ka-k. Regions are
-        /// still extended at the penalty and give-up margin of the index's fits, which do not
-        /// depend on Pr(same). The rule used is written in the CSV's `pr_same_from` column.
+        /// 274; `region-scaled` 184, 238 and 231; `region` 156, 195 and 106. At E <= 1, where
+        /// 24 is calibrated, every rule calls too many under gbmr4 (31 to 41) and every rule
+        /// but `region` under protein20 (34 to 49; `pair` 42). Extension guards against
+        /// low-complexity matches only for a region with a Karlin-Altschul E-value, which
+        /// needs a fit and, at mismatch penalty 2, Pr(same) below 2/3; any other region's
+        /// `region_evalue` is its run E-value times (1 - Pr(same)) / ln(1 / Pr(same)). A rule
+        /// other than the index's is allowed, but the index's fits were made with its own rule
+        /// and their K is not used: an extended region's Karlin-Altschul K comes from a fit
+        /// made now (--ka-queries) or --ka-k. Regions are extended at the penalty and give-up
+        /// margin of the index's fits, which do not depend on Pr(same). The rule used is
+        /// written in the CSV's `pr_same_from` column.
         #[arg(long, value_enum)]
         pr_same_from: Option<PrSameScope>,
 
@@ -705,6 +707,12 @@ fn check_calibrate_rule(
         _ => Ok(()),
     }
 }
+
+/// Printed by `kmerseek search` given no --pr-same-from on an index that stores no rule.
+const NO_STORED_RULE_WARNING: &str = "  WARNING: this index stores no --pr-same-from rule, \
+     so it was made by kmerseek 0.5.1 or earlier and is searched as `region`, the rule its \
+     fits were made with. New indexes default to `pair`: pass --pr-same-from pair to search \
+     this one that way, or build it again with `kmerseek index`.";
 
 /// Print why the index's stored fits are not fully used by this search, if they are not:
 /// their rule is not `searched` (their K is unused, their penalty and give-up margin still
@@ -1065,6 +1073,9 @@ fn main() -> IndexResult<()> {
                 let _timer = Timer::start(Step::LoadIndex);
                 ProteinSearcher::load(&target)?
             };
+            if pr_same_from.is_none() && !searcher.index().stores_pr_same_rule()? {
+                eprintln!("{}", NO_STORED_RULE_WARNING);
+            }
             let pr_same_from = pr_same_from.or(searcher.index_pr_same_rule()).unwrap_or_default();
             searcher.set_pr_same_scope(pr_same_from)?;
             searcher.set_seg_mask(seg_mask);

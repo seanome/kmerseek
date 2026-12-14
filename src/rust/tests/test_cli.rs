@@ -388,9 +388,11 @@ fn test_cli_search_csv_records_remove_low_complexity() -> Result<(), Box<dyn std
     Ok(())
 }
 
-/// Auto-generated names must differ with and without removal, and with a `--pr-same-from`
-/// other than the default `pair`, or indexing the same FASTA both ways would find the first
-/// database in the way. `kmerseek index` refuses an output that already holds something.
+/// Auto-generated names must differ with and without removal, and for every
+/// `--pr-same-from`, or indexing the same FASTA both ways would find the first database in
+/// the way. Every name carries its rule, `pair` included, so none is the name kmerseek 0.5.1
+/// gave a `region` index (`ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb`).
+/// `kmerseek index` refuses an output that already holds something.
 #[test]
 fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -411,26 +413,26 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     index(&["--pr-same-from", "region"]).success();
 
     // `--alphabet hp_lehninger2` is stored under that name, so that is what the
-    // generated filename carries.
-    let kept_all = temp_dir.path().join("ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb");
-    let removed = temp_dir
-        .path()
-        .join("ced9.fasta.hp_lehninger2.k8.scaled1.nolowcomplexity.kmerseek.rocksdb");
-    let scaled_rule = temp_dir
-        .path()
-        .join("ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-scaled.kmerseek.rocksdb");
-    assert!(kept_all.exists(), "index keeping every k-mer should keep its historical name");
-    assert!(removed.exists(), "index with removal should get its own name");
-    let length_scaled_rule = temp_dir.path().join(
-        "ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb",
-    );
-    assert!(scaled_rule.exists(), "index with another Pr(same) rule should get its own name");
-    assert!(length_scaled_rule.exists(), "each Pr(same) rule should get its own name");
-    // `region`, the default up to kmerseek 0.5.1, is no longer the default, so it is named.
-    let region_rule = temp_dir
-        .path()
-        .join("ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region.kmerseek.rocksdb");
-    assert!(region_rule.exists(), "a region index should be named for its rule");
+    // generated filename carries. The names below are every entry the five builds made.
+    let stem = "ced9.fasta.hp_lehninger2.k8.scaled1";
+    let mut made: Vec<String> = std::fs::read_dir(temp_dir.path())?
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name != "ced9.fasta")
+        .collect();
+    made.sort();
+    // In byte order, the order `made` is sorted in: `-` sorts before `.`.
+    let expected: Vec<String> = [
+        ".nolowcomplexity.pr-same-from-pair",
+        ".pr-same-from-pair",
+        ".pr-same-from-region-length-scaled",
+        ".pr-same-from-region-scaled",
+        ".pr-same-from-region",
+    ]
+    .iter()
+    .map(|segments| format!("{stem}{segments}.kmerseek.rocksdb"))
+    .collect();
+    assert_eq!(made, expected);
+    let kept_all = temp_dir.path().join(&expected[1]);
 
     // The same build again finds the first index in its way and stops before writing.
     index(&[]).failure().stderr(predicate::str::contains(format!(
@@ -1160,7 +1162,7 @@ fn test_cli_search_extend_mismatch_penalty() -> Result<(), Box<dyn std::error::E
             "--ka-k",
             "0.03",
             "--pr-same-from",
-            "protein",
+            "pair",
         ],
         &temp_dir.path().join("extended.csv"),
     )?;
@@ -1782,7 +1784,7 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     // (HP pairs sit near pr_same 0.5, below 2/3); at 0.67 none does (the cutoff is 0.401).
     // With pr_same from the pair's two whole proteins (the default), chaining joins two of
     // the 322 extended regions into the one `ka_chain` row; from the region it joins none
-    // here. `protein`, the old name of `pair`, still gives the pair's rows.
+    // here. `protein`, also accepted for `pair`, gives the same rows as `pair`.
     let pair = ["--pr-same-from", "pair"];
     let protein = ["--pr-same-from", "protein"];
     let region = ["--pr-same-from", "region"];
@@ -1800,7 +1802,7 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
             &[("ka", 320), ("ka_chain", 1)],
         ),
         (
-            "chained, the old name protein",
+            "chained, pair spelled protein",
             [extend.as_slice(), chain.as_slice(), protein.as_slice()].concat(),
             &[("ka", 320), ("ka_chain", 1)],
         ),
@@ -2036,5 +2038,49 @@ fn test_cli_pr_same_rule_and_class_counts_only() -> Result<(), Box<dyn std::erro
         .stderr(predicate::str::contains("Stored class counts: 9288 residues in 2 classes"))
         .stderr(predicate::str::contains("Fitting").not());
     search(&["--pr-same-from", "region-database"]).success();
+    Ok(())
+}
+
+/// An index that stores no `--pr-same-from` rule, as kmerseek 0.5.1 wrote every index, is
+/// searched as `region` when no rule is given, with a warning that names why and the
+/// default of new indexes. The warning is not printed when a rule is given, nor for an
+/// index that stores one.
+#[test]
+fn test_cli_search_warns_on_an_index_without_a_stored_rule(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("target_index.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .assert()
+        .success();
+    let out = temp_dir.path().join("out.csv");
+    let search = |extra: &[&str]| {
+        kmerseek()
+            .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+            .args(["--output", out.to_str().unwrap(), "--ka-queries", "0"])
+            .args(extra)
+            .assert()
+    };
+    let warning = "WARNING: this index stores no --pr-same-from rule, so it was made by \
+                   kmerseek 0.5.1 or earlier and is searched as `region`, the rule its fits \
+                   were made with. New indexes default to `pair`: pass --pr-same-from pair to \
+                   search this one that way, or build it again with `kmerseek index`.";
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: pair;"))
+        .stderr(predicate::str::contains("stores no --pr-same-from rule").not());
+
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_pr_same_rule()?;
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains(warning))
+        .stderr(predicate::str::contains("Pr(same class) from: region;"));
+    search(&["--pr-same-from", "pair"])
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: pair;"))
+        .stderr(predicate::str::contains("stores no --pr-same-from rule").not());
     Ok(())
 }

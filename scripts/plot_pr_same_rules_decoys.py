@@ -24,9 +24,9 @@ import pubfig as pf  # noqa: E402
 
 OUT = "docs/images/pr_same_rules_bcl2_decoys"
 CALIBRATED = 240
-# --pr-same-from value: tick label, the value itself broken at its hyphens, so that five
-# labels fit side by side in one of the three panels of a 183 mm figure at the style's
-# 6 pt tick size.
+# --pr-same-from value: tick label, the value itself broken at its hyphens (and the default
+# marked on a second line), so that five labels fit side by side in one of the three panels
+# of a 183 mm figure at the style's 6 pt tick size.
 RULES = {
     "pair": "pair\n(default)",
     "region": "region",

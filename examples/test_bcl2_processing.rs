@@ -72,6 +72,7 @@ fn main() -> anyhow::Result<()> {
     println!("  - Molecular type (hp, protein, dayhoff)");
     println!("  - K-mer size");
     println!("  - Scaled value");
+    println!("  - Pr(same class) rule (.pr-same-from-pair by default)");
     println!("  - .kmerseek.rocksdb extension");
 
     Ok(())

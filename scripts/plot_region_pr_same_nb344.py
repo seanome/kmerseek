@@ -118,19 +118,23 @@ def plot_evalues(ax):
                 continue
             e = float(r["evalue"])
             ax.plot(e, y, "o", color=colour, ms=4)
-            # Labels sit on the side of the dot away from the E = 1 line.
+            # Labels sit on the side of the dot away from the E = 1 line, on a white box so
+            # a row's guide line does not run through the text.
             label = f"{e:.1e}  (Pr(same) {float(r['pr_same']):.2f})"
+            box = dict(facecolor="white", edgecolor="none", pad=0.5)
             if e < 1:
-                ax.text(e / 12, y, label, va="center", ha="right")
+                ax.text(e / 12, y, label, va="center", ha="right", bbox=box)
             else:
-                ax.text(e * 12, y, label, va="center")
+                ax.text(e * 12, y, label, va="center", bbox=box)
     ax.axvline(1, color="black", lw=0.5, ls="--")
     ax.set_yticks(range(len(CASES)), [label for _, label in CASES])
     ax.invert_yaxis()
     ax.set_xscale("log")
-    ticks = [1e-30, 1e-20, 1e-10, 1, 1e6]
-    ax.set_xticks(ticks + [no_region_x], ["1e-30", "1e-20", "1e-10", "1", "1e6", "no\nregion"])
-    ax.set_xlim(1e-34, 1e11)
+    ticks = [1e-40, 1e-30, 1e-20, 1e-10, 1, 1e6]
+    labels = ["1e-40", "1e-30", "1e-20", "1e-10", "1", "1e6", "no\nregion"]
+    ax.set_xticks(ticks + [no_region_x], labels)
+    # Room left of 1e-30 for the label of the elastin decoy's 1.6e-18 under `pair`.
+    ax.set_xlim(1e-46, 1e11)
     ax.set_xlabel("region_evalue (dashed: E = 1; smaller = more significant)\nhp_lehninger2, penalty 2, human-proteome m and n")
 
 
