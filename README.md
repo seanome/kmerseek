@@ -422,7 +422,7 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 |---|---|---|
 | `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | for a search without extension, where `region-scaled` calls a low-complexity chance match significant (see the cost below) |
 | `region-scaled` | the same, times the overlap of the two proteins' class compositions | closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`); with extension on, because of the low-complexity cost below |
-| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it passes the low-complexity check, and is inside the rule in 15 of 17 proteome and SCOPe40 searches (below) |
+| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it passes the low-complexity check, and is inside the rule in 16 of 18 proteome and SCOPe40 searches (below) |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
 
@@ -458,7 +458,7 @@ set beforehand was 0.5 to 2:
 | search | `region` | `region-scaled` | `region-length-scaled` | `region-database` |
 |---|---|---|---|---|
 | 2,000 shuffled human proteins against yeast, 6 alphabets | 0.32 to 1.31 | 0.63 to 1.85 | 0.51 to 1.43 | 0.53 to 1.50 |
-| the same against mouse, 6 alphabets | 0.40 to 1.49 | 0.77 to 2.23 | 0.60 to 1.63 (5 alphabets; hsdm17 still running) | 1.05 to 2.60 |
+| the same against mouse, 6 alphabets | 0.40 to 1.49 | 0.77 to 2.23 | 0.60 to 1.63 | 1.05 to 2.60 |
 | SCOPe40, 5,713 real queries, 3 alphabets | not counted at mid-p | 0.54 to 0.83 | 0.45 to 0.77 | 0.68 to 0.90 |
 | SCOPe40, 15,177 shuffled queries, 3 alphabets | not counted at mid-p | 0.43 to 0.71 | 0.36 to 0.65 | 0.55 to 0.75 |
 
@@ -502,12 +502,13 @@ is 40/47, so nearly the whole overlap stays.
 Both low-complexity decoys stay not significant, and a short run in a large alphabet,
 where the pilot found `region` most too cautious, keeps most of the correction. The
 exponent is a choice, not derived. On the larger databases above it is inside the rule in
-15 of its 17 finished searches. Every proteome search is inside, including mouse gbmr4
-(1.63, where `region-scaled` gives 2.23). The two misses are hsdm17 on SCOPe40: 0.45 on the
-real queries and 0.36 on the shuffled ones, where `region-scaled` gives 0.54 and 0.43.
-Its chance hits are spread over the queries about as evenly as with `region-scaled`.
-Queries with 20 or more chance hits hold at most 6% of them in every proteome search but
-mouse protein20, where they hold 28% (30% with `region-scaled`)
+16 of its 18 searches, the same count as `region-scaled`. Every proteome search is inside,
+including mouse gbmr4 (1.63, where `region-scaled` gives 2.23) and mouse hsdm17 (0.87).
+The two misses are hsdm17 on SCOPe40: 0.45 on the real queries and 0.36 on the shuffled
+ones, where `region-scaled` gives 0.54 and 0.43. Its chance hits are spread over the
+queries about as evenly as with `region-scaled`. Queries with 20 or more chance hits hold
+at most 6% of them in every proteome search but mouse protein20 and mouse hsdm17, where
+they hold 28% and 18% (30% and 24% with `region-scaled`)
 (seanome/2024-kmerseek-analysis PR 234).
 Tests `region_length_scaled_does_not_call_the_low_complexity_decoys` and
 `region_length_scaled_runs_from_the_proteins_value_to_the_regions`.
