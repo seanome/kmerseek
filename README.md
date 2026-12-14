@@ -422,7 +422,7 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 |---|---|---|
 | `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | for a search without extension, where `region-scaled` calls a low-complexity chance match significant (see the cost below) |
 | `region-scaled` | the same, times the overlap of the two proteins' class compositions | closest to calibrated on ordinary sequence, read at mid-p (`region_run_evalue_midp`); with extension on, because of the low-complexity cost below |
-| `region-part-scaled` | `region-scaled`, with the overlap applied only as far as the count rests on the two whole proteins | not yet as the default: it passes the low-complexity check, and is inside the rule in 15 of 17 proteome and SCOPe40 searches (below) |
+| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it passes the low-complexity check, and is inside the rule in 15 of 17 proteome and SCOPe40 searches (below) |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
 | `protein` | the two whole proteins | only to reproduce searches made before kmerseek 0.4.0 |
 
@@ -446,7 +446,7 @@ have no relatives, so every pair is a chance pair). A calibrated E-value calls 2
 at E <= 10; higher is closer to calibrated, and above the dashed line is too many. Open
 circles are `region_run_evalue`, filled circles `region_run_evalue_midp`. `region-scaled`
 and `region-database` come closer to 240 than `region` in every panel, and only `protein`
-goes over it (gbmr4, 246). `region-part-scaled` sits between `region` and `region-scaled`:
+goes over it (gbmr4, 246). `region-length-scaled` sits between `region` and `region-scaled`:
 at `region`'s count under hp_lehninger2 (154 against 153), where runs are long and there
 are two classes, and near `region-scaled`'s under protein20 (106 against 115). Test `region_run_evalue_on_2mer_shuffled_decoys`; drawn by
 `scripts/plot_pr_same_rules_decoys.py`.
@@ -455,7 +455,7 @@ On larger databases (seanome/2024-kmerseek-analysis PR 234), chance or different
 hits per query at a run E-value of 1, read at mid-p, where 1 is calibrated and the rule
 set beforehand was 0.5 to 2:
 
-| search | `region` | `region-scaled` | `region-part-scaled` | `region-database` |
+| search | `region` | `region-scaled` | `region-length-scaled` | `region-database` |
 |---|---|---|---|---|
 | 2,000 shuffled human proteins against yeast, 6 alphabets | 0.32 to 1.31 | 0.63 to 1.85 | 0.51 to 1.43 | 0.53 to 1.50 |
 | the same against mouse, 6 alphabets | 0.40 to 1.49 | 0.77 to 2.23 | 0.60 to 1.63 (5 alphabets; hsdm17 still running) | 1.05 to 2.60 |
@@ -481,7 +481,7 @@ region stays at 1,071, so a search with extension, which reports that one as
 FMN2 stays not significant (run E-value 37,850). Test
 `region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue`.
 
-`region-part-scaled` is a try at keeping the correction without that cost. A region's
+`region-length-scaled` is a try at keeping the correction without that cost. A region's
 count has two parts: its own A agreeing positions, and alpha pseudo-counts spread by what
 the two whole proteins predict (2 per class). The overlap corrects the second part only,
 so it is raised to that part's share, alpha / (A + alpha):
@@ -494,7 +494,7 @@ For the DSPP decoy against TBC1D10B, A is 60 and alpha is 4, so the overlap of 0
 becomes 0.832^(4/64) = 0.989. For a run of 7 under protein20, alpha is 40 and the share
 is 40/47, so nearly the whole overlap stays.
 
-| chance match, hp_lehninger2 | run E-value, `region` | `region-part-scaled` | `region-scaled` |
+| chance match, hp_lehninger2 | run E-value, `region` | `region-length-scaled` | `region-scaled` |
 |---|---|---|---|
 | DSPP decoy against TBC1D10B | 7.5 | 3.9 | 1.7e-4 |
 | elastin decoy against FMN2 | 1.4 million | 1.4 million | 37,850 |
@@ -509,8 +509,8 @@ Its chance hits are spread over the queries about as evenly as with `region-scal
 Queries with 20 or more chance hits hold at most 6% of them in every proteome search but
 mouse protein20, where they hold 28% (30% with `region-scaled`)
 (seanome/2024-kmerseek-analysis PR 234).
-Tests `region_part_scaled_does_not_call_the_low_complexity_decoys` and
-`region_part_scaled_runs_from_the_proteins_value_to_the_regions`.
+Tests `region_length_scaled_does_not_call_the_low_complexity_decoys` and
+`region_length_scaled_runs_from_the_proteins_value_to_the_regions`.
 
 ## Finding what a search spends its time on
 

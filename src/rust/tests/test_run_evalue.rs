@@ -330,11 +330,11 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// as it is from the whole proteins (38). hp_lehninger2 at k=12 gives the k=15 counts.
 ///
 /// With the overlap applied only as far as the count rests on the whole proteins
-/// (`--pr-same-from region-part-scaled`), the counts fall between the region's and the
+/// (`--pr-same-from region-length-scaled`), the counts fall between the region's and the
 /// scaled ones: close to the region's where runs are long and classes few, close to the
 /// scaled ones under protein20.
 ///
-/// | alphabet      | k  | E <= | run, part-scaled | mid-p, part-scaled | calibrated |
+/// | alphabet      | k  | E <= | run, length-scaled | mid-p, length-scaled | calibrated |
 /// |---------------|----|------|------------------|--------------------|------------|
 /// | hp_lehninger2 | 15 | 1    | 4                | 5                  | 24         |
 /// | hp_lehninger2 | 15 | 10   | 110              | 154                | 240        |
@@ -373,10 +373,10 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
         ("hp_lehninger2", 12, PrSameScope::RegionScaled, 11940, [4, 129], [9, 177]),
         ("gbmr4", 10, PrSameScope::RegionScaled, 11231, [25, 164], [40, 221]),
         ("protein20", 5, PrSameScope::RegionScaled, 1262, [7, 82], [18, 115]),
-        ("hp_lehninger2", 15, PrSameScope::RegionPartScaled, 8386, [4, 110], [5, 154]),
-        ("hp_lehninger2", 12, PrSameScope::RegionPartScaled, 11940, [4, 110], [5, 154]),
-        ("gbmr4", 10, PrSameScope::RegionPartScaled, 11231, [20, 150], [30, 193]),
-        ("protein20", 5, PrSameScope::RegionPartScaled, 1262, [7, 81], [16, 106]),
+        ("hp_lehninger2", 15, PrSameScope::RegionLengthScaled, 8386, [4, 110], [5, 154]),
+        ("hp_lehninger2", 12, PrSameScope::RegionLengthScaled, 11940, [4, 110], [5, 154]),
+        ("gbmr4", 10, PrSameScope::RegionLengthScaled, 11231, [20, 150], [30, 193]),
+        ("protein20", 5, PrSameScope::RegionLengthScaled, 1262, [7, 81], [16, 106]),
         ("hp_lehninger2", 15, PrSameScope::RegionDatabase, 8386, [4, 114], [5, 154]),
         ("hp_lehninger2", 12, PrSameScope::RegionDatabase, 11940, [4, 114], [5, 154]),
         ("gbmr4", 10, PrSameScope::RegionDatabase, 11231, [27, 165], [37, 217]),

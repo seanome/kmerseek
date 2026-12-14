@@ -372,10 +372,10 @@ enum Commands {
         /// whole proteins, as before kmerseek 0.4.0; that gave E-values 10 to 113 times too
         /// small in low-complexity regions. `region-scaled`, read at mid-p
         /// (`region_run_evalue_midp`), is the closest to calibrated on ordinary sequence, but
-        /// its run E-value calls some low-complexity chance matches significant. `region-part-scaled`:
-        /// `region-scaled` with the scaling applied only as far as the count rests on the
-        /// whole proteins and not on the region's own positions, so a long low-complexity
-        /// match keeps nearly `region`'s value. Not yet measured on a whole proteome.
+        /// its run E-value calls some low-complexity chance matches significant. `region-length-scaled`:
+        /// `region-scaled` with the scaling fading as the region's agreeing positions grow,
+        /// so a short run keeps nearly `region-scaled`'s value and a long low-complexity
+        /// match keeps nearly `region`'s.
         #[arg(long, value_enum, default_value_t = PrSameScope::Region)]
         pr_same_from: PrSameScope,
 
