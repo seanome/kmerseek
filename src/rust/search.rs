@@ -6791,20 +6791,18 @@ mod tests {
         };
         // Pinned from this test's own run; with K fixed, E falls by e^(-0.262 lambda S)
         // from r_database 0.738 to 1.0, so the three values share one lambda S (12.6).
-        assert_relative_eq!(
-            dspp_ka_evalue_at(1.0)?.unwrap(),
-            39.25259559889198,
-            max_relative = 1e-9
-        );
-        assert_relative_eq!(
-            dspp_ka_evalue_at(1.3)?.unwrap(),
-            0.8908427707043531,
-            max_relative = 1e-9
-        );
+        let at_1_0 = dspp_ka_evalue_at(1.0)?.unwrap();
+        let at_1_3 = dspp_ka_evalue_at(1.3)?.unwrap();
+        assert_relative_eq!(at_1_0, 39.25259559889198, max_relative = 1e-9);
+        assert_relative_eq!(at_1_3, 0.8908427707043531, max_relative = 1e-9);
         let (dspp, eln) = nb344_regions(scaled)?;
         assert_relative_eq!(dspp.pr_same.unwrap(), 0.5946443836869596, epsilon = 1e-12);
         assert_relative_eq!(dspp.run_evalue.unwrap(), 1.7259507283101446e-4, max_relative = 1e-9);
-        assert_relative_eq!(dspp.ka_evalue.unwrap(), 1070.7477556862211, max_relative = 1e-9);
+        let at_0_738 = dspp.ka_evalue.unwrap();
+        assert_relative_eq!(at_0_738, 1070.7477556862211, max_relative = 1e-9);
+        // The one lambda S from 0.738 to 1.0 also takes 1.0 to 1.3.
+        let lambda_s = (at_0_738 / at_1_0).ln() / (1.0 - 0.738);
+        assert_relative_eq!(at_1_3, at_1_0 * (-(1.3 - 1.0) * lambda_s).exp(), max_relative = 1e-9);
         assert_eq!(dspp.evalue, dspp.ka_evalue);
         assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 37850.29004315043, max_relative = 1e-9);
