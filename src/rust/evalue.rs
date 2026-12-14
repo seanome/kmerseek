@@ -862,13 +862,14 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
 /// built and store the fit in the index. Also prints the closed-form lambda and K for the
 /// database's own composition, so the effect of the seed requirement and of real sequence
-/// structure on each is visible. `pr_same_from` is where the calibration search counts each
-/// region's Pr(same) from; a search must use the same. `survival_out` gets the curve the
-/// fit was read from.
+/// structure on each is visible. Each region's Pr(same) is counted the way the index's
+/// stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with the same rule can use
+/// the fit. Under `region-database` the class composition is counted and stored first when
+/// the index lacks it; under the other rules nothing is counted. Refused on an index whose
+/// rule this version does not know. `survival_out` gets the curve the fit was read from.
 pub fn calibrate_index(
     index: ProteomeIndex,
     settings: KaCalibrationSettings,
-    pr_same_from: crate::search::PrSameScope,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
     let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
@@ -882,9 +883,14 @@ pub fn calibrate_index(
         }
     );
     let mut searcher = ProteinSearcher::new(index)?;
-    searcher.set_pr_same_scope(pr_same_from);
-    searcher.ensure_database_composition()?;
-    eprintln!("  Pr(same class) from: {pr_same_from:?}");
+    let Some(rule) = searcher.index_pr_same_rule() else {
+        return Err(crate::index::unknown_rule_error(searcher.index().path()));
+    };
+    if rule == crate::search::PrSameScope::RegionDatabase {
+        searcher.ensure_database_composition()?;
+    }
+    searcher.set_pr_same_scope(rule)?;
+    eprintln!("  Pr(same class) from: {rule} (the rule stored in the index)");
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));
@@ -901,10 +907,11 @@ pub fn calibrate_index(
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             searcher.index().put_ka_calibration(fit)?;
             eprintln!(
-                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}"
+                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
+                 --extend-xdrop {xdrop} --pr-same-from {rule}"
             );
             if let Some(path) = survival_out {
-                write_survival_csv(path, fit, &report).map_err(|e| {
+                write_survival_csv(path, fit, &report, rule).map_err(|e| {
                     anyhow::anyhow!("could not write --ka-survival-out {}: {e}", path.display())
                 })?;
                 eprintln!("  Survival curve written to {}", path.display());
@@ -938,11 +945,15 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 
 /// One row per bin of x = lambda S: the count of regions at or above it, the fitted
 /// line's count, the reference count, and whether the bin was inside the fit window.
-/// `scripts/plot_ka_survival.py` draws it.
+/// `rule` is the `--pr-same-from` rule the fit was made with, written in the last column,
+/// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
+/// --ka-r-database must count Pr(same) by the same rule. `scripts/plot_ka_survival.py`
+/// draws it.
 pub fn write_survival_csv(
     path: &std::path::Path,
     fit: &KaCalibration,
     report: &KaCalibrationReport,
+    rule: crate::search::PrSameScope,
 ) -> IndexResult<()> {
     let mut w = csv::Writer::from_path(path)?;
     w.write_record([
@@ -965,6 +976,7 @@ pub fn write_survival_csv(
         "query_residues",
         "database_residues",
         "bin_width",
+        "pr_same_from",
     ])?;
     // The fit is a line through ln(regions in the bin at x); its survival is the same line
     // divided by (1 - e^(-r_database w)).
@@ -998,6 +1010,7 @@ pub fn write_survival_csv(
             fit.query_residues.to_string(),
             fit.database_residues.to_string(),
             fit.bin_width.to_string(),
+            rule.to_string(),
         ])?;
     }
     w.flush()?;

@@ -106,7 +106,7 @@ fn exact_search(
         ProteomeIndex::new(dir.path().join("t"), ksize, SCALED_ALL_KMERS, moltype, true).unwrap();
     index.process_fasta(target_fasta, 0, DEFAULT_BATCH_SIZE).unwrap();
     let mut searcher = ProteinSearcher::new(index).unwrap();
-    searcher.set_pr_same_scope(scope);
+    searcher.set_pr_same_scope(scope).unwrap();
     // process_fasta streams sketches to disk; read them back to recount compositions.
     searcher.index().load_state().unwrap();
     let targets = sorted_by_name(searcher.index());
@@ -322,18 +322,20 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// | protein20     | 5  | 1    | 6           | 7             | 7             | 18              | 24         |
 /// | protein20     | 5  | 10   | 66          | 89            | 87            | 125             | 240        |
 ///
-/// The same counts with the two other ways of counting Pr(same) from the region: scaled by
-/// the overlap of the two proteins' compositions (`--pr-same-from region-scaled`), and with
-/// the database's composition as the background (`--pr-same-from region-database`):
+/// The same counts with two of the three other ways of counting Pr(same) from the region:
+/// scaled by the overlap of the two proteins' compositions (`--pr-same-from region-scaled`),
+/// and with the database's composition as the background (`--pr-same-from region-database`).
+/// The third, `--pr-same-from region-length-scaled`, has its own table below. Calibrated is
+/// 24 at E <= 1 and 240 at E <= 10, as above:
 ///
-/// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database | calibrated |
-/// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
-/// | hp_lehninger2 | 15 | 1    | 4           | 9             | 4             | 5               | 24         |
-/// | hp_lehninger2 | 15 | 10   | 129         | 177           | 114           | 154             | 240        |
-/// | gbmr4         | 10 | 1    | 25          | 40            | 27            | 37              | 24         |
-/// | gbmr4         | 10 | 10   | 164         | 221           | 165           | 217             | 240        |
-/// | protein20     | 5  | 1    | 7           | 18            | 8             | 14              | 24         |
-/// | protein20     | 5  | 10   | 82          | 115           | 83            | 95              | 240        |
+/// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database |
+/// |---------------|----|------|-------------|---------------|---------------|-----------------|
+/// | hp_lehninger2 | 15 | 1    | 4           | 9             | 4             | 5               |
+/// | hp_lehninger2 | 15 | 10   | 129         | 177           | 114           | 154             |
+/// | gbmr4         | 10 | 1    | 25          | 40            | 27            | 37              |
+/// | gbmr4         | 10 | 10   | 164         | 221           | 165           | 217             |
+/// | protein20     | 5  | 1    | 7           | 18            | 8             | 14              |
+/// | protein20     | 5  | 10   | 82          | 115           | 83            | 95              |
 ///
 /// Both come closer to calibrated than the region alone and stay at or below it at
 /// E <= 10. At E <= 1 gbmr4 is above calibrated with both (40 and 37 at mid-p against 24),
@@ -345,13 +347,13 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// scaled ones under protein20.
 ///
 /// | alphabet      | k  | E <= | run, length-scaled | mid-p, length-scaled | calibrated |
-/// |---------------|----|------|------------------|--------------------|------------|
-/// | hp_lehninger2 | 15 | 1    | 4                | 5                  | 24         |
-/// | hp_lehninger2 | 15 | 10   | 110              | 154                | 240        |
-/// | gbmr4         | 10 | 1    | 20               | 30                 | 24         |
-/// | gbmr4         | 10 | 10   | 150              | 193                | 240        |
-/// | protein20     | 5  | 1    | 7                | 16                 | 24         |
-/// | protein20     | 5  | 10   | 81               | 106                | 240        |
+/// |---------------|----|------|--------------------|----------------------|------------|
+/// | hp_lehninger2 | 15 | 1    | 4                  | 5                    | 24         |
+/// | hp_lehninger2 | 15 | 10   | 110                | 154                  | 240        |
+/// | gbmr4         | 10 | 1    | 20                 | 30                   | 24         |
+/// | gbmr4         | 10 | 10   | 150                | 193                  | 240        |
+/// | protein20     | 5  | 1    | 7                  | 16                   | 24         |
+/// | protein20     | 5  | 10   | 81                 | 106                  | 240        |
 ///
 /// From the region, both E-values stay below calibrated at E <= 10. These proteins have no
 /// long low-complexity stretch for the region rule to correct, so it only adds the small
