@@ -388,18 +388,23 @@ enum Commands {
         /// that an ordinary region gets the whole proteins' value; `region` comes out above it
         /// whenever the two proteins differ in composition, by 13% on SCOPe40 under protein20,
         /// which makes a 7-position run's E-value 2.3 times too large. `region-length-scaled`:
-        /// `region-scaled` with the scaling fading as the region's agreeing positions grow, so a
-        /// short run keeps nearly `region-scaled`'s value and a long low-complexity match keeps
-        /// nearly `region`'s. `region-database`: the region's positions with the database's
+        /// `region-scaled` with the scaling fading as the region's agreeing positions grow, how
+        /// fast set by the alphabet's classes: a short run in an alphabet of many classes keeps
+        /// nearly `region-scaled`'s value (7 positions under protein20 keep 40/47 of the
+        /// scaling), while under hp_lehninger2 a 15-position run keeps 4/19 and a long
+        /// low-complexity match nearly `region`'s value. `region-database`: the region's
+        /// positions with the database's
         /// composition standing for both proteins, so an ordinary region gets the database's value,
         /// the same for every pair; an index made by kmerseek 0.5.1 or earlier needs `kmerseek
         /// calibrate --ka-queries 0` first. `protein`: the two whole proteins, as kmerseek 0.4.x
         /// and earlier did; that gave E-values 10 to 113 times too small in low-complexity regions.
         /// Of the four region rules, `region-scaled` read at mid-p (`region_run_evalue_midp`, the
         /// run E-value times (1 + Pr(same)) / 2) is the closest to calibrated on ordinary sequence
-        /// (chance pairs called among the BCL-2-like test proteins' shuffles under three alphabets:
-        /// 177, 221 and 115 against a calibrated 240; `region-length-scaled` 154, 193 and 106), but
-        /// its run E-value calls some low-complexity chance matches significant. Extension guards
+        /// at E <= 10 (chance pairs called among the BCL-2-like test proteins' shuffles under
+        /// three alphabets: 177, 221 and 115 against a calibrated 240; `region-length-scaled`
+        /// 154, 193 and 106). At E <= 1 under gbmr4 it calls too many: 40 against a calibrated
+        /// 24, where `region-length-scaled` calls 30 and `region-database` 37. Its run E-value
+        /// also calls some low-complexity chance matches significant. Extension guards
         /// against that only for a region with a Karlin-Altschul E-value, which needs a fit and, at
         /// mismatch penalty 2, Pr(same) below 2/3; any other region's `region_evalue` is its run
         /// E-value. A rule other than the index's is allowed, but the index's fits were made with

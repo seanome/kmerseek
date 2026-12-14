@@ -374,14 +374,18 @@ pub enum PrSameScope {
     /// an index that stores the composition (`ensure_database_composition`).
     RegionDatabase,
     /// The two whole proteins' class compositions (`match_probability`): one value for
-    /// every region of a pair. Kept to reproduce searches made before `Region`.
+    /// every region of a pair. Kept to reproduce searches made before the region rules.
     Protein,
-    /// `RegionScaled`, with the overlap's effect fading as the region's agreeing positions
-    /// grow: it is applied only as far as the count rests on the two whole proteins and not
-    /// on the region's own agreeing positions (`region_pr_same_length_scaled`). The length
-    /// that counts is the number of agreeing positions, not the region's span. A short
-    /// region in an alphabet of many classes gets nearly `RegionScaled`'s value; a long
-    /// region of few classes, the case low-complexity matches are, gets nearly `Region`'s.
+    /// region-scaled, with the overlap of the two proteins' class compositions (how alike
+    /// the shares of each class are in the query and the target; 1 when they are the same)
+    /// applied only as far as the count rests on the two whole proteins, not on the
+    /// region's own agreeing positions (`region_pr_same_length_scaled`). Its effect fades
+    /// as the agreeing positions grow; their number counts, not the region's span. A short
+    /// region in an alphabet of many classes gets nearly region-scaled's value; a long
+    /// region in an alphabet of few classes, the case of low-complexity matches, nearly
+    /// region's. Positions are paired along the region's first diagonal, so in a chain
+    /// whose members shift diagonal the later members' positions are paired off by the
+    /// shift: the agreeing positions are undercounted and the overlap applied too fully.
     RegionLengthScaled,
 }
 
@@ -592,11 +596,23 @@ fn region_pr_same_scaled(
 /// part the region itself shows: a region of 60 agreeing positions, 58 polar and 2
 /// hydrophobic, between a protein that is 15% hydrophobic and one that is 53% has the same
 /// composition on both sides, whatever the whole proteins have. For that region w is 4 / 64
-/// and the overlap of 0.832 becomes 0.989. Under protein20 alpha is 2 per amino acid present
-/// in both proteins, so up to 40: for a run of 7 between two proteins that each hold all 20,
-/// w is 40 / 47 and nearly the whole overlap stays.
+/// and the overlap of 0.832 becomes 0.989. How fast the overlap fades depends on the
+/// alphabet. alpha is 2 per letter present in both proteins (`pair_classes` counts every
+/// letter, so X, B, Z or U add to it): 4 under hp_lehninger2 when both proteins hold both
+/// classes, and under protein20 40 when both hold all 20 amino acids and no other letter.
+/// Then 60 agreeing positions keep w = 4 / 64 under hp_lehninger2 but 40 / 100 under
+/// protein20, and a run of 7 under protein20 keeps w = 40 / 47, nearly the whole overlap.
 /// With no agreeing position w is 1 and the value is the whole proteins', as for
 /// `region_pr_same_scaled`. The exponent is a choice, not derived.
+///
+/// The per-position value fades toward `region_pr_same` as A grows, but the run E-value's
+/// Pr(same)^L does not lose the overlap: for a run of L positions whose agreeing positions
+/// are the region's (A = L) the factor is overlap^(alpha L / (L + alpha)), which levels off
+/// at overlap^alpha instead of falling as overlap^L does under `region_pr_same_scaled`.
+///
+/// Positions are paired along the region's first diagonal, so in a chain whose members
+/// shift diagonal the later members' positions are paired off by the shift: A is
+/// undercounted and w too large.
 fn region_pr_same_length_scaled(
     q: &[u8],
     t: &[u8],

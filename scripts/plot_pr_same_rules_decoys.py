@@ -88,7 +88,7 @@ def main():
         ax.set_title(title, loc="left", pad=2)
         pf.panel_label(ax, letter, dy_pt=10)
     axs[0].set_ylabel("Chance pairs called at E <= 10\n(25 queries x 480 decoys)")
-    axs[1].set_xlabel("--pr-same-from: what Pr(same) is counted from")
+    axs[1].set_xlabel("--pr-same-from value")
     pf.shared_legend(fig, ncol=3)
     pf.save(fig, OUT)
 

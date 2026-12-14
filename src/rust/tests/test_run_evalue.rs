@@ -312,10 +312,11 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// | protein20     | 5  | 1    | 6           | 7             | 7             | 18              | 24         |
 /// | protein20     | 5  | 10   | 66          | 89            | 87            | 125             | 240        |
 ///
-/// The same counts with the two other ways of counting Pr(same) from the region: scaled by
-/// the overlap of the two proteins' compositions (`--pr-same-from region-scaled`), and with
-/// the database's composition as the background (`--pr-same-from region-database`).
-/// Calibrated is 24 at E <= 1 and 240 at E <= 10, as above:
+/// The same counts with two of the three other ways of counting Pr(same) from the region:
+/// scaled by the overlap of the two proteins' compositions (`--pr-same-from region-scaled`),
+/// and with the database's composition as the background (`--pr-same-from region-database`).
+/// The third, `--pr-same-from region-length-scaled`, has its own table below. Calibrated is
+/// 24 at E <= 1 and 240 at E <= 10, as above:
 ///
 /// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database |
 /// |---------------|----|------|-------------|---------------|---------------|-----------------|
