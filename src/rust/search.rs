@@ -6984,7 +6984,7 @@ mod tests {
     ///
     /// The step factor is (1 - p) / ln(1 / p).
     #[test]
-    fn eln_fmn2_exact_run_under_region_and_region_scaled() -> Result<()> {
+    fn eln_fmn2_exact_run_under_each_region_rule() -> Result<()> {
         let (region, seq) = eln_fmn2_exact_best_run(PrSameScope::Region)?;
         assert_eq!((region.start, region.target_start, region.run_length), (44, 1118, 60));
         assert_eq!(seq.bytes().filter(|&c| c == b'h').count(), 59);

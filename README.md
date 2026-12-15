@@ -642,7 +642,7 @@ FMN2       1149  VGIPPPPPLPGAGIPPPPPLPGAGIPPPPP  1178
 There `region` gives a run E-value of
 518 (`region_evalue` 458) and `region-scaled` gives 0.50 (`region_evalue` 0.42), which
 calls this chance match significant (test
-`eln_fmn2_exact_run_under_region_and_region_scaled`; k = 19, human-proteome sizes).
+`eln_fmn2_exact_run_under_each_region_rule`; k = 19, human-proteome sizes).
 
 `region-length-scaled` is a try at keeping the correction without that cost. A region's
 count has two parts: its own A agreeing positions, and alpha pseudo-counts spread by what
