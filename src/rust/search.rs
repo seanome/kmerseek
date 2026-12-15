@@ -6673,6 +6673,10 @@ mod tests {
     const NB344_HUMAN_RESIDUES: f64 = 11_395_293.0;
     const NB344_HUMAN_PROTEINS: usize = 20_600;
 
+    /// The K and r_database fit seanome/2024-kmerseek-analysis notebook 344 made under
+    /// `region` (hp_lehninger2, mismatch penalty 2, give-up margin 8).
+    const NB344_KA: KaParams = KaParams { k: 0.0008, r_database: 0.738 };
+
     /// The notebook 344 search on its two worst decoys: hp_lehninger2 k=19, scaled 1,
     /// mismatch penalty 2, give-up margin 8, and the K 0.0008 and r_database 0.738 its index
     /// fitted. The database here is TBC1D10B and FMN2 only, so m, n and the number of targets
@@ -6689,7 +6693,7 @@ mod tests {
         let mut searcher = ProteinSearcher::new(index)?;
         searcher.set_extension(Some(ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.0008, r_database: 0.738 }),
+            ka: Some(NB344_KA),
             chain_max_gap: 0,
             chain_max_shift: 0,
         }));
@@ -6782,7 +6786,7 @@ mod tests {
                 scaled(s);
                 s.set_extension(Some(ExtensionParams {
                     scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
-                    ka: Some(KaParams { k: 0.0008, r_database }),
+                    ka: Some(KaParams { k: NB344_KA.k, r_database }),
                     chain_max_gap: 0,
                     chain_max_shift: 0,
                 }));
@@ -6801,7 +6805,7 @@ mod tests {
         let at_0_738 = dspp.ka_evalue.unwrap();
         assert_relative_eq!(at_0_738, 1070.7477556862211, max_relative = 1e-9);
         // The one lambda S from 0.738 to 1.0 also takes 1.0 to 1.3.
-        let lambda_s = (at_0_738 / at_1_0).ln() / (1.0 - 0.738);
+        let lambda_s = (at_0_738 / at_1_0).ln() / (1.0 - NB344_KA.r_database);
         assert_relative_eq!(at_1_3, at_1_0 * (-(1.3 - 1.0) * lambda_s).exp(), max_relative = 1e-9);
         assert_eq!(dspp.evalue, dspp.ka_evalue);
         assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
@@ -6863,7 +6867,7 @@ mod tests {
             let mut searcher = ProteinSearcher::new(index)?;
             searcher.set_extension(Some(ExtensionParams {
                 scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
-                ka: Some(KaParams { k: 0.0008, r_database: 0.738 }),
+                ka: Some(NB344_KA),
                 chain_max_gap: 0,
                 chain_max_shift: 0,
             }));
@@ -6933,7 +6937,7 @@ mod tests {
         let mut searcher = ProteinSearcher::new(index)?;
         searcher.set_extension(Some(ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.0008, r_database: 0.738 }),
+            ka: Some(NB344_KA),
             chain_max_gap: 0,
             chain_max_shift: 0,
         }));
