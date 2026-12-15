@@ -32,9 +32,9 @@ fn kmerseek() -> Command {
 }
 
 /// Rows `kmerseek search` writes for CED9 against the 25-protein fixture at hp k=12, exact
-/// runs, `--max-evalue 10` (the default) and every other filter open. Of the 24 other
+/// runs, `--max-evalue 10` (the default) and every other filter open. Of the 25 fixture
 /// proteins, 8 have a region at E <= 10 (`CED9_TARGETS_HP_K12_MAX_EVALUE_10`), and their
-/// regions make 147 rows. With `--max-evalue inf` all 24 pass and write 331 rows
+/// regions make 147 rows. With `--max-evalue inf` all 25 pass and write 331 rows
 /// (`test_cli_search_writes_no_inf`).
 const CED9_ROWS_HP_K12_MAX_EVALUE_10: usize = 147;
 
@@ -1804,7 +1804,7 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     // --pr-same-from count by: its row counts match `pair`'s exact and extended ones. The exact
     // search under `region` writes the same 331 rows: exact regions do not depend on
     // Pr(same), only their E-values do. Every pair is written (--max-evalue inf), so these
-    // are all of CED-9's regions against the 24 other proteins.
+    // are all of CED-9's regions against the 25 fixture proteins.
     let pair = ["--pr-same-from", "pair"];
     let protein = ["--pr-same-from", "protein"];
     let region = ["--pr-same-from", "region"];
