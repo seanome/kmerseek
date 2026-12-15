@@ -122,7 +122,7 @@ enum Commands {
         /// by the overlap of the two proteins' compositions, less as the region grows. Without
         /// --output, the generated index name ends in `.pr-same-from-<rule>.kmerseek.rocksdb`.
         /// An index made by kmerseek 0.5.1 or earlier stores no rule and reads as `region`.
-        #[arg(long, value_enum, default_value_t = PrSameScope::RegionLengthScaled)]
+        #[arg(long, value_enum, default_value_t)]
         pr_same_from: PrSameScope,
 
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
