@@ -59,8 +59,8 @@ PY
         | sed "s/^/$alphabet\t$k\t$cutoff\t/" >> "$OUT/steps.tsv" || true
 done
 
-# Share of the unfiltered pairs each cutoff keeps: all pairs, and the pairs whose best region
-# score is in the top 1% and top 10% of the unfiltered run of the same index.
+# Share of the unfiltered pairs each cutoff keeps: all pairs, and the pairs whose lowest region
+# E-value is in the lowest 1% and lowest 10% of the unfiltered run of the same index.
 python3 - "$OUT" <<'PY' > "$OUT/kept.tsv"
 import csv, sys
 out = sys.argv[1]
@@ -69,21 +69,22 @@ def pairs(name):
     with open(f"{out}/search_{name}.csv") as f:
         for row in csv.DictReader(f):
             key = (row["query_md5"], row["target_md5"])
-            best[key] = max(best.get(key, float("-inf")), float(row["region_poisson_score"]))
+            evalue = float(row["region_evalue"] or "inf")
+            best[key] = min(best.get(key, float("inf")), evalue)
     return best
 print("alphabet\tk\tcutoff\tpairs\tpairs_kept_fraction\ttop1pct_kept_fraction"
-      "\ttop10pct_kept_fraction\ttop1pct_min_score\ttop10pct_min_score")
+      "\ttop10pct_kept_fraction\ttop1pct_max_evalue\ttop10pct_max_evalue")
 for alphabet, k, cutoffs in [("protein20", 10, ["1e-6"]),
                              ("hp_lehninger2", 19, ["1e-2", "1e-4", "1e-6", "1e-8"])]:
     full = pairs(f"{alphabet}.k{k}.none")
-    scores = sorted(full.values())
-    cut1, cut10 = scores[int(0.99 * len(scores))], scores[int(0.90 * len(scores))]
-    top1 = [p for p, v in full.items() if v >= cut1]
-    top10 = [p for p, v in full.items() if v >= cut10]
+    evalues = sorted(full.values())
+    cut1, cut10 = evalues[int(0.01 * len(evalues))], evalues[int(0.10 * len(evalues))]
+    top1 = [p for p, v in full.items() if v <= cut1]
+    top10 = [p for p, v in full.items() if v <= cut10]
     for cutoff in ["none"] + cutoffs:
         kept = pairs(f"{alphabet}.k{k}.{cutoff}")
         frac = lambda keys: sum(p in kept for p in keys) / len(keys)
         print(alphabet, k, cutoff, len(kept), f"{len(kept) / len(full):.4f}", f"{frac(top1):.4f}",
-              f"{frac(top10):.4f}", f"{cut1:.2f}", f"{cut10:.2f}", sep="\t")
+              f"{frac(top10):.4f}", f"{cut1:.3g}", f"{cut10:.3g}", sep="\t")
 PY
 cat "$OUT/timing.tsv" "$OUT/kept.tsv"

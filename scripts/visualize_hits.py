@@ -206,61 +206,29 @@ def _union_coverage(regions):
     return covered
 
 
+def region_evalue(row):
+    """A row's region_evalue, or infinity when the region has none (an empty field)."""
+    value = row["region_evalue"]
+    return float("inf") if value is None or value == "" else float(value)
+
+
 def _target_best_rows(rows):
-    """{target_name: the CSV row of its best (highest-scoring) region}, one entry per
-    distinct target.
+    """{target_name: the CSV row of its strongest region}, one entry per distinct target.
 
-    region_poisson_score is -log10 of the region's Poisson tail probability, so
-    bigger means more surprising (see MatchedRegion::poisson_score in
-    src/rust/search.rs). It's a ranking heuristic, not a calibrated p-value --
-    but it is still the number that decides which hits this plot surfaces, so
-    it is what gets corrected here, not the whole-query p-value. This plot
-    draws regions, and `kmerseek search` now reports a hit when either scope
-    clears, so a real sub-protein domain call routinely carries an unimpressive
-    whole-query p-value (BCL2/CED9: 0.99 whole-query, score ~3.16 i.e. p=0.0007
-    for its region). Correcting the whole-query number instead would push
-    those hits to q~1 and let --max-hits cut them, hiding what the region
-    scoring exists to surface.
-
-    Unlike the query-level stats, region scores differ row to row, so take the
-    strongest (highest-scoring) region as the target's evidence."""
+    The strongest region is the one with the lowest region_evalue: the number of regions
+    at least this strong expected by chance in the whole search. `kmerseek search` keeps a
+    pair by the same number, so the plot ranks targets the way the search filtered them."""
     best = {}
     for row in rows:
         name = row["target_name"]
-        if name not in best or float(row["region_poisson_score"]) > float(best[name]["region_poisson_score"]):
+        if name not in best or region_evalue(row) < region_evalue(best[name]):
             best[name] = row
     return best
 
 
-def _target_scores(rows):
-    """{target_name: best (highest) region score}, one entry per distinct target."""
-    return {name: float(row["region_poisson_score"]) for name, row in _target_best_rows(rows).items()}
-
-
-def _target_tail_probabilities(rows):
-    """{target_name: raw Poisson tail probability of its best-scoring region}, one entry per
-    distinct target.
-
-    Reads region_tail_probability straight off the same row _target_scores takes its score
-    from (both columns come from the same MatchedRegion), instead of reconstructing a
-    probability by undoing the -log10 transform on the score. benjamini_hochberg needs real
-    probabilities to correct, not scores."""
-    return {name: float(row["region_tail_probability"]) for name, row in _target_best_rows(rows).items()}
-
-
-def benjamini_hochberg(pvalues):
-    """Benjamini-Hochberg FDR-corrected p-values (q-values) for multiple-testing
-    correction across every target tested for one query. pvalues: {key: p}.
-    Returns {key: q}, monotonic non-decreasing as p increases, capped at 1.0."""
-    m = len(pvalues)
-    ranked = sorted(pvalues.items(), key=lambda kv: kv[1])
-    corrected = {}
-    min_so_far = 1.0
-    for rank in range(m, 0, -1):
-        key, p = ranked[rank - 1]
-        min_so_far = min(min_so_far, p * m / rank, 1.0)
-        corrected[key] = min_so_far
-    return corrected
+def _target_evalues(rows):
+    """{target_name: lowest region_evalue}, one entry per distinct target."""
+    return {name: region_evalue(row) for name, row in _target_best_rows(rows).items()}
 
 
 def _build_hit(target_name, cluster):
@@ -280,10 +248,9 @@ def _build_hit(target_name, cluster):
         "containment": max(float(r["containment"]) for r in cluster),
         "jaccard": max(float(r["jaccard"]) for r in cluster),
         "query_enrichment": max(float(r["query_enrichment"]) for r in cluster),
-        "query_poisson_pvalue": max(float(r["query_poisson_pvalue"]) for r in cluster),
-        # Region stats do vary per row; the strongest (highest-scoring) region is the hit's
+        # Region stats do vary per row; the strongest region (lowest E-value) is the hit's
         # evidence.
-        "region_poisson_score": max(float(r["region_poisson_score"]) for r in cluster),
+        "region_evalue": min(region_evalue(r) for r in cluster),
         "region_enrichment": max(float(r["region_enrichment"]) for r in cluster),
         "moltype": region_rows[0]["moltype"],
     }
@@ -515,24 +482,15 @@ class GenePlot:
 
     @staticmethod
     def _hit_stats_text(hit):
-        # corrected_pvalue is attached by _render_query (a BH-FDR q-value across
-        # every target tested for this query); absent when a hit is built and
-        # plotted directly, e.g. in tests, without going through that pipeline.
-        q_value = hit.get("corrected_pvalue")
-        q_part = f"   region q={q_value:.2g}" if q_value is not None else ""
-        # Both scopes are shown: either one can be what got this hit reported, and
-        # seeing them side by side is how you tell a whole-protein match from a
-        # localized domain call.
         return (f"containment={hit['containment']:.2f}   jaccard={hit['jaccard']:.3f}   "
                 f"region enrich={hit['region_enrichment']:.2f}   "
-                f"region score={hit['region_poisson_score']:.2g}{q_part}   "
-                f"query p={hit['query_poisson_pvalue']:.2g}")
+                f"region E={hit['region_evalue']:.2g}")
 
     @staticmethod
     def _region_label_text(r_idx, hit, row):
         r_start, r_end = int(row["region_start"]), int(row["region_end"])
         return (f"region {r_idx}/{hit['n_regions']}:  {r_start + 1}-{r_end}aa, "
-                f"score={float(row['region_poisson_score']):.2g}")
+                f"E={region_evalue(row):.2g}")
 
     def _draw_region_alignment(self, row, y):
         """Draw one region's query/moltype/target lines; return the y cursor after it."""
@@ -569,18 +527,18 @@ def _build_arg_parser():
                          help="Drop matched regions below this containment before plotting (default: 0.0, keep all)")
     parser.add_argument("--max-hits", type=int, default=None,
                          help="Keep only the top N distinct targets per gene, ranked by each target's "
-                              "BH-corrected q-value, most significant first (default: unlimited); all of a kept "
+                              "lowest region E-value, lowest first (default: unlimited); all of a kept "
                               "target's hit spans are still shown. Proteome-scale searches can produce dozens of "
                               "targets per gene, making the default unlimited figure very tall -- use this to cap it.")
     parser.add_argument("--dpi", type=int, default=200)
     return parser
 
 
-def _cap_to_top_targets(hits, max_hits, corrected_pvalues):
+def _cap_to_top_targets(hits, max_hits, evalues):
     """Keep only hits belonging to the top max_hits distinct targets, ranked by
-    each target's BH-corrected q-value (most significant first, ties broken by
-    containment) -- capping by hit-span count instead would let one
-    heavily-fragmented target crowd out every other target."""
+    each target's lowest region E-value (ties broken by containment) -- capping by
+    hit-span count instead would let one heavily-fragmented target crowd out every
+    other target."""
     target_names = {h["target_name"] for h in hits}
     if max_hits is None or len(target_names) <= max_hits:
         return hits
@@ -590,7 +548,7 @@ def _cap_to_top_targets(hits, max_hits, corrected_pvalues):
             best_containment.get(h["target_name"], 0.0), h["containment"])
     top_targets = set(sorted(
         target_names,
-        key=lambda t: (corrected_pvalues[t], -best_containment[t]),
+        key=lambda t: (evalues[t], -best_containment[t]),
     )[:max_hits])
     return [h for h in hits if h["target_name"] in top_targets]
 
@@ -598,21 +556,17 @@ def _cap_to_top_targets(hits, max_hits, corrected_pvalues):
 def _render_query(query_name, query_rows, query_length, args):
     """Build one gene's hits from its CSV rows and render its PNG+SVG pair.
 
-    query_rows is every row for this query in the CSV, unfiltered by
-    --min-containment -- the BH-FDR q-value must be corrected across every
-    target actually tested, not just the ones that end up displayed, or it
-    would understate how many comparisons were made.
+    query_rows is every row for this query in the CSV. Each region E-value already
+    counts the whole search, so ranking needs no correction across targets.
     """
-    corrected_pvalues = benjamini_hochberg(_target_tail_probabilities(query_rows))
+    evalues = _target_evalues(query_rows)
     display_rows = [r for r in query_rows if float(r["containment"]) >= args.min_containment]
     if not display_rows:
         print(f"Skipping '{query_name}': no hits above --min-containment {args.min_containment}")
         return
 
     hits = _cap_to_top_targets(
-        merge_regions_by_target(display_rows, args.gap_merge), args.max_hits, corrected_pvalues)
-    for hit in hits:
-        hit["corrected_pvalue"] = corrected_pvalues[hit["target_name"]]
+        merge_regions_by_target(display_rows, args.gap_merge), args.max_hits, evalues)
 
     base = os.path.join(args.output_dir, f"{safe_filename(query_name)}.hits")
     plot_gene(query_name, query_length, hits, [f"{base}.png", f"{base}.svg"], dpi=args.dpi)

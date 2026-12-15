@@ -4,7 +4,7 @@ Run with: /Users/olga/anaconda3/envs/kmerseek-dev/bin/python3 -m pytest scripts/
 
 The search fixture is CED-9 (tests/testdata/fasta/ced9.fasta) searched against the
 25-protein BCL-2 family FASTA at hp_lehninger2 k=12 with every filter open
-(--max-query-pvalue 1 --min-region-score 0): 362 rows, 24 targets. The Pfam table is
+(--max-evalue inf): 362 rows, 24 targets. The Pfam table is
 those targets' rows from Pfam-A.regions.
 """
 

@@ -48,45 +48,31 @@ pub struct SearchFilters {
     pub threshold: f64,
     /// Minimum number of shared k-mers required to keep a match.
     pub min_shared_kmers: usize,
-    /// Maximum whole-query Poisson p-value required to keep a match.
-    pub max_query_pvalue: f64,
-    /// Minimum region-scoped score required to keep a match, applied to the best region in
-    /// the pair. Bigger means more surprising (see `MatchedRegion::poisson_score`); a
-    /// heuristic cutoff on a ranking score, not a statistically calibrated significance
-    /// threshold.
-    pub min_region_score: f64,
+    /// Keep a pair only if its lowest `region_evalue` is at or below this: the number of
+    /// regions this strong expected by chance in the whole search. `f64::INFINITY` keeps every
+    /// pair, including one whose regions have no E-value; any finite cap drops such a pair.
+    pub max_evalue: f64,
     /// A k-mer found in more targets than this is common: a pair needs at least one shared
     /// k-mer that is not. None, the default, treats every k-mer alike. Common k-mers still
     /// count towards `min_shared_kmers` and still make up regions; they only cannot be a
     /// pair's sole evidence.
     pub max_kmer_targets: Option<usize>,
     /// Keep a pair only if two unrelated proteins of the same sizes would share at least as
-    /// many k-mers with probability at most this: the whole-protein Poisson tail
-    /// (`query_poisson_pvalue`) must be at or below it. Unlike `max_query_pvalue`, which a
-    /// strong region can override, this is a hard floor, checked from protein ID list lengths
+    /// many k-mers with probability at most this: the whole-protein Poisson tail must be at
+    /// or below it. This is a hard floor, checked from protein ID list lengths
     /// before any target is read. In effect it is a minimum shared k-mer count that grows
     /// with the chance overlap of the two proteins. None, the default here, turns it off.
     pub max_shared_kmer_pvalue: Option<f64>,
 }
 
 impl Default for SearchFilters {
-    /// Accepts every result `compare()` produces.
-    ///
-    /// `max_query_pvalue` must be `f64::INFINITY`, not 1.0: `query_poisson_pvalue` is 1.0
-    /// whenever there's no database frequency context (e.g. `set_query_frequencies` was never
-    /// called), which is common, so a cap of 1.0 combined with `compare()`'s strict-less-than
-    /// keep check would wrongly reject those results.
-    ///
-    /// `min_region_score` must be `f64::NEG_INFINITY`, not 0.0, for the mirror-image reason:
-    /// `poisson_score` is 0.0 whenever there's no evidence at all (`poisson_pvalue` of 1.0), so
-    /// a floor of 0.0 combined with the strict-greater-than keep check would wrongly reject
-    /// those results too.
+    /// Accepts every result `compare()` produces. `max_evalue` is `f64::INFINITY`, which
+    /// also keeps a pair whose regions have no E-value.
     fn default() -> Self {
         Self {
             threshold: 0.0,
             min_shared_kmers: 0,
-            max_query_pvalue: f64::INFINITY,
-            min_region_score: f64::NEG_INFINITY,
+            max_evalue: f64::INFINITY,
             max_kmer_targets: None,
             max_shared_kmer_pvalue: None,
         }
@@ -732,16 +718,10 @@ pub fn karlin_altschul_lambda(match_prob: f64, penalty: f64) -> f64 {
 }
 
 impl SearchFilters {
-    /// A pair is kept when either scope clears its cap. Both are not required.
-    ///
-    /// Requiring both would bring back the problem this PR fixes: a real sub-protein domain
-    /// match diluted into insignificance by the rest of the protein. BCL2/CED9 at k=15 has a
-    /// whole-query p-value of 0.99 and a region score of 3.16 (p=0.0007). Requiring both to
-    /// pass would discard the sub-protein domain match that region scoring exists to surface.
-    fn scopes_pass(&self, query_pvalue: f64, best_region_score: Option<f64>) -> bool {
-        let query_passes = query_pvalue < self.max_query_pvalue;
-        let region_passes = best_region_score.is_some_and(|score| score > self.min_region_score);
-        query_passes || region_passes
+    /// Whether a pair whose lowest region E-value is `best_evalue` is kept. None means no
+    /// region of the pair has an E-value; only the uncapped default keeps it.
+    fn evalue_passes(&self, best_evalue: Option<f64>) -> bool {
+        self.max_evalue == f64::INFINITY || best_evalue.is_some_and(|e| e <= self.max_evalue)
     }
 }
 
@@ -783,9 +763,6 @@ pub struct SearchResultCsv {
     /// Dot product of query and target frequency vectors over shared k-mers.
     /// 0.0 when query frequencies are not available (one-pass mode).
     pub joint_kmer_freq: f64,
-    /// Poisson p-value: P(X ≥ n_intersecting_hashes | λ = query_expected_shared_kmers).
-    /// 1.0 when query_expected_shared_kmers is unavailable (no database context).
-    pub query_poisson_pvalue: f64,
     // How many other things this result was tested alongside: candidate region placements,
     // targets, k-mers, and queries. Reported as separate numbers rather than multiplied into
     // a p-value, so no reported statistic changes depending on batch composition. See
@@ -808,11 +785,6 @@ pub struct SearchResultCsv {
     pub region_length: u32,
     pub region_n_shared_kmers: u32,
     pub region_expected_shared_kmers: f64,
-    pub region_poisson_score: f64,
-    /// Raw Poisson survival probability behind region_poisson_score (see
-    /// MatchedRegion::tail_probability). Reported so downstream tools that need a probability
-    /// (e.g. Benjamini-Hochberg correction) don't have to invert the -log10 transform.
-    pub region_tail_probability: f64,
     pub region_enrichment: f64,
     /// Sum of IDF over the k-mers inside this region (see MatchedRegion::tfidf).
     pub region_tfidf: f64,
@@ -892,7 +864,6 @@ impl SearchResultCsv {
             query_expected_shared_kmers: result.query_expected_shared_kmers,
             query_enrichment: result.query_enrichment,
             joint_kmer_freq: result.joint_kmer_freq,
-            query_poisson_pvalue: result.query_poisson_pvalue,
             region_search_space: result.region_search_space,
             db_n_targets: result.db_n_targets,
             db_n_kmers: result.db_n_kmers,
@@ -908,8 +879,6 @@ impl SearchResultCsv {
             region_length: region.length,
             region_n_shared_kmers: region.n_shared,
             region_expected_shared_kmers: region.expected_shared_kmers,
-            region_poisson_score: region.poisson_score,
-            region_tail_probability: region.tail_probability,
             region_enrichment: region.enrichment,
             region_tfidf: region.tfidf,
             region_mean_idf: region.mean_idf,
@@ -1012,10 +981,6 @@ pub struct SearchResult {
     /// 0.0 if query frequencies not provided via set_query_frequencies()).
     pub joint_kmer_freq: f64,
 
-    /// Poisson p-value: P(X ≥ n_intersecting_hashes | λ = query_expected_shared_kmers).
-    /// 1.0 when query_expected_shared_kmers is unavailable (no database context).
-    pub query_poisson_pvalue: f64,
-
     /// Number of positions in this query where a region could have started:
     /// `query_length - ksize + 1`. Regions are chosen after the fact (the best-looking
     /// gapless run of shared k-mers is kept), so a p-value computed on one region looks better
@@ -1110,53 +1075,6 @@ pub struct MatchedRegion {
     /// compared against the database average rather than against similar local sequence.
     pub expected_shared_kmers: f64,
 
-    /// -log10 of the Poisson survival-function probability for this region: the probability
-    /// of seeing at least `n_shared` shared k-mers if matches happened at random, given the
-    /// rate `expected_shared_kmers`, then negative-log10-transformed so bigger means more
-    /// surprising. A probability of 1.0 (no evidence at all) is a score of 0.0; a probability
-    /// of 0.05 is a score of about 1.3; a probability of 0.0007 is a score of about 3.16.
-    /// Uses the region's own k-mer count instead of the whole protein's. 0.0 without DB
-    /// context.
-    ///
-    /// Named `poisson_score`, not `poisson_pvalue`, on purpose: treat it as a heuristic score
-    /// for ranking candidate regions against each other, not as a calibrated probability. Two
-    /// problems keep the underlying probability from being a real p-value, and the -log10
-    /// transform changes neither of them:
-    ///
-    /// 1. `n_shared` is not an independent observation. It is `region_length - ksize + 1`,
-    ///    arithmetic on the region's own length, and the region's length is exactly what
-    ///    `find_matched_regions` chose by keeping the longest gapless run of shared k-mers. The
-    ///    test is being applied to the same quantity that defined the region, which is close to
-    ///    circular.
-    ///
-    /// 2. The k-mers being counted overlap by `ksize - 1` residues, so they are not independent
-    ///    trials the way the Poisson model assumes. Five overlapping k-mers spanning a single
-    ///    19-residue stretch are closer to one piece of evidence, observed five times, than to
-    ///    five separate pieces of evidence. Treating them as independent understates how likely
-    ///    a run this long is to appear by chance.
-    ///
-    /// To account for having picked the best-looking window out of many candidates, convert
-    /// back to a probability and multiply by `region_search_space` (how many positions a
-    /// region could have started at) and `db_n_targets` (how many targets were searched):
-    /// `10f64.powf(-poisson_score) * region_search_space * db_n_targets`. That correction still
-    /// does not fix either problem above.
-    ///
-    /// A properly calibrated version of this statistic would model the length of the longest
-    /// gapless run directly (an extreme-value distribution, the same kind of model behind
-    /// BLAST's E-values), account for the k-mer overlap, and be checked empirically against
-    /// a decoy database. None of that is implemented here. Use this score to prioritize which
-    /// regions to look at first, not to make a significance claim about any single region.
-    pub poisson_score: f64,
-
-    /// The raw Poisson survival-function probability `poisson_score` was computed from, before
-    /// the -log10 transform: `10f64.powf(-poisson_score)`. Reported alongside `poisson_score`
-    /// so downstream code that needs a probability (for example Benjamini-Hochberg FDR
-    /// correction, which multiplies and ranks p-values directly) doesn't have to reconstruct
-    /// one by undoing the log. Not named `poisson_pvalue`: it carries the same two structural
-    /// problems documented on `poisson_score` and is not a calibrated p-value either. 1.0 (no
-    /// evidence) without DB context.
-    pub tail_probability: f64,
-
     /// Fold-enrichment scoped to this region: n_shared / expected_shared_kmers. 0.0 without DB
     /// context or when expected_shared_kmers is 0.
     pub enrichment: f64,
@@ -1173,13 +1091,12 @@ pub struct MatchedRegion {
     ///
     /// This is not independent evidence from `expected_shared_kmers`: both are built from the
     /// same per-position `freq_target(h) / N`, one summing it linearly and the other summing
-    /// its negative log. It also grows with region length the same way `n_shared` does, so
-    /// it inherits the length circularity described on `poisson_score`.
+    /// its negative log. It also grows with region length the same way `n_shared` does.
     pub tfidf: f64,
 
     /// `tfidf / n_shared`: the average rarity of one k-mer in this region, so a short run of
     /// rare k-mers and a long run of common ones can be told apart without the length term.
-    /// Divides by the same `n_shared` the Poisson test uses. 0.0 without DB context.
+    /// 0.0 without DB context.
     pub mean_idf: f64,
     /// Karlin-Altschul bit score of the region as an ungapped alignment in the encoded
     /// alphabet: (lambda * S - ln K) / ln 2, where S = matches - penalty * mismatches over the
@@ -1187,10 +1104,9 @@ pub struct MatchedRegion {
     /// = 1 at the region's `pr_same` (Karlin & Altschul 1990; local composition after
     /// Schaffer et al. 2001). Zero when the expected score per position is not negative, which is
     /// what two hydrophobic runs or two low-complexity stretches look like: no positive
-    /// lambda exists, so no length of agreement counts as evidence. The Poisson count has no
-    /// such floor: it sees a transmembrane helix against any other as a long exact run.
-    /// Reported only; regions are still ranked and filtered by `poisson_score`. Requires an extension penalty (`ExtensionParams`), since the score's mismatch term
-    /// is the penalty; 0.0 otherwise.
+    /// lambda exists, so no length of agreement counts as evidence. Requires an extension
+    /// penalty (`ExtensionParams`), since the score's mismatch term is the penalty; 0.0
+    /// otherwise.
     pub ka_bits: f64,
 
     /// How many extended regions this row is a chain of (see `chain_regions`). 1 for a region
@@ -1318,14 +1234,6 @@ fn poisson_survival(observed: u32, lambda: f64) -> f64 {
     }
 }
 
-/// -log10 of a probability in (0, 1], so bigger means more surprising. 0.0 at pvalue = 1.0
-/// (no evidence). Floors the input at `f64::MIN_POSITIVE` before taking the log, so a
-/// probability that underflows to exactly 0.0 (an extreme tail value past f64 precision)
-/// produces a large finite score instead of infinity.
-fn neg_log10_score(pvalue: f64) -> f64 {
-    -pvalue.max(f64::MIN_POSITIVE).log10()
-}
-
 /// Observed over expected. 0.0 when there is no expectation to divide by, which reads as
 /// "not computable" rather than the +inf the division would produce.
 fn fold_enrichment(observed: u32, expected: f64) -> f64 {
@@ -1407,8 +1315,6 @@ impl MatchedRegion {
             n_shared: 0,
             n_mismatches: 0,
             expected_shared_kmers: 0.0,
-            poisson_score: 0.0,
-            tail_probability: 1.0,
             enrichment: 0.0,
             tfidf: 0.0,
             mean_idf: 0.0,
@@ -1724,7 +1630,7 @@ impl ProteinSearcher {
     /// and reading the slope and intercept off ln(regions with score S) against S
     /// (`fit_scores`), the related pairs cut off.
     ///
-    /// Filters are wide open (one shared k-mer, no p-value cap) so the curve holds every
+    /// Filters are wide open (one shared k-mer, no E-value cap) so the curve holds every
     /// region the procedure can produce; a filter a search adds only removes regions and
     /// makes its E-values conservative. A query's hits on its own database entry are left
     /// out. The searcher's extension setting is restored afterwards.
@@ -1858,8 +1764,7 @@ impl ProteinSearcher {
         SearchFilters {
             threshold: 0.0,
             min_shared_kmers: 1,
-            max_query_pvalue: f64::INFINITY,
-            min_region_score: f64::NEG_INFINITY,
+            max_evalue: f64::INFINITY,
             max_kmer_targets: None,
             max_shared_kmer_pvalue: None,
         }
@@ -2509,10 +2414,9 @@ impl ProteinSearcher {
         // sequences; abundance_stats sorts the intersection). Candidates failing these never
         // pay for that work.
         //
-        // The query p-value and region score checks cannot be hoisted up here: a pair is kept
-        // when either scope clears, and the region score isn't known until the regions exist.
-        // So this filtering happens after the result is built, and pairs that fail the query
-        // scope now pay for region-finding before being rejected.
+        // The E-value check cannot be hoisted up here: a region's E-value isn't known until
+        // the regions exist and are scored, so pairs that fail it pay for region-finding
+        // before being rejected.
         //
         // Shared hashes over the query's k-mers is an upper bound on containment (a window
         // matched under two readings counts once in the real figure, see `n_kmers`), so
@@ -2529,8 +2433,6 @@ impl ProteinSearcher {
             self.expected_shared_kmers_with(query.sketch, target_mins.len(), |h| {
                 query.kmer_frequency(h)
             });
-        let query_poisson_pvalue =
-            poisson_survival(n_intersecting_hashes as u32, query_expected_shared_kmers);
 
         // Floating-point addition is not associative, so summing in HashSet order changes the
         // last digit from run to run. Every per-hash sum below walks this sorted copy instead.
@@ -2609,11 +2511,7 @@ impl ProteinSearcher {
                 region.n_shared
             );
             let n_shared = region.n_shared;
-            let tail_probability = poisson_survival(n_shared, lambda);
-
             region.expected_shared_kmers = lambda;
-            region.poisson_score = neg_log10_score(tail_probability);
-            region.tail_probability = tail_probability;
             region.enrichment = fold_enrichment(n_shared, lambda);
             // How rare the k-mers that make up this region are, in total and on average: one
             // IDF per shared window, over the same windows as lambda.
@@ -2694,15 +2592,10 @@ impl ProteinSearcher {
         }
         self.score_runs(&mut result.matched_regions, m);
 
-        // Either scope clearing its cap keeps the pair - see SearchFilters::scopes_pass.
-        // Bigger poisson_score is more surprising, so the best region is the highest-scoring
-        // one.
-        let best_region_score = result
-            .matched_regions
-            .iter()
-            .map(|region| region.poisson_score)
-            .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-        if !filters.scopes_pass(query_poisson_pvalue, best_region_score) {
+        // The pair stands or falls on its strongest region: the lowest E-value.
+        let best_evalue =
+            result.matched_regions.iter().filter_map(|region| region.evalue).min_by(f64::total_cmp);
+        if !filters.evalue_passes(best_evalue) {
             return None;
         }
 
@@ -2734,7 +2627,6 @@ impl ProteinSearcher {
         result.query_expected_shared_kmers = query_expected_shared_kmers;
         result.query_enrichment = query_enrichment;
         result.joint_kmer_freq = joint_kmer_freq;
-        result.query_poisson_pvalue = query_poisson_pvalue;
         result.db_n_targets = self.stats.total_signatures;
         result.db_n_kmers = self.db_n_kmers;
         result.run_n_queries = total_queries;
@@ -3117,7 +3009,6 @@ fn calculate_similarity_from_precomputed(
         query_expected_shared_kmers: 0.0, // requires database context
         query_enrichment: 0.0,            // requires database context
         joint_kmer_freq: 0.0,             // requires two-pass query frequencies
-        query_poisson_pvalue: 1.0,        // requires database context
         region_search_space,
         db_n_targets: 0,                      // requires database context
         db_n_kmers: 0,                        // requires database context
@@ -3874,11 +3765,7 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
         // For one member -ln P = lambda S - ln(K m n_t), so adding ln(m n_t) back puts the
         // size of the search where a single region has it: in the E-value, not the bits.
         merged.ka_bits = ((ln_mn - ln_p) / std::f64::consts::LN_2).max(0.0);
-        // The chain's Poisson fields describe the first member only and would mislead; the
-        // expectation is re-summed over the span by the caller if it needs it. Keep the
-        // strongest member's tail so the pair-level filter sees the evidence it saw before.
-        merged.poisson_score = chain.iter().map(|x| x.poisson_score).fold(0.0, f64::max);
-        merged.tail_probability = chain.iter().map(|x| x.tail_probability).fold(1.0, f64::min);
+        // The expectation and enrichment sum over the members, like n_shared.
         merged.expected_shared_kmers = chain.iter().map(|x| x.expected_shared_kmers).sum();
         merged.enrichment = fold_enrichment(merged.n_shared, merged.expected_shared_kmers);
         // TF-IDF sums over the members' shared windows, like n_shared; the windows in the
@@ -3954,8 +3841,6 @@ mod tests {
             length: 6,
             n_shared: 2,
             expected_shared_kmers: 2.0,
-            poisson_score: 0.05,
-            tail_probability: 0.89,
             enrichment: 1.5,
             tfidf: 7.0,
             mean_idf: 3.5,
@@ -3986,7 +3871,6 @@ mod tests {
             query_expected_shared_kmers: 3.0,
             query_enrichment: 2.33,
             joint_kmer_freq: 0.05,
-            query_poisson_pvalue: 0.01,
             region_search_space: 300,
             db_n_targets: 25,
             db_n_kmers: 7629,
@@ -4005,7 +3889,6 @@ mod tests {
         assert_eq!(row.containment, 0.5);
         assert_eq!(row.query_tfidf, 1.5);
         assert_eq!(row.coverage_score, 2.5);
-        assert_eq!(row.query_poisson_pvalue, 0.01);
         // Fields carried from the MatchedRegion.
         assert_eq!(row.region_start, 3);
         assert_eq!(row.region_end, 9);
@@ -4017,8 +3900,6 @@ mod tests {
         // Region-scoped stat columns are copied straight from the region.
         assert_eq!(row.region_n_shared_kmers, 2);
         assert_eq!(row.region_expected_shared_kmers, 2.0);
-        assert_eq!(row.region_poisson_score, 0.05);
-        assert_eq!(row.region_tail_probability, 0.89);
         assert_eq!(row.region_enrichment, 1.5);
         assert_eq!(row.region_tfidf, 7.0);
         assert_eq!(row.region_mean_idf, 3.5);
@@ -4511,8 +4392,7 @@ mod tests {
     }
 
     /// Each of `SearchFilters`'s rejection checks, exercised on its own, rejects an
-    /// otherwise-real BCL2/CED9 match: threshold, min_shared_kmers, and (together, since
-    /// either alone passing keeps the pair) the query p-value and region score. Every other
+    /// otherwise-real BCL2/CED9 match: threshold, min_shared_kmers and max_evalue. Every other
     /// field is left at its permissive default in each case, so the field under test is what
     /// causes the rejection, not some other, stricter field.
     #[test]
@@ -4561,19 +4441,12 @@ mod tests {
             "min_shared_kmers: usize::MAX should reject every candidate"
         );
 
-        // max_query_pvalue: 0.0 can never be cleared (query_pvalue < 0.0 is impossible), and
-        // min_region_score: INFINITY can never be cleared either (no finite score is >
-        // infinity, and poisson_score is always finite). Either one alone would already
-        // reject everything; setting both makes that explicit.
-        let pvalue_filtered = searcher.search(
+        // No E-value is below the smallest positive f64, so this cap rejects every pair.
+        let evalue_filtered = searcher.search(
             &query_signatures,
-            &SearchFilters {
-                max_query_pvalue: 0.0,
-                min_region_score: f64::INFINITY,
-                ..SearchFilters::default()
-            },
+            &SearchFilters { max_evalue: f64::MIN_POSITIVE, ..SearchFilters::default() },
         )?;
-        assert!(pvalue_filtered.is_empty(), "capping both scopes at their extremes rejects all");
+        assert!(evalue_filtered.is_empty(), "an E-value cap of MIN_POSITIVE rejects all");
 
         Ok(())
     }
@@ -4632,9 +4505,9 @@ mod tests {
     }
 
     /// `max_shared_kmer_pvalue` is checked before any target is read, from protein ID list
-    /// counts and per-target hash counts. It must keep exactly the pairs whose
-    /// `query_poisson_pvalue`, computed later by `compare` from the signatures, is at or below
-    /// the cutoff. BCL2 (k=15, hp_lehninger2) against every protein in the test FASTA.
+    /// counts and per-target hash counts. It must keep exactly the pairs whose whole-protein
+    /// Poisson tail, computed afterwards from each kept result's shared k-mer count and
+    /// expectation, is at or below the cutoff. BCL2 (k=15, hp_lehninger2) against every protein in the test FASTA.
     #[test]
     fn test_max_shared_kmer_pvalue_matches_query_pvalue() -> Result<()> {
         let temp_dir = TempDir::new()?;
@@ -4656,7 +4529,13 @@ mod tests {
             kept.sort();
             let mut expected: Vec<String> = everything
                 .iter()
-                .filter(|r| r.query_poisson_pvalue <= cutoff)
+                .filter(|r| {
+                    let tail = poisson_survival(
+                        r.n_intersecting_hashes as u32,
+                        r.query_expected_shared_kmers,
+                    );
+                    tail <= cutoff
+                })
                 .map(|r| r.target_md5.clone())
                 .collect();
             expected.sort();
@@ -4697,12 +4576,11 @@ mod tests {
         Ok(())
     }
 
-    /// The query p-value and region score combine with OR: a match is kept if either one
-    /// passes. BCL2/CED9 at k=15 is a weak whole-query match (p ~ 0.99) carrying one strong
-    /// region (score ~ 3.16, i.e. p ~ 0.0007). Capping only the query scope must not discard
-    /// it, and capping only the region scope must keep it.
+    /// `max_evalue` keeps a pair when its lowest region E-value is at or below the cap.
+    /// CED-9 against BCL2 at k=15, hp_lehninger2: the pair is kept at a cap equal to its
+    /// lowest `region_evalue` and dropped just below it.
     #[test]
-    fn test_pvalue_scopes_combine_with_or() -> Result<()> {
+    fn test_max_evalue_cuts_on_the_lowest_region_evalue() -> Result<()> {
         let temp_dir = TempDir::new()?;
         let target_index_path = temp_dir.path().join("target_index");
         let target_index = ProteomeIndex::new(&target_index_path, 15, 1, "hp_lehninger2", true)?;
@@ -4716,49 +4594,29 @@ mod tests {
         let query_signatures: Vec<_> =
             query_index.get_signatures().iter().map(|entry| entry.value().clone()).collect();
 
-        let find_bcl2 =
-            |results: &[SearchResult]| results.iter().any(|r| r.target_name.contains("BCL2_HUMAN"));
+        let bcl2_best = |results: &[SearchResult]| {
+            results.iter().find(|r| r.target_name.contains("BCL2_HUMAN")).and_then(|r| {
+                r.matched_regions
+                    .iter()
+                    .filter(|m| m.evalue.is_some())
+                    .min_by(|a, b| a.evalue.unwrap().total_cmp(&b.evalue.unwrap()))
+                    .map(|m| (m.evalue.unwrap(), m.evalue_source))
+            })
+        };
+        let everything = searcher.search(&query_signatures, &SearchFilters::default())?;
+        let (best, source) = bcl2_best(&everything).expect("CED-9 finds BCL2 with an E-value");
+        println!("CED-9 vs BCL2 lowest region_evalue: {best:?} from {source:?}");
+        // This throwaway index has no Karlin-Altschul fit, so the E-value is the run E-value
+        // times the step factor. Print it with `cargo test --no-default-features --lib
+        // test_max_evalue_cuts -- --nocapture`; it changes only if the fixtures, k or the
+        // run E-value do.
+        assert_eq!(source, Some(EvalueSource::RunStep));
+        assert_eq!(best, 4.45414370760387);
 
-        // -log10(0.05): the score-scale equivalent of the CLI's default 0.05 cutoff.
-        let default_min_region_score = -0.05_f64.log10();
-
-        // Whole-query scope alone rejects it: its query p-value is ~0.99, far above 0.05.
-        // min_region_score: INFINITY disables the region scope entirely (no finite score
-        // clears it).
-        let query_only = searcher.search(
-            &query_signatures,
-            &SearchFilters {
-                max_query_pvalue: 0.05,
-                min_region_score: f64::INFINITY,
-                ..SearchFilters::default()
-            },
-        )?;
-        assert!(!find_bcl2(&query_only), "query scope alone should reject the diluted BCL2 match");
-
-        // Region scope alone keeps it, on the strength of the one significant region.
-        // max_query_pvalue: 0.0 disables the query scope entirely (query_pvalue < 0.0 is
-        // impossible).
-        let region_only = searcher.search(
-            &query_signatures,
-            &SearchFilters {
-                max_query_pvalue: 0.0,
-                min_region_score: default_min_region_score,
-                ..SearchFilters::default()
-            },
-        )?;
-        assert!(find_bcl2(&region_only), "region scope should keep the sub-protein domain hit");
-
-        // Both at the CLI default: OR means the region rescues it.
-        let both = searcher.search(
-            &query_signatures,
-            &SearchFilters {
-                max_query_pvalue: 0.05,
-                min_region_score: default_min_region_score,
-                ..SearchFilters::default()
-            },
-        )?;
-        assert!(find_bcl2(&both), "default OR semantics should surface the hit");
-
+        let at = SearchFilters { max_evalue: best, ..SearchFilters::default() };
+        assert!(bcl2_best(&searcher.search(&query_signatures, &at)?).is_some(), "kept at the cap");
+        let below = SearchFilters { max_evalue: best * (1.0 - 1e-9), ..SearchFilters::default() };
+        assert!(bcl2_best(&searcher.search(&query_signatures, &below)?).is_none(), "dropped below");
         Ok(())
     }
 
@@ -7402,13 +7260,12 @@ mod tests {
 
     /// The same 5 shared k-mers that read as a weak whole-protein match (containment ~0.019
     /// against CED9's 266 k-mers) are the entire signal inside their own 19aa region. Runs a
-    /// real database search (needed for region.poisson_score's DB context) and checks the
-    /// region-scoped Poisson score independently: recomputes lambda by hand from the searcher's
-    /// own background frequencies, restricted to the region's span, and checks it against
-    /// region.expected_shared_kmers/region.poisson_score rather than trusting the same code
-    /// path that produced them.
+    /// real database search (needed for the region's database frequencies) and recomputes the
+    /// region's expected shared k-mer count and TF-IDF by hand from the searcher's own
+    /// background frequencies, restricted to the region's span, rather than trusting the same
+    /// code path that produced them.
     #[test]
-    fn test_region_poisson_score_independently_recomputed() -> Result<()> {
+    fn test_region_expectation_independently_recomputed() -> Result<()> {
         let ksize = 15;
         let scaled = 1;
         let moltype = "hp_lehninger2";
@@ -7465,17 +7322,6 @@ mod tests {
             .sum();
         assert_relative_eq!(region.expected_shared_kmers, expected_by_hand, epsilon = 1e-12);
 
-        let pvalue_by_hand = if expected_by_hand > 0.0 {
-            Poisson::new(expected_by_hand)
-                .map(|dist| (1.0 - dist.cdf(4)).max(0.0)) // k - 1 = 5 - 1 = 4
-                .unwrap_or(1.0)
-        } else {
-            1.0
-        };
-        let score_by_hand = -pvalue_by_hand.max(f64::MIN_POSITIVE).log10();
-        assert_relative_eq!(region.poisson_score, score_by_hand, epsilon = 1e-12);
-        assert_relative_eq!(region.tail_probability, pvalue_by_hand, epsilon = 1e-12);
-
         // Region TF-IDF by hand over the same window: sum ln(N / freq[h]) per retained
         // k-mer position inside the region, and its per-k-mer mean over the 5 shared k-mers.
         // Every window of an exact run is shared with one reading, so this is the sum over
@@ -7501,11 +7347,6 @@ mod tests {
         assert_relative_eq!(region.tfidf, 10.326058128547245, epsilon = 1e-12);
         assert_relative_eq!(region.mean_idf, 2.0652116257094493, epsilon = 1e-12);
 
-        // The region-scoped null (over ~5 background-frequency k-mers) is a much smaller number
-        // than the whole-protein null (over all 266 of CED9's k-mers), so the two numbers are
-        // computed from different lambdas and shouldn't coincide.
-        assert_ne!(region.poisson_score, bcl2_result.query_poisson_pvalue);
-
         Ok(())
     }
 
@@ -7513,7 +7354,7 @@ mod tests {
     /// separate columns rather than multiplied into the p-value, so a hit's reported
     /// significance never shifts depending on what else was in the same search run. Checks
     /// that each column counts what it claims, and that running the same query alone leaves
-    /// its p-values and region_search_space unchanged: only run_n_queries moves.
+    /// its expectations, E-values and region_search_space unchanged: only run_n_queries moves.
     #[test]
     fn test_multiplicity_components_are_reported_separately() -> Result<()> {
         let ksize = 12;
@@ -7567,8 +7408,8 @@ mod tests {
         assert_eq!(solo.region_search_space, paired.region_search_space);
         assert_eq!(solo.db_n_targets, paired.db_n_targets);
         assert_relative_eq!(
-            solo.query_poisson_pvalue,
-            paired.query_poisson_pvalue,
+            solo.query_expected_shared_kmers,
+            paired.query_expected_shared_kmers,
             epsilon = 1e-12
         );
         assert_eq!(solo.matched_regions.len(), paired.matched_regions.len());
@@ -7576,53 +7417,35 @@ mod tests {
             solo.matched_regions.iter().zip(paired.matched_regions.iter())
         {
             assert_relative_eq!(
-                solo_region.poisson_score,
-                paired_region.poisson_score,
+                solo_region.expected_shared_kmers,
+                paired_region.expected_shared_kmers,
                 epsilon = 1e-12
             );
+            assert_eq!(solo_region.evalue, paired_region.evalue);
         }
 
         Ok(())
     }
 
-    /// The query p-value and region score are combined with OR, so the full truth table
-    /// matters: a single scope clearing is enough, and only both failing rejects. Region
-    /// scores below use 0.9 for "weak" (score 0.9 is p ~ 0.126, unremarkable) and 3.1549 for
-    /// "strong" (the real BCL2/CED9 landmark: -log10(0.0007)). Exercised directly here because
-    /// through `search()` the degenerate caps are hard to reach.
+    /// `max_evalue` keeps a pair at or below the cap. A pair with no region E-value is kept
+    /// only by the uncapped default, so a finite cap never passes a pair it cannot judge.
     #[rstest]
-    // query passes, region fails -> kept on the query scope
-    #[case(0.001, Some(0.9), 0.05, 1.301, true)]
-    // query fails, region passes -> kept on the region scope (the BCL2/CED9 shape)
-    #[case(0.99, Some(3.1549), 0.05, 1.301, true)]
-    // both pass
-    #[case(0.001, Some(3.1549), 0.05, 1.301, true)]
-    // both fail -> rejected
-    #[case(0.99, Some(0.9), 0.05, 1.301, false)]
-    // no regions at all: the region disjunct is vacuously false, query alone decides
-    #[case(0.001, None, 0.05, 1.301, true)]
-    #[case(0.99, None, 0.05, 1.301, false)]
-    // min_region_score: INFINITY can never be cleared (no finite score is > infinity), which
-    // is how the deprecated --max-pvalue alias reduces to whole-query filtering
-    #[case(0.001, Some(3.1549), 0.05, f64::INFINITY, true)]
-    #[case(0.99, Some(3.1549), 0.05, f64::INFINITY, false)]
-    // NEG_INFINITY accepts anything, including the score = 0.0 (p = 1.0) of a no-DB-context
-    // result; max_query_pvalue: INFINITY is the query-scope mirror of that same case
-    #[case(1.0, Some(0.0), f64::INFINITY, f64::NEG_INFINITY, true)]
-    fn test_scopes_pass_truth_table(
-        #[case] query_pvalue: f64,
-        #[case] best_region_score: Option<f64>,
-        #[case] max_query_pvalue: f64,
-        #[case] min_region_score: f64,
+    #[case(Some(9.99), 10.0, true)]
+    #[case(Some(10.0), 10.0, true)] // at the cap: kept, the cap is inclusive
+    #[case(Some(10.01), 10.0, false)]
+    #[case(None, 10.0, false)]
+    #[case(None, f64::INFINITY, true)]
+    #[case(Some(1e300), f64::INFINITY, true)]
+    fn test_evalue_passes_truth_table(
+        #[case] best_evalue: Option<f64>,
+        #[case] max_evalue: f64,
         #[case] expected: bool,
     ) {
-        let filters =
-            SearchFilters { max_query_pvalue, min_region_score, ..SearchFilters::default() };
-        assert_eq!(filters.scopes_pass(query_pvalue, best_region_score), expected);
+        let filters = SearchFilters { max_evalue, ..SearchFilters::default() };
+        assert_eq!(filters.evalue_passes(best_evalue), expected);
     }
 
-    /// The Poisson survival function is the shared engine behind both the query p-value and
-    /// the region score. The degenerate inputs return 1.0 (no evidence) instead of erroring or
+    /// The Poisson survival function behind `--max-shared-kmer-pvalue`. The degenerate inputs return 1.0 (no evidence) instead of erroring or
     /// producing NaN, which a real search cannot reach but a caller can.
     #[test]
     fn test_poisson_survival_degenerate_inputs_yield_no_evidence() {
@@ -7931,97 +7754,6 @@ mod tests {
         for pair in results.windows(2) {
             assert!(pair[0].containment >= pair[1].containment, "results must stay sorted");
         }
-
-        Ok(())
-    }
-
-    /// Complements `test_pvalue_scopes_combine_with_or`'s BCL2/CED9 example, where the region
-    /// scope rescues a hit the query scope rejects, with a real case running the other
-    /// direction. BCL2 vs RTN3 (reticulon-3) at k=9, in the same 25-sequence fixture database,
-    /// passes as a whole protein (152 shared k-mers scattered across 217 short regions,
-    /// against 130.5 expected by chance, p=0.035) with no single region concentrated enough
-    /// to pass on its own. Its strongest region only reaches p=0.0533 (score ~1.27), below the
-    /// ~1.301 default cap (p=0.05). This shows the OR only needs one scope to hold, in either
-    /// direction.
-    ///
-    /// The whole-protein pass is weak because RTN3 is long: 1_032 residues, 2.8 times the
-    /// fixture's mean of 371.5, so it shares more k-mers with any query by chance.
-    #[test]
-    fn test_query_scope_alone_keeps_a_diffuse_match_with_no_standout_region() -> Result<()> {
-        let ksize = 9;
-        let scaled = 1;
-        let moltype = "hp_lehninger2";
-
-        let temp_dir = TempDir::new()?;
-        let target_index_path = temp_dir.path().join("target_index");
-        let target_index = ProteomeIndex::new(&target_index_path, ksize, scaled, moltype, true)?;
-        target_index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
-        let searcher = ProteinSearcher::new(target_index)?;
-
-        let query_index_path = temp_dir.path().join("query_index");
-        let query_index = ProteomeIndex::new(&query_index_path, ksize, scaled, moltype, true)?;
-        query_index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
-        query_index.load_state()?;
-        let query_signatures: Vec<_> =
-            query_index.get_signatures().iter().map(|entry| entry.value().clone()).collect();
-
-        fn find_hit(results: &[SearchResult]) -> Option<&SearchResult> {
-            results
-                .iter()
-                .find(|r| r.query_name.contains("BCL2_HUMAN") && r.target_name.contains("RTN3"))
-        }
-
-        // Unfiltered, to inspect the pair's raw numbers.
-        let all_results = searcher.search(&query_signatures, &SearchFilters::default())?;
-        let hit = find_hit(&all_results).expect("BCL2 vs RTN3 should be found");
-
-        assert_eq!(hit.n_intersecting_hashes, 152);
-        assert_eq!(hit.matched_regions.len(), 217);
-        assert_relative_eq!(hit.query_poisson_pvalue, 3.535_276_869_141_546e-2, epsilon = 1e-12);
-        assert!(hit.query_poisson_pvalue < 0.05, "whole-query scope should clearly pass");
-
-        // Bigger poisson_score is more surprising, so the best region is the highest-scoring
-        // one (the lowest underlying p-value).
-        let best_region_score = hit
-            .matched_regions
-            .iter()
-            .map(|region| region.poisson_score)
-            .fold(f64::NEG_INFINITY, f64::max);
-        assert_relative_eq!(best_region_score, 1.272_904_943_544_298, epsilon = 1e-12);
-        let default_min_region_score = -0.05_f64.log10();
-        assert!(
-            best_region_score < default_min_region_score,
-            "no single region should clear the default cap"
-        );
-
-        // Region scope alone: nothing to rescue it, since no region is significant on its own.
-        let region_only = searcher.search(
-            &query_signatures,
-            &SearchFilters {
-                max_query_pvalue: 0.0,
-                min_region_score: default_min_region_score,
-                ..SearchFilters::default()
-            },
-        )?;
-        assert!(
-            find_hit(&region_only).is_none(),
-            "region scope alone should reject a match with no standout region"
-        );
-
-        // Query scope alone: the diffuse whole-protein signal is sufficient by itself.
-        // min_region_score: INFINITY disables the region scope entirely.
-        let query_only = searcher.search(
-            &query_signatures,
-            &SearchFilters {
-                max_query_pvalue: 0.05,
-                min_region_score: f64::INFINITY,
-                ..SearchFilters::default()
-            },
-        )?;
-        assert!(
-            find_hit(&query_only).is_some(),
-            "query scope alone should keep this diffuse whole-protein match"
-        );
 
         Ok(())
     }

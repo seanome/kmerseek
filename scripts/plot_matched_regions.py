@@ -2,7 +2,8 @@
 """Draw every matched region of a query/target pair as a dot plot, next to a histogram of
 the regions' p-values against the default region cutoff (p = 0.05).
 
-Input is the CSV from `kmerseek search -o hits.csv` (one row per matched region). A second
+Input is the CSV from `kmerseek search -o hits.csv` (one row per matched region), written by
+kmerseek 0.5 or earlier: it reads `region_tail_probability`, which 0.6.0 no longer writes. A second
 CSV from an older build overlays its p-values as an outline, to show what a change to region
 detection did to one pair. Each `--run K AFTER BEFORE` is one k-mer size and gets one row per
 `--pair`. The figure in docs/images was made with

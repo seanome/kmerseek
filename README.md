@@ -239,7 +239,7 @@ fit options as `kmerseek index` and opens the index read-write, so run it while 
 has the index open.
 [docs/evalue.md](docs/evalue.md) explains every quantity and the fit, with the figures.
 On 200 SCOPe40 domains against SCOPe40, ranking pairs by `region_ka_evalue` instead of
-`region_poisson_score` raised the share of same-superfamily relatives found before the
+the Poisson region score that kmerseek 0.5 ranked by raised the share of same-superfamily relatives found before the
 first different-fold hit from 0.0012 to 0.066 (the exact k=23 arm: 0.0029), with no
 different-fold hit at E <= 0.01.
 
@@ -261,6 +261,14 @@ length; an unchained row's takes it as the database's residues. The two are clos
 so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a single region.
 
 ## E-values in the CSV
+
+`kmerseek search` writes a target only if its lowest `region_evalue` is at most
+`--max-evalue`, 10 by default (BLAST's default). Every region of a written target is
+written, including regions above the cutoff. `--max-evalue inf` writes every target that
+passes the other filters. On 25 BCL-2-like proteins against 500 decoys, E <= 10 let
+157 to 210 chance pairs of 12,000 through, depending on the alphabet (a calibrated E-value would let 240 through), so
+expect a few chance targets per query at the default; cut lower in the CSV for a stricter
+list.
 
 Every row is one matched region, and every row gets an E-value. `region_ka_evalue` and
 `region_run_evalue` are the number of regions at least this good that an unrelated query
@@ -733,10 +741,8 @@ matched regions positioned to scale (stacked into lanes when hits overlap, numbe
 inside each box -- never floating text that can collide with a neighbor), and the
 query / encoded-alphabet / target alignment printed beneath each hit, with every
 region of a multi-region hit shown individually (not just one representative).
-Each hit's containment, Jaccard, fold-enrichment, Poisson p-value, and a
-Benjamini-Hochberg FDR-corrected q-value (corrected across every target actually
-tested for that query, not just the ones kept after `--min-containment` filtering)
-are printed alongside it. Categorical colors always come from a built-in matplotlib qualitative colormap,
+Each hit's containment, Jaccard, fold-enrichment and lowest region E-value are printed
+alongside it, and `--max-hits` keeps the targets with the lowest E-values. Categorical colors always come from a built-in matplotlib qualitative colormap,
 sized to how many distinct targets there are (Set2 for up to 8, tab10 up to 10,
 Set3 up to 12, tab20 beyond that) -- the alignment block's title is colored to
 match its box. Example, `ced9.fasta` searched against a 25-protein BCL2-family
@@ -882,9 +888,7 @@ python scripts/visualize_search.py --csv results.csv \
 `--structures DIR` adds a TM-score column and USalign's residue pairs to each row's dot
 plot.
 
-Rows are ordered by `region_evalue` when the CSV has it and otherwise by the
-Benjamini-Hochberg corrected region tail probability, each read from the target's region
-with the highest `region_poisson_score`; the column headers also sort by
+Rows are ordered by each target's lowest `region_evalue`; the column headers also sort by
 identical residues, run length, run count and shared k-mers, which put
 composition-driven hits (p53, POU4F1) among the family members and show why the
 ranking statistic is the default. The pair view needs every shared k-mer, which the

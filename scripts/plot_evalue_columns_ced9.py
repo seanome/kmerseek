@@ -8,7 +8,7 @@ for every region CED9 shares with the 300 human BCL2-search proteins, hp_lehning
     for p in 0 2; do
         kmerseek search --query tests/testdata/fasta/ced9.fasta --target idx.db \
             --output ced9_k19_penalty$p.csv --ksize 19 --alphabet hp_lehninger2 \
-            --min-shared-kmers 0 --max-pvalue 1 --extend-mismatch-penalty $p \
+            --min-shared-kmers 0 --max-evalue inf --extend-mismatch-penalty $p \
             --pr-same-from region
     done
     mv ced9_k19_penalty0.csv ced9_k19_exact.csv

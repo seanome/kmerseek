@@ -251,30 +251,17 @@ enum Commands {
         /// as many k-mers with probability at most this (the whole-protein Poisson tail). This
         /// is a minimum shared k-mer count that grows with the chance overlap of the two
         /// proteins, so it bites in small alphabets, where many k-mers are shared by chance.
-        /// Unlike --max-query-pvalue, a strong region cannot override it. Off by default.
+        /// Off by default.
         #[arg(long, value_parser = parse_probability)]
         max_shared_kmer_pvalue: Option<f64>,
 
-        /// Maximum uncorrected whole-query Poisson p-value required to report a match.
-        /// A match is reported if either this or --min-region-score passes.
-        #[arg(long, default_value = "0.05")]
-        max_query_pvalue: f64,
-
-        /// Minimum region-scoped score required to report a match, applied to the
-        /// best-scoring region. Bigger means more surprising: the score is -log10 of the
-        /// region's Poisson tail probability, so a p-value of 0.05 is a score of about 1.3,
-        /// and a p-value of 0.0007 is a score of about 3.16. This is a heuristic ranking
-        /// cutoff, not a statistically calibrated significance threshold (see the region
-        /// scoring notes in the docs). A match is reported if either this or
-        /// --max-query-pvalue passes, so a strong sub-protein domain hit survives even when
-        /// the whole-query p-value is unimpressive. Defaults to about 1.3 (p=0.05).
-        #[arg(long)]
-        min_region_score: Option<f64>,
-
-        /// Deprecated: use --max-query-pvalue (whole protein) or --min-region-score (per
-        /// matched region). Kept as an alias that applies whole-query filtering only.
-        #[arg(long)]
-        max_pvalue: Option<f64>,
+        /// Report a pair only if its lowest region_evalue is at most this: the number of
+        /// regions at least this strong expected by chance in the whole search. 10, the
+        /// default, is BLAST's default; on 25 BCL-2-like proteins against 500 decoys it let
+        /// 157 to 210 chance pairs of 12,000 through, depending on the alphabet. Pass inf to
+        /// report every pair, including one whose regions have no E-value.
+        #[arg(long, default_value = "10", value_parser = parse_max_evalue)]
+        max_evalue: f64,
 
         /// Remove low-complexity (homopolymer) k-mers from query sketches.
         /// Omit this to follow whatever the target index was built with, which is
@@ -611,6 +598,16 @@ impl From<Alphabet> for ProteinAlphabet {
 impl From<ProteinAlphabet> for &'static str {
     fn from(encoding: ProteinAlphabet) -> Self {
         Alphabet::from(encoding).to_moltype()
+    }
+}
+
+/// `--max-evalue`: a number above 0. `inf` keeps every pair.
+fn parse_max_evalue(text: &str) -> Result<f64, String> {
+    let value: f64 = text.parse().map_err(|_| format!("`{text}` is not a number"))?;
+    if value > 0.0 {
+        Ok(value)
+    } else {
+        Err(format!("`{text}` must be above 0"))
     }
 }
 
@@ -981,9 +978,7 @@ fn main() -> IndexResult<()> {
             min_shared_kmers,
             max_kmer_targets,
             max_shared_kmer_pvalue,
-            max_query_pvalue,
-            min_region_score,
-            max_pvalue,
+            max_evalue,
             remove_low_complexity: remove_low_complexity_arg,
             extend_mismatch_penalty,
             extend_xdrop,
@@ -1051,37 +1046,10 @@ fn main() -> IndexResult<()> {
             eprintln!("  K-mer size: {} (detected: {})", final_ksize, detected_ksize);
             eprintln!("  Scaled: {} (detected: {})", final_scaled, detected_scaled);
             eprintln!("  Alphabet: {:?} (detected: {})", final_alphabet, detected_moltype);
-            // --max-pvalue predates region scoring, so honour it as whole-query filtering only:
-            // a region floor of infinity can never be cleared (the check is a strict >),
-            // leaving the query scope as the only decider, the same as before region scoring
-            // existed.
-            let (max_query_pvalue, min_region_score) = match max_pvalue {
-                Some(deprecated) => {
-                    if let Some(ignored) = min_region_score {
-                        eprintln!(
-                            "WARNING: --min-region-score {ignored} is ignored because \
-                             --max-pvalue was also passed; the region scope is forced to \
-                             infinity (never passes) to reproduce pre-region-scoring \
-                             behaviour."
-                        );
-                    }
-                    eprintln!(
-                        "WARNING: --max-pvalue is deprecated; it now applies whole-query \
-                         filtering only.\n         Use --max-query-pvalue {deprecated} for the \
-                         same behaviour, or --min-region-score to\n         keep sub-protein \
-                         domain hits whose whole-query p-value is unimpressive."
-                    );
-                    (deprecated, f64::INFINITY)
-                }
-                // -log10(0.05): the score-scale equivalent of the same 0.05 default this flag
-                // used before the -log10 transform.
-                None => (max_query_pvalue, min_region_score.unwrap_or(-0.05_f64.log10())),
-            };
 
             eprintln!("  Threshold: {}", threshold);
             eprintln!("  Minimum shared k-mers: {}", min_shared_kmers);
-            eprintln!("  Maximum query p-value: {}", max_query_pvalue);
-            eprintln!("  Minimum region score: {}", min_region_score);
+            eprintln!("  Maximum E-value: {}", max_evalue);
             eprintln!("  Verbose output: {}", verbose);
             eprintln!("  Query is pre-indexed: {}\n---", query_is_index);
 
@@ -1089,8 +1057,7 @@ fn main() -> IndexResult<()> {
             let filters = SearchFilters {
                 threshold,
                 min_shared_kmers,
-                max_query_pvalue,
-                min_region_score,
+                max_evalue,
                 max_kmer_targets,
                 max_shared_kmer_pvalue,
             };
@@ -1427,17 +1394,16 @@ fn main() -> IndexResult<()> {
 
             // search() / search_all_vs_all() already applied `filters` internally, so
             // search_results only contains matches that passed threshold/min_shared_kmers and
-            // cleared the query p-value or the region score.
+            // whose lowest region_evalue is at most --max-evalue.
             let filtered_results = search_results;
 
             eprintln!(
                 "Found {} matches above threshold {} with at least {} shared k-mers and \
-                 query p-value < {} or region score > {}",
+                 region E-value <= {}",
                 filtered_results.len(),
                 threshold,
                 min_shared_kmers,
-                max_query_pvalue,
-                min_region_score
+                max_evalue
             );
 
             use kmerseek::search::SearchResultCsv;
