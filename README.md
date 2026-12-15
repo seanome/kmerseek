@@ -93,8 +93,8 @@ without removal coexist instead of overwriting each other. Every name also carri
 `--pr-same-from` rule the index stores:
 
 ```
-proteome.fasta.hp_lehninger2.k10.scaled1.pr-same-from-pair.kmerseek.rocksdb  # default
-proteome.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity.pr-same-from-pair.kmerseek.rocksdb
+proteome.fasta.hp_lehninger2.k10.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb  # default
+proteome.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity.pr-same-from-region-length-scaled.kmerseek.rocksdb
 ```
 
 The second is `--remove-low-complexity`.

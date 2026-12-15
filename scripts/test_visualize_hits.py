@@ -195,8 +195,7 @@ def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
         "db_n_targets": MULTI_N_PROTEINS,
         "db_n_kmers": db_n_kmers,
         "run_n_queries": 1,
-        # The default --pr-same-from, which counts Pr(same) from the pair's two whole
-        # proteins.
+        # --pr-same-from pair, which counts Pr(same) from the pair's two whole proteins.
         "pr_same_from": "pair",
         "region_start": region_start,
         "region_end": region_end,
