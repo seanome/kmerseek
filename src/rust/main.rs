@@ -943,7 +943,7 @@ fn main() -> IndexResult<()> {
                 index.enable_compactions()?;
 
                 // The rule goes in before the index is saved, so a failed --kmer-stats-out
-                // write cannot leave a finished index that stores `pair`, the rule
+                // write cannot leave a finished index that stores the default rule
                 // `ProteomeIndex::new` wrote, when another rule was asked for.
                 index.put_pr_same_rule(pr_same_from)?;
                 eprintln!("Pr(same class) rule stored in the index: {pr_same_from}");
