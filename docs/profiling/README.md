@@ -163,10 +163,9 @@ Rerun with `sbatch scripts/profile_posting_files.sbatch` and redraw with
 
 `--max-shared-kmer-pvalue P` keeps a pair only if two unrelated proteins of the same sizes
 would share at least as many k-mers with probability at most P. That probability is the
-whole-protein Poisson tail kmerseek already reports as `query_poisson_pvalue`, whose mean is
-the expected chance overlap. So the cutoff works as a minimum shared k-mer count that rises
-with the two proteins' chance overlap. Unlike `--max-query-pvalue`, a strong region cannot
-override it. The check runs on protein ID list lengths before any target is read. It uses each
+whole-protein Poisson tail, whose mean is the expected chance overlap. So the cutoff works
+as a minimum shared k-mer count that rises with the two proteins' chance overlap. A strong
+region cannot override it. The check runs on protein ID list lengths before any target is read. It uses each
 target's k-mer count, which the searcher counts from the k-mer-to-protein index files the first time
 the cutoff is used, so searches without it do not pay for the count.
 
@@ -197,4 +196,6 @@ So the option stays off by default. A floor that respects local matches needs a 
 per region, which needs each k-mer's position in the protein ID lists. Rerun with
 `INDEXES=$SCRATCH/kmerseek-step-timing/profile_search_steps sbatch scripts/profile_chance_minimum.sbatch`,
 then `python3 scripts/kept_pairs_by_shared_kmers.py profile_chance_minimum` and
-`python scripts/plot_chance_minimum.py`.
+`python scripts/plot_chance_minimum.py`. The table above was measured with kmerseek 0.5,
+which ranked regions by a Poisson score; from 0.6.0 the scripts rank pairs by their lowest
+`region_evalue`, and the search keeps only pairs at E <= 10 unless given `--max-evalue inf`.

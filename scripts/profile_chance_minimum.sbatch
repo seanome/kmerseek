@@ -59,31 +59,36 @@ PY
         | sed "s/^/$alphabet\t$k\t$cutoff\t/" >> "$OUT/steps.tsv" || true
 done
 
-# Share of the unfiltered pairs each cutoff keeps: all pairs, and the pairs whose best region
-# score is in the top 1% and top 10% of the unfiltered run of the same index.
+# Share of the unfiltered pairs each cutoff keeps: all pairs, and the pairs whose lowest region
+# E-value is in the lowest 1% and lowest 10% of the unfiltered run of the same index.
 python3 - "$OUT" <<'PY' > "$OUT/kept.tsv"
-import csv, sys
+import csv, math, sys
 out = sys.argv[1]
 def pairs(name):
     best = {}
     with open(f"{out}/search_{name}.csv") as f:
         for row in csv.DictReader(f):
             key = (row["query_md5"], row["target_md5"])
-            best[key] = max(best.get(key, float("-inf")), float(row["region_poisson_score"]))
+            evalue = float(row["region_evalue"] or "inf")
+            best[key] = min(best.get(key, float("inf")), evalue)
     return best
 print("alphabet\tk\tcutoff\tpairs\tpairs_kept_fraction\ttop1pct_kept_fraction"
-      "\ttop10pct_kept_fraction\ttop1pct_min_score\ttop10pct_min_score")
+      "\ttop10pct_kept_fraction\ttop1pct_max_evalue\ttop10pct_max_evalue\ttop1pct_pairs\ttop10pct_pairs")
 for alphabet, k, cutoffs in [("protein20", 10, ["1e-6"]),
                              ("hp_lehninger2", 19, ["1e-2", "1e-4", "1e-6", "1e-8"])]:
     full = pairs(f"{alphabet}.k{k}.none")
-    scores = sorted(full.values())
-    cut1, cut10 = scores[int(0.99 * len(scores))], scores[int(0.90 * len(scores))]
-    top1 = [p for p, v in full.items() if v >= cut1]
-    top10 = [p for p, v in full.items() if v >= cut10]
+    if not full:
+        raise ValueError("Unfiltered search contains no query-target pairs")
+    evalues = sorted(full.values())
+    # Include the requested count, plus all pairs tied at its boundary.
+    cut1, cut10 = (evalues[max(1, math.ceil(fraction * len(evalues))) - 1]
+                  for fraction in (0.01, 0.10))
+    top1 = [p for p, v in full.items() if v <= cut1]
+    top10 = [p for p, v in full.items() if v <= cut10]
     for cutoff in ["none"] + cutoffs:
         kept = pairs(f"{alphabet}.k{k}.{cutoff}")
         frac = lambda keys: sum(p in kept for p in keys) / len(keys)
         print(alphabet, k, cutoff, len(kept), f"{len(kept) / len(full):.4f}", f"{frac(top1):.4f}",
-              f"{frac(top10):.4f}", f"{cut1:.2f}", f"{cut10:.2f}", sep="\t")
+              f"{frac(top10):.4f}", f"{cut1:.3g}", f"{cut10:.3g}", len(top1), len(top10), sep="\t")
 PY
 cat "$OUT/timing.tsv" "$OUT/kept.tsv"

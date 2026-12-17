@@ -16,9 +16,7 @@ gene (UniProt GN= and OS=) fold into one row, so a family search is not a list o
 TrEMBL copies of the query. Clicking a row opens the pair view underneath it: the dot
 plot with protein tracks and one alignment block per run.
 
-Rows are ordered by `region_evalue` when the CSV has it (kmerseek >= 0.5) and otherwise
-by the Benjamini-Hochberg corrected region tail probability, each read from the target's
-region with the highest `region_poisson_score`. Sorting by identical
+Rows are ordered by the lowest `region_evalue` of each target's regions. Sorting by identical
 residues or run length instead puts composition-driven hits (p53, POU4F1) among family
 members, which is why the ranking statistic is the default. The page filters rows by
 name, identical residues, the statistic, Swiss-Prot status, fragments and which query
@@ -53,8 +51,7 @@ from pair_model import build_model, count_agreement, domains_for, load_domains
 from structure_alignment import align_pair, find_aligner
 from visualize_hits import (
     _target_best_rows,
-    _target_tail_probabilities,
-    benjamini_hochberg,
+    _target_evalues,
     iter_query_rows,
     load_query_names,
     load_rows_for_queries,
@@ -146,13 +143,9 @@ def protein_key(header):
 
 
 def ranking(rows):
-    """{target_name: (statistic, is_evalue)} for ordering rows: region_evalue when the CSV
-    carries it, else the BH q-value of the best region's tail probability. An empty
-    region_evalue (no E-value could be computed) ranks last."""
-    best = _target_best_rows(rows)
-    if "region_evalue" in rows[0]:
-        return {t: float(r["region_evalue"] or "inf") for t, r in best.items()}, True
-    return benjamini_hochberg(_target_tail_probabilities(rows)), False
+    """{target_name: lowest region_evalue} for ordering rows. A target whose regions have no
+    E-value (an empty field) ranks last."""
+    return _target_evalues(rows)
 
 
 def evalue_note(rows):
@@ -173,7 +166,7 @@ def score_columns(rows):
     """The page's score columns, the ranking one first. A search run with extension has a
     Karlin-Altschul E-value and bit score per region; without it the page shows the single
     ranking statistic (stat_name), so this is empty."""
-    if "region_evalue" not in rows[0] or "region_ka_bits" not in rows[0]:
+    if not any(region_bits(row) is not None for row in rows):
         return []
     return [
         {"key": "stat", "label": "E-value", "note": evalue_note(rows), "better": "low"},
@@ -199,16 +192,10 @@ def fold_entries(rows):
 def rank_proteins(rows, max_rows):
     """[(representative target name, other entry names, statistic)] one per protein,
     best statistic first, capped at max_rows."""
-    stat, _ = ranking(rows)
-    best = _target_best_rows(rows)
-    # Best statistic first, then the higher region score; on a full tie the reviewed (sp|)
-    # entry represents the protein, and the name settles the rest so CSV order never does.
-    order = lambda n: (
-        stat[n],
-        -float(best[n]["region_poisson_score"]),
-        not n.startswith("sp|"),
-        n,
-    )
+    stat = ranking(rows)
+    # Lowest E-value first; on a tie the reviewed (sp|) entry represents the protein, and the
+    # name settles the rest so CSV order never does.
+    order = lambda n: (stat[n], not n.startswith("sp|"), n)
     proteins = []
     for names in fold_entries(rows).values():
         names.sort(key=order)
@@ -347,7 +334,6 @@ class SearchReport:
         with tempfile.TemporaryDirectory() as workdir:
             protein_rows = self.rows_for(query_name, rows, workdir)
         ksize = int(rows[0]["ksize"])
-        _, is_evalue = ranking(rows)
         query = self.query_track(query_name)
         return {
             "query": query,
@@ -355,8 +341,8 @@ class SearchReport:
             "moltype": rows[0]["moltype"],
             "alphabet": protein_rows[0]["model"]["alphabet"] if protein_rows else rows[0]["moltype"],
             "classes": protein_rows[0]["model"]["classes"] if protein_rows else [],
-            "stat_name": "E-value" if is_evalue else "q-value",
-            "stat_note": evalue_note(rows) if is_evalue else "Benjamini-Hochberg corrected tail probability of the best region",
+            "stat_name": "E-value",
+            "stat_note": evalue_note(rows),
             "score_columns": score_columns(rows),
             "n_entries": len(_target_best_rows(rows)),
             "n_proteins": len(fold_entries(rows)),

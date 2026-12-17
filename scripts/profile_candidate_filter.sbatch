@@ -64,28 +64,33 @@ md5sum "$BEFORE"/search_protein20.k10.run2.csv "$OUT"/search_protein20.k10.capno
     > "$OUT/identical.md5"
 
 # How many of the uncapped query-target pairs each cap keeps: all pairs, and the pairs whose
-# best region score is in the top 1% and the top 10% of the uncapped run.
+# lowest region E-value is in the lowest 1% and the lowest 10% of the uncapped run.
 python3 - "$OUT" <<'PY' > "$OUT/kept.tsv"
-import csv, sys
+import csv, math, sys
 out = sys.argv[1]
 def pairs(cap):
     best = {}
     with open(f"{out}/search_hp_lehninger2.k19.cap{cap}.run1.csv") as f:
         for row in csv.DictReader(f):
             key = (row["query_md5"], row["target_md5"])
-            best[key] = max(best.get(key, float("-inf")), float(row["region_poisson_score"]))
+            evalue = float(row["region_evalue"] or "inf")
+            best[key] = min(best.get(key, float("inf")), evalue)
     return best
 full = pairs("none")
-scores = sorted(full.values())
-cut1, cut10 = scores[int(0.99 * len(scores))], scores[int(0.90 * len(scores))]
-top1 = [k for k, v in full.items() if v >= cut1]
-top10 = [k for k, v in full.items() if v >= cut10]
+if not full:
+    raise ValueError("Unfiltered search contains no query-target pairs")
+evalues = sorted(full.values())
+# Include the requested count, plus all pairs tied at its boundary.
+cut1, cut10 = (evalues[max(1, math.ceil(fraction * len(evalues))) - 1]
+              for fraction in (0.01, 0.10))
+top1 = [k for k, v in full.items() if v <= cut1]
+top10 = [k for k, v in full.items() if v <= cut10]
 print("cap\tpairs\tpairs_kept_fraction\ttop1pct_kept_fraction\ttop10pct_kept_fraction"
-      "\ttop1pct_min_score\ttop10pct_min_score")
+      "\ttop1pct_max_evalue\ttop10pct_max_evalue\ttop1pct_pairs\ttop10pct_pairs")
 for cap in ["none", "10000", "1000", "100"]:
     kept = pairs(cap)
     frac = lambda keys: sum(k in kept for k in keys) / len(keys)
     print(cap, len(kept), f"{len(kept) / len(full):.4f}", f"{frac(top1):.4f}",
-          f"{frac(top10):.4f}", f"{cut1:.2f}", f"{cut10:.2f}", sep="\t")
+          f"{frac(top10):.4f}", f"{cut1:.3g}", f"{cut10:.3g}", len(top1), len(top10), sep="\t")
 PY
 cat "$OUT/timing.tsv" "$OUT/identical.md5" "$OUT/kept.tsv"

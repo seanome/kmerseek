@@ -6,6 +6,20 @@ the "are you sure?" pass before calling work done, plain writing, and figures. R
 matching `SKILL.md` before opening a PR, reviewing Rust, or drawing a figure. The table in
 `.agents/skills/README.md` says which skill covers what.
 
+## Required review and fix rounds
+
+Added 2026-12-17 at Olga's request: always use the review for the code being changed.
+
+- Rust code: run `rustacean-review`, fix confirmed findings, run a fresh independent
+  `rustacean-review` of the whole target, then fix the second round's confirmed findings.
+- Analysis code: use the same two-round sequence with `analysis-review`.
+- For mixed changes, apply both reviews to their respective code. Use `review-fix-review`
+  to track the two rounds, tests, fixes and findings that were rejected with evidence.
+- Do not give the second reviewer the first round's findings or fixes. Report if a fix
+  made after round two has not received another review; do not start a third round by default.
+- A delegated reviewer performs its assigned single round; the coordinating agent owns
+  the full sequence and the PR report.
+
 ## Project Overview
 Rust protein k-mer search tool using HP/Dayhoff/protein encodings and MinHash sketches.
 - Key files: `src/rust/index.rs`, `src/rust/search.rs`, `src/rust/main.rs`, `Cargo.toml`

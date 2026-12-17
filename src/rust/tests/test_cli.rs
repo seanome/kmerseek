@@ -31,15 +31,22 @@ fn kmerseek() -> Command {
     Command::new(target.join(profile).join(format!("kmerseek{}", std::env::consts::EXE_SUFFIX)))
 }
 
-/// Rows `kmerseek search` writes for CED9 against the 25-protein fixture at hp k=12 with
-/// `--max-pvalue 0.7` and every other filter open. The p-value cap drops the pairs not
-/// enriched above chance in this small, BCL2-heavy set. The long non-BCL2 proteins ASPP2
-/// (1_128 residues, p = 0.97) and FBX10 (956, p = 0.85) are among those dropped: their size
-/// alone explains the k-mers they share with CED9.
-const CED9_ROWS_HP_K12_MAX_PVALUE_0_7: usize = 188;
+/// Rows `kmerseek search` writes for CED9 against the 25-protein fixture at hp k=12, exact
+/// runs, `--max-evalue 10` (the default) and every other filter open. Of the 25 fixture
+/// proteins, 8 have a region at E <= 10 (`CED9_TARGETS_HP_K12_MAX_EVALUE_10`), and their
+/// regions make 147 rows. With `--max-evalue inf` all 25 pass and write 331 rows
+/// (`test_cli_search_writes_no_inf`).
+const CED9_ROWS_HP_K12_MAX_EVALUE_10: usize = 147;
+
+/// Targets in `CED9_ROWS_HP_K12_MAX_EVALUE_10`, lowest E-value first: RTN3 0.14, BNIP2 0.46,
+/// FBX10 0.55, BAK 1.8, B2CL1 4.0, BCL2 4.5, B2L14 7.2 and B2L13 7.8. Read off a
+/// `--max-evalue inf` search of the same fixture; the next is XIAP at 14.4.
+const CED9_TARGETS_HP_K12_MAX_EVALUE_10: usize = 8;
 
 /// The same search with the default seed extension, against an index that holds a fit.
-const CED9_ROWS_HP_K12_MAX_PVALUE_0_7_EXTENDED: usize = 188;
+/// Extended regions get Karlin-Altschul E-values from the index's fit, so more targets pass
+/// E <= 10 than in the exact search.
+const CED9_ROWS_HP_K12_MAX_EVALUE_10_EXTENDED: usize = 244;
 
 #[test]
 fn test_cli_help() -> Result<(), Box<dyn std::error::Error>> {
@@ -163,8 +170,8 @@ fn test_cli_index_every_alphabet() -> Result<(), Box<dyn std::error::Error>> {
             alphabet,
             "--min-shared-kmers",
             "0",
-            "--max-pvalue",
-            "1",
+            "--max-evalue",
+            "inf",
         ]);
         // The database holds only Ced9, the query itself, and a search always skips a
         // query's identical entry, so there are no result rows to check. Success, with the
@@ -360,6 +367,9 @@ fn test_cli_search_csv_records_remove_low_complexity() -> Result<(), Box<dyn std
             "12",
             "--alphabet",
             "hp_lehninger2",
+            // Every pair, so the count below depends on the regions, not on the E-value cut.
+            "--max-evalue",
+            "inf",
         ]);
         search_cmd.assert().success();
 
@@ -635,12 +645,8 @@ fn test_cli_search_bcl2_ced9() -> Result<(), Box<dyn std::error::Error>> {
     let output_csv = temp_dir.path().join("search_results.csv");
     let mut search_cmd = kmerseek();
     // WHY: This test validates known ground-truth values for the BCL2/CED9 match (see
-    // n_intersecting_hashes/containment/etc. assertions below). The search command's default
-    // p-value cutoff (0.05) doesn't work here: this fixture database is only 25 sequences, all
-    // BCL2-family, so most k-mers are common across the DB and expected_shared_kmers is
-    // high - the real poisson_pvalue for BCL2_HUMAN vs CED9 is 0.070 (n_intersecting_hashes
-    // 24 vs expected_shared_kmers 17.2 for a target of BCL2's 239 residues). p < 0.7 keeps
-    // that match on this specific database without disabling the p-value filter outright.
+    // n_intersecting_hashes/containment/etc. assertions below), at the default E-value cut
+    // spelled out: BCL2's lowest region E-value is 4.45, so it passes E <= 10.
     search_cmd.args([
         "search",
         // Exact runs: the index holds a Karlin-Altschul fit, so an omitted penalty
@@ -659,8 +665,8 @@ fn test_cli_search_bcl2_ced9() -> Result<(), Box<dyn std::error::Error>> {
         "hp_lehninger2",
         "--min-shared-kmers",
         "0",
-        "--max-pvalue",
-        "0.7",
+        "--max-evalue",
+        "10",
     ]);
 
     search_cmd.assert().success().stderr(predicate::str::contains("Total matches"));
@@ -671,8 +677,8 @@ fn test_cli_search_bcl2_ced9() -> Result<(), Box<dyn std::error::Error>> {
     // Verify CSV file is not empty
     let csv_content = std::fs::read_to_string(&output_csv)?;
     assert!(!csv_content.is_empty(), "CSV file should not be empty");
-    // One line per row plus the header (see CED9_ROWS_HP_K12_MAX_PVALUE_0_7).
-    assert_eq!(csv_content.lines().count(), CED9_ROWS_HP_K12_MAX_PVALUE_0_7 + 1);
+    // One line per row plus the header (see CED9_ROWS_HP_K12_MAX_EVALUE_10).
+    assert_eq!(csv_content.lines().count(), CED9_ROWS_HP_K12_MAX_EVALUE_10 + 1);
 
     // Read and verify CSV contents
     // WHY: We deserialize into SearchResultCsv which is the same struct used for CSV output.
@@ -681,6 +687,7 @@ fn test_cli_search_bcl2_ced9() -> Result<(), Box<dyn std::error::Error>> {
     let mut reader = csv::Reader::from_path(&output_csv)?;
     let mut results_count = 0;
     let mut found_bcl2 = false;
+    let mut targets = std::collections::BTreeSet::new();
 
     for result in reader.deserialize::<SearchResultCsv>() {
         let record = match result {
@@ -695,6 +702,7 @@ fn test_cli_search_bcl2_ced9() -> Result<(), Box<dyn std::error::Error>> {
             }
         };
         results_count += 1;
+        targets.insert(record.target_name.clone());
 
         // Check if we found BCL2_HUMAN in the results
         if record.target_name.contains("BCL2_HUMAN") {
@@ -738,13 +746,8 @@ fn test_cli_search_bcl2_ced9() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    // Verify we found at least 25 matches (should be 25 SearchResults, but each may have multiple
-    // matched regions, so we'll have more rows than 25)
-    assert!(
-        results_count >= 25,
-        "Should find at least 25 rows (one per SearchResult, possibly more if matched regions exist), got {}",
-        results_count
-    );
+    assert_eq!(results_count, CED9_ROWS_HP_K12_MAX_EVALUE_10);
+    assert_eq!(targets.len(), CED9_TARGETS_HP_K12_MAX_EVALUE_10, "{targets:?}");
 
     // Verify we found BCL2_HUMAN in the results
     assert!(found_bcl2, "Should find a match with BCL2_HUMAN in the search results");
@@ -772,7 +775,7 @@ fn test_cli_search_output_is_reproducible() -> Result<(), Box<dyn std::error::Er
             .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
             .args(["--output", csv.to_str().unwrap()])
             .args(["--ksize", "12", "--alphabet", "hp_lehninger2"])
-            .args(["--min-shared-kmers", "0", "--max-pvalue", "0.7"])
+            .args(["--min-shared-kmers", "0", "--max-evalue", "10"])
             .assert()
             .success();
         Ok(std::fs::read_to_string(csv)?)
@@ -780,9 +783,9 @@ fn test_cli_search_output_is_reproducible() -> Result<(), Box<dyn std::error::Er
     let first = search("run1.csv")?;
     let second = search("run2.csv")?;
 
-    // Header plus one line per row. The index holds a fit, so the search extends by default;
-    // it gives as many rows as the exact search (CED9_ROWS_HP_K12_MAX_PVALUE_0_7).
-    assert_eq!(first.lines().count(), CED9_ROWS_HP_K12_MAX_PVALUE_0_7_EXTENDED + 1);
+    // Header plus one line per row. The index holds a fit, so the search extends by default
+    // (CED9_ROWS_HP_K12_MAX_EVALUE_10_EXTENDED).
+    assert_eq!(first.lines().count(), CED9_ROWS_HP_K12_MAX_EVALUE_10_EXTENDED + 1);
     assert_eq!(first, second);
     Ok(())
 }
@@ -834,8 +837,8 @@ fn index_and_search_bcl2(
             "hp_lehninger2",
             "--min-shared-kmers",
             "0",
-            "--max-query-pvalue",
-            "1.0",
+            "--max-evalue",
+            "inf",
         ])
         .assert()
         .success()
@@ -1149,8 +1152,10 @@ fn test_cli_search_extend_mismatch_penalty() -> Result<(), Box<dyn std::error::E
             "hp",
             "--min-shared-kmers",
             "0",
-            "--max-pvalue",
-            "0.7",
+            // Every pair: extension changes E-values, so a cut would compare different
+            // targets before and after.
+            "--max-evalue",
+            "inf",
         ]);
         cmd.args(extra);
         cmd.assert().success();
@@ -1174,8 +1179,9 @@ fn test_cli_search_extend_mismatch_penalty() -> Result<(), Box<dyn std::error::E
         &temp_dir.path().join("extended.csv"),
     )?;
 
-    // Off: the same rows as test_cli_search_bcl2_ced9, all exact.
-    assert_eq!(exact.len(), CED9_ROWS_HP_K12_MAX_PVALUE_0_7);
+    // Off: every region of every pair, all exact; the same 331 rows as the exact search in
+    // test_cli_search_writes_no_inf.
+    assert_eq!(exact.len(), 331);
     assert!(exact.iter().all(|r| r.region_n_mismatches == 0));
     assert!(exact.iter().all(|r| r.region_n_shared_kmers == r.region_length - KSIZE + 1));
 
@@ -1420,6 +1426,9 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
                 index_path.to_str().unwrap(),
                 "--output",
                 temp_dir.path().join("out.csv").to_str().unwrap(),
+                // Every pair, so the region counts below do not depend on the E-value cut.
+                "--max-evalue",
+                "inf",
             ]);
             cmd.args(extra);
             Ok(cmd.assert())
@@ -1790,38 +1799,36 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     // Rows by region_evalue_source. At penalty 2 every pair here has a positive lambda
     // (HP pairs sit near pr_same 0.5, below 2/3); at 0.67 none does (the cutoff is 0.401).
     // With pr_same from the pair's two whole proteins, chaining joins two of
-    // the 322 extended regions into the one `ka_chain` row; from the region it joins none
+    // the 330 extended regions into the one `ka_chain` row; from the region it joins none
     // here. `protein`, also accepted for `pair`, gives the same rows as `pair`. The index
     // stores the default, `region-length-scaled`, which the searches without
     // --pr-same-from count by: its row counts match `pair`'s exact and extended ones. The exact
-    // search under `region` writes the same 330 rows: exact regions do not depend on
-    // Pr(same), only their E-values do.
+    // search under `region` writes the same 331 rows: exact regions do not depend on
+    // Pr(same), only their E-values do. Every pair is written (--max-evalue inf), so these
+    // are all of CED-9's regions against the 25 fixture proteins.
     let pair = ["--pr-same-from", "pair"];
     let protein = ["--pr-same-from", "protein"];
     let region = ["--pr-same-from", "region"];
     type Search<'a> = (&'a str, Vec<&'a str>, &'a [(&'a str, usize)]);
     let searches: [Search; 7] = [
-        ("exact", vec![], &[("run_step", 330)]),
-        ("exact, pr_same from the region", region.to_vec(), &[("run_step", 330)]),
-        ("extended", extend.to_vec(), &[("ka", 322)]),
-        // The whole-protein p-value cut, which scales the chance count of shared k-mers
-        // with the target's size, decides which targets reach this search's rows: here
-        // ASPP2 (33 rows) and FBX10 (24) fail it and the shorter B2CL1 (8) passes.
-        ("no_lambda", no_lambda.to_vec(), &[("run_step", 69)]),
+        ("exact", vec![], &[("run_step", 331)]),
+        ("exact, pr_same from the region", region.to_vec(), &[("run_step", 331)]),
+        ("extended", extend.to_vec(), &[("ka", 330)]),
+        ("no_lambda", no_lambda.to_vec(), &[("run_step", 326)]),
         (
             "chained",
             [extend.as_slice(), chain.as_slice(), pair.as_slice()].concat(),
-            &[("ka", 320), ("ka_chain", 1)],
+            &[("ka", 328), ("ka_chain", 1)],
         ),
         (
             "chained, pair spelled protein",
             [extend.as_slice(), chain.as_slice(), protein.as_slice()].concat(),
-            &[("ka", 320), ("ka_chain", 1)],
+            &[("ka", 328), ("ka_chain", 1)],
         ),
         (
             "chained, pr_same from the region",
             [extend.as_slice(), chain.as_slice(), region.as_slice()].concat(),
-            &[("ka", 322)],
+            &[("ka", 330)],
         ),
     ];
     for (name, extra, expected) in searches {
@@ -1832,6 +1839,8 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
             .arg("--output")
             .arg(&out)
             .args(["--ksize", "12", "--alphabet", "hp", "--min-shared-kmers", "0"])
+            // Every pair, so every row's E-value is checked, not only those under the cut.
+            .args(["--max-evalue", "inf"])
             .args(extra)
             .assert()
             .success();

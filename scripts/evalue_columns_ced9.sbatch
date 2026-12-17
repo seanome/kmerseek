@@ -39,5 +39,5 @@ for mode in exact extended; do
     [[ $mode == extended ]] && extra=(--extend-mismatch-penalty 2)
     "$KMERSEEK" search --query tests/testdata/fasta/ced9.fasta --target "$OUT/idx.db" \
         --output "$OUT/ced9_k19_$mode.csv" --ksize 19 --alphabet hp_lehninger2 \
-        --min-shared-kmers 0 --max-pvalue 1 --pr-same-from region ${extra[@]+"${extra[@]}"}
+        --min-shared-kmers 0 --max-evalue inf --pr-same-from region ${extra[@]+"${extra[@]}"}
 done

@@ -143,15 +143,10 @@ def test_step_factor_matches_rust():
 # schema, so iter_query_rows()'s to_dicts() hands the rest of this module typed
 # values, never the all-string rows a stdlib csv.DictReader would produce.
 def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
-         containment=0.5, jaccard=0.1, query_enrichment=1.0, query_poisson_pvalue=0.05,
-         region_poisson_score=2.0, region_tail_probability=None, region_enrichment=2.0,
-         moltype="hp_thomas_dill2", remove_low_complexity=False, region_subseq="MTRCTADNSL",
-         moltype_seq="hpphphppph", target_subseq="MAHAGRTGYD", query_name=CED9_NAME):
-    # Defaults to the probability region_poisson_score was computed from, so callers that
-    # don't care about the distinction get a consistent pair; BH-correction tests override
-    # region_tail_probability directly since they exercise the probability, not the score.
-    if region_tail_probability is None:
-        region_tail_probability = 10.0**-region_poisson_score
+         containment=0.5, jaccard=0.1, query_enrichment=1.0, region_evalue=None,
+         region_enrichment=2.0, moltype="hp_thomas_dill2", remove_low_complexity=False,
+         region_subseq="MTRCTADNSL", moltype_seq="hpphphppph", target_subseq="MAHAGRTGYD",
+         query_name=CED9_NAME):
     # CED9 searched at k=10 against MULTI_FASTA: 9,288 residues in 25 proteins, so
     # 25 x (CED9_LEN - 1) + 9,288 diagonals where a run can start with nothing before it.
     ksize = 10
@@ -189,7 +184,6 @@ def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
         "query_expected_shared_kmers": 1.0,
         "query_enrichment": query_enrichment,
         "joint_kmer_freq": 0.0,
-        "query_poisson_pvalue": query_poisson_pvalue,
         # Places a 10-mer can start in CED9's 280 residues.
         "region_search_space": CED9_LEN - ksize + 1,
         "db_n_targets": MULTI_N_PROTEINS,
@@ -207,8 +201,6 @@ def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
         "region_length": region_length,
         "region_n_shared_kmers": 1,
         "region_expected_shared_kmers": 0.68,
-        "region_poisson_score": region_poisson_score,
-        "region_tail_probability": region_tail_probability,
         "region_enrichment": region_enrichment,
         # One shared k-mer (region_n_shared_kmers above), so the IDF sum equals its mean.
         "region_tfidf": 3.2,
@@ -225,8 +217,10 @@ def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
         "region_run_evalue": run_evalue,
         # The mid-p run E-value: the run E-value x (1 + pr_same) / 2.
         "region_run_evalue_midp": run_evalue * (1 + pr_same) / 2 if run_evalue is not None else None,
-        # Not extended, so region_evalue is the run E-value x the step factor.
-        "region_evalue": run_evalue * _step_factor(pr_same) if run_evalue is not None else None,
+        # Not extended, so region_evalue is the run E-value x the step factor, unless a
+        # test sets it.
+        "region_evalue": (region_evalue if region_evalue is not None
+                          else run_evalue * _step_factor(pr_same)),
         "region_evalue_source": "run_step",
         # A region that stands alone; only --chain-max-gap joins regions into one row.
         "region_n_chained": 1,
@@ -306,71 +300,43 @@ def test_build_hit_containment_is_max_across_cluster():
     assert hit["containment"] == 0.7
 
 
-def test_build_hit_carries_jaccard_enrichment_pvalue():
+def test_build_hit_carries_jaccard_enrichment():
     # These are query-target *result* stats (same value on every region row of
     # a hit, since it's the same query-target pair), not per-region stats.
-    rows = [_row(jaccard=0.123, query_enrichment=4.5, query_poisson_pvalue=1e-06)]
+    rows = [_row(jaccard=0.123, query_enrichment=4.5)]
     hit = vh._build_hit("tgt", rows)
     assert hit["jaccard"] == 0.123
     assert hit["query_enrichment"] == 4.5
-    assert hit["query_poisson_pvalue"] == 1e-06
 
 
-# --- benjamini_hochberg / _target_scores -------------------------------------
-
-def test_target_scores_one_entry_per_distinct_target():
-    rows = [_row(target_name="A", region_poisson_score=0.01),
-            _row(target_name="A", region_poisson_score=0.01),
-            _row(target_name="B", region_poisson_score=0.02)]
-    assert vh._target_scores(rows) == {"A": 0.01, "B": 0.02}
+def test_build_hit_region_evalue_is_the_lowest_in_the_cluster():
+    rows = [_row(region_evalue=3.0), _row(region_evalue=0.2), _row(region_evalue=40.0)]
+    assert vh._build_hit("tgt", rows)["region_evalue"] == 0.2
 
 
-def test_target_scores_keeps_strongest_region_per_target():
-    # Region scores differ row to row (unlike the query-level stats), so a target
-    # is represented by its best (highest-scoring) region, not an arbitrary one.
-    rows = [_row(target_name="A", region_poisson_score=0.4),
-            _row(target_name="A", region_poisson_score=8.0),
-            _row(target_name="A", region_poisson_score=0.2)]
-    assert vh._target_scores(rows) == {"A": 8.0}
+# --- _target_evalues ----------------------------------------------------------
+
+def test_target_evalues_one_entry_per_distinct_target():
+    rows = [_row(target_name="A", region_evalue=0.01),
+            _row(target_name="A", region_evalue=0.01),
+            _row(target_name="B", region_evalue=0.02)]
+    assert vh._target_evalues(rows) == {"A": 0.01, "B": 0.02}
 
 
-def test_target_scores_corrects_region_scope_not_query_scope():
-    # The case region scoring exists for: a diluted whole-query p-value next to a
-    # strong region (score ~3.1549, i.e. p=0.0007). Correcting the query scope
-    # would bury it at q~1.
-    rows = [_row(target_name="cryptic", query_poisson_pvalue=0.99, region_poisson_score=3.1549)]
-    assert vh._target_scores(rows) == {"cryptic": 3.1549}
+def test_target_evalues_keeps_strongest_region_per_target():
+    # Region E-values differ row to row, so a target is represented by its
+    # strongest (lowest E-value) region, not an arbitrary one.
+    rows = [_row(target_name="A", region_evalue=0.4),
+            _row(target_name="A", region_evalue=1e-08),
+            _row(target_name="A", region_evalue=0.6)]
+    assert vh._target_evalues(rows) == {"A": 1e-08}
 
 
-def test_target_tail_probabilities_reads_the_same_row_target_scores_picks():
-    # region_poisson_score and region_tail_probability come from the same
-    # MatchedRegion, so the row with the best score is also the row with the
-    # smallest raw probability -- picking "best" by score and reading
-    # region_tail_probability off that row must agree with reading it directly.
-    rows = [_row(target_name="A", region_poisson_score=0.4, region_tail_probability=0.4),
-            _row(target_name="A", region_poisson_score=8.0, region_tail_probability=1e-08),
-            _row(target_name="A", region_poisson_score=0.2, region_tail_probability=0.6)]
-    assert vh._target_tail_probabilities(rows) == {"A": 1e-08}
-
-
-def test_benjamini_hochberg_single_pvalue_is_unchanged():
-    assert vh.benjamini_hochberg({"x": 0.5}) == {"x": 0.5}
-
-
-def test_benjamini_hochberg_known_example():
-    # p.adjust(c(d=0.005, a=0.01, c=0.03, b=0.04), method="BH") in R gives
-    # d=0.02, a=0.02, c=0.04, b=0.04.
-    pvalues = {"a": 0.01, "b": 0.04, "c": 0.03, "d": 0.005}
-    q = vh.benjamini_hochberg(pvalues)
-    assert q["d"] == pytest.approx(0.02)
-    assert q["a"] == pytest.approx(0.02)
-    assert q["c"] == pytest.approx(0.04)
-    assert q["b"] == pytest.approx(0.04)
-
-
-def test_benjamini_hochberg_never_exceeds_one():
-    q = vh.benjamini_hochberg({"x": 0.9, "y": 0.95})
-    assert all(v <= 1.0 for v in q.values())
+def test_region_evalue_reads_an_empty_field_as_infinity():
+    # A region with no E-value writes an empty field; it ranks after every number.
+    assert vh.region_evalue({"region_evalue": ""}) == float("inf")
+    assert vh.region_evalue({"region_evalue": None}) == float("inf")
+    assert vh.region_evalue({"region_evalue": "0.5"}) == 0.5
 
 
 # --- _union_coverage ------------------------------------------------------
@@ -491,23 +457,21 @@ def test_plot_gene_svg_text_is_selectable_not_outlined_paths():
     assert matplotlib.rcParams["svg.fonttype"] == "none"
 
 
-def test_hit_stats_text_includes_containment_jaccard_enrichment_pvalue():
-    # Both scopes are shown: either one can be why the hit was reported at all.
+def test_hit_stats_text_includes_containment_jaccard_enrichment_evalue():
     hit = vh._build_hit("tgt", [_row(containment=0.5, jaccard=0.123, region_enrichment=4.5,
-                                     region_poisson_score=1e-06, query_poisson_pvalue=0.99)])
+                                     region_evalue=1e-06)])
     stats = vh.GenePlot._hit_stats_text(hit)
     assert "containment=0.50" in stats
     assert "jaccard=0.123" in stats
     assert "region enrich=4.50" in stats
-    assert "region score=1e-06" in stats
-    assert "query p=0.99" in stats
+    assert "region E=1e-06" in stats
 
 
 def test_plot_gene_svg_contains_stats_line(tmp_path):
     hits = vh.merge_regions_by_target(
         [_row(target_name="TGT_A", region_start=10, region_end=40, region_length=30,
               containment=0.5, jaccard=0.123, region_enrichment=4.5,
-              region_poisson_score=1e-06)],
+              region_evalue=1e-06)],
         gap_merge=10,
     )
     svg_path = tmp_path / "gene.hits.svg"
@@ -515,7 +479,7 @@ def test_plot_gene_svg_contains_stats_line(tmp_path):
     svg_text = svg_path.read_text()
     assert "jaccard=0.123" in svg_text
     assert "region enrich=4.50" in svg_text
-    assert "region score=1e-06" in svg_text
+    assert "region E=1e-06" in svg_text
 
 
 # --- main() end-to-end CLI ----------------------------------------------------
@@ -601,30 +565,25 @@ def test_main_max_hits_caps_by_distinct_target_not_by_fragment_count(tmp_path, c
     assert "1 targets, 3 hits, 4 regions" in out
 
 
-def test_main_corrects_pvalue_across_all_targets_not_just_displayed_ones(tmp_path):
-    # "hidden" is a real target for this query but gets filtered out by
-    # --min-containment; its p-value must still count toward the correction
-    # denominator for the targets that *are* displayed, or the q-value would
-    # understate how many comparisons were actually made.
+def test_main_max_hits_keeps_the_lowest_evalue_targets(tmp_path):
+    # --max-hits 1 keeps the target whose strongest region has the lowest E-value,
+    # even when the other target has the higher containment.
     csv_path = tmp_path / "results.csv"
     _write_csv(csv_path, [
-        _row(query_name=CED9_NAME, target_name="shown", containment=0.9,
-             region_poisson_score=0.01, region_start=0, region_end=10),
-        _row(query_name=CED9_NAME, target_name="hidden", containment=0.01,
-             region_poisson_score=0.02, region_start=50, region_end=60),
+        _row(query_name=CED9_NAME, target_name="strong", containment=0.2,
+             region_evalue=0.001, region_start=0, region_end=10),
+        _row(query_name=CED9_NAME, target_name="weak", containment=0.9,
+             region_evalue=5.0, region_start=50, region_end=60),
     ])
 
     out_dir = tmp_path / "out"
     sys.argv = ["visualize_hits.py", "--csv", str(csv_path), "--query-fasta", CED9_FASTA,
-                "--output-dir", str(out_dir), "--min-containment", "0.5"]
+                "--output-dir", str(out_dir), "--max-hits", "1"]
     vh.main()
 
     svg_text = (out_dir / f"{vh.safe_filename(CED9_NAME)}.hits.svg").read_text()
-    # benjamini_hochberg corrects region_tail_probability (the raw probability), not
-    # region_poisson_score (its -log10 transform); _row()'s default derives one from the
-    # other, so these two rows carry 10**-0.01 and 10**-0.02 as their tail probabilities.
-    expected_q = vh.benjamini_hochberg({"shown": 10.0**-0.01, "hidden": 10.0**-0.02})["shown"]
-    assert f"region q={expected_q:.2g}" in svg_text
+    assert "region E=0.001" in svg_text
+    assert "region E=5" not in svg_text
 
 
 def test_main_query_name_filters_to_single_gene(tmp_path):
