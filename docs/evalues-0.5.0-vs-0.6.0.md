@@ -2,6 +2,30 @@
 
 Both released images searched identical inputs. In exact searches, 0.6.0 generally gives smaller E-values to both real-protein pairs and shuffled controls. SEG masking removes matching seeds in both versions; it is a separate operation from calculating an E-value.
 
+## Why the default is not the closest curve in the calibration figure
+
+**Panel c (`region-scaled`) is closer to the expected chance-pair count than panel d (`region-length-scaled`, the default) in all three alphabets at E ≤ 10.** The default is a compromise between aggregate calibration and the behavior of low-complexity matches; it is not the winner of this panel.
+
+![Chance-pair counts: compare panel c with panel d](images/run_evalue_step_bcl2_decoys.png)
+
+Read the filled orange points (`region_evalue`). The dashed line is **240 expected chance pairs**, not an E-value of 1. Dividing each observed count by 240 gives a calibration ratio whose ideal value is 1:
+
+| Alphabet | Panel c: `region-scaled` count / expected | Panel d: default count / expected |
+|---|---:|---:|
+| hp_lehninger2, k=15 | 184 / 240 = **0.77** | 157 / 240 = **0.65** |
+| gbmr4, k=10 | 238 / 240 = **0.99** | 209 / 240 = **0.87** |
+| protein20, k=5 | 231 / 240 = **0.96** | 210 / 240 = **0.88** |
+
+This earlier benchmark searches 25 BCL-2-like queries against 500 shuffled proteins and excludes each query's own 20 shuffles. There are 12,000 eligible pairs; the reference count is 25 × (480 / 500) × 10 = 240. It is separate from the release comparison below, which includes CED9 and real targets. Do not substitute its counts for those release results.
+
+Why keep `region-length-scaled` as the default? Full scaling also makes some repetitive chance matches look too significant. In the existing human-proteome DSPP example, the plain run E-value is about **0.00017 with `region-scaled` versus 3.9 with `region-length-scaled`**. The default's reported `region_evalue`, after the discrete-length correction, is about **3.3**. It stays above E = 1, but **still passes the default reporting cutoff of E ≤ 10**. Those human-proteome values are not the E-values from the two-target experiment below.
+
+The length-dependent rule weakens the whole-protein composition correction as more positions agree within the region. This retains more of the correction on short matches while limiting its effect on long repetitive matches. It does not mask or remove a sequence. SEG masking is a separate option and is off by default.
+
+There is no claim that the default is closest to calibrated for every alphabet or cutoff. At E ≤ 1 in this same benchmark, it gives **9, 35 and 34** chance pairs against an expected **24**: too few for HP and too many for gbmr4 and protein20. The exponent controlling the fading is a chosen rule, not a statistical guarantee.
+
+The larger yeast, mouse and SCOPe40 checks in the [README](../README.md#which---pr-same-from-to-use) measure a different quantity: hits per query at a plain run E-value of 1, read at mid-p. Their ideal is one hit per query. Both scaling rules meet the stated 0.5–2 range in 16 of 18 searches; this does not make their results identical or validate every reported E-value.
+
 ## What happens to the DSPP decoy?
 
 ![DSPP residues and retained seeds](images/evalues-0.5.0-0.6.0/dspp_masking.png)
