@@ -314,8 +314,8 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 ///
 /// On the 480 other decoys a calibrated E-value gives 25 x 480 / 500 = 24 query-target
 /// pairs with a best region at E <= 1 and 240 at E <= 10. Pinned as measured, nothing
-/// tuned, with Pr(same) from each region (the default) and from the two whole proteins
-/// (`--pr-same-from protein`):
+/// tuned, with Pr(same) from each region (`--pr-same-from region`) and from the two whole
+/// proteins (`--pr-same-from pair`):
 ///
 /// | alphabet      | k  | E <= | run, region | mid-p, region | run, proteins | mid-p, proteins | calibrated |
 /// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
@@ -382,18 +382,18 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// that average, as many chance runs as its cutoff says. It is `region_evalue` here, since
 /// the search is exact. Its counts, pinned as measured:
 ///
-/// | rule                 | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
-/// |----------------------|-------------------------------|----------|-------------|------------|
-/// | protein              | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
-/// | region               | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
-/// | region-scaled        | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
-/// | region-length-scaled | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
-/// | region-database      | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
+/// | rule                           | hp_lehninger2 15, E <= 1 / 10 | gbmr4 10 | protein20 5 | calibrated |
+/// |--------------------------------|-------------------------------|----------|-------------|------------|
+/// | pair                           | 15 / 216                      | 40 / 259 | 42 / 274    | 24 / 240   |
+/// | region                         | 8 / 156                       | 31 / 195 | 16 / 106    | 24 / 240   |
+/// | region-scaled                  | 12 / 184                      | 41 / 238 | 34 / 231    | 24 / 240   |
+/// | region-length-scaled (default) | 9 / 157                       | 35 / 209 | 34 / 210    | 24 / 240   |
+/// | region-database                | 8 / 158                       | 37 / 225 | 49 / 213    | 24 / 240   |
 ///
 /// The average does not hold for every set of proteins: at E <= 1 gbmr4 and protein20 pass
-/// 40 and 42 under `protein`, 1.7 and 1.8 times the calibrated 24, and protein20 passes 49
+/// 40 and 42 under `pair`, 1.7 and 1.8 times the calibrated 24, and protein20 passes 49
 /// under `region-database`, 2.0 times, the most in the table. At E <= 10 the three alphabets
-/// are within 1.3 times of each other under `protein` (216 to 274) and `region-scaled` (184
+/// are within 1.3 times of each other under `pair` (216 to 274) and `region-scaled` (184
 /// to 238), where the plain run E-value is about 2 times apart (87 to 178, 82 to 164). Under
 /// `region` protein20 stays low (106 against 156 and 195). hp_lehninger2 at k=12 gives the
 /// k=15 counts here too. The test also pins every count at E <= 0.1, where 2.4 is
@@ -404,10 +404,10 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
     // <= 0.1, <= 1 and <= 10, mid-p run E-value at the same cutoffs, region_evalue (run
     // E-value x step factor) at the same cutoffs)
     let expected = [
-        ("hp_lehninger2", 15, PrSameScope::Protein, 8386, [0, 6, 157], [0, 11, 207], [0, 15, 216]),
-        ("hp_lehninger2", 12, PrSameScope::Protein, 11940, [0, 6, 157], [0, 11, 207], [0, 15, 216]),
-        ("gbmr4", 10, PrSameScope::Protein, 11231, [3, 28, 178], [4, 38, 246], [4, 40, 259]),
-        ("protein20", 5, PrSameScope::Protein, 1262, [1, 7, 87], [3, 18, 125], [4, 42, 274]),
+        ("hp_lehninger2", 15, PrSameScope::Pair, 8386, [0, 6, 157], [0, 11, 207], [0, 15, 216]),
+        ("hp_lehninger2", 12, PrSameScope::Pair, 11940, [0, 6, 157], [0, 11, 207], [0, 15, 216]),
+        ("gbmr4", 10, PrSameScope::Pair, 11231, [3, 28, 178], [4, 38, 246], [4, 40, 259]),
+        ("protein20", 5, PrSameScope::Pair, 1262, [1, 7, 87], [3, 18, 125], [4, 42, 274]),
         ("hp_lehninger2", 15, PrSameScope::Region, 8386, [0, 4, 107], [0, 5, 153], [0, 8, 156]),
         ("hp_lehninger2", 12, PrSameScope::Region, 11940, [0, 4, 107], [0, 5, 153], [0, 8, 156]),
         ("gbmr4", 10, PrSameScope::Region, 11231, [2, 18, 141], [4, 30, 177], [4, 31, 195]),
@@ -530,7 +530,7 @@ fn write_region_pr_same_decoy_data() {
     let mut out = std::fs::File::create(dir.join("decoys_pairs_at_or_below.tsv")).unwrap();
     writeln!(out, "alphabet\tksize\trule\tevalue_cutoff\tpairs").unwrap();
     let cutoffs: Vec<f64> = (-16..=12).map(|i| 10f64.powf(f64::from(i) / 4.0)).collect();
-    for (rule, scope) in [("region", PrSameScope::Region), ("protein", PrSameScope::Protein)] {
+    for (rule, scope) in [("region", PrSameScope::Region), ("pair", PrSameScope::Pair)] {
         let (results, _, _) =
             exact_search(TEST_FASTA_GZ, TEST_DECOYS_2MER_GZ, "hp_lehninger2", 15, scope);
         let others: Vec<SearchResult> =

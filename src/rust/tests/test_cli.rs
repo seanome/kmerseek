@@ -388,9 +388,12 @@ fn test_cli_search_csv_records_remove_low_complexity() -> Result<(), Box<dyn std
     Ok(())
 }
 
-/// Auto-generated names must differ with and without removal, and with a `--pr-same-from`
-/// other than `region`, or indexing the same FASTA both ways would find the first database
-/// in the way. `kmerseek index` refuses an output that already holds something.
+/// Auto-generated names must differ with and without removal, and for every
+/// `--pr-same-from`, or indexing the same FASTA both ways would find the first database in
+/// the way. Every name carries its rule, the default `region-length-scaled` included, so
+/// none is the name kmerseek 0.5.1 gave a `region` index
+/// (`ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb`).
+/// `kmerseek index` refuses an output that already holds something.
 #[test]
 fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -407,24 +410,31 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     index(&[]).success();
     index(&["--remove-low-complexity"]).success();
     index(&["--pr-same-from", "region-scaled"]).success();
-    index(&["--pr-same-from", "region-length-scaled"]).success();
+    index(&["--pr-same-from", "pair"]).success();
+    index(&["--pr-same-from", "region"]).success();
 
     // `--alphabet hp_lehninger2` is stored under that name, so that is what the
-    // generated filename carries.
-    let kept_all = temp_dir.path().join("ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb");
-    let removed = temp_dir
-        .path()
-        .join("ced9.fasta.hp_lehninger2.k8.scaled1.nolowcomplexity.kmerseek.rocksdb");
-    let scaled_rule = temp_dir
-        .path()
-        .join("ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-scaled.kmerseek.rocksdb");
-    assert!(kept_all.exists(), "index keeping every k-mer should keep its historical name");
-    assert!(removed.exists(), "index with removal should get its own name");
-    let length_scaled_rule = temp_dir.path().join(
-        "ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb",
-    );
-    assert!(scaled_rule.exists(), "index with another Pr(same) rule should get its own name");
-    assert!(length_scaled_rule.exists(), "each Pr(same) rule should get its own name");
+    // generated filename carries. The names below are every entry the five builds made.
+    let stem = "ced9.fasta.hp_lehninger2.k8.scaled1";
+    let mut made: Vec<String> = std::fs::read_dir(temp_dir.path())?
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|name| name != "ced9.fasta")
+        .collect();
+    made.sort();
+    // In byte order, the order `made` is sorted in: `-` sorts before `.`.
+    let expected: Vec<String> = [
+        ".nolowcomplexity.pr-same-from-region-length-scaled",
+        ".pr-same-from-pair",
+        ".pr-same-from-region-length-scaled",
+        ".pr-same-from-region-scaled",
+        ".pr-same-from-region",
+    ]
+    .iter()
+    .map(|segments| format!("{stem}{segments}.kmerseek.rocksdb"))
+    .collect();
+    assert_eq!(made, expected);
+    // The build with no flags: the default rule, region-length-scaled.
+    let kept_all = temp_dir.path().join(&expected[2]);
 
     // The same build again finds the first index in its way and stops before writing.
     index(&[]).failure().stderr(predicate::str::contains(format!(
@@ -578,16 +588,21 @@ fn test_cli_search_extends_by_default_with_the_index_fit() -> Result<(), Box<dyn
 }
 
 /// `--extend-mismatch-penalty 0` keeps regions exact against an index with a fit, and an
-/// index built with `--ka-queries 0` holds no fit, so an omitted penalty keeps them exact.
+/// index built with `--ka-queries 0` holds no fit, so an omitted penalty keeps them exact
+/// and a note says so. Neither search uses a K (no `Karlin-Altschul:` line).
 #[test]
 fn test_cli_search_exact_with_penalty_zero_or_no_index_fit(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let off = "Seed extension: off (regions are exact runs)";
+    let note =
+        "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from region-length-scaled";
     let stderr = search_stderr_with_ka_queries("200", &["--extend-mismatch-penalty", "0"])?;
     assert!(stderr.contains(off), "{stderr}");
+    assert!(!stderr.contains(note), "{stderr}");
     let stderr = search_stderr_with_ka_queries("0", &[])?;
     assert!(stderr.contains(off), "{stderr}");
-    assert!(!stderr.contains("Karlin-Altschul"), "{stderr}");
+    assert!(stderr.contains(note), "{stderr}");
+    assert!(!stderr.contains("Karlin-Altschul:"), "{stderr}");
     Ok(())
 }
 
@@ -1154,7 +1169,7 @@ fn test_cli_search_extend_mismatch_penalty() -> Result<(), Box<dyn std::error::E
             "--ka-k",
             "0.03",
             "--pr-same-from",
-            "protein",
+            "pair",
         ],
         &temp_dir.path().join("extended.csv"),
     )?;
@@ -1235,9 +1250,13 @@ fn test_cli_search_extend_mismatch_penalty() -> Result<(), Box<dyn std::error::E
 fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
     let index_path = temp_dir.path().join("target_index.db");
+    // The fits below were measured with Pr(same) from each region; the index stores that
+    // rule and every search here uses it.
     kmerseek()
         .args([
             "index",
+            "--pr-same-from",
+            "region",
             "--input",
             TEST_FASTA_GZ,
             "--output",
@@ -1352,9 +1371,13 @@ fn test_cli_index_refuses_bad_extension_scoring() -> Result<(), Box<dyn std::err
 fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
     let index_path = temp_dir.path().join("target_index.db");
+    // The fits below were measured with Pr(same) from each region; the index stores that
+    // rule and every search here uses it.
     kmerseek()
         .args([
             "index",
+            "--pr-same-from",
+            "region",
             "--input",
             TEST_FASTA_GZ,
             "--output",
@@ -1475,8 +1498,8 @@ fn test_cli_ka_r_database_reproduces_the_stored_fit() -> Result<(), Box<dyn std:
     let k = first[column("k")].to_string();
     let r_database = first[column("r_database")].to_string();
     // The rule the fit was made with, which a search given this K must count Pr(same) by:
-    // the default, as the index was built without --pr-same-from.
-    assert_eq!(&first[column("pr_same_from")], "region");
+    // the default, `region-length-scaled`, as the index was built without --pr-same-from.
+    assert_eq!(&first[column("pr_same_from")], "region-length-scaled");
     // Those strings must parse back to exactly the fit the index stored, on every row.
     let stored_fit = crate::index::ProteomeIndex::open_for_search(&index_path)?
         .ka_calibration(crate::search::ExtensionScoring::new(
@@ -1593,8 +1616,11 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
         let stem = survival.file_stem().unwrap().to_str().unwrap();
         let out = temp_dir.path().join(format!("index_{n_queries}_{null}_{stem}.db"));
         let mut cmd = kmerseek();
+        // The fits below were measured with Pr(same) from each region.
         cmd.args([
             "index",
+            "--pr-same-from",
+            "region",
             "--input",
             TEST_FASTA_GZ,
             "--output",
@@ -1763,12 +1789,20 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     let chain = ["--chain-max-gap", "30", "--chain-max-shift", "10"];
     // Rows by region_evalue_source. At penalty 2 every pair here has a positive lambda
     // (HP pairs sit near pr_same 0.5, below 2/3); at 0.67 none does (the cutoff is 0.401).
-    // With pr_same from the whole proteins, chaining joins two of the 322 extended regions
-    // into the one `ka_chain` row; from the region (the default) it joins none here.
+    // With pr_same from the pair's two whole proteins, chaining joins two of
+    // the 322 extended regions into the one `ka_chain` row; from the region it joins none
+    // here. `protein`, also accepted for `pair`, gives the same rows as `pair`. The index
+    // stores the default, `region-length-scaled`, which the searches without
+    // --pr-same-from count by: its row counts match `pair`'s exact and extended ones. The exact
+    // search under `region` writes the same 330 rows: exact regions do not depend on
+    // Pr(same), only their E-values do.
+    let pair = ["--pr-same-from", "pair"];
     let protein = ["--pr-same-from", "protein"];
+    let region = ["--pr-same-from", "region"];
     type Search<'a> = (&'a str, Vec<&'a str>, &'a [(&'a str, usize)]);
-    let searches: [Search; 5] = [
+    let searches: [Search; 7] = [
         ("exact", vec![], &[("run_step", 330)]),
+        ("exact, pr_same from the region", region.to_vec(), &[("run_step", 330)]),
         ("extended", extend.to_vec(), &[("ka", 322)]),
         // The whole-protein p-value cut, which scales the chance count of shared k-mers
         // with the target's size, decides which targets reach this search's rows: here
@@ -1776,12 +1810,17 @@ fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
         ("no_lambda", no_lambda.to_vec(), &[("run_step", 69)]),
         (
             "chained",
+            [extend.as_slice(), chain.as_slice(), pair.as_slice()].concat(),
+            &[("ka", 320), ("ka_chain", 1)],
+        ),
+        (
+            "chained, pair spelled protein",
             [extend.as_slice(), chain.as_slice(), protein.as_slice()].concat(),
             &[("ka", 320), ("ka_chain", 1)],
         ),
         (
             "chained, pr_same from the region",
-            [extend.as_slice(), chain.as_slice()].concat(),
+            [extend.as_slice(), chain.as_slice(), region.as_slice()].concat(),
             &[("ka", 322)],
         ),
     ];
@@ -2011,5 +2050,78 @@ fn test_cli_pr_same_rule_and_class_counts_only() -> Result<(), Box<dyn std::erro
         .stderr(predicate::str::contains("Stored class counts: 9288 residues in 2 classes"))
         .stderr(predicate::str::contains("Fitting").not());
     search(&["--pr-same-from", "region-database"]).success();
+    Ok(())
+}
+
+/// An index that stores no `--pr-same-from` rule, as kmerseek 0.5.1 wrote every index, is
+/// searched as `region` when no rule is given, with a warning that names why and the
+/// default of new indexes, and mentions fits only when the index holds one. The warning is
+/// not printed when a rule is given, nor for an index that stores one. An index that stores
+/// a rule but holds no fit for it is searched with exact regions when no --extend-* flag is
+/// given, with a note that says how to extend.
+#[test]
+fn test_cli_search_warns_on_an_index_without_a_stored_rule(
+) -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("target_index.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .assert()
+        .success();
+    let out = temp_dir.path().join("out.csv");
+    let search = |extra: &[&str]| {
+        kmerseek()
+            .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+            .args(["--output", out.to_str().unwrap(), "--ka-queries", "0"])
+            .args(extra)
+            .assert()
+    };
+    let no_fit_note = "NOTE: the index holds no Karlin-Altschul fit for --pr-same-from \
+                       region-length-scaled, so \
+                       regions stay exact runs; pass --extend-mismatch-penalty (with \
+                       --ka-queries or --ka-k) or run `kmerseek calibrate`.";
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: region-length-scaled;"))
+        .stderr(predicate::str::contains(no_fit_note))
+        .stderr(predicate::str::contains("Seed extension: off (regions are exact runs)"))
+        .stderr(predicate::str::contains("stores no --pr-same-from rule").not());
+    search(&["--extend-mismatch-penalty", "0"])
+        .success()
+        .stderr(predicate::str::contains("holds no Karlin-Altschul fit").not());
+
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_pr_same_rule()?;
+    let warning = "WARNING: this index stores no --pr-same-from rule, so it is searched as \
+                   `region`. New indexes default to `region-length-scaled`: pass --pr-same-from \
+                   region-length-scaled to search this one that way, or build it again with \
+                   `kmerseek index`.";
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains(warning))
+        .stderr(predicate::str::contains("Pr(same class) from: region;"))
+        .stderr(predicate::str::contains("holds no Karlin-Altschul fit").not());
+
+    // `kmerseek calibrate` on it fits under `region` and says the rule is not stored; the
+    // fit adds the fits clause to the warning.
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "Pr(same class) from: region (no rule stored; read as region)",
+        ))
+        .stderr(predicate::str::contains("--pr-same-from region\n"));
+    let warning_with_fits = "WARNING: this index stores no --pr-same-from rule, so it is \
+                             searched as `region`, and its Karlin-Altschul fits are read as \
+                             `region` fits. New indexes default to `region-length-scaled`";
+    search(&["--extend-mismatch-penalty", "0"])
+        .success()
+        .stderr(predicate::str::contains(warning_with_fits));
+    search(&["--pr-same-from", "pair"])
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: pair;"))
+        .stderr(predicate::str::contains("stores no --pr-same-from rule").not());
     Ok(())
 }

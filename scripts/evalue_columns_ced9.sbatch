@@ -29,12 +29,15 @@ OUT=evalue_columns_ced9
 command rm -rf "$OUT"
 mkdir -p "$OUT"
 
-"$KMERSEEK" index --input "$F" --output "$OUT/idx.db" --ksize 19 --alphabet hp_lehninger2
+# README's table is measured under --pr-same-from region, so the index stores `region`
+# and every search names it too.
+"$KMERSEEK" index --input "$F" --output "$OUT/idx.db" --ksize 19 --alphabet hp_lehninger2 \
+    --pr-same-from region
 for mode in exact extended; do
     # The index stores a fit, so a search with no flag would extend: exact needs 0.
     extra=(--extend-mismatch-penalty 0)
     [[ $mode == extended ]] && extra=(--extend-mismatch-penalty 2)
     "$KMERSEEK" search --query tests/testdata/fasta/ced9.fasta --target "$OUT/idx.db" \
         --output "$OUT/ced9_k19_$mode.csv" --ksize 19 --alphabet hp_lehninger2 \
-        --min-shared-kmers 0 --max-pvalue 1 ${extra[@]+"${extra[@]}"}
+        --min-shared-kmers 0 --max-pvalue 1 --pr-same-from region ${extra[@]+"${extra[@]}"}
 done

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Region E-values under two ways of counting Pr(same class), drawn.
+"""Region E-values with Pr(same class) from the pair's two whole proteins and from the region.
 
     cargo test --no-default-features --lib write_region_pr_same -- --ignored
     python scripts/plot_region_pr_same_nb344.py
@@ -46,9 +46,9 @@ N_PAIRS, N_TARGETS = 25 * 480, 500
 
 # One colour per rule, the same in panels b and c.
 RULES = {
-    "protein": (pf.OKABE_ITO["vermillion"], "Pr(same) from the two whole proteins (--pr-same-from protein)"),
-    "region": (pf.OKABE_ITO["blue"], "Pr(same) from the region (--pr-same-from region, the default)"),
-    "protein + SEG": (pf.OKABE_ITO["bluish_green"], "whole proteins, SEG-masked seeds (--seg-mask)"),
+    "pair": (pf.OKABE_ITO["vermillion"], "Pr(same) from the two whole proteins (--pr-same-from pair)"),
+    "region": (pf.OKABE_ITO["blue"], "Pr(same) from the region (--pr-same-from region)"),
+    "pair + SEG": (pf.OKABE_ITO["bluish_green"], "whole proteins, SEG-masked seeds (--seg-mask)"),
 }
 CASES = [
     ("DSPP decoy x TBC1D10B", "DSPP decoy against TBC1D10B\n(chance match, 60 positions, k = 19)"),
@@ -107,8 +107,8 @@ def plot_residues(ax):
 
 def plot_evalues(ax):
     rows = {(r["case"], r["rule"]): r for r in read_tsv("examples.tsv")}
-    offsets = {"protein": -0.22, "region": 0.0, "protein + SEG": 0.22}
-    no_region_x = 1e9
+    offsets = {"pair": -0.22, "region": 0.0, "pair + SEG": 0.22}
+    no_region_x = 1e10
     for i, (case, _) in enumerate(CASES):
         ax.axhline(i, color=pf.GREY, lw=0.3, zorder=0)
         for rule, (colour, _) in RULES.items():
@@ -118,28 +118,37 @@ def plot_evalues(ax):
                 ax.plot(no_region_x, y, "x", color=colour, ms=4, mew=1)
                 continue
             e = float(r["evalue"])
-            ax.plot(e, y, "o", color=colour, ms=4)
-            # Labels sit on the side of the dot away from the E = 1 line.
-            label = f"{e:.1e}  (Pr(same) {float(r['pr_same']):.2f})"
+            ax.plot(e, y, "o", color=colour, ms=3.5, zorder=3)
+            # Labels sit on the side of the dot away from the E = 1 line, on a white box so
+            # a row's guide line does not run through the text.
+            label = f"{e:.1e} ({float(r['pr_same']):.2f})"
+            box = dict(facecolor="white", edgecolor="none", pad=0.5)
             if e < 1:
-                ax.text(e / 12, y, label, va="center", ha="right")
+                ax.text(e / 12, y, label, va="center", ha="right", bbox=box)
             else:
-                ax.text(e * 12, y, label, va="center")
+                ax.text(e * 12, y, label, va="center", bbox=box)
     ax.axvline(1, color="black", lw=0.5, ls="--")
     ax.set_yticks(range(len(CASES)), [label for _, label in CASES])
     ax.invert_yaxis()
     ax.set_xscale("log")
-    ticks = [1e-30, 1e-20, 1e-10, 1, 1e6]
-    ax.set_xticks(ticks + [no_region_x], ["1e-30", "1e-20", "1e-10", "1", "1e6", "no\nregion"])
-    ax.set_xlim(1e-34, 1e11)
-    ax.set_xlabel("region_evalue (dashed: E = 1; smaller = more significant)\nhp_lehninger2, penalty 2, human-proteome m and n")
+    # No tick between 1 and the "no region" column, so the two labels stay apart.
+    ticks = [1e-30, 1e-20, 1e-10, 1]
+    labels = ["1e-30", "1e-20", "1e-10", "1", "no\nregion"]
+    ax.set_xticks(ticks + [no_region_x], labels)
+    # Room left of 1e-20 for the label of the elastin decoy's 1.6e-18 under `pair`. The
+    # range is kept short so the DSPP decoy's 6.4 under `region` sits clear of the E = 1 line.
+    ax.set_xlim(1e-34, 1e12)
+    ax.set_xlabel(
+        "region_evalue (dashed: E = 1; smaller = more significant), Pr(same) in brackets\n"
+        "hp_lehninger2, penalty 2, human-proteome m and n"
+    )
 
 
 def plot_decoys(ax):
     rows = read_tsv("decoys_pairs_at_or_below.tsv")
     xs = [10 ** (i / 20) for i in range(-10, 61)]
     ax.plot(xs, [N_PAIRS * (1 - math.exp(-x / N_TARGETS)) for x in xs], color="black", lw=1)
-    for rule in ("protein", "region"):
+    for rule in ("pair", "region"):
         colour = RULES[rule][0]
         mine = [r for r in rows if r["rule"] == rule and int(r["pairs"]) > 0]
         ax.plot([float(r["evalue_cutoff"]) for r in mine], [int(r["pairs"]) for r in mine], "o-", color=colour, ms=2.5)
@@ -161,7 +170,7 @@ def main():
     fig = pf.plt.figure(figsize=(pf.TWO_COLUMN_MM / 25.4, 120 / 25.4), layout="constrained")
     top, bottom = fig.subfigures(2, 1, height_ratios=[1, 1.9])
     a = top.subplots()
-    b, c = bottom.subplots(1, 2, width_ratios=[1.6, 1])
+    b, c = bottom.subplots(1, 2, width_ratios=[2, 1])
     plot_residues(a)
     plot_evalues(b)
     plot_decoys(c)

@@ -70,8 +70,11 @@ measure() {
     ' "time_${tool}_$step.txt" | tee -a "$LEDGER"
 }
 
+# The ledger's runs counted Pr(same) by `region`, so the index stores that rule and the
+# search, which takes the stored rule, keeps comparing with them.
 measure kmerseek index "km.db" "$BIN" index --input db.fasta --output km.db \
-    --ksize $KSIZE --alphabet $ALPHABET --scaled $SCALED --extend-mismatch-penalty $PENALTY
+    --ksize $KSIZE --alphabet $ALPHABET --scaled $SCALED --extend-mismatch-penalty $PENALTY \
+    --pr-same-from region
 measure kmerseek search "" "$BIN" search --query "$QUERIES" --target km.db \
     --ksize $KSIZE --alphabet $ALPHABET --extend-mismatch-penalty $PENALTY \
     --output km_hits.csv

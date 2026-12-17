@@ -10,7 +10,7 @@ composition (Dirichlet with all parameters 5, so 2 classes span about 0.2-0.8). 
 maximal run of agreeing positions on every diagonal, at least `--min-run` long, is scored
 with kmerseek's run E-value, pr_same^L ((1 - pr_same) m n + (m - 1) + n) for one target, at:
 
-  protein        sum_c p_c q_c of the two whole sequences
+  pair           sum_c p_c q_c of the two whole sequences
   region         sum_c p_c q_c of the run's own positions (one class on both sides, so
                  sum_c f_c^2)
   region a=...   1 / (sum_c sqrt(f_c))^2, f the run's class shares with a pseudo-counts per
@@ -18,9 +18,9 @@ with kmerseek's run E-value, pr_same^L ((1 - pr_same) m n + (m - 1) + n) for one
 
 Results quoted in kmerseek's doc comments (2026-10-20, numpy 1.26, seed = number of classes),
 ratios at E <= 0.01, 0.1, 1:
-  2 classes, 4000 pairs, runs >= 10: protein 0.59-0.78, region 0.19-0.25,
+  2 classes, 4000 pairs, runs >= 10: pair 0.59-0.78, region 0.19-0.25,
       a=0/class 0.43-0.57, a=2/class 0.43-0.55
-  6 classes, 6000 pairs, runs >= 4: protein 0.36-0.65, region 0.01-0.03,
+  6 classes, 6000 pairs, runs >= 4: pair 0.36-0.65, region 0.01-0.03,
       a=0/class 0.02-0.12, a=2/class 0.22-0.23
 """
 
@@ -40,7 +40,7 @@ def main():
 
     C, m = args.classes, args.length
     rng = np.random.default_rng(C)
-    rules = ["protein", "region"] + [f"region a={a:g}/class" for a in args.per_class]
+    rules = ["pair", "region"] + [f"region a={a:g}/class" for a in args.per_class]
     cuts = [0.01, 0.1, 1.0]
     observed = {rule: np.zeros(len(cuts)) for rule in rules}
     for _ in range(args.pairs):

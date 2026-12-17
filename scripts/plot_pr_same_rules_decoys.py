@@ -24,34 +24,34 @@ import pubfig as pf  # noqa: E402
 
 OUT = "docs/images/pr_same_rules_bcl2_decoys"
 CALIBRATED = 240
-# --pr-same-from value: tick label, the value itself broken at its hyphens, so that five
-# labels fit side by side in one of the three panels of a 183 mm figure at the style's
-# 6 pt tick size.
+# --pr-same-from rule: tick label, the rule itself broken at its hyphens (and the default
+# marked on a second line), so that five labels fit side by side in one of the three panels
+# of a 183 mm figure at the style's 6 pt tick size.
 RULES = {
-    "protein": "protein",
+    "pair": "pair",
     "region": "region",
     "region-scaled": "region-\nscaled",
-    "region-length-scaled": "region-\nlength-\nscaled",
+    "region-length-scaled": "region-\nlength-\nscaled\n(default)",
     "region-database": "region-\ndatabase",
 }
 # alphabet and k: {rule: (run E-value <= 10, mid-p run E-value <= 10)}
 COUNTS = {
     "hp_lehninger2, k = 15 (2 classes)": {
-        "protein": (157, 207),
+        "pair": (157, 207),
         "region": (107, 153),
         "region-scaled": (129, 177),
         "region-length-scaled": (110, 154),
         "region-database": (114, 154),
     },
     "gbmr4, k = 10 (4 classes)": {
-        "protein": (178, 246),
+        "pair": (178, 246),
         "region": (141, 177),
         "region-scaled": (164, 221),
         "region-length-scaled": (150, 193),
         "region-database": (165, 217),
     },
     "protein20, k = 5 (20 amino acids)": {
-        "protein": (87, 125),
+        "pair": (87, 125),
         "region": (66, 89),
         "region-scaled": (82, 115),
         "region-length-scaled": (81, 106),
@@ -81,14 +81,21 @@ def main():
         )
         for x, n, m in zip(xs, run, midp):
             ax.annotate(str(n), (x, n), xytext=(3, -8), textcoords="offset points")
-            ax.annotate(str(m), (x, m), xytext=(3, 2), textcoords="offset points")
+            # A label within 30 pairs of the calibrated line goes on the side of the dot
+            # away from it, so the dashed line never runs through or touches the number.
+            if m >= CALIBRATED:
+                ax.annotate(str(m), (x, m), xytext=(4, 2), textcoords="offset points", va="bottom")
+            elif m > CALIBRATED - 30:
+                ax.annotate(str(m), (x, m), xytext=(4, -2), textcoords="offset points", va="top")
+            else:
+                ax.annotate(str(m), (x, m), xytext=(3, 2), textcoords="offset points")
         ax.set_xticks(list(xs), list(RULES.values()))
         ax.set_xlim(-0.5, len(RULES) - 0.4)
         ax.set_ylim(0, 285)
         ax.set_title(title, loc="left", pad=2)
         pf.panel_label(ax, letter, dy_pt=10)
     axs[0].set_ylabel("Chance pairs called at E <= 10\n(25 queries x 480 decoys)")
-    axs[1].set_xlabel("--pr-same-from value")
+    axs[1].set_xlabel("--pr-same-from rule")
     pf.shared_legend(fig, ncol=3)
     pf.save(fig, OUT)
 

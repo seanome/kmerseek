@@ -89,14 +89,24 @@ inflating the denominator -- deflating scores for exactly the queries containing
 low-complexity regions.
 
 Auto-generated filenames gain a `.nolowcomplexity` segment, so builds with and
-without removal coexist instead of overwriting each other:
+without removal coexist instead of overwriting each other. Every name also carries the
+`--pr-same-from` rule the index stores:
 
 ```
-proteome.fasta.hp.k10.scaled1.kmerseek.rocksdb                  # default
-proteome.fasta.hp.k10.scaled1.nolowcomplexity.kmerseek.rocksdb  # --remove-low-complexity
+proteome.fasta.hp_lehninger2.k10.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb  # default
+proteome.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity.pr-same-from-region-length-scaled.kmerseek.rocksdb
 ```
 
-Removal is **off by default**; existing indexes and workflows are unaffected.
+The second is `--remove-low-complexity`.
+
+Removal is **off by default**.
+
+Because every generated name carries the rule, a pipeline that predicts the name kmerseek
+0.5.1 gave an index must add `.pr-same-from-<rule>` before `.kmerseek.rocksdb`, or pass
+`--output`. A cache that names indexes without the rule can hold a 0.5.1 index, which is
+searched as `region`, next to new ones: pass `--pr-same-from` to both `kmerseek index`
+and `kmerseek search`, or put the rule in the name. The search CSV's `pr_same_from` column
+writes `pair`, also for a search given `--pr-same-from protein`.
 
 Note that only *exact* homopolymers are dropped -- a near-homopolymer such as
 `hhhhhhhhhp` is kept.
@@ -203,9 +213,10 @@ database, counted when the index is built: the same `n` as the run E-value below
 fitted with that same `n`, and takes up the scaled factor, so a `K` measured at one
 `--scaled` does not carry over to another. `λ` is solved
 per region from class compositions (after Schäffer et al. 2001): the chance `u` that a
-query and a target position fall in the same class, `region_pr_same`, counted from the
-region's own positions (see [Pr(same) in low-complexity
-regions](#prsame-in-low-complexity-regions)), gives λ as the positive root of
+query and a target position fall in the same class, `region_pr_same`, follows the index's
+stored rule unless search overrides it. New indexes default to `region-length-scaled`;
+`--pr-same-from pair` uses the two whole proteins (see [Which `--pr-same-from` to
+use](#which---pr-same-from-to-use)). This probability gives λ as the positive root of
 `u e^λ + (1 - u) e^(-Cλ) = 1`. When `u ≥ C / (1 + C)` no positive root exists, which is
 what two hydrophobic runs look like, and the region gets 0 bits and an empty
 `region_ka_evalue`: agreement is what those two stretches do by default. Its
@@ -268,7 +279,7 @@ the empty fields too, since they read as NaN.
 | column | what it is | on which rows |
 |---|---|---|
 | `region_run_length` | L, the longest run inside the region where query and target are in the same class at every position. The region's length for an exact region; the longest stretch without a mismatch for an extended one. | all |
-| `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted from the region's own positions (below; `--pr-same-from` has four other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
+| `region_pr_same` | Pr(same), the chance that one query position and one target position fall in the same class, counted by default from the region's own agreeing positions, scaled by the overlap of the two proteins' compositions less as the region grows (`region-length-scaled`; `--pr-same-from` has four other ways, see [Which `--pr-same-from` to use](#which---pr-same-from-to-use)) | all |
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
 | `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below). Kept for older notebooks; to compare alphabets, use `region_evalue` | all |
 | `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose own `region_pr_same` gives λ > 0, in a search with a K (a fit stored in the index, a fit made at search time, or `--ka-k`); empty otherwise |
@@ -293,8 +304,8 @@ Use `region_evalue`. It is `region_ka_evalue` when the region has one, otherwise
 
 Three of CED9's regions against the 300 human proteins in
 `tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz`,
-`hp_lehninger2` k=19, searched once with `--extend-mismatch-penalty 0` (exact) and once
-with `--extend-mismatch-penalty 2`
+`hp_lehninger2` k=19, with `--pr-same-from region` on the index and both searches, searched
+once with `--extend-mismatch-penalty 0` (exact) and once with `--extend-mismatch-penalty 2`
 (query positions as in the CSV, counted from 0):
 
 | target | search | query span | length | mismatches | L | `region_run_evalue` | `region_ka_evalue` | `region_evalue` | source |
@@ -361,8 +372,8 @@ residue pair keeps short exact stretches of its source: at `protein20` k=5 a que
 own shuffles share 708 runs of 5 or more where the run model predicts 135. A real database
 holds no shuffle of the query. On the other 480 decoys a calibrated E-value gives about 24
 query-target pairs with a best region at E <= 1 (one per query) and 240 at E <= 10. Pairs
-called, with Pr(same) from each region (the default) and from the two whole proteins
-(`--pr-same-from protein`):
+called, with Pr(same) from each region (`--pr-same-from region`) and from the two whole
+proteins (`--pr-same-from pair`):
 
 | alphabet | k | E <= | run, region | mid-p, region | run, proteins | mid-p, proteins | calibrated |
 |---|---|---|---|---|---|---|---|
@@ -434,21 +445,22 @@ k=10 / `protein20` k=5:
 
 | `--pr-same-from` | E-value | E <= 0.1 | E <= 1 | E <= 10 |
 |---|---|---|---|---|
-| `protein` | `region_run_evalue` | 0 / 3 / 1 | 6 / 28 / 7 | 157 / 178 / 87 |
-| `protein` | `region_evalue` | 0 / 4 / 4 | 15 / 40 / 42 | 216 / 259 / 274 |
-| `region` (default) | `region_run_evalue` | 0 / 2 / 1 | 4 / 18 / 6 | 107 / 141 / 66 |
-| `region` (default) | `region_evalue` | 0 / 4 / 1 | 8 / 31 / 16 | 156 / 195 / 106 |
+| `pair` | `region_run_evalue` | 0 / 3 / 1 | 6 / 28 / 7 | 157 / 178 / 87 |
+| `pair` | `region_evalue` | 0 / 4 / 4 | 15 / 40 / 42 | 216 / 259 / 274 |
+| `region` | `region_run_evalue` | 0 / 2 / 1 | 4 / 18 / 6 | 107 / 141 / 66 |
+| `region` | `region_evalue` | 0 / 4 / 1 | 8 / 31 / 16 | 156 / 195 / 106 |
 | `region-scaled` | `region_run_evalue` | 0 / 3 / 1 | 4 / 25 / 7 | 129 / 164 / 82 |
 | `region-scaled` | `region_evalue` | 0 / 6 / 4 | 12 / 41 / 34 | 184 / 238 / 231 |
-| `region-length-scaled` | `region_evalue` | 0 / 4 / 4 | 9 / 35 / 34 | 157 / 209 / 210 |
+| `region-length-scaled` (default) | `region_evalue` | 0 / 4 / 4 | 9 / 35 / 34 | 157 / 209 / 210 |
 | `region-database` | `region_evalue` | 0 / 4 / 4 | 8 / 37 / 49 | 158 / 225 / 213 |
 
 At E <= 10 the `region_evalue` counts of the three alphabets are within 1.3 times of each
-other under `protein` and `region-scaled`, where the plain run E-value is 2 times apart.
-Under `region`, `protein20` stays low, at 106.
+other under `pair` and `region-scaled`, where the plain run E-value is 2 times apart.
+Under `region`, `protein20` stays low, at 106. Under the default, `region-length-scaled`,
+they are 157, 209 and 210: 1.3 times apart, and all below 240.
 
 The cost: `region_evalue` can call more chance hits than its cutoff says. At E <= 1 it
-calls 40 pairs at `gbmr4` and 42 at `protein20` under `protein`, where 24 is calibrated.
+calls 40 pairs at `gbmr4` and 42 at `protein20` under `pair`, where 24 is calibrated.
 40 and 42 are 1.7 and 1.8 times the calibrated 24: inside 0.5 to 2 times, but too many.
 The most at E <= 1 or 10 is 49, at `protein20` under `region-database`, 2.0 times. At
 E <= 0.1 the counts are small: the most is 6, at `gbmr4` under `region-scaled`, where 2.4
@@ -456,7 +468,7 @@ is calibrated. The step
 factor is right on average over where a cutoff falls, not for every set of proteins. At
 `gbmr4` it calls
 more than 24 under every rule (31 to 41), and at `protein20` under every rule but `region`
-(34 to 49). The plain `region_run_evalue` goes over 24 only at `gbmr4`, under `protein` (28),
+(34 to 49). The plain `region_run_evalue` goes over 24 only at `gbmr4`, under `pair` (28),
 `region-scaled` (25) and `region-database` (27).
 These are 25 proteins and 480 decoys, not a proteome (test
 `region_run_evalue_on_2mer_shuffled_decoys`).
@@ -474,18 +486,30 @@ step into account has not been measured: the decoy test above is an exact search
 
 ### Pr(same) in low-complexity regions
 
-Both E-values depend on Pr(same). Counted from the two whole proteins, they were 10 to 113
-times too small for proteins of 300 residues or more that SEG marks as at least 15%
-low-complexity (notebook 344, seanome/2024-kmerseek-analysis PR 174). Inside such a
+Both E-values depend on Pr(same). Counted from the two whole proteins (`--pr-same-from pair`), they
+are 10 to 113 times too small for proteins of 300 residues or more that SEG marks as at least
+15% low-complexity (notebook 344, seanome/2024-kmerseek-analysis PR 174). Inside such a
 region nearly every position on both sides is in one class, so a long run of agreeing
 positions is expected there, but the whole proteins can still give Pr(same) near 0.5.
 
-kmerseek now counts Pr(same) from each region's own positions. A region is found because
-its positions agree, so its residues lean toward the classes that agree most, and their
-plain composition would make every E-value too large. The count undoes that lean. If both
-sequences are locally random with the same class shares, an agreeing position is in class
-c with chance proportional to the square of that share. So the shares f_c of the
-region's agreeing positions give
+`--pr-same-from pair` counts Pr(same) from the two whole proteins, so in an
+extended search it calls both decoys below significant: the DSPP decoy against TBC1D10B at
+a `region_evalue` of 3.6e-4 and the elastin decoy against FMN2 at 1.6e-18. These use the
+human proteome's m and n and notebook 344's K and r_database, given by hand
+(`--ka-k 0.0008 --ka-r-database 0.738`): that fit was made under `region`, and a fit made
+under `pair` can give another K (test
+`nb344_examples_under_each_pr_same_rule`). Both are Karlin-Altschul E-values (source
+`ka`), so the step factor does not touch them. Under `region` they get 6.4 and 1.3
+million, the run E-value times the step factor (source `run_step`), and under the default,
+`region-length-scaled`, 3.3 and 1.2 million. With `pair` on queries or databases with
+low-complexity stretches, add `--seg-mask`.
+
+`--pr-same-from region` counts Pr(same) from each region's own positions. A region is
+found because its positions agree, so its residues lean toward the classes that agree
+most, and their plain composition would make every E-value too large. The count undoes
+that lean. If both sequences are locally random with the same class shares, an agreeing
+position is in class c with chance proportional to the square of that share. So the
+shares f_c of the region's agreeing positions give
 
 ```text
 Pr(same) = 1 / (sum over classes c of sqrt(f_c))^2
@@ -519,11 +543,11 @@ masking 1.10 times (median of 7 searches each; test `time_each_pr_same_rule`).
 
 | value | Pr(same) is counted from | use it |
 |---|---|---|
-| `region` (default) | the region's own agreeing positions, with pseudo-counts from the two proteins | whenever `region_evalue` can come from the run E-value (times the step factor): without extension, and with extension where a region gets no Karlin-Altschul E-value (see the cost below) |
+| `pair` (also accepted as `protein`) | the two whole proteins of the query-target pair | one value per pair, the same for all its regions; with `region_evalue` the three alphabets are within 1.3 times of each other at E <= 10 (216 to 274 pairs on the BCL-2 decoy test, where 240 is calibrated, so `gbmr4` and `protein20` call too many). It calls chance matches between low-complexity stretches significant: add `--seg-mask` when those matter, or use a region rule |
+| `region` | the region's own agreeing positions, with pseudo-counts from the two proteins | whenever `region_evalue` can come from the run E-value (times the step factor): without extension, and with extension where a region gets no Karlin-Altschul E-value (see the cost below) |
 | `region-scaled` | the same, times the overlap of the two proteins' class compositions | to compare; of the four region values, its `region_evalue` is closest to calibrated on ordinary sequence at E <= 10 (184, 238 and 231 chance pairs against 240 on the BCL-2 decoy test; at E <= 1 it calls too many under gbmr4 and protein20: 41 and 34 against 24), but see the low-complexity cost below |
-| `region-length-scaled` | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | not yet as the default: it keeps the two low-complexity decoys below, DSPP against TBC1D10B and elastin against FMN2, not significant at E <= 1 (run E-values 3.9 and 1.4 million; 337 for elastin's 60-position exact run against FMN2, where `region-scaled` gives 0.50), and gives 0.5 to 2 chance hits per query (at a run E-value of 1, read at mid-p) in 16 of 18 searches of 2,000 shuffled human proteins against the yeast and mouse proteomes and of SCOPe40 (below) |
+| `region-length-scaled` (default) | `region-scaled`, with the overlap's effect fading as the region's agreeing positions grow (the length that counts is the agreeing positions, not the span) | by default: its `region_evalue` calls 157, 209 and 210 chance pairs at E <= 10 on the BCL-2 decoy test (240 calibrated) and 9, 35 and 34 at E <= 1 (24 calibrated); it keeps the two low-complexity decoys below, DSPP against TBC1D10B and elastin against FMN2, not significant at E <= 1 (run E-values 3.9 and 1.4 million; 337 for elastin's 60-position exact run against FMN2, where `region-scaled` gives 0.50), and gives 0.5 to 2 chance hits per query (at a run E-value of 1, read at mid-p) in 16 of 18 searches of 2,000 shuffled human proteins against the yeast and mouse proteomes and of SCOPe40 (below) |
 | `region-database` | the region's own agreeing positions, with pseudo-counts from the whole database's composition | to compare; see the caveat below |
-| `protein` | the two whole proteins | only to reproduce searches made with kmerseek 0.4.x or earlier |
 
 `region` supposes the query and the target have the same class composition. Two proteins
 never do, so an ordinary region gets a Pr(same) above the whole proteins' value: 0.070
@@ -538,19 +562,24 @@ composition while it is built. An index made by kmerseek 0.5.1 or earlier has no
 `kmerseek calibrate --target <index> --ka-queries 0` on it once, which counts and stores it
 and changes nothing else.
 
-An index holds its fits for one value of `--pr-same-from`, the one given to `kmerseek
-index` (`region` if none was, and for every index made before the value was stored).
-Without `--output`, a value other than `region` adds `.pr-same-from-<value>` to the
-generated index name, and `kmerseek index` refuses an output that already holds an index.
-`kmerseek search` uses the stored value unless given another. With another value it does
+An index holds its fits for one `--pr-same-from` rule, the one given to `kmerseek index`
+(`region-length-scaled` if none was). An index that stores no rule, as kmerseek 0.5.1 made them, reads as
+`region`, so a search on it without the flag uses `region` and prints a warning saying so.
+Without `--output`, every rule, the default included, adds `.pr-same-from-<rule>` to the generated
+index name, so a new index never takes the name kmerseek 0.5.1 gave a `region` index, and
+`kmerseek index` refuses an output that already holds an index.
+`kmerseek search` uses the stored rule unless given another. With another rule it does
 not use the stored fits' K: the run E-value is unchanged, since it uses no fit, and an
 extended region's Karlin-Altschul K comes from a fit made during the search or `--ka-k`.
-Regions are still extended at the penalty and give-up margin of the stored fits, which do
+Regions are extended at the penalty and give-up margin of the stored fits, which do
 not depend on Pr(same). When the index holds a fit, the search prints a warning saying so.
-The CSV's `pr_same_from` column says which value a search used. `kmerseek calibrate` fits
-with the stored value and refuses any other; to fit for another value, build the index
-again with it. Fits made with a value other than `region` are stored under their own key,
-`ka_calibration_<value>`, which kmerseek 0.5.1 does not read.
+When the index stores a rule but holds no fit for it, a search given no `--extend-*` flag
+keeps regions as exact runs and prints a note saying how to extend.
+The CSV's `pr_same_from` column says which rule a search used (`pair`, not `protein`).
+`kmerseek calibrate` fits with the stored rule and refuses any other; to fit for another
+rule, build the index again with it. Fits made with a rule other than `region` are stored
+under their own key, `ka_calibration_<rule>` (`ka_calibration_pair` for `pair`), which
+kmerseek 0.5.1 does not read.
 
 ![Chance pairs called at a run E-value of 10 under each of the five --pr-same-from values, for three alphabets](docs/images/pr_same_rules_bcl2_decoys.png)
 
@@ -558,7 +587,7 @@ The 25 BCL-2-like test proteins against 480 decoys each (other proteins' shuffle
 have no relatives, so every pair is a chance pair). A calibrated E-value calls 240 pairs
 at E <= 10; higher is closer to calibrated, and above the dashed line is too many. Open
 circles are `region_run_evalue`, filled circles `region_run_evalue_midp`. `region-scaled`
-and `region-database` come closer to 240 than `region` in every panel, and only `protein`
+and `region-database` come closer to 240 than `region` in every panel, and only `pair`
 goes over it (gbmr4, 246). `region-length-scaled` sits between `region` and `region-scaled`:
 at `region`'s count under hp_lehninger2 (154 against 153), where runs are long and there
 are two classes, and near `region-scaled`'s under protein20 (106 against 115). Of the four
@@ -598,7 +627,7 @@ three alphabets within 1.3 times of each other at E <= 10 under `region-scaled`:
 less, 106 to 195 against 66 to 141. This is the BCL-2 decoy test only, not a proteome (see
 [One cutoff across alphabets](#one-cutoff-across-alphabets)).
 
-`region-scaled` has a cost in low-complexity regions, which is why it is not the default.
+`region-scaled` has a cost in low-complexity regions too.
 Take the DSPP decoy against TBC1D10B above, a chance match of 60 positions where both sides
 are in the same class at every position, 58 of them polar and 2 hydrophobic. DSPP is 15%
 hydrophobic and TBC1D10B 53%, so their compositions overlap by 0.832, and scaling takes
