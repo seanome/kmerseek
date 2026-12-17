@@ -213,9 +213,10 @@ database, counted when the index is built: the same `n` as the run E-value below
 fitted with that same `n`, and takes up the scaled factor, so a `K` measured at one
 `--scaled` does not carry over to another. `λ` is solved
 per region from class compositions (after Schäffer et al. 2001): the chance `u` that a
-query and a target position fall in the same class, `region_pr_same`, counted by default
-from the pair's two whole proteins (see [Which `--pr-same-from` to
-use](#which---pr-same-from-to-use)), gives λ as the positive root of
+query and a target position fall in the same class, `region_pr_same`, follows the index's
+stored rule unless search overrides it. New indexes default to `region-length-scaled`;
+`--pr-same-from pair` uses the two whole proteins (see [Which `--pr-same-from` to
+use](#which---pr-same-from-to-use)). This probability gives λ as the positive root of
 `u e^λ + (1 - u) e^(-Cλ) = 1`. When `u ≥ C / (1 + C)` no positive root exists, which is
 what two hydrophobic runs look like, and the region gets 0 bits and an empty
 `region_ka_evalue`: agreement is what those two stretches do by default. Its
