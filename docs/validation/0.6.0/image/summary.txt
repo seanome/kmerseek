@@ -1,0 +1,4 @@
+hp_lehninger2: 217/590 pairs retained; default cutoff and complete pair output correct
+gbmr4: 210/572 pairs retained; default cutoff and complete pair output correct
+protein20: 32/32 pairs retained; default cutoff and complete pair output correct
+Exact fixture: 331 rows, 25 targets, all run_step; coordinates and E-values match committed fixture
