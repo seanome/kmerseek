@@ -81,7 +81,7 @@ def test_release_shell_rejects_mutable_image_tag(tmp_path):
 def test_invalid_cutoff_guard_requires_parser_error(tmp_path, status, message, passes):
     script = (SCRIPTS / 'check_release_0_6_0_image.sh').read_text()
     guard = script.split('# Invalid cutoffs must fail before any search runs.\n', 1)[1]
-    guard = guard.split('python3 "$INPUT/', 1)[0]
+    guard = guard.split('\nfi\n', 1)[0] + '\nfi\n'
     stub = 'ks() { printf "%s\\n" "$FAKE_MESSAGE"; return "$FAKE_STATUS"; }\n'
     result = subprocess.run(['bash', '-ue', '-c', stub + guard],
                             env={**os.environ, 'OUT': str(tmp_path), 'QUERY': 'unused',

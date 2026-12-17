@@ -34,7 +34,7 @@ for alphabet, ksize in (('hp_lehninger2',12),('gbmr4',10),('protein20',5)):
     assert Counter(map(row_key, kept)) == Counter(row_key(r) for r in all_rows
                                                   if (r['query_md5'],r['target_md5']) in expected)
     assert not {'query_poisson_pvalue','region_poisson_score','region_tail_probability'} & all_rows[0].keys()
-    print(f'{alphabet}: {len(pairs(kept))}/{len(pairs(all_rows))} targets retained; default cutoff and complete pair output correct')
+    print(f'{alphabet}: {len(pairs(kept))}/{len(pairs(all_rows))} pairs retained; default cutoff and complete pair output correct')
 actual = rows(root/'fixture.csv')
 expected = rows(root/'scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv')
 key = lambda r: (r['query_md5'],r['target_md5'],r['region_start'],r['region_end'],r['target_start'],r['target_end'])

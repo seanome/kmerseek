@@ -29,8 +29,8 @@ QUERY=tests/testdata/fasta/ced9.fasta
 for spec in hp_lehninger2:12 gbmr4:10 protein20:5; do
     alphabet=${spec%:*}; k=${spec#*:}
     ks index --input "$FIXTURE" --output "$alphabet.db" --alphabet "$alphabet" --ksize "$k"
-    ks search --query "$QUERY" --target "$alphabet.db" --alphabet "$alphabet" --ksize "$k" --output "$alphabet.default.csv"
-    ks search --query "$QUERY" --target "$alphabet.db" --alphabet "$alphabet" --ksize "$k" --max-evalue inf --output "$alphabet.all.csv"
+    ks search --query "$FIXTURE" --target "$alphabet.db" --alphabet "$alphabet" --ksize "$k" --output "$alphabet.default.csv"
+    ks search --query "$FIXTURE" --target "$alphabet.db" --alphabet "$alphabet" --ksize "$k" --max-evalue inf --output "$alphabet.all.csv"
 done
 ks search --query "$QUERY" --target hp_lehninger2.db --alphabet hp_lehninger2 --ksize 12 --min-shared-kmers 0 --extend-mismatch-penalty 0 --max-evalue inf --output fixture.csv
 # Invalid cutoffs must fail before any search runs.
@@ -41,6 +41,6 @@ if [[ "$status" -ne 2 ]] || ! grep -Fq -- '--max-evalue' "$OUT/invalid-cutoff.tx
     cat "$OUT/invalid-cutoff.txt"
     echo "ERROR: expected the zero-cutoff parser error, got exit $status"; exit 1
 fi
-python3 "$INPUT/check_release_0_6_0_image.py" "$JOB" | tee "$OUT/summary.txt"
 cp "$JOB"/*.csv "$OUT/"
+python3 "$INPUT/check_release_0_6_0_image.py" "$JOB" | tee "$OUT/summary.txt"
 echo 'RELEASE IMAGE CHECK PASSED'
