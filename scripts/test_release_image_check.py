@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -69,3 +70,21 @@ def test_release_shell_rejects_mutable_image_tag(tmp_path):
                             capture_output=True, text=True)
     assert result.returncode != 0
     assert 'immutable Docker digest' in result.stderr
+
+
+@pytest.mark.parametrize('status,message,passes', [
+    (2, 'error: invalid --max-evalue: `0` must be above 0', True),
+    (137, 'FATAL: container runtime failed', False),
+    (2, 'FATAL: container runtime failed', False),
+    (0, 'error: invalid --max-evalue: `0` must be above 0', False),
+])
+def test_invalid_cutoff_guard_requires_parser_error(tmp_path, status, message, passes):
+    script = (SCRIPTS / 'check_release_0_6_0_image.sh').read_text()
+    guard = script.split('# Invalid cutoffs must fail before any search runs.\n', 1)[1]
+    guard = guard.split('python3 "$INPUT/', 1)[0]
+    stub = 'ks() { printf "%s\\n" "$FAKE_MESSAGE"; return "$FAKE_STATUS"; }\n'
+    result = subprocess.run(['bash', '-ue', '-c', stub + guard],
+                            env={**os.environ, 'OUT': str(tmp_path), 'QUERY': 'unused',
+                                 'FAKE_STATUS': str(status), 'FAKE_MESSAGE': message},
+                            capture_output=True, text=True)
+    assert (result.returncode == 0) == passes, result.stdout + result.stderr

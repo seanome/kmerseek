@@ -34,8 +34,12 @@ for spec in hp_lehninger2:12 gbmr4:10 protein20:5; do
 done
 ks search --query "$QUERY" --target hp_lehninger2.db --alphabet hp_lehninger2 --ksize 12 --min-shared-kmers 0 --extend-mismatch-penalty 0 --max-evalue inf --output fixture.csv
 # Invalid cutoffs must fail before any search runs.
-if ks search --query "$QUERY" --target hp_lehninger2.db --max-evalue 0 > "$OUT/invalid-cutoff.txt" 2>&1; then
-    echo 'ERROR: zero cutoff unexpectedly succeeded'; exit 1
+status=0
+ks search --query "$QUERY" --target hp_lehninger2.db --max-evalue 0 > "$OUT/invalid-cutoff.txt" 2>&1 || status=$?
+if [[ "$status" -ne 2 ]] || ! grep -Fq -- '--max-evalue' "$OUT/invalid-cutoff.txt" || \
+   ! grep -Fq -- 'must be above 0' "$OUT/invalid-cutoff.txt"; then
+    cat "$OUT/invalid-cutoff.txt"
+    echo "ERROR: expected the zero-cutoff parser error, got exit $status"; exit 1
 fi
 python3 "$INPUT/check_release_0_6_0_image.py" "$JOB" | tee "$OUT/summary.txt"
 cp "$JOB"/*.csv "$OUT/"
