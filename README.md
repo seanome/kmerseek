@@ -2,7 +2,7 @@
 
 How kmerseek scores a region and gives it an E-value is explained, with sliders on every quantity, at [seanome.github.io/kmerseek](https://seanome.github.io/kmerseek/) (source in `docs/`).
 
-> **E-value default:** `region-length-scaled` balances chance-hit calibration with low-complexity behavior. It is **not** the closest rule to the expected count in the BCL-2 decoy figure: panel c (`region-scaled`) is closer than panel d (the default) at E ≤ 10. See [the side-by-side counts and why the default differs](docs/evalues-0.5.0-vs-0.6.0.md#why-the-default-is-not-the-closest-curve-in-the-calibration-figure).
+> **E-value default:** `region-length-scaled` accepts more conservative scoring to limit false positives from low-complexity regions. This may also lose true matches at a fixed cutoff; the decoy benchmark does not measure that sensitivity cost. It is **not** the closest rule to the expected count in the BCL-2 decoy figure: panel c (`region-scaled`) is closer than panel d (the default) at E ≤ 10. See [the side-by-side counts and why the default differs](docs/evalues-0.5.0-vs-0.6.0.md#the-default-accepts-more-conservative-scoring-to-limit-low-complexity-false-positives).
 
 ## Compiling on Mac
 
@@ -491,7 +491,7 @@ calibrated 240 pairs. Drawn by `scripts/plot_run_evalue_step_decoys.py`.
 
 **Panel c is closer to the dashed line than panel d in all three alphabets.** For `region-scaled`, observed/expected is 0.77, 0.99 and 0.96; for the default, it is 0.65, 0.87 and 0.88. The ideal ratio is 1, not an E-value of 1. This figure supports better aggregate calibration for `region-scaled` at this cutoff, not superiority of the default.
 
-The default also accounts for the low-complexity failure below: full scaling makes the human-proteome DSPP chance match's run E-value about 0.00017, versus 3.9 with length-dependent scaling. The latter's reported `region_evalue` is about 3.3: above 1, but still retained at the default cutoff of 10. This is a tradeoff, not proof that `region-length-scaled` is best calibrated everywhere. [Full comparison, denominators and limits](docs/evalues-0.5.0-vs-0.6.0.md#why-the-default-is-not-the-closest-curve-in-the-calibration-figure).
+The default also accounts for the low-complexity failure below: full scaling makes the human-proteome DSPP chance match's run E-value about 0.00017, versus 3.9 with length-dependent scaling. The latter's reported `region_evalue` is about 3.3: above 1, but still retained at the default cutoff of 10. This is a tradeoff, not proof that `region-length-scaled` is best calibrated everywhere. [Full comparison, denominators and limits](docs/evalues-0.5.0-vs-0.6.0.md#the-default-accepts-more-conservative-scoring-to-limit-low-complexity-false-positives).
 
 For an extended region with a Karlin-Altschul E-value, `region_evalue` is that value,
 without the factor. The factor is worked out for run lengths only. At penalty 2 the

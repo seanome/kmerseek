@@ -1,8 +1,14 @@
 # E-values and masking: kmerseek 0.5.0 versus 0.6.0
 
+![Identical protein inputs searched with both releases, followed by E-value and masking comparisons](images/evalues-0.5.0-0.6.0/comparison_workflow.png)
+
+Arrows mean “feeds into.” [Editable diagram source](images/evalues-0.5.0-0.6.0/comparison_workflow.mmd).
+
 Both released images searched identical inputs. In exact searches, 0.6.0 generally gives smaller E-values to both real-protein pairs and shuffled controls. SEG masking removes matching seeds in both versions; it is a separate operation from calculating an E-value.
 
-## Why the default is not the closest curve in the calibration figure
+## The default accepts more conservative scoring to limit low-complexity false positives
+
+`region-length-scaled` is the default because it accepts more conservative scoring to limit false positives from low-complexity regions. This can also mean losing true matches at a fixed cutoff. The decoy benchmark below measures chance hits, however, so it does not quantify sensitivity to true homologs.
 
 **Panel c (`region-scaled`) is closer to the expected chance-pair count than panel d (`region-length-scaled`, the default) in all three alphabets at E ≤ 10.** The default is a compromise between aggregate calibration and the behavior of low-complexity matches; it is not the winner of this panel.
 

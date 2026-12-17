@@ -18,15 +18,15 @@ E    = K × m × n × e^(-λ_pair × r_database × S)
 bits = (λ_pair × r_database × S - ln K) / ln 2
 ```
 
-## Why `region-length-scaled` is the default
+## The default accepts more conservative scoring to limit low-complexity false positives
 
-The default balances aggregate chance-hit calibration with behavior on repetitive sequences. **It is not the closest rule to the expected count in the BCL-2 decoy figure.** Panel c (`region-scaled`) calls 184, 238 and 231 chance pairs at E ≤ 10, closer to the expected 240 than panel d's 157, 209 and 210 under the default. These are counts for hp_lehninger2, gbmr4 and protein20, respectively. The ideal observed/expected ratio is 1; individual E-values are not supposed to converge to 1.
+The default accepts more conservative scoring to limit false positives from low-complexity regions. This can also lose true matches at a fixed cutoff; the decoy figure does not measure that sensitivity cost. **It is not the closest rule to the expected count in the BCL-2 decoy figure.** Panel c (`region-scaled`) calls 184, 238 and 231 chance pairs at E ≤ 10, closer to the expected 240 than panel d's 157, 209 and 210 under the default. These are counts for hp_lehninger2, gbmr4 and protein20, respectively. The ideal observed/expected ratio is 1; individual E-values are not supposed to converge to 1.
 
 ![Chance-pair calibration: panel c is closer to the expected count than default panel d](images/run_evalue_step_bcl2_decoys.png)
 
 Full scaling can make low-complexity chance matches look too significant. In the human-proteome DSPP example, the plain run E-value is about 0.00017 under `region-scaled`, versus 3.9 under `region-length-scaled`. After the discrete-length correction, the default reports about 3.3. That passes the default cutoff of E ≤ 10, even though it stays above E = 1. This comparison uses the human-proteome database, not the two-target release experiment.
 
-Length-dependent scaling weakens the composition correction as more positions agree in the region. Its exponent is a chosen rule, and it does not guarantee calibration. At E ≤ 1, the default calls 9, 35 and 34 chance pairs in the BCL-2 test against an expected 24. SEG masking is separate and off by default. See [the full tradeoff, denominators and larger-database checks](evalues-0.5.0-vs-0.6.0.md#why-the-default-is-not-the-closest-curve-in-the-calibration-figure).
+Length-dependent scaling weakens the composition correction as more positions agree in the region. Its exponent is a chosen rule, and it does not guarantee calibration. At E ≤ 1, the default calls 9, 35 and 34 chance pairs in the BCL-2 test against an expected 24. SEG masking is separate and off by default. See [the full tradeoff, denominators and larger-database checks](evalues-0.5.0-vs-0.6.0.md#the-default-accepts-more-conservative-scoring-to-limit-low-complexity-false-positives).
 
 ## Why regions are extended at all
 

@@ -1,0 +1,9 @@
+%%{init: {"theme":"base","themeCSS":"svg text, svg tspan, .nodeLabel, .label { font-family: Arial, Helvetica, sans-serif !important; } .node rect { filter: none !important; }","themeVariables":{"lineColor":"#2D7A8F","fontFamily":"Arial, Helvetica, sans-serif","fontSize":"16px"},"flowchart":{"htmlLabels":false,"curve":"linear","nodeSpacing":24,"rankSpacing":40}}}%%
+flowchart LR
+A["Real proteins and shuffled decoys"] --> C["Search versions 0.5.0 and 0.6.0"]
+B["DSPP decoy and TBC1D10B"] --> C
+C --> D["Compare masking off and on"]
+D --> E["Compare paired E-values"]
+D --> F["Inspect residues and retained seeds"]
+classDef plain fill:#F6F7F5,stroke:#5E6663,stroke-width:1.5px,color:#111111
+class A,B,C,D,E,F plain
