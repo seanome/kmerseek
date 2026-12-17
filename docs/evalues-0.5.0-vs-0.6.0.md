@@ -2,7 +2,7 @@
 
 ![Identical protein inputs searched with both releases, followed by E-value and masking comparisons](images/evalues-0.5.0-0.6.0/comparison_workflow.png)
 
-Arrows mean “feeds into.” [Editable diagram source](images/evalues-0.5.0-0.6.0/comparison_workflow.mmd).
+Arrows mean “feeds into.” [Editable diagram source](images/evalues-0.5.0-0.6.0/comparison_workflow.mmd) and [rendering stylesheet](images/evalues-0.5.0-0.6.0/comparison_workflow.css).
 
 Both released images searched identical inputs. In exact searches, 0.6.0 generally gives smaller E-values to both real-protein pairs and shuffled controls. SEG masking removes matching seeds in both versions; it is a separate operation from calculating an E-value.
 
@@ -79,3 +79,5 @@ The [analysis script](../scripts/compare_release_evalues.py) provides `prepare`,
 Committed evidence is under [validation/evalues-0.5.0-0.6.0](validation/evalues-0.5.0-0.6.0): input sequences and checksums, compressed per-pair minima with winning-region coordinates, selected DSPP/elastin region rows, counts, mask bits, image identities, and run logs. The full search CSVs are reproducible with the runner; their checksums are recorded separately. The 0.5.0 image reports version 0.5.0 but has no source-revision label; the published artifact is identified by digest. The 0.6.0 image also records its source revision.
 
 Sherlock job 56196159 completed in 2 minutes 15 seconds with peak resident memory 2,077,212 KiB, within its allocation of 4 CPUs and 16 GB. The first attempt stopped on an empty Bash array after indexing; its corrected successor produced all comparisons.
+
+The workflow image is rendered with Mermaid CLI using `-i comparison_workflow.mmd -C comparison_workflow.css --size 1200 -o comparison_workflow.png`, from the directory containing those files. The PR displays the PNG so that its layout does not depend on GitHub’s Mermaid renderer.
