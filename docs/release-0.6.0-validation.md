@@ -2,6 +2,8 @@
 
 The review fixes from PRs 174–177 are propagated through the release stack. The release
 changelog conflict is resolved. PR 173's fitted run E-value remains excluded.
+The [two-round review report](release-0.6.0-review.md) records the independent reviews,
+confirmed fixes and checks.
 
 ## Filter comparison on Sherlock
 
