@@ -16,8 +16,9 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, DecoyNull,
-    EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
+    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
+    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
+    MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -161,7 +162,8 @@ pub struct ExtensionParams {
     /// `scoring`, a fit run before the search, or `--ka-k` (`ProteinSearcher::resolve_ka`).
     /// None when there is no fit: regions are still extended, `region_ka_bits` and
     /// `region_ka_evalue` stay empty, no region is chained, and `region_evalue` is
-    /// `region_run_evalue`, which needs no K.
+    /// `region_run_evalue` times the step factor (`evalue::run_step_factor`), which needs
+    /// no K.
     pub ka: Option<KaParams>,
     /// Chain colinear regions at most this many residues apart (on the query) into one
     /// region scored with Karlin-Altschul sum statistics. 0 leaves every region on its own.
@@ -275,7 +277,8 @@ impl Display for KaSource {
             KaSource::Unfitted(reason) => write!(
                 f,
                 "no fit ({reason}); regions are extended but not chained, region_ka_bits \
-                 and region_ka_evalue are left empty, and region_evalue is region_run_evalue"
+                 and region_ka_evalue are left empty, and region_evalue is the run E-value \
+                 times (1 - Pr(same)) / ln(1 / Pr(same))"
             ),
         }
     }
@@ -817,7 +820,9 @@ pub struct SearchResultCsv {
     /// `--extend-mismatch-penalty`.
     pub region_ka_bits: f64,
     /// Karlin-Altschul E-value of an extended region (see MatchedRegion::ka_evalue). Empty
-    /// when the region was not extended or the pair has no positive lambda.
+    /// when the region was not extended, its own region_pr_same gives no positive lambda, or
+    /// the search has no K (no stored fit for its --pr-same-from, no fit made at search time,
+    /// no --ka-k).
     pub region_ka_evalue: Option<f64>,
     /// Number of extended regions chained into this row (see MatchedRegion::n_chained).
     pub region_n_chained: u32,
@@ -830,10 +835,10 @@ pub struct SearchResultCsv {
     pub region_run_evalue: Option<f64>,
     /// region_run_evalue x (1 + region_pr_same) / 2 (see MatchedRegion::run_evalue_midp).
     pub region_run_evalue_midp: Option<f64>,
-    /// region_ka_evalue when present, otherwise region_run_evalue (see
-    /// MatchedRegion::evalue). Empty only when both are.
+    /// region_ka_evalue when present, otherwise region_run_evalue times the step factor
+    /// (see MatchedRegion::evalue). Empty only when neither can be computed.
     pub region_evalue: Option<f64>,
-    /// `ka`, `ka_chain` or `run`: which E-value region_evalue is.
+    /// `ka`, `ka_chain` or `run_step`: which E-value region_evalue is.
     pub region_evalue_source: Option<EvalueSource>,
 }
 
@@ -1194,8 +1199,8 @@ pub struct MatchedRegion {
     /// `--scaled` in use, with the same n: K absorbs the scaled factor, so a K measured at
     /// one `--scaled` does not carry to another. For a chain it is the sum
     /// P-value times the number of targets (see `chain_regions`). None without extension,
-    /// without DB context, or when the pair has no positive lambda: then no score is
-    /// surprising and there is no number to report.
+    /// without DB context, when the region's own pr_same gives no positive lambda (then no
+    /// score is surprising and there is no number to report), or when there is no K.
     pub ka_evalue: Option<f64>,
 
     /// Length of the longest run of agreeing positions inside the region, on its diagonal:
@@ -1230,10 +1235,15 @@ pub struct MatchedRegion {
     /// `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
     pub run_evalue_midp: Option<f64>,
 
-    /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise
-    /// `run_evalue`. Never the smaller of the two, since picking the better of two tests
-    /// makes a region look more significant than either test says. None only when both
-    /// are.
+    /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise `run_evalue`
+    /// times the step factor, (1 - pr_same) / ln(1 / pr_same) (`evalue::run_evalue_step`). Run
+    /// lengths are whole numbers, so a cut at `run_evalue` 10 passes on average 7.2 chance runs
+    /// with two classes and 3.3 at protein20, not 10. The step factor makes it 10 on average
+    /// over where the cut falls; one set of proteins can still differ by alphabet (see
+    /// `region_run_evalue_on_2mer_shuffled_decoys`). Never
+    /// the smaller of the Karlin-Altschul and run values, since picking the better of two tests
+    /// makes a region look more significant than either test says. None only when neither can be
+    /// computed.
     pub evalue: Option<f64>,
 
     /// Which of the two `evalue` is (see `EvalueSource`).
@@ -1409,12 +1419,13 @@ impl MatchedRegion {
         }
     }
 
-    /// Set `evalue` and `evalue_source` from `ka_evalue` and `run_evalue`.
-    fn choose_evalue(&mut self) {
+    /// Set `evalue` and `evalue_source` from `ka_evalue`, or else from `run_step`, the run
+    /// E-value times the step factor (`evalue::run_evalue_step`).
+    fn choose_evalue(&mut self, run_step: Option<f64>) {
         let ka_source = if self.n_chained > 1 { EvalueSource::KaChain } else { EvalueSource::Ka };
-        (self.evalue, self.evalue_source) = match (self.ka_evalue, self.run_evalue) {
+        (self.evalue, self.evalue_source) = match (self.ka_evalue, run_step) {
             (Some(e), _) => (Some(e), Some(ka_source)),
-            (None, Some(e)) => (Some(e), Some(EvalueSource::Run)),
+            (None, Some(e)) => (Some(e), Some(EvalueSource::RunStep)),
             (None, None) => (None, None),
         };
     }
@@ -2763,15 +2774,14 @@ impl ProteinSearcher {
     fn score_runs(&self, regions: &mut [MatchedRegion], m: f64) {
         let n_targets = self.stats.total_signatures as f64;
         for region in regions.iter_mut() {
-            region.run_evalue = region
+            // The run E-value once, then its mid-p and step-factor versions from it.
+            let run = region
                 .pr_same
                 .filter(|_| region.run_length > 0)
-                .map(|p| run_evalue(p, region.run_length, m, self.db_n_residues, n_targets));
-            region.run_evalue_midp = region
-                .pr_same
-                .filter(|_| region.run_length > 0)
-                .map(|p| run_evalue_midp(p, region.run_length, m, self.db_n_residues, n_targets));
-            region.choose_evalue();
+                .map(|p| (p, run_evalue(p, region.run_length, m, self.db_n_residues, n_targets)));
+            region.run_evalue = run.map(|(_, e)| e);
+            region.run_evalue_midp = run.map(|(p, e)| run_evalue_midp(e, p));
+            region.choose_evalue(run.map(|(p, e)| run_evalue_step(e, p)));
         }
     }
 
@@ -6630,10 +6640,11 @@ mod tests {
     /// CED-9 against the 25 BCL-2-like proteins, extended at hp_lehninger2 k=15. The pair
     /// CED-9/BCL2 has pr_same 0.502. At mismatch penalty 0.67 a positive lambda needs pr_same
     /// below 0.67 / 1.67 = 0.401, so there is none: no Karlin-Altschul E-value, and
-    /// region_evalue falls back to the run E-value. At penalty 2 the cutoff is 2/3, lambda is
-    /// positive, and region_evalue is the Karlin-Altschul one.
+    /// region_evalue falls back to the run E-value times the step factor
+    /// (`EvalueSource::RunStep`). At penalty 2 the cutoff is 2/3, lambda is positive, and
+    /// region_evalue is the Karlin-Altschul one.
     #[test]
-    fn region_evalue_falls_back_to_run_evalue_without_a_positive_lambda() -> Result<()> {
+    fn region_evalue_falls_back_to_run_step_without_a_positive_lambda() -> Result<()> {
         let temp_dir = TempDir::new()?;
         let index = ProteomeIndex::new(temp_dir.path().join("t"), 15, 1, "hp_lehninger2", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
@@ -6665,8 +6676,11 @@ mod tests {
         assert_eq!((flat.length, flat.n_mismatches, flat.run_length), (99, 41, 19));
         assert_relative_eq!(flat.run_evalue.unwrap(), 2.734_975_961_520_32, epsilon = 1e-9);
         assert_eq!(flat.ka_evalue, None);
-        assert_eq!(flat.evalue, flat.run_evalue);
-        assert_eq!(flat.evalue_source, Some(EvalueSource::Run));
+        // region_evalue is the run E-value times the step factor at this pr_same.
+        let factor = crate::evalue::run_step_factor(flat.pr_same.unwrap());
+        assert_eq!(flat.evalue, Some(flat.run_evalue.unwrap() * factor));
+        assert_relative_eq!(flat.evalue.unwrap(), 1.977_014_700_787_926_6, epsilon = 1e-9);
+        assert_eq!(flat.evalue_source, Some(EvalueSource::RunStep));
 
         let steep = best_bcl2_region(2.0)?;
         // K m n e^(-lambda S) with n the 9,288 database residues: the same region, K and n as
@@ -6678,18 +6692,26 @@ mod tests {
         Ok(())
     }
 
-    /// A Karlin-Altschul E-value wins over the run E-value, and is labelled `ka_chain` when
-    /// the row is a chain of regions, whose E-value is computed another way.
+    /// A Karlin-Altschul E-value wins over the run E-value times the step factor, and is
+    /// labelled `ka_chain` when the row is a chain of regions, whose E-value is computed
+    /// another way. Without one, the run E-value times the step factor: at pr_same 0.5, a
+    /// run of 16 and the sizes of `test_run_evalue_by_hand`, 6.958 x 0.5 / ln 2 = 5.019.
     #[test]
     fn choose_evalue_labels_each_source() {
         let unscored = MatchedRegion::unscored("q", "t", &MolType::new("hp_lehninger2").unwrap());
-        let with = |ka: Option<f64>, run: Option<f64>, n_chained: u32| {
-            let mut r =
-                MatchedRegion { ka_evalue: ka, run_evalue: run, n_chained, ..unscored.clone() };
-            r.choose_evalue();
+        let with = |ka: Option<f64>, run_step: Option<f64>, n_chained: u32| {
+            let mut r = MatchedRegion { ka_evalue: ka, n_chained, ..unscored.clone() };
+            r.choose_evalue(run_step);
             (r.evalue, r.evalue_source)
         };
-        assert_eq!(with(None, Some(3.0), 1), (Some(3.0), Some(EvalueSource::Run)));
+        let step = run_evalue_step(run_evalue(0.5, 16, 300.0, 3000.0, 10.0), 0.5);
+        let (e, source) = with(None, Some(step), 1);
+        assert_relative_eq!(
+            e.unwrap(),
+            6.957_855_224_609_375 * 0.721_347_520_444_481_7,
+            max_relative = 1e-15
+        );
+        assert_eq!(source, Some(EvalueSource::RunStep));
         assert_eq!(with(Some(2.0), Some(3.0), 1), (Some(2.0), Some(EvalueSource::Ka)));
         assert_eq!(with(Some(2.0), Some(3.0), 2), (Some(2.0), Some(EvalueSource::KaChain)));
         assert_eq!(with(None, None, 1), (None, None));
@@ -6861,8 +6883,13 @@ mod tests {
     /// r_database 1.0 gives 39 and 1.3 gives 0.89, which would call it. A region gets a
     /// Karlin-Altschul E-value only when its lambda is positive, which at mismatch penalty
     /// 2 needs Pr(same) below 2/3, and there is a fit: elastin's decoy against FMN2 has
-    /// Pr(same) 0.714 and none, so its `region_evalue` is its run E-value, 37,850, not
-    /// significant only because the run E-value is large.
+    /// Pr(same) 0.714 and none, so its `region_evalue` is its run E-value times the step
+    /// factor, not significant only because the run E-value is large:
+    ///
+    /// ```text
+    /// step factor  = (1 - 0.7136) / ln(1 / 0.7136) = 0.84877
+    /// region_evalue = 37,850.29 x 0.84877            = 32,126.2
+    /// ```
     #[test]
     fn region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue() -> Result<()> {
         let scaled =
@@ -6897,6 +6924,100 @@ mod tests {
         assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 37850.29004315043, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
+        assert_relative_eq!(eln.evalue.unwrap(), 32126.22081462186, max_relative = 1e-9);
+        assert_eq!(eln.evalue_source, Some(EvalueSource::RunStep));
+        Ok(())
+    }
+
+    /// The longest run between notebook 344's elastin decoy and FMN2 in an exact search
+    /// (no extension) at k = 19, with human-proteome sizes as in `nb344_regions`.
+    fn eln_fmn2_exact_best_run(scope: PrSameScope) -> Result<(MatchedRegion, String)> {
+        let temp_dir = TempDir::new()?;
+        let index = ProteomeIndex::new(temp_dir.path().join("t"), 19, 1, "hp_lehninger2", true)?;
+        index.process_fasta(NB344_TARGETS_FASTA, 0, DEFAULT_BATCH_SIZE)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        searcher.set_extension(None);
+        searcher.db_n_residues = NB344_HUMAN_RESIDUES;
+        searcher.stats.total_signatures = NB344_HUMAN_PROTEINS;
+        searcher.set_pr_same_scope(scope)?;
+        let query_index =
+            ProteomeIndex::new(temp_dir.path().join("q"), 19, 1, "hp_lehninger2", true)?;
+        query_index.process_fasta(NB344_DECOYS_FASTA, 0, DEFAULT_BATCH_SIZE)?;
+        query_index.load_state()?;
+        let queries: Vec<ProteinSketch> =
+            query_index.get_signatures().iter().map(|e| e.value().clone()).collect();
+        let results = searcher.search(&queries, &SearchFilters::default())?;
+        let pair = results
+            .iter()
+            .find(|r| r.query_name.starts_with("P15502__") && r.target_name.contains("FMN2_HUMAN"))
+            .ok_or_else(|| anyhow::anyhow!("no elastin decoy x FMN2 pair"))?;
+        let best = pair.matched_regions.iter().max_by_key(|r| r.run_length).unwrap().clone();
+        let seq = best.moltype_seq.clone();
+        Ok((best, seq))
+    }
+
+    /// In an exact search (no extension) the elastin decoy's longest run against FMN2 is not
+    /// the extended region of `nb344_regions` (FMN2 870, 1-based). It is 60 positions
+    /// starting at FMN2 1119 (1-based), 59 hydrophobic and 1 polar (h: AFGILMPVWY):
+    ///
+    /// ```text
+    /// ELN decoy    45  FPGGVLPGAGAAPGGLGVLGVVGAAAAAAD  74
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhp
+    ///                  ||||||||||||||||||||||||||||||
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhp
+    /// FMN2       1119  PPPPPLPGAGIPPPPPLPGAGIPPPPPLPR  1148
+    ///
+    /// ELN decoy    75  AAGGFGLPGAGAAGLLGVGAAAGPGLGVGI  104
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+    ///                  ||||||||||||||||||||||||||||||
+    ///                  hhhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+    /// FMN2       1149  VGIPPPPPLPGAGIPPPPPLPGAGIPPPPP  1178
+    /// ```
+    /// `region` gives it a run
+    /// E-value of 518, not significant; `region-scaled` gives 0.50, which calls this chance
+    /// match significant; `region-length-scaled` gives 337, not significant. By hand, with L = 60, the decoy's m = 786 residues and the
+    /// human-proteome n = 11,395,293 and n_targets = 20,600 of `nb344_regions`:
+    ///
+    /// ```text
+    /// E_run = p^60 x ((1 - p) x 786 x 11,395,293 + 20,600 x 785 + 11,395,293)
+    /// region         p = 0.7764515430454585  E_run = 517.98785  x 0.8835172545483280 = 457.65120
+    /// region-scaled  p = 0.6878699013880513  E_run = 0.5024854  x 0.8342254813954585 = 0.4191861
+    /// region-length-scaled  p = 0.7705952970898058  E_run = 337.38008  x 0.8803215262366119 = 297.00294
+    /// ```
+    ///
+    /// The step factor is (1 - p) / ln(1 / p).
+    #[test]
+    fn eln_fmn2_exact_run_under_each_region_rule() -> Result<()> {
+        let (region, seq) = eln_fmn2_exact_best_run(PrSameScope::Region)?;
+        assert_eq!((region.start, region.target_start, region.run_length), (44, 1118, 60));
+        assert_eq!(seq.bytes().filter(|&c| c == b'h').count(), 59);
+        assert_eq!(seq.bytes().filter(|&c| c == b'p').count(), 1);
+        assert_relative_eq!(region.pr_same.unwrap(), 0.776_451_543_045_458_5, max_relative = 1e-12);
+        assert_relative_eq!(region.run_evalue.unwrap(), 517.9878507024121, max_relative = 1e-9);
+        let (scaled, _) = eln_fmn2_exact_best_run(PrSameScope::RegionScaled)?;
+        assert_eq!((scaled.start, scaled.target_start, scaled.run_length), (44, 1118, 60));
+        assert_relative_eq!(scaled.pr_same.unwrap(), 0.687_869_901_388_051_3, max_relative = 1e-12);
+        assert_relative_eq!(scaled.run_evalue.unwrap(), 0.5024853931426377, max_relative = 1e-9);
+        // region_evalue is the run E-value times the step factor: 457.7 and 0.419.
+        assert_relative_eq!(region.evalue.unwrap(), 457.651_203_741_984_3, max_relative = 1e-9);
+        assert_relative_eq!(scaled.evalue.unwrap(), 0.419_186_118_988_603_2, max_relative = 1e-9);
+        let (length_scaled, _) = eln_fmn2_exact_best_run(PrSameScope::RegionLengthScaled)?;
+        // region-length-scaled keeps this chance run not significant: 337 and 297.
+        assert_relative_eq!(
+            length_scaled.pr_same.unwrap(),
+            0.770_595_297_089_805_8,
+            max_relative = 1e-12
+        );
+        assert_relative_eq!(
+            length_scaled.run_evalue.unwrap(),
+            337.380_077_761_793_8,
+            max_relative = 1e-9
+        );
+        assert_relative_eq!(
+            length_scaled.evalue.unwrap(),
+            297.002_944_977_089_1,
+            max_relative = 1e-9
+        );
         Ok(())
     }
 
@@ -6960,6 +7081,16 @@ mod tests {
     /// run is 33, so its run E-value moves from `region`'s 1,406,867 by
     /// (0.80444 / 0.80551)^33 x (1 - 0.80444) / (1 - 0.80551) = 0.957 x 1.0055 = 0.962
     /// (0.96201 with the diagonals term, which does not depend on Pr(same)) to 1,353,418.
+    /// Neither region has a Karlin-Altschul E-value, so the `region_evalue` a user cuts on is
+    /// the run E-value times the step factor, (1 - Pr(same)) / ln(1 / Pr(same)):
+    ///
+    /// ```text
+    ///            step factor                              region_evalue
+    /// DSPP       (1 - 0.70649) / ln(1 / 0.70649) = 0.84476   3.87874 x 0.84476   = 3.2766
+    /// elastin    (1 - 0.80444) / ln(1 / 0.80444) = 0.89867   1,353,418 x 0.89867 = 1,216,282
+    /// ```
+    ///
+    /// DSPP stays above 1, so it is still not called at E <= 1.
     /// The DSPP region drawn residue by residue, and both decoys under `region`, `protein`
     /// and SEG: `docs/images/region_pr_same_nb344.png`.
     #[test]
@@ -6983,6 +7114,12 @@ mod tests {
         assert_relative_eq!(eln.pr_same.unwrap(), 0.804435614145007, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 1353417.9321745709, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
+        // region_evalue: the run E-value times the step factor.
+        assert_relative_eq!(dspp.evalue.unwrap(), 3.276616364918453, max_relative = 1e-9);
+        assert_eq!(dspp.evalue_source, Some(EvalueSource::RunStep));
+        assert!(dspp.evalue.unwrap() > 1.0);
+        assert_relative_eq!(eln.evalue.unwrap(), 1216281.6894966443, max_relative = 1e-9);
+        assert_eq!(eln.evalue_source, Some(EvalueSource::RunStep));
         Ok(())
     }
 
@@ -7025,6 +7162,12 @@ mod tests {
         // From the region, neither is significant.
         assert!(dspp_after.pr_same.unwrap() > 0.7);
         assert!(dspp_after.evalue.unwrap() > 1.0);
+        // This search extends, but under `region` Pr(same) 0.715 is above 2/3, so the region
+        // has no positive lambda and no Karlin-Altschul E-value. Its region_evalue is the run
+        // E-value 7.515 times the step factor 0.849 (`EvalueSource::RunStep`).
+        assert_eq!(dspp_after.ka_evalue, None);
+        assert_eq!(dspp_after.evalue_source, Some(EvalueSource::RunStep));
+        assert_relative_eq!(dspp_after.evalue.unwrap(), 6.382_992_933_198_346, max_relative = 1e-9);
         assert!(eln_after.pr_same.unwrap() > 2.0 / 3.0);
         assert_eq!(eln_after.ka_evalue, None);
         assert!(eln_after.evalue.unwrap() > 1.0);

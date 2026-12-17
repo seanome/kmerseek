@@ -557,15 +557,16 @@ pub fn karlin_altschul_k_theory(match_prob: f64, penalty: f64) -> Option<f64> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EvalueSource {
-    /// `region_ka_evalue` of one extended region whose pair has a positive lambda:
-    /// K m n exp(-lambda S), with n the database's residues.
+    /// `region_ka_evalue` of one extended region whose own pr_same gives a positive lambda,
+    /// in a search with a K: K m n exp(-lambda S), with n the database's residues.
     Ka,
     /// `region_ka_evalue` of a chain of extended regions: the sum P-value times the number
     /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
     /// equal.
     KaChain,
-    /// `region_run_evalue`.
-    Run,
+    /// `region_run_evalue` times the step factor, (1 - pr_same) / ln(1 / pr_same)
+    /// (`run_evalue_step`).
+    RunStep,
 }
 
 /// Expected number of runs of at least `run_length` class-identical positions between an
@@ -591,8 +592,9 @@ pub fn run_evalue(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64)
     starts * pr_same.powi(run_length as i32)
 }
 
-/// The mid-p run E-value: the average of the expected counts of runs of at least
-/// `run_length` and of more than `run_length`:
+/// The mid-p run E-value, from the run E-value `e_run` (`run_evalue`) at `pr_same`: the
+/// average of the expected counts of runs of at least `run_length` and of more than
+/// `run_length`:
 ///
 /// E_mid = E_run (1 + pr_same) / 2
 ///
@@ -603,8 +605,45 @@ pub fn run_evalue(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64)
 /// be calibrated. The mid-p value (Lancaster 1961) puts the cut halfway along that step.
 /// It moves the count toward calibrated but does not reach it everywhere, and it can
 /// overshoot (gbmr4 at E <= 1): see `region_run_evalue_on_2mer_shuffled_decoys`.
-pub fn run_evalue_midp(pr_same: f64, run_length: u32, m: f64, n: f64, n_targets: f64) -> f64 {
-    run_evalue(pr_same, run_length, m, n, n_targets) * (1.0 + pr_same) / 2.0
+pub fn run_evalue_midp(e_run: f64, pr_same: f64) -> f64 {
+    e_run * (1.0 + pr_same) / 2.0
+}
+
+/// The step factor, which corrects the run E-value for run lengths being whole numbers:
+///
+/// step factor = (1 - pr_same) / ln(1 / pr_same)
+///
+/// Each extra position multiplies `run_evalue` by `pr_same`, so the runs that pass a cut
+/// `E_run <= x` have E-values anywhere from `pr_same x` up to `x`. Averaged over where the
+/// cut falls in that step (evenly on a log scale), the chance runs that pass number
+/// `step factor x`, not `x`: a cut at 10 passes 7.2 with two equal classes, where the step
+/// factor is 0.72 (pr_same 0.50). It is
+/// 0.66 at gbmr4 (0.41, its pr_same with Swiss-Prot's residue frequencies) and 0.33 at
+/// protein20 (0.060), so without it the same cutoff passes a different number of chance runs
+/// in each alphabet. 1 at pr_same = 1, the limit.
+pub fn run_step_factor(pr_same: f64) -> f64 {
+    debug_assert!(pr_same > 0.0, "pr_same must be positive, got {pr_same}");
+    let one_minus = 1.0 - pr_same;
+    if one_minus < 1e-12 {
+        return 1.0;
+    }
+    one_minus / -pr_same.ln()
+}
+
+/// The run E-value `e_run` (`run_evalue`) times the step factor, `run_step_factor(pr_same)`.
+/// This is `region_evalue` for a region with no Karlin-Altschul E-value; `region_run_evalue`
+/// keeps the plain value. What holds is an average: over where a cut falls in one step, the
+/// chance runs that pass `run_evalue_step <= x` number `x`. One set of proteins can still be
+/// off. On the decoy test (`region_run_evalue_on_2mer_shuffled_decoys`: the 25 BCL-2-like
+/// test proteins searched against 500 dipeptide-shuffled decoys, each query's own 20 left
+/// out) with Pr(same) from the two whole proteins, 216, 259 and 274 pairs pass
+/// E <= 10 under hp_lehninger2, gbmr4 and protein20, where 240 is calibrated; at E <= 1,
+/// gbmr4 and protein20 pass 40 and 42, where 24 is: 1.7 and 1.8 times calibrated. The most
+/// at E <= 1 or 10 in that test is 49 at protein20 with Pr(same) from `region-database`, 2.0
+/// times; at E <= 0.1 the counts are small (at most 6, where 2.4 is calibrated). See
+/// `region_run_evalue_on_2mer_shuffled_decoys`.
+pub fn run_evalue_step(e_run: f64, pr_same: f64) -> f64 {
+    e_run * run_step_factor(pr_same)
 }
 
 /// The mismatch penalty and give-up margin a search extends with when it is not given
@@ -990,6 +1029,7 @@ pub fn write_survival_csv(
 mod tests {
     use super::*;
     use crate::tests::test_fixtures::TEST_BLC2_FASTA;
+    use approx::assert_relative_eq;
     use serde_json::{json, Value};
 
     /// E_run = pr_same^L ((1 - pr_same) m n + n_targets (m - 1) + n), worked by hand. A
@@ -1010,8 +1050,59 @@ mod tests {
     /// at four.
     #[test]
     fn test_run_evalue_midp_by_hand() {
-        assert_eq!(run_evalue_midp(0.5, 16, 300.0, 3000.0, 10.0), 5.218_391_418_457_031);
-        assert_eq!(run_evalue_midp(0.25, 8, 300.0, 3000.0, 10.0), 6.494_426_727_294_922);
+        let two = run_evalue(0.5, 16, 300.0, 3000.0, 10.0);
+        let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0);
+        assert_eq!(run_evalue_midp(two, 0.5), 5.218_391_418_457_031);
+        assert_eq!(run_evalue_midp(four, 0.25), 6.494_426_727_294_922);
+    }
+
+    /// step factor = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
+    /// classes, 0.75 / ln 4 at four. 1 at pr_same = 1 and within 1e-12 of it;
+    /// 1e-6 / -ln(0.999999) = 0.9999994999999166 just below.
+    /// 0.9393 / ln(1 / 0.0607) = 0.3352 at 0.0607, the mean protein20 Pr(same) of the 25
+    /// BCL-2-like test proteins' pairs (Swiss-Prot's residue frequencies give 0.0598).
+    #[test]
+    fn test_run_step_factor_by_hand() {
+        assert_relative_eq!(run_step_factor(0.5), 0.721_347_520_444_481_7, max_relative = 1e-15);
+        assert_relative_eq!(run_step_factor(0.25), 0.541_010_640_333_361_3, max_relative = 1e-15);
+        assert_eq!(run_step_factor(1.0), 1.0);
+        assert_eq!(run_step_factor(1.0 - 1e-13), 1.0);
+        assert_relative_eq!(
+            run_step_factor(0.999_999),
+            0.999_999_499_999_916_6,
+            max_relative = 1e-12
+        );
+        assert_relative_eq!(run_step_factor(0.0607), 0.335_247_382_942_390_4, max_relative = 1e-15);
+    }
+
+    /// At a tiny pr_same, 1 - pr_same rounds to 1 and ln(1 / pr_same) = 20 ln 10 =
+    /// 46.051701859880914 at 1e-20, so the factor is 1 / 46.0517... = 0.021714724095162590.
+    /// The plain -ln(pr_same) keeps every digit there. At 1e-300, ln(1 / pr_same) =
+    /// 300 ln 10 = 690.7755278982137, and the factor is 1 / 690.7755... = 0.0014476482730108391.
+    #[test]
+    fn test_run_step_factor_tiny_pr_same() {
+        assert_relative_eq!(run_step_factor(1e-20), 0.021_714_724_095_162_59, max_relative = 1e-15);
+        assert_relative_eq!(
+            run_step_factor(1e-300),
+            1.0 / 690.775_527_898_213_7,
+            max_relative = 1e-15
+        );
+    }
+
+    /// E_step = E_run x step factor, from the two `run_evalue` values of `test_run_evalue_by_hand`
+    /// and the two factors of `test_run_step_factor_by_hand`:
+    /// 6.957855224609375 x 0.7213475204444817 = 5.019031613883655 at two equal classes and
+    /// 10.391082763671875 x 0.5410106403333613 = 5.621686339731075 at four.
+    #[test]
+    fn test_run_evalue_step_by_hand() {
+        let two = run_evalue(0.5, 16, 300.0, 3000.0, 10.0);
+        let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0);
+        assert_relative_eq!(run_evalue_step(two, 0.5), 5.019_031_613_883_655, max_relative = 1e-15);
+        assert_relative_eq!(
+            run_evalue_step(four, 0.25),
+            5.621_686_339_731_075,
+            max_relative = 1e-15
+        );
     }
 
     /// The exact expected number of runs of at least L on one diagonal of D positions, D >= L,

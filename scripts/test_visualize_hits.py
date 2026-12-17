@@ -4,6 +4,7 @@ Run with: /Users/olga/anaconda3/envs/kmerseek-dev/bin/python3 -m pytest scripts/
 """
 
 import csv
+import math
 import os
 import pathlib
 import re
@@ -111,6 +112,24 @@ def test_resolve_query_names_no_match_returns_empty():
 
 # --- merge_regions_by_target / _build_hit -----------------------------------
 
+def _step_factor(pr_same):
+    """(1 - pr_same) / ln(1 / pr_same), written as evalue::run_step_factor writes it: 1 when
+    1 - pr_same is below 1e-12 (the limit at 1), otherwise (1 - pr_same) / -ln(pr_same)."""
+    one_minus = 1 - pr_same
+    if one_minus < 1e-12:
+        return 1.0
+    return one_minus / -math.log(pr_same)
+
+
+def test_step_factor_matches_rust():
+    """The values evalue::test_run_step_factor_by_hand and test_run_step_factor_tiny_pr_same
+    pin: 0.5 / ln 2 at 0.5, 1 at 1 and within 1e-12 of it, 1 / (20 ln 10) at 1e-20."""
+    assert _step_factor(0.5) == pytest.approx(0.721_347_520_444_481_7, rel=1e-15)
+    assert _step_factor(1.0) == 1.0
+    assert _step_factor(1 - 1e-13) == 1.0
+    assert _step_factor(1e-20) == pytest.approx(0.021_714_724_095_162_59, rel=1e-15)
+
+
 # region_subseq/target_subseq below are real residues 1-10 of CED9 and BCL2
 # (true Bcl-2-family homologs), and moltype_seq is their actual thomas_dill
 # HP encoding (h: A,C,F,I,L,M,V,W,Y; p: D,E,G,H,K,N,P,Q,R,S,T) -- not a made-up motif.
@@ -206,9 +225,9 @@ def _row(target_name="tgt", region_start=0, region_end=10, region_length=10,
         "region_run_evalue": run_evalue,
         # The mid-p run E-value: the run E-value x (1 + pr_same) / 2.
         "region_run_evalue_midp": run_evalue * (1 + pr_same) / 2 if run_evalue is not None else None,
-        # Not extended, so region_evalue is the run E-value.
-        "region_evalue": run_evalue,
-        "region_evalue_source": "run",
+        # Not extended, so region_evalue is the run E-value x the step factor.
+        "region_evalue": run_evalue * _step_factor(pr_same) if run_evalue is not None else None,
+        "region_evalue_source": "run_step",
         # A region that stands alone; only --chain-max-gap joins regions into one row.
         "region_n_chained": 1,
     }
