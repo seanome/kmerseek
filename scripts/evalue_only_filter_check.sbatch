@@ -18,7 +18,7 @@
 # Also rewrites scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv with this branch.
 # Run from the repository root, on this branch:
 #   sbatch scripts/evalue_only_filter_check.sbatch
-# Writes evalue_only_filter/kept.tsv and prints it to the log.
+# Writes evalue_only_filter_JOBID/kept.tsv and prints it to the log.
 set -euo pipefail
 
 module load system git/2.45.1 python/3.12.1 rust/1.90.0 llvm/17.0.6 cmake/3.31.4 gcc/14.2.0
@@ -31,7 +31,7 @@ export RAYON_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 OUT=$PWD/evalue_only_filter_${SLURM_JOB_ID:?Run this script with sbatch}
 mkdir "$OUT"
 
-# Two builds: this branch, and the release branch it merges into.
+# Two builds: this branch, and the pinned release commit before E-value filtering.
 cargo build --release --bin kmerseek
 NEW=$PWD/target/release/kmerseek
 OLD_SHA=7fc717401f1b08f7454641ded436677ac0b9efb8

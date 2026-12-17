@@ -256,9 +256,9 @@ enum Commands {
         max_shared_kmer_pvalue: Option<f64>,
 
         /// Report a pair only if its lowest region_evalue is at most this: the number of
-        /// regions at least this strong expected by chance in the whole search. 10, the
-        /// default, is BLAST's default; on 25 BCL-2-like proteins against 500 decoys it let
-        /// 157 to 210 chance pairs of 12,000 through, depending on the alphabet. Pass inf to
+        /// regions at least this strong expected by chance for this query against the whole
+        /// database. 10, the default, is BLAST's default; on 25 BCL-2-like proteins against
+        /// 500 decoys it let 157 to 210 chance pairs of 12,000 through, depending on the alphabet. Pass inf to
         /// report every pair, including one whose regions have no E-value.
         #[arg(long, default_value = "10", value_parser = parse_max_evalue)]
         max_evalue: f64,
@@ -1666,6 +1666,18 @@ fn validate_and_assign_parameters(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A finite positive cutoff and an uncapped search are valid; invalid numbers must
+    /// fail at argument parsing rather than silently remove every hit.
+    #[test]
+    fn max_evalue_accepts_positive_values_and_rejects_invalid_caps() {
+        for value in ["0.001", "10", "inf"] {
+            assert!(parse_max_evalue(value).is_ok(), "{value}");
+        }
+        for value in ["0", "-1", "NaN", "-inf", "not-a-number"] {
+            assert!(parse_max_evalue(value).is_err(), "{value}");
+        }
+    }
 
     /// Every alphabet the library knows has a `--alphabet` value that maps back to it.
     #[test]

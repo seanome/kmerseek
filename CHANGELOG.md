@@ -2,6 +2,8 @@
 
 ## 0.6.0
 
+[Release validation and measured filter tradeoffs](docs/release-0.6.0-validation.md).
+
 The default `--pr-same-from` is now `region-length-scaled` (and the rule `protein` is renamed `pair`), and `region_evalue` for a region without a Karlin-Altschul E-value is the run E-value times the step factor. Both change the numbers a search reports: see the first two entries. The index format is still version 8, so 0.6.0 reads 0.5.1 indexes; such an index stores no rule, is searched as `region`, and `kmerseek search` says so.
 
 ### Default and E-values

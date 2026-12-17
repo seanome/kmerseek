@@ -1,0 +1,10 @@
+alphabet	k	filter	bcl2_family	other_real	decoy
+hp_lehninger2	15	release 0.6.0 (Poisson)	72 of 90	311 of 510	6597 of 12000
+hp_lehninger2	15	E <= 10	19 of 90	12 of 510	217 of 12000
+hp_lehninger2	15	every pair	72 of 90	316 of 510	6726 of 12000
+gbmr4	10	release 0.6.0 (Poisson)	85 of 90	443 of 510	9303 of 12000
+gbmr4	10	E <= 10	39 of 90	17 of 510	225 of 12000
+gbmr4	10	every pair	90 of 90	482 of 510	10470 of 12000
+protein20	5	release 0.6.0 (Poisson)	20 of 90	12 of 510	206 of 12000
+protein20	5	E <= 10	20 of 90	4 of 510	94 of 12000
+protein20	5	every pair	20 of 90	12 of 510	206 of 12000

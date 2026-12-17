@@ -49,8 +49,9 @@ pub struct SearchFilters {
     /// Minimum number of shared k-mers required to keep a match.
     pub min_shared_kmers: usize,
     /// Keep a pair only if its lowest `region_evalue` is at or below this: the number of
-    /// regions this strong expected by chance in the whole search. `f64::INFINITY` keeps every
-    /// pair, including one whose regions have no E-value; any finite cap drops such a pair.
+    /// regions this strong expected by chance for this query against the whole database.
+    /// `f64::INFINITY` keeps every pair, including one whose regions have no E-value;
+    /// any finite cap drops such a pair.
     pub max_evalue: f64,
     /// A k-mer found in more targets than this is common: a pair needs at least one shared
     /// k-mer that is not. None, the default, treats every k-mer alike. Common k-mers still

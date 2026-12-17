@@ -166,7 +166,7 @@ def score_columns(rows):
     """The page's score columns, the ranking one first. A search run with extension has a
     Karlin-Altschul E-value and bit score per region; without it the page shows the single
     ranking statistic (stat_name), so this is empty."""
-    if "region_evalue" not in rows[0] or "region_ka_bits" not in rows[0]:
+    if not any(region_bits(row) is not None for row in rows):
         return []
     return [
         {"key": "stat", "label": "E-value", "note": evalue_note(rows), "better": "low"},
