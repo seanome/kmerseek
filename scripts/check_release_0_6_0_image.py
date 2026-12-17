@@ -1,19 +1,26 @@
 """Validate the 0.6.0 release image smoke test against the pinned fixture."""
 
+from collections import Counter
 import csv
+import json
 import math
 import sys
 from pathlib import Path
 root = Path(sys.argv[1])
+metadata = json.loads((root / 'image-metadata.json').read_text())
+labels = metadata['data']['attributes']['labels']
+assert labels['org.opencontainers.image.revision'] == '7adb89aa9c011fbe3d2e28b052d59ab53cc590d2'
+assert labels['org.opencontainers.image.version'] == '0.6.0'
 def rows(path):
     with path.open() as handle:
         return list(csv.DictReader(handle))
 def pairs(data):
     return {(r['query_md5'],r['target_md5']) for r in data}
-for alphabet in ('hp_lehninger2','gbmr4','protein20'):
+for alphabet, ksize in (('hp_lehninger2',12),('gbmr4',10),('protein20',5)):
     all_rows = rows(root / f'{alphabet}.all.csv')
     kept = rows(root / f'{alphabet}.default.csv')
     assert all_rows and kept, (alphabet, 'empty results')
+    assert {(r['moltype'], int(r['ksize']), int(r['scaled'])) for r in all_rows + kept} == {(alphabet, ksize, 1)}
     assert {r['pr_same_from'] for r in all_rows} == {'region-length-scaled'}
     assert all(r['query_md5'] != r['target_md5'] for r in all_rows)
     best = {}
@@ -23,7 +30,9 @@ for alphabet in ('hp_lehninger2','gbmr4','protein20'):
         best[p] = min(best.get(p,math.inf),value)
     expected = {p for p,e in best.items() if e <= 10}
     assert pairs(kept) == expected, (alphabet,pairs(kept),expected)
-    assert len(kept) == sum((r['query_md5'],r['target_md5']) in expected for r in all_rows)
+    row_key = lambda r: tuple(sorted(r.items()))
+    assert Counter(map(row_key, kept)) == Counter(row_key(r) for r in all_rows
+                                                  if (r['query_md5'],r['target_md5']) in expected)
     assert not {'query_poisson_pvalue','region_poisson_score','region_tail_probability'} & all_rows[0].keys()
     print(f'{alphabet}: {len(pairs(kept))}/{len(pairs(all_rows))} targets retained; default cutoff and complete pair output correct')
 actual = rows(root/'fixture.csv')
