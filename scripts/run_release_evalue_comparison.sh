@@ -35,7 +35,7 @@ for spec in 0.5.0:a88de06c0e0e7d8028cf0b029a26179b2bad094c0940e650fe34613613aa3f
             for mask in none seg; do
                 masking=(); if [[ $mask == seg ]]; then masking=(--seg-mask); fi
                 prefix="bcl.$version.$alphabet.$mode.$mask"
-                ks search --query inputs/bcl_queries.fasta --target "$db" --alphabet "$alphabet" --ksize "$k" "${filters[@]}" "${extension[@]}" "${masking[@]}" --output "$prefix.csv" 2> "$OUT/$prefix.log"
+                ks search --query inputs/bcl_queries.fasta --target "$db" --alphabet "$alphabet" --ksize "$k" "${filters[@]}" ${extension[@]+"${extension[@]}"} ${masking[@]+"${masking[@]}"} --output "$prefix.csv" 2> "$OUT/$prefix.log"
                 gzip -c "$JOB/$prefix.csv" > "$OUT/$prefix.csv.gz"
             done
         done
@@ -47,12 +47,12 @@ for spec in 0.5.0:a88de06c0e0e7d8028cf0b029a26179b2bad094c0940e650fe34613613aa3f
         index_mask=(); search_mask=()
         if [[ $mask == homopolymer ]]; then index_mask=(--remove-low-complexity); fi
         if [[ $mask == seg ]]; then search_mask=(--seg-mask); fi
-        ks index --input inputs/repeat_targets.fasta --output "$db" --alphabet hp_lehninger2 --ksize 19 --ka-queries 0 "${index_mask[@]}"
+        ks index --input inputs/repeat_targets.fasta --output "$db" --alphabet hp_lehninger2 --ksize 19 --ka-queries 0 ${index_mask[@]+"${index_mask[@]}"}
         for mode in exact extended; do
             extension=(--extend-mismatch-penalty 0)
             if [[ $mode == extended ]]; then extension=(--extend-mismatch-penalty 2 --extend-xdrop 8 --ka-k 0.0008 --ka-r-database 0.738); fi
             prefix="repeat.$version.hp_lehninger2.$mode.$mask"
-            ks search --query inputs/repeat_queries.fasta --target "$db" --alphabet hp_lehninger2 --ksize 19 "${filters[@]}" "${extension[@]}" "${search_mask[@]}" --output "$prefix.csv" 2> "$OUT/$prefix.log"
+            ks search --query inputs/repeat_queries.fasta --target "$db" --alphabet hp_lehninger2 --ksize 19 "${filters[@]}" ${extension[@]+"${extension[@]}"} ${search_mask[@]+"${search_mask[@]}"} --output "$prefix.csv" 2> "$OUT/$prefix.log"
             gzip -c "$JOB/$prefix.csv" > "$OUT/$prefix.csv.gz"
         done
     done
