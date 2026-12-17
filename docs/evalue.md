@@ -60,10 +60,12 @@ unrelated sequences.
 
 - `u` (`match_prob` in the code; `region_pr_same` in the CSV): the chance that two
   positions drawn at random, one from the query and one from the target, land in the same
-  class. `--pr-same-from` says what it is counted from. By default (`region`) it is counted
-  from the region's own agreeing positions, with pseudo-counts from the two proteins; with
-  `protein` it is the sum over classes of p_query × p_target from this pair's own class
-  frequencies (Schäffer et al. 2001). Either way it is not one database-wide value. A
+  class. `--pr-same-from` says what it is counted from. With `region` it is counted from
+  the region's own agreeing positions, with pseudo-counts from the two proteins. The
+  default, `region-length-scaled`, scales that by the overlap of the two proteins' class
+  compositions, less as the region's agreeing positions grow. With `pair` it is the sum
+  over classes of p_query × p_target from this pair's own class frequencies (Schäffer et
+  al. 2001). None of the three is one database-wide value. A
   balanced pair in a two-class alphabet has u ≈ 0.5; a pair of mostly hydrophobic
   sequences has u near 1.
 - `λ_pair`: the positive root of `u·e^λ + (1-u)·e^(-Cλ) = 1` (Karlin & Altschul 1990),

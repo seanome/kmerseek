@@ -122,7 +122,7 @@ enum Commands {
         /// by the overlap of the two proteins' compositions, less as the region grows. Without
         /// --output, the generated index name ends in `.pr-same-from-<rule>.kmerseek.rocksdb`.
         /// An index made by kmerseek 0.5.1 or earlier stores no rule and reads as `region`.
-        #[arg(long, value_enum, default_value_t = PrSameScope::RegionLengthScaled)]
+        #[arg(long, value_enum, default_value_t)]
         pr_same_from: PrSameScope,
 
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
@@ -379,9 +379,9 @@ enum Commands {
 
         /// Where each region's chance of two positions sharing a class (`region_pr_same`, which
         /// sets both E-values) is counted from. Default: the rule stored in the index (`kmerseek
-        /// index --pr-same-from`, whose default is `region-length-scaled`; `region` for an index that stores
-        /// none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the two
-        /// whole proteins of the query-target pair, one value for every region of the
+        /// index --pr-same-from`, whose default is `region-length-scaled`; `region` for an index
+        /// that stores none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the
+        /// two whole proteins of the query-target pair, one value for every region of the
         /// pair. On a long match between two low-complexity stretches, nearly all one class on
         /// both sides, its E-values are too small: 10 to 113 times for the run E-value on
         /// notebook 344's low-complexity proteins, and with extension far more (the DSPP decoy
@@ -397,10 +397,10 @@ enum Commands {
         /// nearly `region-scaled`'s value (7 positions under protein20 keep 40/47 of the
         /// scaling), while under hp_lehninger2 a 15-position run keeps 4/19 and a long
         /// low-complexity match nearly `region`'s value; it keeps the DSPP decoy (3.3) and the
-        /// elastin decoy against FMN2 (1.2 million) not significant. `region-database`: the region's
-        /// positions with the database's composition standing for both proteins, so an ordinary
-        /// region gets the database's value, the same for every pair; an index made by kmerseek
-        /// 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
+        /// elastin decoy against FMN2 (1.2 million) not significant. `region-database`: the
+        /// region's positions with the database's composition standing for both proteins, so an
+        /// ordinary region gets the database's value, the same for every pair; an index made by
+        /// kmerseek 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
         /// called at `region_evalue` <= 10 among the BCL-2-like test proteins' shuffles in an
         /// exact search under three alphabets, against a calibrated 240: `region-length-scaled`
         /// 157, 209 and 210; `pair` 216, 259 and 274; `region-scaled` 184, 238 and 231;
@@ -940,7 +940,7 @@ fn main() -> IndexResult<()> {
                 index.enable_compactions()?;
 
                 // The rule goes in before the index is saved, so a failed --kmer-stats-out
-                // write cannot leave a finished index that stores `pair`, the rule
+                // write cannot leave a finished index that stores the default rule
                 // `ProteomeIndex::new` wrote, when another rule was asked for.
                 index.put_pr_same_rule(pr_same_from)?;
                 eprintln!("Pr(same class) rule stored in the index: {pr_same_from}");

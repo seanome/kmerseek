@@ -2982,9 +2982,9 @@ mod tests {
     }
 
     /// The `--pr-same-from` rule an index's fits were made with. A database that
-    /// `ProteomeIndex::new` creates stores the default, `region-length-scaled`. One that stores none, as
-    /// every index kmerseek 0.5.1 made, reads as `region`, and `new` on such an existing
-    /// database leaves it storing none. The stored rule is read back after reopening.
+    /// `ProteomeIndex::new` creates stores the default, `region-length-scaled`. One that
+    /// stores none, as every index kmerseek 0.5.1 made, reads as `region`, and `new` on such
+    /// an existing database leaves it storing none. The stored rule is read back after reopening.
     #[test]
     fn test_pr_same_rule_new_stores_the_default_and_absent_reads_region() -> Result<()> {
         let dir = tempdir()?;
@@ -3026,7 +3026,8 @@ mod tests {
     /// A rule a later kmerseek added at the end of `PrSameScope` is stored as the next
     /// position, 5 (bincode writes a variant as its position, a 4-byte little-endian u32).
     /// It reads as a rule this version does not know instead of stopping every load: no
-    /// fits are read, a fit cannot be stored, and a searcher starts on the default, `region-length-scaled`.
+    /// fits are read, a fit cannot be stored, and a searcher starts on the default,
+    /// `region-length-scaled`.
     #[test]
     fn test_unknown_pr_same_rule_reads_as_none() -> Result<()> {
         use crate::evalue::KaCalibration;

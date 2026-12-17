@@ -400,8 +400,9 @@ fn test_cli_search_csv_records_remove_low_complexity() -> Result<(), Box<dyn std
 
 /// Auto-generated names must differ with and without removal, and for every
 /// `--pr-same-from`, or indexing the same FASTA both ways would find the first database in
-/// the way. Every name carries its rule, the default `region-length-scaled` included, so none is the name kmerseek 0.5.1
-/// gave a `region` index (`ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb`).
+/// the way. Every name carries its rule, the default `region-length-scaled` included, so
+/// none is the name kmerseek 0.5.1 gave a `region` index
+/// (`ced9.fasta.hp_lehninger2.k8.scaled1.kmerseek.rocksdb`).
 /// `kmerseek index` refuses an output that already holds something.
 #[test]
 fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
