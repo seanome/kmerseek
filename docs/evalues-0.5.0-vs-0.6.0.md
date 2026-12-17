@@ -42,7 +42,7 @@ At E ≤ 10 in the exact-search 0.6.0 runs, SEG changes the real-target pair cou
 
 ## Reproduce and inspect
 
-The [runner](../scripts/run_release_evalue_comparison.sh) records the immutable release-image digests and runs 36 searches on Sherlock. Separate indexes are built for each release. Both use scaled=1. To compare E-values without different reporting cutoffs hiding pairs, 0.5.0 uses `--max-query-pvalue 1 --min-region-score 0`, and 0.6.0 uses `--max-evalue inf`; both use `--min-shared-kmers 0`. This is not a comparison of the default output filters. The plots apply E ≤ 10 afterwards.
+The [runner](../scripts/run_release_evalue_comparison.sh) records the immutable release-image digests and runs 36 searches on Sherlock. Separate indexes are built for each release. Both use scaled=1. To compare E-values without different reporting cutoffs hiding pairs, 0.5.0 uses `--max-query-pvalue 1 --min-region-score 0`, and 0.6.0 uses `--max-evalue inf`; both use `--min-shared-kmers 0`. This is not a comparison of the default output filters. The masking-count figure applies E ≤ 10 afterwards. The paired scatterplots show all pairs with finite E-values in both releases.
 
 The [analysis script](../scripts/compare_release_evalues.py) provides `prepare`, `summarize --raw <job-output-directory>`, `masks`, and `plot`. Run `prepare` before bundling its `inputs` directory for the runner. The `masks` command compiles the unchanged Rust SEG module into a temporary reader and records its actual mask bits. Figure generation uses the repository's publication style.
 
