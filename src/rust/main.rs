@@ -397,7 +397,8 @@ enum Commands {
         /// nearly `region-scaled`'s value (7 positions under protein20 keep 40/47 of the
         /// scaling), while under hp_lehninger2 a 15-position run keeps 4/19 and a long
         /// low-complexity match nearly `region`'s value; it keeps the DSPP decoy (3.3) and the
-        /// elastin decoy against FMN2 (1.2 million) not significant. `region-database`: the
+        /// elastin decoy against FMN2 (1.2 million) above E = 1. The default reporting cutoff
+        /// of 10 still retains DSPP. `region-database`: the
         /// region's positions with the database's composition standing for both proteins, so an
         /// ordinary region gets the database's value, the same for every pair; an index made by
         /// kmerseek 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
