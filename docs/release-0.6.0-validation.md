@@ -62,4 +62,5 @@ coverage remain unchanged. BAD is the additional target in the new fixture.
 - Shell syntax, diff whitespace, and duplicate top-level Python definitions checked.
 - Full CI now runs for pull requests targeting feature branches as well as `main`.
 
-The release image and tag are not created by this validation. They follow the release merge.
+The [release image verification](release-0.6.0-image.md) records the post-merge build,
+published digest, and completed real-data container test.
