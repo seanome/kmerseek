@@ -1,0 +1,3158 @@
+{
+  "real_00": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_00",
+    "length": 478
+  },
+  "real_01": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_01",
+    "length": 198
+  },
+  "real_02": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_02",
+    "length": 219
+  },
+  "real_03": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "real_04": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_04",
+    "length": 239
+  },
+  "real_05": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_05",
+    "length": 497
+  },
+  "real_06": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_06",
+    "length": 192
+  },
+  "real_07": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_07",
+    "length": 233
+  },
+  "real_08": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3",
+    "kind": "real",
+    "parent": "real_08",
+    "length": 350
+  },
+  "real_09": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3",
+    "kind": "real",
+    "parent": "real_09",
+    "length": 228
+  },
+  "real_10": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_10",
+    "length": 314
+  },
+  "real_11": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4",
+    "kind": "real",
+    "parent": "real_11",
+    "length": 194
+  },
+  "real_12": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "real_13": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_13",
+    "length": 412
+  },
+  "real_14": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_14",
+    "length": 450
+  },
+  "real_15": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_15",
+    "length": 175
+  },
+  "real_16": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_16",
+    "length": 211
+  },
+  "real_17": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2",
+    "kind": "real",
+    "parent": "real_17",
+    "length": 193
+  },
+  "real_18": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3",
+    "kind": "real",
+    "parent": "real_18",
+    "length": 168
+  },
+  "real_19": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_19",
+    "length": 193
+  },
+  "real_20": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_20",
+    "length": 485
+  },
+  "real_21": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_21",
+    "length": 327
+  },
+  "real_22": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3",
+    "kind": "real",
+    "parent": "real_22",
+    "length": 204
+  },
+  "real_23": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3",
+    "kind": "real",
+    "parent": "real_23",
+    "length": 956
+  },
+  "real_24": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1",
+    "kind": "real",
+    "parent": "real_24",
+    "length": 212
+  },
+  "ced9": {
+    "header": "sp|P41958|CED9_CAEEL Apoptosis regulator ced-9 OS=Caenorhabditis elegans OX=6239 GN=ced-9 PE=1 SV=1",
+    "kind": "real",
+    "parent": "ced9",
+    "length": 280
+  },
+  "decoy_000": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_001": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_002": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_003": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_004": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_005": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_006": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_007": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_008": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_009": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_010": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_011": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_012": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_013": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_014": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_015": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_016": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_017": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_018": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_019": {
+    "header": "sp|O43236|SEPT4_HUMAN Septin-4 OS=Homo sapiens OX=9606 GN=SEPTIN4 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_00",
+    "length": 478
+  },
+  "decoy_020": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_021": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_022": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_023": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_024": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_025": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_026": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_027": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_028": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_029": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_030": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_031": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_032": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_033": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_034": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_035": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_036": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_037": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_038": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_039": {
+    "header": "sp|O43521|B2L11_HUMAN Bcl-2-like protein 11 OS=Homo sapiens OX=9606 GN=BCL2L11 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_01",
+    "length": 198
+  },
+  "decoy_040": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_041": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_042": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_043": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_044": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_045": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_046": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_047": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_048": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_049": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_050": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_051": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_052": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_053": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_054": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_055": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_056": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_057": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_058": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_059": {
+    "header": "sp|O60238|BNI3L_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3-like OS=Homo sapiens OX=9606 GN=BNIP3L PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_02",
+    "length": 219
+  },
+  "decoy_060": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_061": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_062": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_063": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_064": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_065": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_066": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_067": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_068": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_069": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_070": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_071": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_072": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_073": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_074": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_075": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_076": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_077": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_078": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_079": {
+    "header": "sp|O95197|RTN3_HUMAN Reticulon-3 OS=Homo sapiens OX=9606 GN=RTN3 PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_03",
+    "length": 1032
+  },
+  "decoy_080": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_081": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_082": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_083": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_084": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_085": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_086": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_087": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_088": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_089": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_090": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_091": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_092": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_093": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_094": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_095": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_096": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_097": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_098": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_099": {
+    "header": "sp|P10415|BCL2_HUMAN Apoptosis regulator Bcl-2 OS=Homo sapiens OX=9606 GN=BCL2 PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_04",
+    "length": 239
+  },
+  "decoy_100": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_101": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_102": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_103": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_104": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_105": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_106": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_107": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_108": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_109": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_110": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_111": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_112": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_113": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_114": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_115": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_116": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_117": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_118": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_119": {
+    "header": "sp|P98170|XIAP_HUMAN E3 ubiquitin-protein ligase XIAP OS=Homo sapiens OX=9606 GN=XIAP PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_05",
+    "length": 497
+  },
+  "decoy_120": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_121": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_122": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_123": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_124": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_125": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_126": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_127": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_128": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_129": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_130": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_131": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_132": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_133": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_134": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_135": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_136": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_137": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_138": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_139": {
+    "header": "sp|Q07812|BAX_HUMAN Apoptosis regulator BAX OS=Homo sapiens OX=9606 GN=BAX PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_06",
+    "length": 192
+  },
+  "decoy_140": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_141": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_142": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_143": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_144": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_145": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_146": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_147": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_148": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_149": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_150": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_151": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_152": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_153": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_154": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_155": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_156": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_157": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_158": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_159": {
+    "header": "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_07",
+    "length": 233
+  },
+  "decoy_160": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle1",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_161": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle2",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_162": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle3",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_163": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle4",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_164": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle5",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_165": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle6",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_166": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle7",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_167": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle8",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_168": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle9",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_169": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle10",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_170": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle11",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_171": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle12",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_172": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle13",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_173": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle14",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_174": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle15",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_175": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle16",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_176": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle17",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_177": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle18",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_178": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle19",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_179": {
+    "header": "sp|Q07820|MCL1_HUMAN Induced myeloid leukemia cell differentiation protein Mcl-1 OS=Homo sapiens OX=9606 GN=MCL1 PE=1 SV=3_shuffle20",
+    "kind": "decoy",
+    "parent": "real_08",
+    "length": 350
+  },
+  "decoy_180": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle1",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_181": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle2",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_182": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle3",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_183": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle4",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_184": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle5",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_185": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle6",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_186": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle7",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_187": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle8",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_188": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle9",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_189": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle10",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_190": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle11",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_191": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle12",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_192": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle13",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_193": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle14",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_194": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle15",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_195": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle16",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_196": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle17",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_197": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle18",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_198": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle19",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_199": {
+    "header": "sp|Q12981|SEC20_HUMAN Vesicle transport protein SEC20 OS=Homo sapiens OX=9606 GN=BNIP1 PE=1 SV=3_shuffle20",
+    "kind": "decoy",
+    "parent": "real_09",
+    "length": 228
+  },
+  "decoy_200": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_201": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_202": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_203": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_204": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_205": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_206": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_207": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_208": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_209": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_210": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_211": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_212": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_213": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_214": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_215": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_216": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_217": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_218": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_219": {
+    "header": "sp|Q12982|BNIP2_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 2 OS=Homo sapiens OX=9606 GN=BNIP2 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_10",
+    "length": 314
+  },
+  "decoy_220": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle1",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_221": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle2",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_222": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle3",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_223": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle4",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_224": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle5",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_225": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle6",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_226": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle7",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_227": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle8",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_228": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle9",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_229": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle10",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_230": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle11",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_231": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle12",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_232": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle13",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_233": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle14",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_234": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle15",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_235": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle16",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_236": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle17",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_237": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle18",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_238": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle19",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_239": {
+    "header": "sp|Q12983|BNIP3_HUMAN BCL2/adenovirus E1B 19 kDa protein-interacting protein 3 OS=Homo sapiens OX=9606 GN=BNIP3 PE=1 SV=4_shuffle20",
+    "kind": "decoy",
+    "parent": "real_11",
+    "length": 194
+  },
+  "decoy_240": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_241": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_242": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_243": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_244": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_245": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_246": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_247": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_248": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_249": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_250": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_251": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_252": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_253": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_254": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_255": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_256": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_257": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_258": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_259": {
+    "header": "sp|Q13625|ASPP2_HUMAN Apoptosis-stimulating of p53 protein 2 OS=Homo sapiens OX=9606 GN=TP53BP2 PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_12",
+    "length": 1128
+  },
+  "decoy_260": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_261": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_262": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_263": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_264": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_265": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_266": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_267": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_268": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_269": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_270": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_271": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_272": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_273": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_274": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_275": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_276": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_277": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_278": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_279": {
+    "header": "sp|Q14318|FKBP8_HUMAN Peptidyl-prolyl cis-trans isomerase FKBP8 OS=Homo sapiens OX=9606 GN=FKBP8 PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_13",
+    "length": 412
+  },
+  "decoy_280": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_281": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_282": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_283": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_284": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_285": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_286": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_287": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_288": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_289": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_290": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_291": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_292": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_293": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_294": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_295": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_296": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_297": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_298": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_299": {
+    "header": "sp|Q14457|BECN1_HUMAN Beclin-1 OS=Homo sapiens OX=9606 GN=BECN1 PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_14",
+    "length": 450
+  },
+  "decoy_300": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_301": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_302": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_303": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_304": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_305": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_306": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_307": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_308": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_309": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_310": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_311": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_312": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_313": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_314": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_315": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_316": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_317": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_318": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_319": {
+    "header": "sp|Q16548|B2LA1_HUMAN Bcl-2-related protein A1 OS=Homo sapiens OX=9606 GN=BCL2A1 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_15",
+    "length": 175
+  },
+  "decoy_320": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_321": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_322": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_323": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_324": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_325": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_326": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_327": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_328": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_329": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_330": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_331": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_332": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_333": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_334": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_335": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_336": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_337": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_338": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_339": {
+    "header": "sp|Q16611|BAK_HUMAN Bcl-2 homologous antagonist/killer OS=Homo sapiens OX=9606 GN=BAK1 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_16",
+    "length": 211
+  },
+  "decoy_340": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle1",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_341": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle2",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_342": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle3",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_343": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle4",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_344": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle5",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_345": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle6",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_346": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle7",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_347": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle8",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_348": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle9",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_349": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle10",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_350": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle11",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_351": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle12",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_352": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle13",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_353": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle14",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_354": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle15",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_355": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle16",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_356": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle17",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_357": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle18",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_358": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle19",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_359": {
+    "header": "sp|Q92843|B2CL2_HUMAN Bcl-2-like protein 2 OS=Homo sapiens OX=9606 GN=BCL2L2 PE=1 SV=2_shuffle20",
+    "kind": "decoy",
+    "parent": "real_17",
+    "length": 193
+  },
+  "decoy_360": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle1",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_361": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle2",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_362": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle3",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_363": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle4",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_364": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle5",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_365": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle6",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_366": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle7",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_367": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle8",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_368": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle9",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_369": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle10",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_370": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle11",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_371": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle12",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_372": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle13",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_373": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle14",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_374": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle15",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_375": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle16",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_376": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle17",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_377": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle18",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_378": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle19",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_379": {
+    "header": "sp|Q92934|BAD_HUMAN Bcl2-associated agonist of cell death OS=Homo sapiens OX=9606 GN=BAD PE=1 SV=3_shuffle20",
+    "kind": "decoy",
+    "parent": "real_18",
+    "length": 168
+  },
+  "decoy_380": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_381": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_382": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_383": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_384": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_385": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_386": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_387": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_388": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_389": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_390": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_391": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_392": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_393": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_394": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_395": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_396": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_397": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_398": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_399": {
+    "header": "sp|Q9BXH1|BBC3_HUMAN Bcl-2-binding component 3, isoforms 1/2 OS=Homo sapiens OX=9606 GN=BBC3 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_19",
+    "length": 193
+  },
+  "decoy_400": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_401": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_402": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_403": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_404": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_405": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_406": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_407": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_408": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_409": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_410": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_411": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_412": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_413": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_414": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_415": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_416": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_417": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_418": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_419": {
+    "header": "sp|Q9BXK5|B2L13_HUMAN Bcl-2-like protein 13 OS=Homo sapiens OX=9606 GN=BCL2L13 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_20",
+    "length": 485
+  },
+  "decoy_420": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_421": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_422": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_423": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_424": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_425": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_426": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_427": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_428": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_429": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_430": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_431": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_432": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_433": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_434": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_435": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_436": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_437": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_438": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_439": {
+    "header": "sp|Q9BZR8|B2L14_HUMAN Apoptosis facilitator Bcl-2-like protein 14 OS=Homo sapiens OX=9606 GN=BCL2L14 PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_21",
+    "length": 327
+  },
+  "decoy_440": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle1",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_441": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle2",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_442": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle3",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_443": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle4",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_444": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle5",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_445": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle6",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_446": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle7",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_447": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle8",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_448": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle9",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_449": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle10",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_450": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle11",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_451": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle12",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_452": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle13",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_453": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle14",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_454": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle15",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_455": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle16",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_456": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle17",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_457": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle18",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_458": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle19",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_459": {
+    "header": "sp|Q9HD36|B2L10_HUMAN Bcl-2-like protein 10 OS=Homo sapiens OX=9606 GN=BCL2L10 PE=1 SV=3_shuffle20",
+    "kind": "decoy",
+    "parent": "real_22",
+    "length": 204
+  },
+  "decoy_460": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle1",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_461": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle2",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_462": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle3",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_463": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle4",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_464": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle5",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_465": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle6",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_466": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle7",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_467": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle8",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_468": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle9",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_469": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle10",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_470": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle11",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_471": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle12",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_472": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle13",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_473": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle14",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_474": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle15",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_475": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle16",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_476": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle17",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_477": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle18",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_478": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle19",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_479": {
+    "header": "sp|Q9UK96|FBX10_HUMAN F-box only protein 10 OS=Homo sapiens OX=9606 GN=FBXO10 PE=1 SV=3_shuffle20",
+    "kind": "decoy",
+    "parent": "real_23",
+    "length": 956
+  },
+  "decoy_480": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle1",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_481": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle2",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_482": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle3",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_483": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle4",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_484": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle5",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_485": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle6",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_486": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle7",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_487": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle8",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_488": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle9",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_489": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle10",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_490": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle11",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_491": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle12",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_492": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle13",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_493": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle14",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_494": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle15",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_495": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle16",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_496": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle17",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_497": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle18",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_498": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle19",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  },
+  "decoy_499": {
+    "header": "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1_shuffle20",
+    "kind": "decoy",
+    "parent": "real_24",
+    "length": 212
+  }
+}
