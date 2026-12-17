@@ -54,7 +54,8 @@ coverage remain unchanged. BAD is the additional target in the new fixture.
 - Rust build succeeds; the binary reports `kmerseek 0.6.0`.
 - Rust tests: 431 library tests passed, 4 figure-generation tests ignored; 4 binary tests
   and 9 documentation tests passed. Tests ran with two threads.
-- Python: 103 passed, including the report integration test against the built binary.
+- Python: 116 passed, including the report integration test against the built binary
+  and profiling percentile boundaries, empty input, boundary ties, and stable hit ordering.
 - `cargo fmt --check` and `cargo clippy --all-targets --no-default-features -- -D warnings` pass.
 - Shell syntax, diff whitespace, and duplicate top-level Python definitions checked.
 - Full CI now runs for pull requests targeting feature branches as well as `main`.
