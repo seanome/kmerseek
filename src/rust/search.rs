@@ -374,8 +374,19 @@ pub enum PrSameScope {
     /// an index that stores the composition (`ensure_database_composition`).
     RegionDatabase,
     /// The two whole proteins' class compositions (`match_probability`): one value for
-    /// every region of a pair. Kept to reproduce searches made before `Region`.
+    /// every region of a pair. Kept to reproduce searches made before the region rules.
     Protein,
+    /// region-scaled, with the overlap of the two proteins' class compositions (how alike
+    /// the shares of each class are in the query and the target; 1 when they are the same)
+    /// applied only as far as the count rests on the two whole proteins, not on the
+    /// region's own agreeing positions (`region_pr_same_length_scaled`). Its effect fades
+    /// as the agreeing positions grow; their number counts, not the region's span. A short
+    /// region in an alphabet of many classes gets nearly region-scaled's value; a long
+    /// region in an alphabet of few classes, the case of low-complexity matches, nearly
+    /// region's. Positions are paired along the region's first diagonal, so in a chain
+    /// whose members shift diagonal the later members' positions are paired off by the
+    /// shift: the agreeing positions are undercounted and the overlap applied too fully.
+    RegionLengthScaled,
 }
 
 /// The value as `--pr-same-from` takes it, e.g. `region-database`.
@@ -514,6 +525,18 @@ fn stored_database_classes(index: &ProteomeIndex) -> Option<PairClasses> {
 /// shift diagonal the later members' positions are paired off by the shift. None when the
 /// region lies outside either stored sequence.
 fn region_pr_same(q: &[u8], t: &[u8], region: &MatchedRegion, pair: &PairClasses) -> Option<f64> {
+    region_pr_same_and_protein_share(q, t, region, pair).map(|(pr_same, _)| pr_same)
+}
+
+/// `region_pr_same`, and the share of its counts that come from the two whole proteins and
+/// not from the region: alpha / (A + alpha) in `region_pr_same`'s letters. 1 for a region
+/// with no agreeing position, and toward 0 as the region grows.
+fn region_pr_same_and_protein_share(
+    q: &[u8],
+    t: &[u8],
+    region: &MatchedRegion,
+    pair: &PairClasses,
+) -> Option<(f64, f64)> {
     let q_span = q.get(region.start as usize..region.end as usize)?;
     let t_span = t.get(region.target_start as usize..)?;
     let mut counts = [0u32; 256];
@@ -534,7 +557,7 @@ fn region_pr_same(q: &[u8], t: &[u8], region: &MatchedRegion, pair: &PairClasses
         .zip(&pair.agree_shares)
         .map(|(&a, &s)| ((a as f64 + alpha * s) / total).sqrt())
         .sum();
-    Some((1.0 / (root_sum * root_sum)).min(1.0))
+    Some(((1.0 / (root_sum * root_sum)).min(1.0), alpha / total))
 }
 
 /// `region_pr_same` times `PairClasses::overlap`:
@@ -558,6 +581,47 @@ fn region_pr_same_scaled(
     pair: &PairClasses,
 ) -> Option<f64> {
     region_pr_same(q, t, region, pair).map(|p| (p * pair.overlap).min(1.0))
+}
+
+/// `region_pr_same` times `PairClasses::overlap` raised to the share of the counts that
+/// come from the two whole proteins:
+///
+/// ```text
+/// pr_same = region_pr_same x overlap^w        w = alpha / (A + alpha)
+/// ```
+///
+/// with A the region's agreeing positions and alpha the pseudo-counts, as in
+/// `region_pr_same`. `region_pr_same_scaled` multiplies by the whole overlap however long
+/// the region is. That is right for the part of the count that is the whole proteins'
+/// prediction (it is what makes f_c = s_c give the whole proteins' value) and wrong for the
+/// part the region itself shows: a region of 60 agreeing positions, 58 polar and 2
+/// hydrophobic, between a protein that is 15% hydrophobic and one that is 53% has the same
+/// composition on both sides, whatever the whole proteins have. For that region w is 4 / 64
+/// and the overlap of 0.832 becomes 0.989. How fast the overlap fades depends on the
+/// alphabet. alpha is 2 per letter present in both proteins (`pair_classes` counts every
+/// letter, so X, B, Z or U add to it): 4 under hp_lehninger2 when both proteins hold both
+/// classes, and under protein20 40 when both hold all 20 amino acids and no other letter.
+/// Then 60 agreeing positions keep w = 4 / 64 under hp_lehninger2 but 40 / 100 under
+/// protein20, and a run of 7 under protein20 keeps w = 40 / 47, nearly the whole overlap.
+/// With no agreeing position w is 1 and the value is the whole proteins', as for
+/// `region_pr_same_scaled`. The exponent is a choice, not derived.
+///
+/// The per-position value fades toward `region_pr_same` as A grows, but the run E-value's
+/// Pr(same)^L does not lose the overlap: for a run of L positions whose agreeing positions
+/// are the region's (A = L) the factor is overlap^(alpha L / (L + alpha)), which levels off
+/// at overlap^alpha instead of falling as overlap^L does under `region_pr_same_scaled`.
+///
+/// Positions are paired along the region's first diagonal, so in a chain whose members
+/// shift diagonal the later members' positions are paired off by the shift: A is
+/// undercounted and w too large.
+fn region_pr_same_length_scaled(
+    q: &[u8],
+    t: &[u8],
+    region: &MatchedRegion,
+    pair: &PairClasses,
+) -> Option<f64> {
+    region_pr_same_and_protein_share(q, t, region, pair)
+        .map(|(pr_same, protein_share)| (pr_same * pair.overlap.powf(protein_share)).min(1.0))
 }
 
 /// Set once the first out-of-range region has been reported (see `measure_runs`).
@@ -1144,11 +1208,13 @@ pub struct MatchedRegion {
     /// Chance that one query position and one target position fall in the same class, as
     /// `PrSameScope` says: from the region's agreeing positions (`Region`,
     /// `region_pr_same`), the same times the overlap of the two proteins' compositions
-    /// (`RegionScaled`, `region_pr_same_scaled`), the region's agreeing positions with the
-    /// database's composition for both proteins (`RegionDatabase`, `database_classes`), or
-    /// the two whole proteins' class compositions (`Protein`, `match_probability`). None
-    /// when either sequence is not stored, and for a region outside either stored sequence
-    /// under the three region rules.
+    /// (`RegionScaled`, `region_pr_same_scaled`), the same times that overlap raised to the
+    /// whole proteins' share of the counts (`RegionLengthScaled`,
+    /// `region_pr_same_length_scaled`), the region's agreeing positions with the database's
+    /// composition for both proteins (`RegionDatabase`, `database_classes`), or the two
+    /// whole proteins' class compositions (`Protein`, `match_probability`). None when either
+    /// sequence is not stored, and for a region outside either stored sequence under the
+    /// four region rules.
     pub pr_same: Option<f64>,
 
     /// Expected number of runs at least `run_length` long between an unrelated query and
@@ -1852,10 +1918,11 @@ impl ProteinSearcher {
     /// else the closed-form lambda, r_database 1); a fit stored in the index for this
     /// scoring, whatever null it used, when this search counts Pr(same) by the rule the
     /// fit was made with (`stored_fits_apply`; under another rule the fit's K is not used,
-    /// though `main` still takes its penalty and give-up margin); a fresh fit on `settings.n_queries`
-    /// calibration queries if that is nonzero. Otherwise no K, with the reason in `KaSource::Unfitted`:
-    /// the search still extends regions but prints no Karlin-Altschul E-value, because an
-    /// E-value without a fit for its own index is not printed.
+    /// though `main` still takes its penalty and give-up margin); a fresh fit on
+    /// `settings.n_queries` calibration queries if that is nonzero. Otherwise no K, with the
+    /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
+    /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
+    /// printed.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -2562,7 +2629,10 @@ impl ProteinSearcher {
                 // `Protein` it is the value every region gets; under `RegionScaled` it is
                 // what an ordinary region gets; under `Region` an ordinary region gets a
                 // little more (`region_pr_same_scaled`), so the gate is slightly looser
-                // than the regions it lets through.
+                // than the regions it lets through. Under `RegionLengthScaled` an ordinary
+                // region also gets more, between the two, and nearer `Region`'s value the
+                // more agreeing positions it has (`region_pr_same_length_scaled`), so the
+                // gate is looser than those regions as well.
                 let pair_pr_same = match (self.pr_same_scope, &self.database_classes) {
                     (PrSameScope::RegionDatabase, Some(database)) => database.pr_same,
                     _ => classes.pr_same,
@@ -2656,9 +2726,9 @@ impl ProteinSearcher {
         Some(result)
     }
 
-    /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With any of
-    /// the three region scopes a region outside either stored sequence gets None, as
-    /// `measure_runs` gives it no run length.
+    /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With any of the
+    /// four region scopes (all but `Protein`) a region outside either stored sequence gets
+    /// None, as `measure_runs` gives it no run length.
     fn set_pr_same(
         &self,
         regions: &mut [MatchedRegion],
@@ -2677,6 +2747,9 @@ impl ProteinSearcher {
                 PrSameScope::Protein => Some(classes.pr_same),
                 PrSameScope::Region => region_pr_same(q, t, region, classes),
                 PrSameScope::RegionScaled => region_pr_same_scaled(q, t, region, classes),
+                PrSameScope::RegionLengthScaled => {
+                    region_pr_same_length_scaled(q, t, region, classes)
+                }
                 PrSameScope::RegionDatabase => self
                     .database_classes
                     .as_ref()
@@ -5242,6 +5315,19 @@ mod tests {
             0.5003066414810358,
             epsilon = 1e-12
         );
+        // RegionLengthScaled: the overlap raised to the whole proteins' share of the counts.
+        searcher.set_pr_same_scope(PrSameScope::RegionLengthScaled)?;
+        let length_scaled = searcher.search(std::slice::from_ref(&q), &SearchFilters::default())?;
+        let (_, protein_share) =
+            region_pr_same_and_protein_share(q_seq, t_seq, chain, &classes).unwrap();
+        // 24 agreeing positions and 4 pseudo-counts.
+        assert_relative_eq!(protein_share, 4.0 / 28.0, epsilon = 1e-12);
+        // 0.5011135960740905 x 0.9983896773119376^(4 / 28)
+        assert_relative_eq!(
+            length_scaled[0].matched_regions[0].pr_same.unwrap(),
+            0.500998237208501,
+            epsilon = 1e-12
+        );
         // RegionDatabase: the region's counts with the one target's composition, counted
         // while the index was built, on both sides.
         searcher.set_pr_same_scope(PrSameScope::RegionDatabase)?;
@@ -6810,6 +6896,92 @@ mod tests {
         assert_eq!(dspp.evalue, dspp.ka_evalue);
         assert_relative_eq!(eln.pr_same.unwrap(), 0.7136159417481317, epsilon = 1e-12);
         assert_relative_eq!(eln.run_evalue.unwrap(), 37850.29004315043, max_relative = 1e-9);
+        assert_eq!(eln.ka_evalue, None);
+        Ok(())
+    }
+
+    /// The two ends of `region_pr_same_length_scaled`, on DSPP's and TBC1D10B's whole-protein
+    /// shares rounded to 15% and 53% hydrophobic. Rounded, the two compositions overlap by
+    /// 0.835, not the real pair's 0.832, so 0.795 here is not comparable with the 0.595 of
+    /// `region_scaled_calls_the_dspp_low_complexity_decoy_by_its_run_evalue`. A region with
+    /// no agreeing position rests on the proteins alone and gets their Pr(same),
+    /// 0.15 x 0.53 + 0.85 x 0.47 = 0.479. A region of 1,000 agreeing polar positions rests
+    /// on itself, with alpha 4 (2 classes present in both proteins):
+    ///
+    /// ```text
+    /// length-scaled  = 0.9511018599599059 x 0.8354281133693019^(4 / 1004) = 0.9504207551380062
+    /// region-scaled  = 0.9511018599599059 x 0.8354281133693019             = 0.7945772324883382
+    /// ```
+    ///
+    /// where 0.9511 is `region_pr_same`'s value for the region and 0.8354 the overlap.
+    #[test]
+    fn region_length_scaled_runs_from_the_proteins_value_to_the_regions() -> Result<()> {
+        let (p, q) = ([0.15_f64, 0.85], [0.53_f64, 0.47]);
+        let pr_same = p[0] * q[0] + p[1] * q[1];
+        let mut agree_shares = [0.0; 256];
+        agree_shares[b'h' as usize] = p[0] * q[0] / pr_same;
+        agree_shares[b'p' as usize] = p[1] * q[1] / pr_same;
+        let overlap = ((p[0] * q[0]).sqrt() + (p[1] * q[1]).sqrt()).powi(2);
+        let pair = PairClasses { pr_same, agree_shares, n_classes: 2, overlap };
+        let mut region = nb344_regions(|_| {})?.0;
+        (region.start, region.end, region.target_start) = (0, 1000, 0);
+        let (polar, hydrophobic) = (vec![b'p'; 1000], vec![b'h'; 1000]);
+        // No position agrees: the whole proteins' value.
+        let none = region_pr_same_length_scaled(&polar, &hydrophobic, &region, &pair).unwrap();
+        assert_relative_eq!(none, pr_same, epsilon = 1e-12);
+        assert_relative_eq!(none, 0.479, epsilon = 1e-12);
+        // 1,000 agreeing polar positions.
+        let all = region_pr_same_length_scaled(&polar, &polar, &region, &pair).unwrap();
+        let plain = region_pr_same(&polar, &polar, &region, &pair).unwrap();
+        assert_relative_eq!(all, plain * overlap.powf(4.0 / 1004.0), epsilon = 1e-12);
+        let scaled = region_pr_same_scaled(&polar, &polar, &region, &pair).unwrap();
+        assert_relative_eq!(plain, 0.9511018599599059, epsilon = 1e-12);
+        assert_relative_eq!(overlap, 0.8354281133693019, epsilon = 1e-12);
+        assert_relative_eq!(all, 0.9504207551380062, epsilon = 1e-12);
+        assert_relative_eq!(scaled, 0.7945772324883382, epsilon = 1e-12);
+        Ok(())
+    }
+
+    /// The same two decoys under `region-length-scaled`, which applies the overlap only as
+    /// far as the count rests on the whole proteins: Pr(same) is `region`'s value times
+    /// overlap^(alpha / (A + alpha)), with A the region's agreeing positions and alpha 4
+    /// (2 pseudo-counts for each of the 2 classes present in both proteins). The overlap is
+    /// `region-scaled`'s value divided by `region`'s.
+    ///
+    /// ```text
+    ///            region Pr(same)      overlap             A    share     Pr(same)
+    /// DSPP       0.7146514485083685   0.832076090978491   60   4 / 64    0.7064874777015739
+    /// elastin    0.805513074484116    0.8859147844436429  358  4 / 362   0.804435614145007
+    /// ```
+    ///
+    /// DSPP's overlap of 0.832 becomes 0.989, and its run E-value is 3.9 against `region`'s
+    /// 7.5: not significant, where `region-scaled` gave 1.7e-4. Elastin's 407 positions
+    /// hold 49 mismatches, so 358 agree and the overlap of 0.886 becomes 0.9987. Its longest
+    /// run is 33, so its run E-value moves from `region`'s 1,406,867 by
+    /// (0.80444 / 0.80551)^33 x (1 - 0.80444) / (1 - 0.80551) = 0.957 x 1.0055 = 0.962
+    /// (0.96201 with the diagonals term, which does not depend on Pr(same)) to 1,353,418.
+    /// The DSPP region drawn residue by residue, and both decoys under `region`, `protein`
+    /// and SEG: `docs/images/region_pr_same_nb344.png`.
+    #[test]
+    fn region_length_scaled_does_not_call_the_low_complexity_decoys() -> Result<()> {
+        let (dspp, eln) =
+            nb344_regions(|s| s.set_pr_same_scope(PrSameScope::RegionLengthScaled).unwrap())?;
+        let (dspp_region, eln_region) = nb344_regions(|_| {})?;
+        assert_relative_eq!(dspp_region.pr_same.unwrap(), 0.7146514485083685, epsilon = 1e-12);
+        assert_relative_eq!(eln_region.pr_same.unwrap(), 0.805513074484116, epsilon = 1e-12);
+        assert_relative_eq!(
+            eln_region.run_evalue.unwrap(),
+            1406866.5099370966,
+            max_relative = 1e-9
+        );
+        assert_eq!((eln.length, eln.n_mismatches, eln.run_length), (407, 49, 33));
+        // 0.7146514485083685 x 0.832076090978491^(4 / 64)
+        assert_relative_eq!(dspp.pr_same.unwrap(), 0.7064874777015739, epsilon = 1e-12);
+        assert_relative_eq!(dspp.run_evalue.unwrap(), 3.8787432182907358, max_relative = 1e-9);
+        assert_eq!(dspp.ka_evalue, None);
+        // 0.805513074484116 x 0.8859147844436429^(4 / 362)
+        assert_relative_eq!(eln.pr_same.unwrap(), 0.804435614145007, epsilon = 1e-12);
+        assert_relative_eq!(eln.run_evalue.unwrap(), 1353417.9321745709, max_relative = 1e-9);
         assert_eq!(eln.ka_evalue, None);
         Ok(())
     }

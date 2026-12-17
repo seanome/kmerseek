@@ -407,6 +407,7 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
     index(&[]).success();
     index(&["--remove-low-complexity"]).success();
     index(&["--pr-same-from", "region-scaled"]).success();
+    index(&["--pr-same-from", "region-length-scaled"]).success();
 
     // `--alphabet hp_lehninger2` is stored under that name, so that is what the
     // generated filename carries.
@@ -419,7 +420,11 @@ fn test_cli_remove_low_complexity_auto_filename_does_not_collide(
         .join("ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-scaled.kmerseek.rocksdb");
     assert!(kept_all.exists(), "index keeping every k-mer should keep its historical name");
     assert!(removed.exists(), "index with removal should get its own name");
+    let length_scaled_rule = temp_dir.path().join(
+        "ced9.fasta.hp_lehninger2.k8.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb",
+    );
     assert!(scaled_rule.exists(), "index with another Pr(same) rule should get its own name");
+    assert!(length_scaled_rule.exists(), "each Pr(same) rule should get its own name");
 
     // The same build again finds the first index in its way and stops before writing.
     index(&[]).failure().stderr(predicate::str::contains(format!(
@@ -1886,6 +1891,39 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
         .assert()
         .failure()
         .stderr(predicate::str::contains("--extend-mismatch-penalty must be above 0 (got -1)"));
+    Ok(())
+}
+
+/// `--pr-same-from region-length-scaled` is stored in the index like any other rule, and a
+/// search given no rule reads it back: it says so on stderr and writes it on every row.
+#[test]
+fn test_cli_pr_same_rule_region_length_scaled_read_back() -> Result<(), Box<dyn std::error::Error>>
+{
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("target_index.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "0"])
+        .args(["--pr-same-from", "region-length-scaled"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "Pr(same class) rule stored in the index: region-length-scaled",
+        ));
+    let out = temp_dir.path().join("out.csv");
+    kmerseek()
+        .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+        .args(["--output", out.to_str().unwrap(), "--ka-queries", "0"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Pr(same class) from: region-length-scaled;"));
+    let mut reader = csv::Reader::from_path(&out)?;
+    let column = reader.headers()?.iter().position(|h| h == "pr_same_from").unwrap();
+    let rules: std::collections::BTreeSet<String> =
+        reader.records().map(|r| r.map(|r| r[column].to_string())).collect::<Result<_, _>>()?;
+    let expected = std::collections::BTreeSet::from(["region-length-scaled".to_string()]);
+    assert_eq!(rules, expected);
     Ok(())
 }
 

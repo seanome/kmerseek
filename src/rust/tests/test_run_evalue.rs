@@ -312,22 +312,38 @@ fn is_own_shuffle(r: &SearchResult) -> bool {
 /// | protein20     | 5  | 1    | 6           | 7             | 7             | 18              | 24         |
 /// | protein20     | 5  | 10   | 66          | 89            | 87            | 125             | 240        |
 ///
-/// The same counts with the two other ways of counting Pr(same) from the region: scaled by
-/// the overlap of the two proteins' compositions (`--pr-same-from region-scaled`), and with
-/// the database's composition as the background (`--pr-same-from region-database`):
+/// The same counts with two of the three other ways of counting Pr(same) from the region:
+/// scaled by the overlap of the two proteins' compositions (`--pr-same-from region-scaled`),
+/// and with the database's composition as the background (`--pr-same-from region-database`).
+/// The third, `--pr-same-from region-length-scaled`, has its own table below. Calibrated is
+/// 24 at E <= 1 and 240 at E <= 10, as above:
 ///
-/// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database | calibrated |
-/// |---------------|----|------|-------------|---------------|---------------|-----------------|------------|
-/// | hp_lehninger2 | 15 | 1    | 4           | 9             | 4             | 5               | 24         |
-/// | hp_lehninger2 | 15 | 10   | 129         | 177           | 114           | 154             | 240        |
-/// | gbmr4         | 10 | 1    | 25          | 40            | 27            | 37              | 24         |
-/// | gbmr4         | 10 | 10   | 164         | 221           | 165           | 217             | 240        |
-/// | protein20     | 5  | 1    | 7           | 18            | 8             | 14              | 24         |
-/// | protein20     | 5  | 10   | 82          | 115           | 83            | 95              | 240        |
+/// | alphabet      | k  | E <= | run, scaled | mid-p, scaled | run, database | mid-p, database |
+/// |---------------|----|------|-------------|---------------|---------------|-----------------|
+/// | hp_lehninger2 | 15 | 1    | 4           | 9             | 4             | 5               |
+/// | hp_lehninger2 | 15 | 10   | 129         | 177           | 114           | 154             |
+/// | gbmr4         | 10 | 1    | 25          | 40            | 27            | 37              |
+/// | gbmr4         | 10 | 10   | 164         | 221           | 165           | 217             |
+/// | protein20     | 5  | 1    | 7           | 18            | 8             | 14              |
+/// | protein20     | 5  | 10   | 82          | 115           | 83            | 95              |
 ///
 /// Both come closer to calibrated than the region alone and stay at or below it at
 /// E <= 10. At E <= 1 gbmr4 is above calibrated with both (40 and 37 at mid-p against 24),
 /// as it is from the whole proteins (38). hp_lehninger2 at k=12 gives the k=15 counts.
+///
+/// With the overlap applied only as far as the count rests on the whole proteins
+/// (`--pr-same-from region-length-scaled`), the counts fall between the region's and the
+/// scaled ones: close to the region's where runs are long and classes few, close to the
+/// scaled ones under protein20.
+///
+/// | alphabet      | k  | E <= | run, length-scaled | mid-p, length-scaled | calibrated |
+/// |---------------|----|------|--------------------|----------------------|------------|
+/// | hp_lehninger2 | 15 | 1    | 4                  | 5                    | 24         |
+/// | hp_lehninger2 | 15 | 10   | 110                | 154                  | 240        |
+/// | gbmr4         | 10 | 1    | 20                 | 30                   | 24         |
+/// | gbmr4         | 10 | 10   | 150                | 193                  | 240        |
+/// | protein20     | 5  | 1    | 7                  | 16                   | 24         |
+/// | protein20     | 5  | 10   | 81                 | 106                  | 240        |
 ///
 /// From the region, both E-values stay below calibrated at E <= 10. These proteins have no
 /// long low-complexity stretch for the region rule to correct, so it only adds the small
@@ -359,6 +375,10 @@ fn region_run_evalue_on_2mer_shuffled_decoys() {
         ("hp_lehninger2", 12, PrSameScope::RegionScaled, 11940, [4, 129], [9, 177]),
         ("gbmr4", 10, PrSameScope::RegionScaled, 11231, [25, 164], [40, 221]),
         ("protein20", 5, PrSameScope::RegionScaled, 1262, [7, 82], [18, 115]),
+        ("hp_lehninger2", 15, PrSameScope::RegionLengthScaled, 8386, [4, 110], [5, 154]),
+        ("hp_lehninger2", 12, PrSameScope::RegionLengthScaled, 11940, [4, 110], [5, 154]),
+        ("gbmr4", 10, PrSameScope::RegionLengthScaled, 11231, [20, 150], [30, 193]),
+        ("protein20", 5, PrSameScope::RegionLengthScaled, 1262, [7, 81], [16, 106]),
         ("hp_lehninger2", 15, PrSameScope::RegionDatabase, 8386, [4, 114], [5, 154]),
         ("hp_lehninger2", 12, PrSameScope::RegionDatabase, 11940, [4, 114], [5, 154]),
         ("gbmr4", 10, PrSameScope::RegionDatabase, 11231, [27, 165], [37, 217]),

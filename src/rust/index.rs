@@ -2953,8 +2953,21 @@ mod tests {
         Ok(())
     }
 
+    /// An index stores its rule as the variant's position, so a rule added later must go at
+    /// the end: these are the positions this version writes, and an index written by an
+    /// earlier build of this list must read back as the same rule.
+    #[test]
+    fn test_pr_same_rule_positions_are_fixed() {
+        use crate::search::PrSameScope::*;
+        let rules = [Region, RegionScaled, RegionDatabase, Protein, RegionLengthScaled];
+        for (position, rule) in rules.into_iter().enumerate() {
+            let bytes = bincode::serialize(&rule).unwrap();
+            assert_eq!(bytes, (position as u32).to_le_bytes(), "{rule}");
+        }
+    }
+
     /// A rule a later kmerseek added at the end of `PrSameScope` is stored as the next
-    /// position, 4 (bincode writes a variant as its position, a 4-byte little-endian u32).
+    /// position, 5 (bincode writes a variant as its position, a 4-byte little-endian u32).
     /// It reads as a rule this version does not know instead of stopping every load: no
     /// fits are read, and a fit cannot be stored.
     #[test]
@@ -2965,7 +2978,8 @@ mod tests {
         let index = ProteomeIndex::new(dir.path().join("u.db"), 10, 1, "protein20", false)?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
         index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
-        index.db.put(super::PR_SAME_RULE_KEY, 4u32.to_le_bytes())?;
+        // Every position up to 4 is a rule this version knows; 5 is one it does not.
+        index.db.put(super::PR_SAME_RULE_KEY, 5u32.to_le_bytes())?;
         assert_eq!(index.pr_same_rule()?, None);
         assert_eq!(index.ka_calibrations()?, Vec::new());
         let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02));
@@ -5154,7 +5168,10 @@ mod tests {
         };
         assert_eq!(
             index_filename("x.fasta", &settings),
-            "x.fasta.hp_lehninger2.k15.scaled1.nolowcomplexity.pr-same-from-region-database.kmerseek.rocksdb"
+            concat!(
+                "x.fasta.hp_lehninger2.k15.scaled1.nolowcomplexity",
+                ".pr-same-from-region-database.kmerseek.rocksdb"
+            )
         );
         let region = FilenameSettings {
             remove_low_complexity: false,

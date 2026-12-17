@@ -876,7 +876,8 @@ pub fn calibrate_index(
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             searcher.index().put_ka_calibration(fit)?;
             eprintln!(
-                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop} --pr-same-from {rule}"
+                "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
+                 --extend-xdrop {xdrop} --pr-same-from {rule}"
             );
             if let Some(path) = survival_out {
                 write_survival_csv(path, fit, &report, rule).map_err(|e| {
