@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- When regions are chained (`--chain-max-gap`), `kmerseek search` also keeps a pair whose best region before chaining passes `--max-evalue`. A chain's sum-statistic E-value can be higher than its strongest member's, so in 0.6.0 turning chaining on could drop a pair that the same search without chaining kept.
-- `scripts/visualize_hits.py` and `scripts/visualize_search.py` stop with a message naming the kmerseek version when the search CSV has no `region_evalue` column, instead of a bare `KeyError`.
-- `bench/speed.sh` searches with `--max-evalue inf`, so its hit list depends only on how regions are found. The baseline in `bench/baseline_hits.tsv.gz` was written under 0.5's filter and must be recorded again once.
-- The README's CED-9 example page is made again with 0.6.0: at the default `--max-evalue 10` it shows 10 of the 25 targets, ranked by lowest region E-value.
+- With `--chain-max-gap`, a chain whose E-value would be higher than its strongest member's is not made; its members stay separate rows. A chain's E-value adds its members' scores and then charges for the chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak member can cost more than it adds. In 0.6.0 such a chain could drop a pair that the same search without chaining kept, or write a pair whose rows were all above `--max-evalue`. On the 25 BCL-2-like test proteins (hp, k=12, `--extend-mismatch-penalty 2 --ka-k 0.03 --pr-same-from pair --chain-max-gap 100 --chain-max-shift 50`), BCL-xL against BOK has a best region at E = 4.7e-4, which chained with a weak region at E = 36 would get 1.3e-3; at `--max-evalue 1e-3` 0.6.0 dropped the pair.
+- `scripts/visualize_hits.py` and `scripts/visualize_search.py` stop, before writing anything, with a message when the search CSV has no `region_evalue_source` column (kmerseek before 0.5). Before, a 0.4 CSV ranked every target at an E-value of inf, in name order, and an older one raised a bare `KeyError`.
+- `scripts/kmerseek_hits_template.html`: the page header says the proteins it counts are the ones the search reported, and the legend lists USalign's residue pairs only when the page has structures.
+- `bench/speed.sh` and `bench/profile.sh` search with `--max-evalue inf`, so the hit list depends only on how regions are found. The baseline in `bench/baseline_hits.tsv.gz` was written under 0.5's filter and must be recorded again once; `bench/README.md` says how to check it first.
+- The README's CED-9 example page is made again with 0.6.0, as an exact search (`--ka-queries 0`): at the default `--max-evalue 10` it shows 8 of the 25 targets, ranked by lowest region E-value.
 
 ## 0.6.0
 

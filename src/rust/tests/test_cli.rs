@@ -1779,19 +1779,43 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     Ok(())
 }
 
-/// No column of `kmerseek search` output holds `inf` or `NaN`, exact, extended with and
-/// without a positive lambda, or chained. A missing value is an empty field: an awk filter
-/// reads "inf" as 0, so `E <= 10000` kept every row that had no E-value. Every row has a
-/// `region_evalue` and a `region_evalue_source`, since the fixture stores its sequences.
-/// Turning chaining on never drops a target at any `--max-evalue`. A chain's sum-statistic
-/// E-value can be higher than its strongest member's own (a weak member adds less score than
-/// the extra chance of two regions), so the search also counts the members' best. Each cap
-/// tried is one target's lowest region E-value without chaining, so every target sits
-/// exactly at one cap. On this fixture no chain is worse than its best member, so this test
-/// also passes without that rule; it fixes the guarantee for any later change.
+/// Each pair's lowest `region_evalue` in a `kmerseek search` of every fixture protein against
+/// `index`, with `flags` and `--max-evalue cap`.
+fn lowest_evalue_per_pair(
+    index: &std::path::Path,
+    out: &std::path::Path,
+    flags: &[&str],
+    cap: &str,
+) -> Result<std::collections::BTreeMap<(String, String), f64>, Box<dyn std::error::Error>> {
+    kmerseek()
+        .args(["search", "--query", TEST_FASTA_GZ, "--target"])
+        .arg(index)
+        .arg("--output")
+        .arg(out)
+        .args(["--ksize", "12", "--alphabet", "hp", "--max-evalue", cap])
+        .args(flags)
+        .assert()
+        .success();
+    let mut lowest = std::collections::BTreeMap::new();
+    for record in csv::Reader::from_path(out)?.deserialize::<SearchResultCsv>() {
+        let record = record?;
+        let e = record.region_evalue.unwrap_or(f64::INFINITY);
+        let best = lowest.entry((record.query_name, record.target_name)).or_insert(e);
+        *best = f64::min(*best, e);
+    }
+    Ok(lowest)
+}
+
+/// Turning chaining on never drops a pair, and every written pair has a row at or below
+/// `--max-evalue`. A chain's E-value adds its members' scores and then charges for the
+/// chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak
+/// member can make it higher than its strongest member's own; such a chain is not made.
+/// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
+/// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
+/// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
+/// with --max-evalue inf, with and without the rule in `chain_regions`.)
 #[test]
-fn test_cli_chaining_never_drops_a_target_at_a_max_evalue() -> Result<(), Box<dyn std::error::Error>>
-{
+fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
     let index = temp_dir.path().join("target_index.db");
     kmerseek()
@@ -1800,50 +1824,24 @@ fn test_cli_chaining_never_drops_a_target_at_a_max_evalue() -> Result<(), Box<dy
         .args(["--ksize", "12", "--alphabet", "hp", "--ka-queries", "0"])
         .assert()
         .success();
-    // The extended search of test_cli_search_writes_no_inf, where chaining joins two regions.
     let extend = ["--extend-mismatch-penalty", "2", "--ka-k", "0.03", "--pr-same-from", "pair"];
-    let chain = ["--chain-max-gap", "30", "--chain-max-shift", "10"];
-    let search =
-        |name: &str,
-         extra: &[&str],
-         cap: &str|
-         -> Result<std::collections::BTreeMap<String, f64>, Box<dyn std::error::Error>> {
-            let out = temp_dir.path().join(format!("{name}.csv"));
-            kmerseek()
-                .args(["search", "--query", TEST_CED9_FASTA, "--target"])
-                .arg(&index)
-                .arg("--output")
-                .arg(&out)
-                .args(["--ksize", "12", "--alphabet", "hp", "--min-shared-kmers", "0"])
-                .args(extra)
-                .args(["--max-evalue", cap])
-                .assert()
-                .success();
-            let mut lowest = std::collections::BTreeMap::new();
-            for record in csv::Reader::from_path(&out)?.deserialize::<SearchResultCsv>() {
-                let record = record?;
-                let e = record.region_evalue.unwrap_or(f64::INFINITY);
-                let best = lowest.entry(record.target_name).or_insert(e);
-                *best = f64::min(*best, e);
-            }
-            Ok(lowest)
-        };
-    let unchained = search("all", &extend, "inf")?;
-    assert_eq!(unchained.len(), 25);
-    let chained_flags = [extend.as_slice(), chain.as_slice()].concat();
-    for (i, &cap_value) in unchained.values().enumerate() {
-        // `{:e}` writes the shortest text that reads back as the same f64.
-        let cap = format!("{cap_value:e}");
-        let plain = search(&format!("plain_{i}"), &extend, &cap)?;
-        // The cap is inclusive: exactly the targets at or below it are written.
-        assert_eq!(plain.len(), unchained.values().filter(|&&e| e <= cap_value).count());
-        let chained = search(&format!("chained_{i}"), &chained_flags, &cap)?;
-        let missing: Vec<_> = plain.keys().filter(|t| !chained.contains_key(*t)).collect();
-        assert!(missing.is_empty(), "at --max-evalue {cap} chaining drops {missing:?}");
-    }
+    let chain = [&extend[..], &["--chain-max-gap", "100", "--chain-max-shift", "50"]].concat();
+    let cap = "1e-3";
+    let plain = lowest_evalue_per_pair(&index, &temp_dir.path().join("plain.csv"), &extend, cap)?;
+    let chained = lowest_evalue_per_pair(&index, &temp_dir.path().join("chain.csv"), &chain, cap)?;
+    // 14 ordered pairs of the 25 proteins have a region at E <= 1e-3, all between Bcl-2
+    // family members or between BNIP3 and BNIP3L (printed by this search, hp k = 12).
+    assert_eq!(plain.len(), 14);
+    assert_eq!(chained, plain, "chaining changed which pairs pass or their lowest E-value");
+    let b2cl1_bok = chained.iter().find(|((q, t), _)| q.contains("B2CL1") && t.contains("BOK_"));
+    assert_eq!(b2cl1_bok.map(|(_, &e)| e), Some(0.000_470_471_629_575_944_74));
     Ok(())
 }
 
+/// No column of `kmerseek search` output holds `inf` or `NaN`, exact, extended with and
+/// without a positive lambda, or chained. A missing value is an empty field: an awk filter
+/// reads "inf" as 0, so `E <= 10000` kept every row that had no E-value. Every row has a
+/// `region_evalue` and a `region_evalue_source`, since the fixture stores its sequences.
 #[test]
 fn test_cli_search_writes_no_inf() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;

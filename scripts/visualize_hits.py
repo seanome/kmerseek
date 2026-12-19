@@ -206,11 +206,22 @@ def _union_coverage(regions):
     return covered
 
 
+OLD_CSV_MESSAGE = ("the search CSV has no region_evalue_source column, so it was written by "
+                   "kmerseek before 0.5; run the search again with kmerseek 0.6 or later")
+
+
+def require_current_csv(columns):
+    """Stop when a search CSV's `columns` lack region_evalue_source, which kmerseek 0.5 added.
+    kmerseek 0.4 wrote region_evalue as inf on every region it did not extend, so its targets
+    would all tie and be ranked by name."""
+    if "region_evalue_source" not in columns:
+        raise SystemExit(OLD_CSV_MESSAGE)
+
+
 def region_evalue(row):
     """A row's region_evalue, or infinity when the region has none (an empty field)."""
-    if "region_evalue" not in row:
-        raise ValueError("the search CSV has no region_evalue column, so it was written by "
-                         "kmerseek before 0.5; run the search again with kmerseek 0.6 or later")
+    if "region_evalue_source" not in row:
+        raise ValueError(OLD_CSV_MESSAGE)
     value = row["region_evalue"]
     return float("inf") if value is None or value == "" else float(value)
 
@@ -584,6 +595,7 @@ def main():
 
     lengths = read_fasta_lengths(args.query_fasta)
     lazy_rows = scan_csv(args.csv)
+    require_current_csv(lazy_rows.collect_schema().names())
 
     all_query_names = load_query_names(lazy_rows)
     query_names = resolve_query_names(args.query_name, all_query_names)

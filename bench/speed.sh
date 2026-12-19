@@ -9,7 +9,8 @@
 # Speed and memory of kmerseek, DIAMOND and MMseqs2 on one fixed benchmark: the 1,000
 # Swiss-Prot queries in bench/queries.fasta against all of Swiss-Prot 2026_03, 8 threads
 # each, one CPU node. The kmerseek setting is fixed too: hp_lehninger2, k=24, scaled 10,
-# extension on (--extend-mismatch-penalty 2). See bench/README.md.
+# extension on (--extend-mismatch-penalty 2), every pair written (--max-evalue inf). See
+# bench/README.md.
 #   sbatch bench/speed.sh        # from the repository root
 # Appends one row per tool and step to bench/ledger.tsv. Writes kmerseek's hit list,
 # sorted, to $OUT/kmerseek_hits.tsv and compares it with bench/baseline_hits.tsv.gz; with

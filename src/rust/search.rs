@@ -1058,8 +1058,8 @@ pub struct MatchedRegion {
     /// sampled k-mers are, so it is smaller: the region spans the whole exact match, but
     /// only the sampled k-mers count as observations. Extension (see `extend_regions`) adds
     /// residues that were not shared k-mers, so on an extended region it is smaller than
-    /// that formula too. The Poisson test compares this against `expected_shared_kmers`,
-    /// which is summed over the same sampled k-mers, so the two stay on the same footing.
+    /// that formula too. `enrichment` divides this by `expected_shared_kmers`, which is
+    /// summed over the same sampled k-mers, so the two stay on the same footing.
     pub n_shared: u32,
 
     /// Encoded positions inside the region where query and target disagree. Zero unless the
@@ -2028,8 +2028,8 @@ impl ProteinSearcher {
 
     /// Builds the per-position frequency prefix sums consumed by `region_expectation`. Runs
     /// once per query in `prepare_query`, not once per region per target: `search_one` calls
-    /// `compare` once per candidate target sharing the query, and each `compare` call rescopes
-    /// the Poisson test to every matched region, so without this the query's full k-mer set
+    /// `compare` once per candidate target sharing the query, and each `compare` call sums
+    /// the expectation over every matched region, so without this the query's full k-mer set
     /// would be rescanned target-count x region-count times instead of once.
     fn build_position_prefix(&self, query: &ProteinSketch) -> Vec<f64> {
         let total_signatures = self.stats.total_signatures as f64;
@@ -2527,9 +2527,6 @@ impl ProteinSearcher {
         self.set_pr_same(&mut result.matched_regions, query.sketch, target, classes.as_ref());
         // Query length for both E-values, in the positions matches are counted on.
         let m = class_sequence(query.sketch).map_or(0, <[u8]>::len) as f64;
-        // The members' own lowest E-value when chaining replaces them, so the pair is not
-        // judged on the chain alone (see the E-value check below).
-        let mut unchained_best = None;
 
         // Karlin-Altschul bits and E-value per region, on its own pr_same (`set_pr_same`).
         // Only meaningful with a mismatch penalty, which is the score's mismatch term.
@@ -2585,9 +2582,6 @@ impl ProteinSearcher {
                         n_t: t_enc.len() as f64,
                         n_targets: self.stats.total_signatures as f64,
                     };
-                    let mut members = result.matched_regions.clone();
-                    self.score_runs(&mut members, m);
-                    unchained_best = lowest_evalue(&members);
                     result.matched_regions =
                         chain_regions(std::mem::take(&mut result.matched_regions), &pair);
                 }
@@ -2600,14 +2594,11 @@ impl ProteinSearcher {
         }
         self.score_runs(&mut result.matched_regions, m);
 
-        // The pair stands or falls on its strongest region: the lowest E-value. A chain's
-        // sum-statistic E-value can be higher than its strongest member's own (a weak member
-        // adds less score than the extra chance of finding two regions), so a chained pair
-        // also counts its members' best: turning chaining on never drops a pair.
-        let best_evalue = [lowest_evalue(&result.matched_regions), unchained_best]
-            .into_iter()
-            .flatten()
-            .min_by(f64::total_cmp);
+        // The pair stands or falls on its strongest written region: the lowest E-value.
+        // `chain_regions` keeps a chain only when it is no worse than its strongest member, so
+        // turning chaining on never drops a pair.
+        let best_evalue =
+            result.matched_regions.iter().filter_map(|region| region.evalue).min_by(f64::total_cmp);
         if !filters.evalue_passes(best_evalue) {
             return None;
         }
@@ -3183,7 +3174,7 @@ fn exact_run_around(
 /// here as one region where the dense path reports two.
 ///
 /// `n_shared` counts only the sampled k-mers inside the run, since those are the observations
-/// the Poisson test's expectation is summed over.
+/// region's expected chance count of shared k-mers is summed over.
 ///
 /// The walk uses the encoded sequence, falling back to the raw one when no encoded copy is
 /// stored (the full alphabet encodes to itself, so `protein20` sketches keep only the raw
@@ -3488,7 +3479,7 @@ fn xdrop_walk(
 /// diagonal whose extended spans touch. See `ExtensionParams` for the why.
 ///
 /// `n_shared` is carried from the seeds (summed on merge) and never recomputed from the
-/// extended length, so the Poisson test keeps counting shared k-mers rather than residues.
+/// extended length, so it and the expected count still count shared k-mers, not residues.
 /// `n_mismatches` is recounted over the final span, with an ambiguous residue agreeing with
 /// either class it stands for. Regions come back sorted by query start.
 ///
@@ -3676,11 +3667,6 @@ pub struct ChainContext<'a> {
     pub n_targets: f64,
 }
 
-/// The lowest `evalue` among `regions`, or None when none has one.
-fn lowest_evalue(regions: &[MatchedRegion]) -> Option<f64> {
-    regions.iter().filter_map(|region| region.evalue).min_by(f64::total_cmp)
-}
-
 /// Chain colinear extended regions within `chain_max_gap` residues of each other on the
 /// query and `chain_max_shift` diagonals apart into one region, scored with
 /// Karlin-Altschul sum statistics.
@@ -3705,6 +3691,11 @@ fn lowest_evalue(regions: &[MatchedRegion]) -> Option<f64> {
 /// Members must each have a positive normalised score: the sum statistic assumes it, and
 /// a member at or below 0 lowers the sum, which would give the chain a worse E-value than
 /// its strongest member alone. Such a region stays its own row and closes the open chain.
+/// Even with every member positive, the sum statistic charges for the chance of finding that
+/// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
+/// is higher than its strongest member's own is not made, and its members stay separate rows.
+/// So the lowest E-value among the rows never rises when chaining is turned on, and a search
+/// that keeps a pair by that value keeps it with chaining too.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -3755,6 +3746,13 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
         let r = chain.len() as u32;
         let t_sum: f64 = chain.iter().map(normalised).sum();
         let ln_p = karlin_altschul_sum_ln_p(t_sum, r);
+        let chain_evalue = ln_p.exp() * pair.n_targets;
+        // Worse than its strongest member alone: the members stay separate rows.
+        let best_member = chain.iter().filter_map(|x| x.ka_evalue).min_by(f64::total_cmp);
+        if best_member.is_some_and(|best| chain_evalue > best) {
+            out.append(chain);
+            return;
+        }
         let first = &chain[0];
         let last = &chain[chain.len() - 1];
         let (qs, qe) = (first.start as usize, last.end as usize);
@@ -3778,7 +3776,7 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
         merged.subseq = q_raw[qs..qe].to_string();
         merged.target_subseq = t_raw[ts..te].to_string();
         merged.moltype_seq = String::from_utf8_lossy(&t[ts..te]).into_owned();
-        merged.ka_evalue = Some(ln_p.exp() * pair.n_targets);
+        merged.ka_evalue = Some(chain_evalue);
         // Bits on the same scale as a single region, whose bits are (lambda S - ln K) / ln 2.
         // For one member -ln P = lambda S - ln(K m n_t), so adding ln(m n_t) back puts the
         // size of the search where a single region has it: in the E-value, not the bits.

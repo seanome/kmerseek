@@ -74,11 +74,15 @@ def test_ranking_is_each_targets_lowest_region_evalue(rows):
     assert min(stat.values()) == stat[rtn3]
 
 
-def test_ranking_refuses_a_csv_without_region_evalue(rows):
+def test_ranking_refuses_a_csv_from_before_0_5(rows):
+    # kmerseek 0.4 wrote region_evalue (inf where a region was not extended) but no
+    # region_evalue_source, so the check is on the column 0.5 added.
     _, rows = rows
-    old = [{k: v for k, v in r.items() if k != "region_evalue"} for r in rows]
+    old = [{k: v for k, v in r.items() if k != "region_evalue_source"} for r in rows]
     with pytest.raises(ValueError, match="kmerseek before 0.5"):
         vs.ranking(old)
+    with pytest.raises(SystemExit, match="kmerseek before 0.5"):
+        vs.require_current_csv(list(old[0]))
 
 
 def test_ranking_puts_an_empty_region_evalue_last(rows):
@@ -129,6 +133,9 @@ def test_coverage_counts_entries_per_query_residue(rows):
     _, rows = rows
     cov = vs.coverage(rows, query_length=280, ksize=12, solid_identical=5)
     assert len(cov["any"]) == 280 and len(cov["solid"]) == 280
+    # 13 targets have a region longer than k = 12 over CED-9 residue 174: B2CL1, B2CL2,
+    # B2L13, BAK, BBC3, BCL2, BNIP2, BOK, FBX10, FKBP8, MCL1, RTN3 and XIAP (counted from the
+    # fixture CSV's region_start, region_end and region_length).
     assert max(cov["any"]) == 13
     assert cov["any"].index(max(cov["any"])) == 173  # 0-based: residue 174, inside BH1
     assert max(cov["solid"]) == 3

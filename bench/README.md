@@ -15,7 +15,7 @@ an AMD EPYC 7742, with 8 threads.
 |---|---|
 | Queries | `queries.fasta`: 1,000 Swiss-Prot proteins, md5 `a4f84f1f590c917616982eef85435b85`. The same file as notebook 239 in 2024-kmerseek-analysis, drawn with Python `random.seed(0); random.sample(records, 1000)` |
 | Target | Swiss-Prot 2026_03, `uniprot_sprot.fasta.gz`, md5 `bc9d398533e6df582b563c6c03093bd0`, 575,748 proteins, 209,017,843 residues |
-| kmerseek | `--alphabet hp_lehninger2 --ksize 24 --scaled 10 --extend-mismatch-penalty 2` (extension on, other options at their defaults) |
+| kmerseek | `--alphabet hp_lehninger2 --ksize 24 --scaled 10 --extend-mismatch-penalty 2` (extension on), then `--max-evalue inf` for the search, so every pair is written; other options at their defaults |
 | DIAMOND 2.2.6 | `makedb -p 8`, then `blastp --sensitive -p 8` |
 | MMseqs2 18.8cc5c | `createdb`, `createindex --threads 8`, then `easy-search -s 5.7 --threads 8` |
 | Machine | one Sherlock CPU node, 8 CPUs, 180 GB; the node name and CPU model go on every ledger row |
@@ -67,9 +67,19 @@ count, sorted bytewise. `speed.sh` writes the same file for every run and compar
 for byte. The second run, on unchanged search code, printed `HITS IDENTICAL`.
 
 This baseline was written under kmerseek 0.5's filter, which kept a pair by its Poisson
-p-value or region score. From 0.6.0 `speed.sh` searches with `--max-evalue inf`, which writes
-every pair, so its first run prints `HITS DIFFER`; copy that run's `kmerseek_hits.tsv`,
-gzipped, over `baseline_hits.tsv.gz` and later runs compare against it.
+p-value or region score and wrote every region of a kept pair. Since the release after 0.6.0,
+`speed.sh` searches with `--max-evalue inf`, which writes every pair, so its first run prints
+`HITS DIFFER`. If region finding is unchanged since bc3348a, every old line is still in the
+new list. Check that this prints nothing, from the run's output folder, and explain any line
+it does print before going on:
+
+```bash
+LC_ALL=C comm -23 <(gzip -dc bench/baseline_hits.tsv.gz | tail -n +2) <(tail -n +2 kmerseek_hits.tsv)
+```
+
+Then delete `baseline_hits.tsv.gz`; the next run writes a new one, and later runs compare
+against it. Search times in `ledger.tsv` from that run on are for a search that writes every
+pair, so they do not compare with the earlier search rows.
 
 ## Where the search time goes
 

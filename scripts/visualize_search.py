@@ -55,6 +55,7 @@ from visualize_hits import (
     iter_query_rows,
     load_query_names,
     load_rows_for_queries,
+    require_current_csv,
     resolve_query_names,
     safe_filename,
     scan_csv,
@@ -392,13 +393,15 @@ def main():
     args = _build_arg_parser().parse_args()
     kmerseek = find_kmerseek(args.kmerseek)
     lazy = scan_csv(args.csv)
+    require_current_csv(lazy.collect_schema().names())
     names = resolve_query_names(args.query_name, load_query_names(lazy))
     report = SearchReport(args, kmerseek, load_domains(args.domains))
     os.makedirs(args.output_dir, exist_ok=True)
     for query_name, rows in iter_query_rows(load_rows_for_queries(lazy, names)):
         path = os.path.join(args.output_dir, f"{safe_filename(query_name)}.kmerseek_hits.html")
+        html = report.render(query_name, rows)
         with open(path, "w") as fh:
-            fh.write(report.render(query_name, rows))
+            fh.write(html)
         print(path)
 
 
