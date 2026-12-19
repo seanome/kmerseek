@@ -153,8 +153,8 @@ pub struct FilenameSettings<'a> {
 /// WHY the `.nolowcomplexity` and `.pr-same-from-<rule>` segments: both settings exist for
 /// A/B comparison, so indexing the same FASTA with and without one must not resolve to the
 /// same path, or the second build would find the first in its way. Every rule, the default
-/// `pair` included, gets its segment: kmerseek 0.5.1 named a `region` index with no
-/// segment, so a name without one always means an index that stores no rule.
+/// `region-length-scaled` included, gets its segment. kmerseek 0.5.1 named a `region` index
+/// with no segment, so a name without one always means an index that stores no rule.
 pub fn index_filename(base_name: &str, settings: &FilenameSettings) -> String {
     let FilenameSettings { moltype, ksize, scaled, remove_low_complexity, rule } = *settings;
     let low_complexity = if remove_low_complexity { ".nolowcomplexity" } else { "" };

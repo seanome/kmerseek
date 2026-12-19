@@ -1546,8 +1546,8 @@ impl ProteinSearcher {
     }
 
     /// Count each region's `pr_same` from where `scope` says. See `PrSameScope`. A searcher
-    /// starts with the index's stored rule (`index_pr_same_rule`), or `Pair` when this
-    /// version does not know it. With another rule the K of the index's stored fits does
+    /// starts with the index's stored rule (`index_pr_same_rule`), or `RegionLengthScaled`
+    /// when the rule is unknown. With another rule the K of the index's stored fits does
     /// not apply, and `resolve_ka` does not use it; their penalty and give-up margin still
     /// choose how regions are extended, since neither depends on Pr(same).
     /// `RegionDatabase` is refused when the index holds no usable class composition: every

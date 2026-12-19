@@ -540,9 +540,9 @@ def _build_arg_parser():
 
 def _cap_to_top_targets(hits, max_hits, evalues):
     """Keep only hits belonging to the top max_hits distinct targets, ranked by
-    each target's lowest region E-value (ties broken by containment) -- capping by
-    hit-span count instead would let one heavily-fragmented target crowd out every
-    other target."""
+    each target's lowest region E-value, then containment, then target name.
+    Capping by hit-span count would let one heavily-fragmented target crowd out
+    every other target."""
     target_names = {h["target_name"] for h in hits}
     if max_hits is None or len(target_names) <= max_hits:
         return hits
@@ -552,7 +552,7 @@ def _cap_to_top_targets(hits, max_hits, evalues):
             best_containment.get(h["target_name"], 0.0), h["containment"])
     top_targets = set(sorted(
         target_names,
-        key=lambda t: (evalues[t], -best_containment[t]),
+        key=lambda t: (evalues[t], -best_containment[t], t),
     )[:max_hits])
     return [h for h in hits if h["target_name"] in top_targets]
 

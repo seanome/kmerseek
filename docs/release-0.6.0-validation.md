@@ -2,6 +2,8 @@
 
 The review fixes from PRs 174–177 are propagated through the release stack. The release
 changelog conflict is resolved. PR 173's fitted run E-value remains excluded.
+The [two-round review report](release-0.6.0-review.md) records the independent reviews,
+confirmed fixes and checks.
 
 ## Filter comparison on Sherlock
 
@@ -54,9 +56,11 @@ coverage remain unchanged. BAD is the additional target in the new fixture.
 - Rust build succeeds; the binary reports `kmerseek 0.6.0`.
 - Rust tests: 431 library tests passed, 4 figure-generation tests ignored; 4 binary tests
   and 9 documentation tests passed. Tests ran with two threads.
-- Python: 103 passed, including the report integration test against the built binary.
+- Python: 116 passed, including the report integration test against the built binary
+  and profiling percentile boundaries, empty input, boundary ties, and stable hit ordering.
 - `cargo fmt --check` and `cargo clippy --all-targets --no-default-features -- -D warnings` pass.
 - Shell syntax, diff whitespace, and duplicate top-level Python definitions checked.
 - Full CI now runs for pull requests targeting feature branches as well as `main`.
 
-The release image and tag are not created by this validation. They follow the release merge.
+The [release image verification](release-0.6.0-image.md) records the post-merge build,
+published digest, and completed real-data container test.

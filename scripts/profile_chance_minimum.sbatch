@@ -62,7 +62,7 @@ done
 # Share of the unfiltered pairs each cutoff keeps: all pairs, and the pairs whose lowest region
 # E-value is in the lowest 1% and lowest 10% of the unfiltered run of the same index.
 python3 - "$OUT" <<'PY' > "$OUT/kept.tsv"
-import csv, sys
+import csv, math, sys
 out = sys.argv[1]
 def pairs(name):
     best = {}
@@ -73,20 +73,22 @@ def pairs(name):
             best[key] = min(best.get(key, float("inf")), evalue)
     return best
 print("alphabet\tk\tcutoff\tpairs\tpairs_kept_fraction\ttop1pct_kept_fraction"
-      "\ttop10pct_kept_fraction\ttop1pct_max_evalue\ttop10pct_max_evalue")
+      "\ttop10pct_kept_fraction\ttop1pct_max_evalue\ttop10pct_max_evalue\ttop1pct_pairs\ttop10pct_pairs")
 for alphabet, k, cutoffs in [("protein20", 10, ["1e-6"]),
                              ("hp_lehninger2", 19, ["1e-2", "1e-4", "1e-6", "1e-8"])]:
     full = pairs(f"{alphabet}.k{k}.none")
+    if not full:
+        raise ValueError("Unfiltered search contains no query-target pairs")
     evalues = sorted(full.values())
-    # The n - floor(0.99 n) lowest, as many as the highest-score cut of 0.5.x kept.
-    n = len(evalues)
-    cut1, cut10 = evalues[n - int(0.99 * n) - 1], evalues[n - int(0.90 * n) - 1]
+    # Include the requested count, plus all pairs tied at its boundary.
+    cut1, cut10 = (evalues[max(1, math.ceil(fraction * len(evalues))) - 1]
+                  for fraction in (0.01, 0.10))
     top1 = [p for p, v in full.items() if v <= cut1]
     top10 = [p for p, v in full.items() if v <= cut10]
     for cutoff in ["none"] + cutoffs:
         kept = pairs(f"{alphabet}.k{k}.{cutoff}")
         frac = lambda keys: sum(p in kept for p in keys) / len(keys)
         print(alphabet, k, cutoff, len(kept), f"{len(kept) / len(full):.4f}", f"{frac(top1):.4f}",
-              f"{frac(top10):.4f}", f"{cut1:.3g}", f"{cut10:.3g}", sep="\t")
+              f"{frac(top10):.4f}", f"{cut1:.3g}", f"{cut10:.3g}", len(top1), len(top10), sep="\t")
 PY
 cat "$OUT/timing.tsv" "$OUT/kept.tsv"
