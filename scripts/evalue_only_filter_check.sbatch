@@ -6,8 +6,9 @@
 #SBATCH --mem=16G
 #SBATCH --time=01:30:00
 #SBATCH --output=evalue_only_filter_%j.log
-# Which pairs the search keeps under the 0.6.0 release's filter (whole-protein Poisson
-# p <= 0.05 or best region Poisson score >= 1.3) and under this branch's --max-evalue 10.
+# Which pairs the search keeps under the Poisson filter (whole-protein Poisson p < 0.05 or
+# best region Poisson score > 1.3), as in commit 7fc7174 of release-0.6.0 just before
+# PR 179, and under this branch's --max-evalue 10.
 # Queries: the 25 BCL-2-like proteins of the test fixture. Targets: the same 25 plus their
 # 500 dipeptide shuffles (20 each, scripts/shuffle_fasta_2mer.py --seed 1). A query's own
 # 20 shuffles are left out, as in README "One cutoff across alphabets". Each kept pair is
@@ -15,7 +16,6 @@
 #   bcl2_family  both proteins hold a Pfam Bcl-2 domain (PF00452): 10 proteins, 90 pairs
 #   other_real   two fixture proteins, at least one without the Bcl-2 domain: 510 pairs
 #   decoy        a shuffle of another fixture protein: 25 x 480 = 12,000 pairs
-# Also rewrites scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv with this branch.
 # Run from the repository root, on this branch:
 #   sbatch scripts/evalue_only_filter_check.sbatch
 # Writes evalue_only_filter/kept.tsv and prints it to the log.
@@ -30,26 +30,23 @@ OUT=$PWD/evalue_only_filter
 command rm -rf "$OUT"
 mkdir -p "$OUT"
 
-# Two builds: this branch, and the release branch it merges into.
+# Two builds: this branch, and the fixed commit with the Poisson filter. A pinned commit,
+# not the release branch, which holds the E-value filter once PR 179 merges.
+OLD_COMMIT=7fc717401f1b08f7454641ded436677ac0b9efb8
 cargo build --release --bin kmerseek
 NEW=$PWD/target/release/kmerseek
 git fetch -q origin olgabot/release-0.6.0
-OLD_SRC=$OUT/release-0.6.0
-git worktree add -q --detach "$OLD_SRC" origin/olgabot/release-0.6.0
+OLD_SRC=$OUT/poisson-filter
+# A plain copy of that commit's files: Sherlock's default git (1.8) has no `git worktree`,
+# and a copy inside $OUT goes away with the rm -rf above on the next run.
+mkdir -p "$OLD_SRC"
+git archive "$OLD_COMMIT" | tar -x -C "$OLD_SRC"
 (cd "$OLD_SRC" && CARGO_TARGET_DIR=$OUT/target_old cargo build --release --bin kmerseek)
 OLD=$OUT/target_old/release/kmerseek
 
 FIXTURE=tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz
 DECOYS=tests/testdata/fasta/bcl2_25_shuffled_2mer_20x_seed1.fasta.gz
 { gzip -dc "$FIXTURE"; gzip -dc "$DECOYS"; } > "$OUT/targets.fasta"
-
-# The visualize_search fixture: CED-9 against the 25 proteins, exact, every pair written.
-"$NEW" index --input "$FIXTURE" --output "$OUT/fixture_idx.db" --ksize 12 \
-    --alphabet hp_lehninger2
-"$NEW" search --query tests/testdata/fasta/ced9.fasta --target "$OUT/fixture_idx.db" \
-    --output scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv --ksize 12 \
-    --alphabet hp_lehninger2 --min-shared-kmers 0 --extend-mismatch-penalty 0 \
-    --max-evalue inf
 
 for spec in hp_lehninger2:15 gbmr4:10 protein20:5; do
     alphabet=${spec%:*}
@@ -88,7 +85,7 @@ def kind(query, target):
 totals = {"bcl2_family": 90, "other_real": 510, "decoy": 12_000}
 print("alphabet\tk\tfilter\tbcl2_family\tother_real\tdecoy")
 for alphabet, k in [("hp_lehninger2", 15), ("gbmr4", 10), ("protein20", 5)]:
-    for build, label in [("old", "release 0.6.0 (Poisson)"), ("new", "E <= 10"), ("all", "every pair")]:
+    for build, label in [("old", "Poisson filter (7fc7174)"), ("new", "E <= 10"), ("all", "every pair")]:
         pairs = set()
         with open(f"{out}/{alphabet}.k{k}.{build}.csv") as f:
             for row in csv.DictReader(f):
@@ -100,4 +97,3 @@ for alphabet, k in [("hp_lehninger2", 15), ("gbmr4", 10), ("protein20", 5)]:
                 counts[key] += 1
         print(alphabet, k, label, *(f"{counts[key]} of {totals[key]}" for key in totals), sep="\t")
 PY
-git worktree remove --force "$OLD_SRC"

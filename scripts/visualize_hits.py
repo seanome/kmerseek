@@ -208,6 +208,9 @@ def _union_coverage(regions):
 
 def region_evalue(row):
     """A row's region_evalue, or infinity when the region has none (an empty field)."""
+    if "region_evalue" not in row:
+        raise ValueError("the search CSV has no region_evalue column, so it was written by "
+                         "kmerseek before 0.5; run the search again with kmerseek 0.6 or later")
     value = row["region_evalue"]
     return float("inf") if value is None or value == "" else float(value)
 

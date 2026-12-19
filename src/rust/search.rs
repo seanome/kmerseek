@@ -2484,8 +2484,8 @@ impl ProteinSearcher {
             );
         }
 
-        // Rescope the same Poisson test to each matched region individually, so a tight local
-        // match doesn't get diluted by the whole protein's k-mer count.
+        // Each matched region's own expected chance count of shared k-mers, enrichment and IDF
+        // sums, so a tight local match is not diluted by the whole protein's k-mer count.
         let scoring_timer = Timer::start(Step::RegionScoring);
         let ksize = query.sketch.protein_ksize() as usize;
         // Listing the shared windows costs (query copies × target copies) per repeated
@@ -2525,6 +2525,9 @@ impl ProteinSearcher {
         self.set_pr_same(&mut result.matched_regions, query.sketch, target, classes.as_ref());
         // Query length for both E-values, in the positions matches are counted on.
         let m = class_sequence(query.sketch).map_or(0, <[u8]>::len) as f64;
+        // The members' own lowest E-value when chaining replaces them, so the pair is not
+        // judged on the chain alone (see the E-value check below).
+        let mut unchained_best = None;
 
         // Karlin-Altschul bits and E-value per region, on its own pr_same (`set_pr_same`).
         // Only meaningful with a mismatch penalty, which is the score's mismatch term.
@@ -2580,6 +2583,9 @@ impl ProteinSearcher {
                         n_t: t_enc.len() as f64,
                         n_targets: self.stats.total_signatures as f64,
                     };
+                    let mut members = result.matched_regions.clone();
+                    self.score_runs(&mut members, m);
+                    unchained_best = lowest_evalue(&members);
                     result.matched_regions =
                         chain_regions(std::mem::take(&mut result.matched_regions), &pair);
                 }
@@ -2592,9 +2598,14 @@ impl ProteinSearcher {
         }
         self.score_runs(&mut result.matched_regions, m);
 
-        // The pair stands or falls on its strongest region: the lowest E-value.
-        let best_evalue =
-            result.matched_regions.iter().filter_map(|region| region.evalue).min_by(f64::total_cmp);
+        // The pair stands or falls on its strongest region: the lowest E-value. A chain's
+        // sum-statistic E-value can be higher than its strongest member's own (a weak member
+        // adds less score than the extra chance of finding two regions), so a chained pair
+        // also counts its members' best: turning chaining on never drops a pair.
+        let best_evalue = [lowest_evalue(&result.matched_regions), unchained_best]
+            .into_iter()
+            .flatten()
+            .min_by(f64::total_cmp);
         if !filters.evalue_passes(best_evalue) {
             return None;
         }
@@ -3663,6 +3674,11 @@ pub struct ChainContext<'a> {
     pub n_targets: f64,
 }
 
+/// The lowest `evalue` among `regions`, or None when none has one.
+fn lowest_evalue(regions: &[MatchedRegion]) -> Option<f64> {
+    regions.iter().filter_map(|region| region.evalue).min_by(f64::total_cmp)
+}
+
 /// Chain colinear extended regions within `chain_max_gap` residues of each other on the
 /// query and `chain_max_shift` diagonals apart into one region, scored with
 /// Karlin-Altschul sum statistics.
@@ -4441,7 +4457,8 @@ mod tests {
             "min_shared_kmers: usize::MAX should reject every candidate"
         );
 
-        // No E-value is below the smallest positive f64, so this cap rejects every pair.
+        // Every pair here has an E-value far above the smallest positive f64, so this cap
+        // rejects them all. (A long enough exact run can underflow to 0 and would pass it.)
         let evalue_filtered = searcher.search(
             &query_signatures,
             &SearchFilters { max_evalue: f64::MIN_POSITIVE, ..SearchFilters::default() },
@@ -4611,7 +4628,8 @@ mod tests {
         // test_max_evalue_cuts -- --nocapture`; it changes only if the fixtures, k or the
         // run E-value do.
         assert_eq!(source, Some(EvalueSource::RunStep));
-        assert_eq!(best, 4.45414370760387);
+        // ln and powf may differ in the last bit between platforms, so compare to 1e-12.
+        assert_relative_eq!(best, 4.45414370760387, max_relative = 1e-12);
 
         let at = SearchFilters { max_evalue: best, ..SearchFilters::default() };
         assert!(bcl2_best(&searcher.search(&query_signatures, &at)?).is_some(), "kept at the cap");

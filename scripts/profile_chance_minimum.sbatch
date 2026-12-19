@@ -78,7 +78,9 @@ for alphabet, k, cutoffs in [("protein20", 10, ["1e-6"]),
                              ("hp_lehninger2", 19, ["1e-2", "1e-4", "1e-6", "1e-8"])]:
     full = pairs(f"{alphabet}.k{k}.none")
     evalues = sorted(full.values())
-    cut1, cut10 = evalues[int(0.01 * len(evalues))], evalues[int(0.10 * len(evalues))]
+    # The n - floor(0.99 n) lowest, as many as the highest-score cut of 0.5.x kept.
+    n = len(evalues)
+    cut1, cut10 = evalues[n - int(0.99 * n) - 1], evalues[n - int(0.90 * n) - 1]
     top1 = [p for p, v in full.items() if v <= cut1]
     top10 = [p for p, v in full.items() if v <= cut10]
     for cutoff in ["none"] + cutoffs:

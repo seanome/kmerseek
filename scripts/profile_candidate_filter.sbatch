@@ -78,7 +78,9 @@ def pairs(cap):
     return best
 full = pairs("none")
 evalues = sorted(full.values())
-cut1, cut10 = evalues[int(0.01 * len(evalues))], evalues[int(0.10 * len(evalues))]
+# The n - floor(0.99 n) lowest, as many as the highest-score cut of 0.5.x kept.
+n = len(evalues)
+cut1, cut10 = evalues[n - int(0.99 * n) - 1], evalues[n - int(0.90 * n) - 1]
 top1 = [k for k, v in full.items() if v <= cut1]
 top10 = [k for k, v in full.items() if v <= cut10]
 print("cap\tpairs\tpairs_kept_fraction\ttop1pct_kept_fraction\ttop10pct_kept_fraction"

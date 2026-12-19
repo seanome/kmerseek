@@ -145,8 +145,9 @@ the whole match, never a fragment. A match none of whose k-mers survived is miss
 A region with `n` k-mers survives with probability `1 - (1 - 1/N)^n`: at
 `--scaled 5`, a 12-residue match at k=12 (one k-mer) is found 20% of the time, a
 19-residue match (8 k-mers) 83% of the time. The `region_n_shared_kmers` column then
-counts surviving k-mers, and the region Poisson score is computed against an
-expectation summed over the same survivors, so the two stay comparable.
+counts surviving k-mers, and the region's expected chance count of shared k-mers
+(`region_expected_shared_kmers`) is summed over the same survivors, so the two stay
+comparable.
 
 ![CED9 vs BCL2 regions at scaled 1, 2, 5 and 10](docs/images/scaled_region_survival.png)
 
@@ -193,9 +194,9 @@ What changes in the CSV: `region_start`/`region_end` and the target coordinates 
 the extended span, `region_length` with them; `region_n_shared_kmers` still counts
 exact shared k-mers (the seeds), so it no longer equals `region_length - ksize + 1`;
 and a new column `region_n_mismatches` says how many positions inside the region
-disagree. The region Poisson score keeps counting exact k-mers against the expectation
-summed over the extended span, so extension can only make a region's score more
-conservative. With `--extend-mismatch-penalty 0` every region is exact and
+disagree. The region's expected chance count of shared k-mers is summed over the
+extended span while its shared k-mer count stays exact, so extension can only make that
+comparison more conservative. With `--extend-mismatch-penalty 0` every region is exact and
 `region_n_mismatches` is 0.
 
 Two more columns come with extension. `region_ka_bits` and `region_ka_evalue` score the
@@ -265,10 +266,15 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 `kmerseek search` writes a target only if its lowest `region_evalue` is at most
 `--max-evalue`, 10 by default (BLAST's default). Every region of a written target is
 written, including regions above the cutoff. `--max-evalue inf` writes every target that
-passes the other filters. On 25 BCL-2-like proteins against 500 decoys, E <= 10 let
-157 to 210 chance pairs of 12,000 through, depending on the alphabet (a calibrated E-value would let 240 through), so
-expect a few chance targets per query at the default; cut lower in the CSV for a stricter
-list.
+passes the other filters. In an exact search of 25 BCL-2-like proteins against 500 decoys
+(each one of those proteins shuffled so it keeps its counts of adjacent residue pairs; see
+"One cutoff across alphabets" below), E <= 10 let 157 to 210 chance pairs of 12,000
+through, depending on the alphabet, where an E-value that counted chance exactly would let
+240 through. So expect a few chance targets per query at the default; cut lower in the CSV
+for a stricter list. For CED-9 against those 25 proteins in an exact search
+(`hp_lehninger2`, k=12), E <= 10 keeps 8 of them, 4 with a Pfam Bcl-2 domain:
+
+![Each target's lowest region E-value for CED-9 against the 25 BCL-2-like proteins, against the --max-evalue 10 cut](docs/images/evalue_cut_ced9_bcl2_25_hp_k12.png)
 
 Every row is one matched region, and every row gets an E-value. `region_ka_evalue` and
 `region_run_evalue` are the number of regions at least this good that an unrelated query
@@ -769,7 +775,7 @@ overlapping sliding-window matches that the hit track becomes a wall of fragment
 same FASTA used as the search query. Omit `--query-name` to render one PNG+SVG pair
 per query found in the CSV. `--min-containment` and `--max-hits` are off by default
 (every hit, for every target, is drawn); `--max-hits N` caps the figure to the top N
-*distinct targets* by BH-corrected q-value, most significant first (all of a kept
+*distinct targets* by lowest region E-value, lowest first (all of a kept
 target's hit spans are still shown, so one heavily-fragmented target can't crowd out
 the others) -- use it to tame proteome-scale searches where a gene can have dozens of
 distinct hits. See
@@ -867,10 +873,11 @@ data as JSON.
 Example, CED-9 searched against the 25 BCL-2-like proteins in `tests/testdata/fasta`
 at `hp_lehninger2`, k=15, with Pfam domains:
 [docs/examples/ced9_kmerseek_hits_example.html](https://htmlpreview.github.io/?https://github.com/seanome/kmerseek/blob/main/docs/examples/ced9_kmerseek_hits_example.html).
-15 of the 25 share a 15-mer with CED-9. BCL-2's longest run is the BH1 motif, 19
-residues with 5 identical, on the USalign residue pairs; the q-value ranks it 8th,
-behind runs that are longer but polar-rich and off the structure (RTN3: 23 residues,
-2 identical, 14 polar). The q-value scores a run by its length alone. The commands, on files in this repository:
+At the default `--max-evalue 10` the search writes 10 of the 25, 6 of them with a Pfam
+Bcl-2 domain (B2CL2, BAK, B2CL1, BCL2, BAX, MCL1). BCL-2's best region overlaps the BH1
+motif, at E = 5.9, and ranks 7th: three of the six targets above it (BNIP2, RTN3, FBX10)
+have no Bcl-2 domain. The page was made without `--structures`, so it has no TM-score
+column. The commands, on files in this repository:
 
 ```bash
 kmerseek index -i tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz \

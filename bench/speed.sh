@@ -75,9 +75,11 @@ measure() {
 measure kmerseek index "km.db" "$BIN" index --input db.fasta --output km.db \
     --ksize $KSIZE --alphabet $ALPHABET --scaled $SCALED --extend-mismatch-penalty $PENALTY \
     --pr-same-from region
+# Every pair is written (--max-evalue inf), so the hit list below depends only on how
+# regions are found, not on the E-value cut.
 measure kmerseek search "" "$BIN" search --query "$QUERIES" --target km.db \
     --ksize $KSIZE --alphabet $ALPHABET --extend-mismatch-penalty $PENALTY \
-    --output km_hits.csv
+    --max-evalue inf --output km_hits.csv
 
 # The correctness gate: query, target, both regions and n_shared, one line per region,
 # sorted bytewise so two runs compare with cmp. Python's csv module, because protein

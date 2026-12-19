@@ -257,9 +257,11 @@ enum Commands {
 
         /// Report a pair only if its lowest region_evalue is at most this: the number of
         /// regions at least this strong expected by chance in the whole search. 10, the
-        /// default, is BLAST's default; on 25 BCL-2-like proteins against 500 decoys it let
-        /// 157 to 210 chance pairs of 12,000 through, depending on the alphabet. Pass inf to
-        /// report every pair, including one whose regions have no E-value.
+        /// default, is BLAST's default. In an exact search of 25 BCL-2-like proteins against
+        /// 500 decoys (the same proteins shuffled, keeping their counts of adjacent residue
+        /// pairs) it let 157 to 210 chance pairs of 12,000 through, depending on the
+        /// alphabet. Pass inf to report every pair, including one whose regions have no
+        /// E-value.
         #[arg(long, default_value = "10", value_parser = parse_max_evalue)]
         max_evalue: f64,
 
@@ -277,7 +279,7 @@ enum Commands {
         /// A remote homolog conserves the HP pattern per position far better than it
         /// conserves any 23-residue stretch of it exactly, so an exact run is treated as a
         /// seed and extended until the give-up margin ends it (see --extend-xdrop).
-        /// The region's shared k-mer count and Poisson score still count exact k-mers only;
+        /// The region's shared k-mer count still counts exact k-mers only;
         /// `region_n_mismatches` reports how many positions inside the region disagree.
         /// Omit it to use the penalty the index's Karlin-Altschul fit was made for (2 unless
         /// the index was built with another), so every region gets an E-value with no fit

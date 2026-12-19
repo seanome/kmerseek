@@ -66,6 +66,11 @@ query region start and end, target region start and end, and the region's shared
 count, sorted bytewise. `speed.sh` writes the same file for every run and compares it byte
 for byte. The second run, on unchanged search code, printed `HITS IDENTICAL`.
 
+This baseline was written under kmerseek 0.5's filter, which kept a pair by its Poisson
+p-value or region score. From 0.6.0 `speed.sh` searches with `--max-evalue inf`, which writes
+every pair, so its first run prints `HITS DIFFER`; copy that run's `kmerseek_hits.tsv`,
+gzipped, over `baseline_hits.tsv.gz` and later runs compare against it.
+
 ## Where the search time goes
 
 The hot path is Rust. `profile.sh` sampled the search 999 times a second per thread
