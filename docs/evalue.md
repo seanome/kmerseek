@@ -20,7 +20,7 @@ bits = (λ_pair × r_database × S - ln K) / ln 2
 
 ## The default accepts more conservative scoring to limit low-complexity false positives
 
-The default accepts more conservative scoring to limit false positives from low-complexity regions. This can also lose true matches at a fixed cutoff; the decoy figure does not measure that sensitivity cost. **It is not the closest rule to the expected count in the BCL-2 decoy figure.** Panel c (`region-scaled`) calls 184, 238 and 231 chance pairs at E ≤ 10, closer to the expected 240 than panel d's 157, 209 and 210 under the default. These are counts for hp_lehninger2, gbmr4 and protein20, respectively. The ideal observed/expected ratio is 1; individual E-values are not supposed to converge to 1.
+This can also lose true matches at a fixed cutoff; the decoy figure does not measure that sensitivity cost. **It is not the closest rule to the expected count in the BCL-2 decoy figure.** Panel c (`region-scaled`) calls 184, 238 and 231 chance pairs at E ≤ 10, closer to the expected 240 than panel d's 157, 209 and 210 under the default. These are counts for hp_lehninger2, gbmr4 and protein20, respectively. The ideal observed/expected ratio is 1; individual E-values are not supposed to converge to 1.
 
 ![Chance-pair calibration: panel c is closer to the expected count than default panel d](images/run_evalue_step_bcl2_decoys.png)
 
