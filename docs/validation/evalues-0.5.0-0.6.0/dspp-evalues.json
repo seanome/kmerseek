@@ -1,0 +1,86 @@
+[
+  {
+    "version": "0.5.0",
+    "mode": "exact",
+    "mask": "none",
+    "evalue": 0.001662630747283817,
+    "region_present": true
+  },
+  {
+    "version": "0.6.0",
+    "mode": "exact",
+    "mask": "none",
+    "evalue": 0.0007249818317560843,
+    "region_present": true
+  },
+  {
+    "version": "0.5.0",
+    "mode": "exact",
+    "mask": "homopolymer",
+    "evalue": null,
+    "region_present": false
+  },
+  {
+    "version": "0.6.0",
+    "mode": "exact",
+    "mask": "homopolymer",
+    "evalue": null,
+    "region_present": false
+  },
+  {
+    "version": "0.5.0",
+    "mode": "exact",
+    "mask": "seg",
+    "evalue": null,
+    "region_present": false
+  },
+  {
+    "version": "0.6.0",
+    "mode": "exact",
+    "mask": "seg",
+    "evalue": null,
+    "region_present": false
+  },
+  {
+    "version": "0.5.0",
+    "mode": "extended",
+    "mask": "none",
+    "evalue": 0.001662630747283817,
+    "region_present": true
+  },
+  {
+    "version": "0.6.0",
+    "mode": "extended",
+    "mask": "none",
+    "evalue": 0.0007249818317560843,
+    "region_present": true
+  },
+  {
+    "version": "0.5.0",
+    "mode": "extended",
+    "mask": "homopolymer",
+    "evalue": 0.001662630747283817,
+    "region_present": true
+  },
+  {
+    "version": "0.6.0",
+    "mode": "extended",
+    "mask": "homopolymer",
+    "evalue": 0.0007249818317560843,
+    "region_present": true
+  },
+  {
+    "version": "0.5.0",
+    "mode": "extended",
+    "mask": "seg",
+    "evalue": null,
+    "region_present": false
+  },
+  {
+    "version": "0.6.0",
+    "mode": "extended",
+    "mask": "seg",
+    "evalue": null,
+    "region_present": false
+  }
+]
