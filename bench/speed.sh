@@ -9,7 +9,8 @@
 # Speed and memory of kmerseek, DIAMOND and MMseqs2 on one fixed benchmark: the 1,000
 # Swiss-Prot queries in bench/queries.fasta against all of Swiss-Prot 2026_03, 8 threads
 # each, one CPU node. The kmerseek setting is fixed too: hp_lehninger2, k=24, scaled 10,
-# extension on (--extend-mismatch-penalty 2). See bench/README.md.
+# extension on (--extend-mismatch-penalty 2), every pair written (--max-evalue inf). See
+# bench/README.md.
 #   sbatch bench/speed.sh        # from the repository root
 # Appends one row per tool and step to bench/ledger.tsv. Writes kmerseek's hit list,
 # sorted, to $OUT/kmerseek_hits.tsv and compares it with bench/baseline_hits.tsv.gz; with
@@ -75,9 +76,11 @@ measure() {
 measure kmerseek index "km.db" "$BIN" index --input db.fasta --output km.db \
     --ksize $KSIZE --alphabet $ALPHABET --scaled $SCALED --extend-mismatch-penalty $PENALTY \
     --pr-same-from region
+# Every pair is written (--max-evalue inf), so the hit list below depends only on how
+# regions are found, not on the E-value cut.
 measure kmerseek search "" "$BIN" search --query "$QUERIES" --target km.db \
     --ksize $KSIZE --alphabet $ALPHABET --extend-mismatch-penalty $PENALTY \
-    --output km_hits.csv
+    --max-evalue inf --output km_hits.csv
 
 # The correctness gate: query, target, both regions and n_shared, one line per region,
 # sorted bytewise so two runs compare with cmp. Python's csv module, because protein

@@ -434,7 +434,7 @@ function titles() {
   h1.appendChild(el("span", "dim", `${QL} aa, ${acc(Q.name.split(" ")[0])}; ${K}-mers in the ${R.moltype || "reduced"} alphabet`));
   h1.title = Q.name;
   const ALPHABET = R.moltype ? `${R.moltype} alphabet (${R.alphabet.replace(/ alphabet/i, "")})` : R.alphabet;
-  $("stats").textContent = (R.pair ? `${Q.label} against ${R.rows[0].label}: ${R.rows[0].n_shared} shared ${K}-mers in the ${ALPHABET}. ` : `${R.n_proteins} proteins (${R.n_entries} database entries) share ${K}-mers with the query in the ${ALPHABET}. `) +
+  $("stats").textContent = (R.pair ? `${Q.label} against ${R.rows[0].label}: ${R.rows[0].n_shared} shared ${K}-mers in the ${ALPHABET}. ` : `The search reported ${R.n_proteins} proteins (${R.n_entries} database entries) that share ${K}-mers with the query in the ${ALPHABET}. `) +
     `A shared ${K}-mer is ${K} consecutive residues with the same ${R.classes.map(c => c.label.split(" (")[0]).join("/")} pattern in both proteins; a run is 2 or more shared ${K}-mers in a row on one diagonal. ` +
     (R.pair ? "" : `Entries of one gene fold into one row; the ${R.rows.length} rows are the best by ${PRIMARY ? PRIMARY.label : "rank"}. Click a row for its dot plot and alignments.`);
   $("ident-filter").title = `Identical amino acids in the longest run, ${IDENT_HOW}, as a percentage`;
@@ -462,7 +462,7 @@ function legend() {
   if (R.moltype) add(el("span", null, ""), `alphabet ${R.moltype}: ${R.alphabet}; hover a letter in an alignment for its class`);
   add(el("b", "mid", "G"), `identical residue in an alignment (bold); | between the two ${ENC_LABEL} rows: same class; faded columns are the flanks outside the run; an outlined stretch is a sequence-box match`);
   if (!GAPPED) add(el("span", null, ""), `alignments are ungapped: a run is read straight off both sequences${R.extended ? ", extended past its exact seeds" : ""}`);
-  add(el("i", "path"), "residue pairs from superposing the two AlphaFold models with USalign, solid where USalign marks the pair close (:), dotted otherwise (dot plot)");
+  if (R.rows.some(r => r.tm_score !== null)) add(el("i", "path"), "residue pairs from superposing the two AlphaFold models with USalign, solid where USalign marks the pair close (:), dotted otherwise (dot plot)");
   add(el("i", "dotm"), `single shared ${K}-mer, not in any run (dot plot)`);
   add(el("span", null, ""), "under an open row, both full sequences with each run underlined in its bar's shade; a run lights up together in the plot, its alignment and the sequences");
 }
