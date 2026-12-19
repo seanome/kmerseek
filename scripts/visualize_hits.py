@@ -219,8 +219,9 @@ def _target_best_rows(rows):
     """{target_name: the CSV row of its strongest region}, one entry per distinct target.
 
     The strongest region is the one with the lowest region_evalue: the number of regions
-    at least this strong expected by chance in the whole search. `kmerseek search` keeps a
-    pair by the same number, so the plot ranks targets the way the search filtered them."""
+    at least this strong expected by chance for this query against the whole database.
+    `kmerseek search` keeps a pair by the same number, so the plot ranks targets the way
+    the search filtered them."""
     best = {}
     for row in rows:
         name = row["target_name"]

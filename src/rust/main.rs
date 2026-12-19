@@ -122,7 +122,7 @@ enum Commands {
         /// by the overlap of the two proteins' compositions, less as the region grows. Without
         /// --output, the generated index name ends in `.pr-same-from-<rule>.kmerseek.rocksdb`.
         /// An index made by kmerseek 0.5.1 or earlier stores no rule and reads as `region`.
-        #[arg(long, value_enum, default_value_t = PrSameScope::RegionLengthScaled)]
+        #[arg(long, value_enum, default_value_t)]
         pr_same_from: PrSameScope,
 
         /// Used only with `--ka-null database`, to decide where the fit stops. The same
@@ -256,12 +256,12 @@ enum Commands {
         max_shared_kmer_pvalue: Option<f64>,
 
         /// Report a pair only if its lowest region_evalue is at most this: the number of
-        /// regions at least this strong expected by chance in the whole search. 10, the
-        /// default, is BLAST's default. In an exact search of 25 BCL-2-like proteins against
-        /// 500 decoys (the same proteins shuffled, keeping their counts of adjacent residue
-        /// pairs) it let 157 to 210 chance pairs of 12,000 through, depending on the
-        /// alphabet. Pass inf to report every pair, including one whose regions have no
-        /// E-value.
+        /// regions at least this strong expected by chance for this query against the whole
+        /// database. 10, the default, is BLAST's default. In an exact search of 25 BCL-2-like
+        /// proteins against 500 decoys (the same proteins shuffled, keeping their counts of
+        /// adjacent residue pairs) it let 157 to 210 chance pairs of 12,000 through,
+        /// depending on the alphabet. Pass inf to report every pair, including one whose
+        /// regions have no E-value.
         #[arg(long, default_value = "10", value_parser = parse_max_evalue)]
         max_evalue: f64,
 
@@ -381,9 +381,9 @@ enum Commands {
 
         /// Where each region's chance of two positions sharing a class (`region_pr_same`, which
         /// sets both E-values) is counted from. Default: the rule stored in the index (`kmerseek
-        /// index --pr-same-from`, whose default is `region-length-scaled`; `region` for an index that stores
-        /// none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the two
-        /// whole proteins of the query-target pair, one value for every region of the
+        /// index --pr-same-from`, whose default is `region-length-scaled`; `region` for an index
+        /// that stores none, as kmerseek 0.5.1 made them). `pair` (also accepted as `protein`): the
+        /// two whole proteins of the query-target pair, one value for every region of the
         /// pair. On a long match between two low-complexity stretches, nearly all one class on
         /// both sides, its E-values are too small: 10 to 113 times for the run E-value on
         /// notebook 344's low-complexity proteins, and with extension far more (the DSPP decoy
@@ -399,10 +399,11 @@ enum Commands {
         /// nearly `region-scaled`'s value (7 positions under protein20 keep 40/47 of the
         /// scaling), while under hp_lehninger2 a 15-position run keeps 4/19 and a long
         /// low-complexity match nearly `region`'s value; it keeps the DSPP decoy (3.3) and the
-        /// elastin decoy against FMN2 (1.2 million) not significant. `region-database`: the region's
-        /// positions with the database's composition standing for both proteins, so an ordinary
-        /// region gets the database's value, the same for every pair; an index made by kmerseek
-        /// 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
+        /// elastin decoy against FMN2 (1.2 million) above E = 1. The default reporting cutoff
+        /// of 10 still retains DSPP. `region-database`: the
+        /// region's positions with the database's composition standing for both proteins, so an
+        /// ordinary region gets the database's value, the same for every pair; an index made by
+        /// kmerseek 0.5.1 or earlier needs `kmerseek calibrate --ka-queries 0` first. Chance pairs
         /// called at `region_evalue` <= 10 among the BCL-2-like test proteins' shuffles in an
         /// exact search under three alphabets, against a calibrated 240: `region-length-scaled`
         /// 157, 209 and 210; `pair` 216, 259 and 274; `region-scaled` 184, 238 and 231;
@@ -942,7 +943,7 @@ fn main() -> IndexResult<()> {
                 index.enable_compactions()?;
 
                 // The rule goes in before the index is saved, so a failed --kmer-stats-out
-                // write cannot leave a finished index that stores `pair`, the rule
+                // write cannot leave a finished index that stores the default rule
                 // `ProteomeIndex::new` wrote, when another rule was asked for.
                 index.put_pr_same_rule(pr_same_from)?;
                 eprintln!("Pr(same class) rule stored in the index: {pr_same_from}");
@@ -1667,6 +1668,18 @@ fn validate_and_assign_parameters(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A finite positive cutoff and an uncapped search are valid; invalid numbers must
+    /// fail at argument parsing rather than silently remove every hit.
+    #[test]
+    fn max_evalue_accepts_positive_values_and_rejects_invalid_caps() {
+        for value in ["0.001", "10", "inf"] {
+            assert!(parse_max_evalue(value).is_ok(), "{value}");
+        }
+        for value in ["0", "-1", "NaN", "-inf", "not-a-number"] {
+            assert!(parse_max_evalue(value).is_err(), "{value}");
+        }
+    }
 
     /// Every alphabet the library knows has a `--alphabet` value that maps back to it.
     #[test]

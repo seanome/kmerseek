@@ -7,8 +7,8 @@ The search fixture is CED-9 (tests/testdata/fasta/ced9.fasta) searched against t
 --ka-queries 0, so it has no Karlin-Altschul fit), with every pair written
 (--min-shared-kmers 0 --max-evalue inf): 331 rows, 25 targets, the same as the exact search in
 test_cli_search_writes_no_inf (src/rust/tests/test_cli.rs). Its region_evalue values are the
-"exact" rows of docs/images/evalue_cut_ced9_bcl2_25_hp_k12.tsv. The Pfam table is those
-targets' rows from Pfam-A.regions.
+"exact" rows of docs/images/evalue_cut_ced9_bcl2_25_hp_k12.tsv to 12 digits. The Pfam table
+is those targets' rows from Pfam-A.regions.
 """
 
 import os
@@ -66,10 +66,11 @@ def test_ranking_is_each_targets_lowest_region_evalue(rows):
     _, rows = rows
     stat = vs.ranking(rows)
     assert len(stat) == 25
-    # RTN3's lowest region_evalue, as the CSV writes it and as the "exact" RTN3 row of
-    # docs/images/evalue_cut_ced9_bcl2_25_hp_k12.tsv has it.
+    # RTN3's lowest region_evalue as the fixture CSV writes it. The "exact" RTN3 row of
+    # docs/images/evalue_cut_ced9_bcl2_25_hp_k12.tsv agrees to 12 digits; the last digits
+    # differ between the machines the two were made on.
     rtn3 = next(t for t in stat if "RTN3_HUMAN" in t)
-    assert stat[rtn3] == 0.13949448940010856
+    assert stat[rtn3] == 0.13949448940010925
     assert min(stat.values()) == stat[rtn3]
 
 

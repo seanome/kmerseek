@@ -93,8 +93,8 @@ without removal coexist instead of overwriting each other. Every name also carri
 `--pr-same-from` rule the index stores:
 
 ```
-proteome.fasta.hp_lehninger2.k10.scaled1.pr-same-from-pair.kmerseek.rocksdb  # default
-proteome.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity.pr-same-from-pair.kmerseek.rocksdb
+proteome.fasta.hp_lehninger2.k10.scaled1.pr-same-from-region-length-scaled.kmerseek.rocksdb  # default
+proteome.fasta.hp_lehninger2.k10.scaled1.nolowcomplexity.pr-same-from-region-length-scaled.kmerseek.rocksdb
 ```
 
 The second is `--remove-low-complexity`.
@@ -568,8 +568,8 @@ against 0.062 on runs of 7 positions between SCOPe40 domains under protein20, wh
 the run E-value 2.3 times too large. `region-scaled` multiplies by the overlap of the two
 compositions, (sum over classes c of sqrt(p_c q_c))^2, where p_c and q_c are the shares
 of class c in the query and in the target. That removes exactly that factor. A run all in
-one class then gets Pr(same) equal to the overlap rather than 1, so it counts as some
-evidence where `region` counts it as none. `region-database` instead takes one
+one class then gets its `region` value times the overlap, so it counts as more evidence
+than under `region`. `region-database` instead takes one
 composition, the database's, for both sides of every pair. The index counts that
 composition while it is built. An index made by kmerseek 0.5.1 or earlier has none: run
 `kmerseek calibrate --target <index> --ka-queries 0` on it once, which counts and stores it
@@ -684,7 +684,7 @@ FMN2       1149  VGIPPPPPLPGAGIPPPPPLPGAGIPPPPP  1178
 There `region` gives a run E-value of
 518 (`region_evalue` 458) and `region-scaled` gives 0.50 (`region_evalue` 0.42), which
 calls this chance match significant (test
-`eln_fmn2_exact_run_under_region_and_region_scaled`; k = 19, human-proteome sizes).
+`eln_fmn2_exact_run_under_each_region_rule`; k = 19, human-proteome sizes).
 
 `region-length-scaled` is a try at keeping the correction without that cost. A region's
 count has two parts: its own A agreeing positions, and alpha pseudo-counts spread by what
