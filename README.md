@@ -877,8 +877,12 @@ at `hp_lehninger2`, k=15, with Pfam domains:
 At the default `--max-evalue 10` the search writes 10 of the 25, 6 of them with a Pfam
 Bcl-2 domain (B2CL2, BAK, B2CL1, BCL2, BAX, MCL1). BCL-2's best region overlaps the BH1
 motif, at E = 5.9, and ranks 7th: three of the six targets above it (BNIP2, RTN3, FBX10)
-have no Bcl-2 domain. The page was made without `--structures`, so it has no TM-score
-column. The commands, on files in this repository:
+have no Bcl-2 domain. The page was made without `--structures`, so its TM-score column
+is empty.
+
+![The CED-9 example page: 10 targets ranked by lowest region E-value, with where each target's runs land on CED-9](docs/images/ced9_kmerseek_hits_example_page.png)
+
+The commands, on files in this repository:
 
 ```bash
 kmerseek index -i tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz \
