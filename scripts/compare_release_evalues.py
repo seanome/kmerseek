@@ -132,6 +132,10 @@ def measured_masks():
     import tempfile
     records = read_fasta(DATA / "inputs/repeat_queries.fasta") + read_fasta(DATA / "inputs/repeat_targets.fasta")
     source = ROOT / "src/rust/seg.rs"
+    # Shallow or tag-less clones lack the release tags, so fetch the two named tags if missing.
+    for tag in ("v0.5.0", "v0.6.0"):
+        if subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}"], cwd=ROOT).returncode != 0:
+            subprocess.run(["git", "fetch", "--no-tags", "origin", f"refs/tags/{tag}:refs/tags/{tag}"], cwd=ROOT, check=True)
     # Both released tags use this exact implementation, checked before the comparison.
     released = [subprocess.check_output(["git", "show", f"{tag}:src/rust/seg.rs"], cwd=ROOT) for tag in ("v0.5.0", "v0.6.0")]
     assert released[0] == released[1] == source.read_bytes()
