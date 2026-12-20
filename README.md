@@ -889,8 +889,8 @@ shared 15-mers, and its E-value is the run E-value times the step factor. At the
 `--max-evalue 10` the search writes 8 of the 25, 4 of them with a Pfam Bcl-2 domain. The
 three ranked first, RTN3, BNIP2 and FBX10, have none. BCL-xL (B2CL1) ranks 5th at E = 4.0
 and BCL-2 6th at E = 4.5. Both are matched inside both proteins' Bcl-2 domains, over the
-BH1 motif: CED-9 163-181 against BCL-2 138-156. That is one residue off the usual BH1
-alignment, which pairs CED-9's SYGR with BCL-2's NWGR. BAK's best region (CED-9 243-261)
+BH1 motif: CED-9 163-181 against BCL-2 139-157. This is the usual BH1 alignment, which
+pairs CED-9's SYGR with BCL-2's NWGR. BAK's best region (CED-9 243-261)
 and BCL2L13's (CED-9 222-238) lie outside CED-9's Bcl-2 domain, residues 116-221. The
 page was made without `--structures`, so its TM-score column is empty.
 
