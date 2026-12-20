@@ -70,11 +70,15 @@ This baseline was written under kmerseek 0.5's filter, which kept a pair by its 
 p-value or region score and wrote every region of a kept pair. Since the release after 0.6.0,
 `speed.sh` searches with `--max-evalue inf`, which writes every pair, so its first run prints
 `HITS DIFFER`. If region finding is unchanged since bc3348a, every old line is still in the
-new list. Check that this prints nothing, from the run's output folder, and explain any line
-it does print before going on:
+new list. Run this from the repository root, with `OUT` set to the run's output folder. The
+first line is the baseline's line count, which should be 276,931 (a header and 276,930
+regions); if it is 0, the baseline was not read and an empty result means nothing. After
+that count it should print nothing. Explain any line it does print before going on:
 
 ```bash
-LC_ALL=C comm -23 <(gzip -dc bench/baseline_hits.tsv.gz | tail -n +2) <(tail -n +2 kmerseek_hits.tsv)
+OUT=$SCRATCH/kmerseek-bench/speed_<job id>
+gzip -dc bench/baseline_hits.tsv.gz | wc -l
+LC_ALL=C comm -23 <(gzip -dc bench/baseline_hits.tsv.gz | tail -n +2) <(tail -n +2 "$OUT"/kmerseek_hits.tsv)
 ```
 
 Then delete `baseline_hits.tsv.gz`; the next run writes a new one, and later runs compare
