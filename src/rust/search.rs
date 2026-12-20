@@ -4941,6 +4941,18 @@ mod tests {
         pr_same: &[Option<f64>],
         params: ExtensionParams,
     ) -> Vec<MatchedRegion> {
+        chain_hp_ka(t_pattern, members, pr_same, &[], params)
+    }
+
+    /// `chain_hp_pr_same` with each member's own `ka_evalue`, in member order; a member
+    /// past the end of `ka_evalue` gets None.
+    fn chain_hp_ka(
+        t_pattern: &str,
+        members: &[(u32, u32, u32, u32)],
+        pr_same: &[Option<f64>],
+        ka_evalue: &[Option<f64>],
+        params: ExtensionParams,
+    ) -> Vec<MatchedRegion> {
         let q = sketch_from_hp_pattern("q", HP_PATTERN);
         let t = sketch_from_hp_pattern("t", t_pattern);
         let base = find_matched_regions(&q, &q, &q.intersect(&q)).remove(0);
@@ -4955,6 +4967,7 @@ mod tests {
                 length: end - start,
                 n_mismatches,
                 pr_same: pr_same.get(i).copied().flatten(),
+                ka_evalue: ka_evalue.get(i).copied().flatten(),
                 ..base.clone()
             })
             .collect();
@@ -5000,6 +5013,38 @@ mod tests {
         let at_pair = karlin_altschul_sum_ln_p(pair_sum, 2).exp() * 100.0;
         assert_relative_eq!(chained_e(&[]), at_pair, max_relative = 1e-9);
         assert!((by_hand / at_pair - 1.0).abs() > 0.1, "{by_hand} {at_pair}");
+    }
+
+    #[test]
+    fn test_chain_regions_keeps_members_apart_when_one_beats_the_chain() {
+        // Two exact runs on one diagonal, 12 and 8 residues, chain into one row. A chain
+        // whose E-value is higher than its best member's own ka_evalue is not made, so
+        // the members stay separate rows. A member's ka_evalue equal to the chain's does
+        // not split it: the rule is a strict >.
+        let params = ExtensionParams { chain_max_gap: 5, ..extension(2.0, 8.0) };
+        let members = [(0, 12, 0, 0), (14, 22, 14, 0)];
+        let run = |ka: &[Option<f64>]| chain_hp_ka(HP_PATTERN, &members, &[], ka, params);
+        let unset = run(&[]);
+        assert_eq!(unset.len(), 1, "{unset:?}");
+        assert_eq!(unset[0].n_chained, 2);
+        let chain_e = unset[0].ka_evalue.unwrap();
+
+        // The first member alone has a lower E-value than the chain: two rows.
+        let split = run(&[Some(chain_e / 2.0), Some(chain_e * 10.0)]);
+        assert_eq!(split.len(), 2, "{split:?}");
+        assert!(split.iter().all(|r| r.n_chained == 1));
+        assert_eq!(split[0].ka_evalue, Some(chain_e / 2.0));
+
+        // Both members above the chain's E-value: one merged row.
+        let merged = run(&[Some(chain_e * 2.0), Some(chain_e * 10.0)]);
+        assert_eq!(merged.len(), 1, "{merged:?}");
+        assert_eq!(merged[0].n_chained, 2);
+        assert_eq!(merged[0].ka_evalue, Some(chain_e));
+
+        // The best member exactly at the chain's E-value: still one merged row.
+        let equal = run(&[Some(chain_e * 10.0), Some(chain_e)]);
+        assert_eq!(equal.len(), 1, "{equal:?}");
+        assert_eq!(equal[0].n_chained, 2);
     }
 
     #[test]
