@@ -14,6 +14,7 @@ is those targets' rows from Pfam-A.regions.
 import os
 import sys
 
+import polars as pl
 import pytest
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -74,15 +75,20 @@ def test_ranking_is_each_targets_lowest_region_evalue(rows):
     assert min(stat.values()) == stat[rtn3]
 
 
-def test_ranking_refuses_a_csv_from_before_0_5(rows):
-    # kmerseek 0.4 wrote region_evalue (inf where a region was not extended) but no
-    # region_evalue_source, so the check is on the column 0.5 added.
+def test_csv_check_refuses_only_a_csv_that_cannot_rank(rows):
+    # kmerseek 0.4 wrote region_evalue but no region_evalue_source (added in 0.5), with inf on
+    # every region it did not extend. A 0.4 search without extension has no finite E-value
+    # and is refused; an extended one is ranked by its E-values, as the fixture's are.
     _, rows = rows
     old = [{k: v for k, v in r.items() if k != "region_evalue_source"} for r in rows]
-    with pytest.raises(ValueError, match="kmerseek before 0.5"):
-        vs.ranking(old)
-    with pytest.raises(SystemExit, match="kmerseek before 0.5"):
-        vs.require_current_csv(list(old[0]))
+    vs.require_current_csv(pl.LazyFrame(old))
+    assert vs.ranking(old) == vs.ranking(rows)
+    unextended = [dict(r, region_evalue="inf") for r in old]
+    with pytest.raises(SystemExit, match="kmerseek 0.4 without extension"):
+        vs.require_current_csv(pl.LazyFrame(unextended))
+    no_column = [{k: v for k, v in r.items() if k != "region_evalue"} for r in old]
+    with pytest.raises(SystemExit, match="no region of the search CSV"):
+        vs.require_current_csv(pl.LazyFrame(no_column))
 
 
 def test_ranking_puts_an_empty_region_evalue_last(rows):

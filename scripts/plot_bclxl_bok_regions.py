@@ -47,6 +47,9 @@ MOTIF_COLOUR = {
 CHAIN_MEMBER = pf.OKABE_ITO["orange"]  # the two regions the chaining step tries to join
 OTHER_REGION = pf.GREY  # every other matched region of the pair
 SHARED_WORD = pf.OKABE_ITO["sky_blue"]  # inside a 12-letter HP word both proteins share
+# Text on each motif bar: white only where it has 4.5:1 contrast (blue); black elsewhere.
+MOTIF_TEXT = {"BH1": "white", "BH2": "black", "BH3": "black", "BH4": "black"}
+HYDROPHOBIC_FILL = pf.OKABE_ITO["yellow"]  # an h cell; grey is kept for other regions
 HYDROPHOBIC = set("AFGILMPVWY")  # hp (Lehninger) alphabet: the rest are polar
 K = 12
 CHAIN_MAX_GAP, CHAIN_MAX_SHIFT = 100, 50  # the test's chaining settings
@@ -64,7 +67,8 @@ def hp(seq):
 
 def pair_regions(csv, query, target):
     """The pair's matched regions as dicts, 0-based half-open, in query order."""
-    df = pl.read_csv(csv).filter(
+    # Every row is read before column types are set, as scan_csv does in visualize_hits.
+    df = pl.read_csv(csv, infer_schema_length=None).filter(
         pl.col("query_name").str.contains(query) & pl.col("target_name").str.contains(target)
     )
     cols = ["region_start", "region_end", "target_start", "target_end", "region_ka_evalue"]
@@ -77,18 +81,21 @@ def normalised(region, n_residues, target_len):
 
 
 def sum_ln_p(t, r):
-    """karlin_altschul_sum_ln_p in src/rust/search.rs."""
+    """karlin_altschul_sum_ln_p in src/rust/search.rs: ln of the chance that r region scores,
+    each less the size of the search, add up to at least t nats (t and r as in
+    docs/evalue.md, "Chaining")."""
     if t <= 0:
         return 0.0
     return min(-t + (r - 1) * math.log(t) - math.lgamma(r + 1) - math.lgamma(r), 0.0)
 
 
 def first_chain(regions, n_residues, target_len):
-    """The first chain of two or more regions that the greedy rule in chain_regions opens."""
+    """The first chain of two or more regions that the greedy rule in chain_regions opens. A
+    region with no Karlin-Altschul E-value (its own lambda is 0) never joins, as in Rust."""
     diag = lambda r: r["target_start"] - r["region_start"]
     chain = []
     for r in regions:
-        if normalised(r, n_residues, target_len) <= 0:
+        if r["region_ka_evalue"] is None or normalised(r, n_residues, target_len) <= 0:
             if len(chain) > 1:
                 return chain
             chain = []
@@ -220,7 +227,7 @@ def draw_residues(ax, seqs, r, start, stop):
             (t[j], th_all[i], rows["taa"], rows["thp"]),
         ):
             ax.text(x, yaa, aa, ha="center", va="center", family="monospace", fontsize=5.5)
-            fill = "#b0b0b0" if h == "h" else "white"
+            fill = HYDROPHOBIC_FILL if h == "h" else "white"
             ax.add_patch(
                 Rectangle(
                     (x - 0.45, yhp - 0.4), 0.9, 0.8, facecolor=fill, edgecolor="#707070", lw=0.3
@@ -245,7 +252,7 @@ def draw_residues(ax, seqs, r, start, stop):
                     ha="center",
                     va="center",
                     fontsize=5,
-                    color="white",
+                    color=MOTIF_TEXT[m],
                     fontweight="bold",
                 )
     left = {
@@ -281,7 +288,7 @@ def draw_key(ax):
             (0, 0.05),
             0.012,
             0.3,
-            facecolor="#b0b0b0",
+            facecolor=HYDROPHOBIC_FILL,
             edgecolor="#707070",
             lw=0.3,
             transform=ax.transAxes,

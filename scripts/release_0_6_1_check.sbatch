@@ -111,19 +111,23 @@ summary.write("\t".join(cols) + "\n")
 pairs_out.write("alphabet\tk\tmode\tquery\ttarget\tkind\te_old\te_new\trows_old\trows_new\te_nochain\n")
 for alphabet, k in [("hp_lehninger2", "15"), ("gbmr4", "10"), ("protein20", "5")]:
     base = f"{out}/{alphabet}.k{k}"
-    plain = lowest(f"{base}.new.nochain.csv")
+    # Each build's chained searches are compared with that build's own search without
+    # chaining, so the dropped counts hold even if the two builds' nochain CSVs differ.
+    plain_old, plain = lowest(f"{base}.old.nochain.csv"), lowest(f"{base}.new.nochain.csv")
     for mode in ["nochain", "chain30", "chain100"]:
         old, new = lowest(f"{base}.old.{mode}.csv"), lowest(f"{base}.new.{mode}.csv")
         for which in ["real", "shuffle"]:
-            keys = {p for p in set(old) | set(new) | set(plain) if kind(*p) == which}
+            keys = {p for p in set(old) | set(new) | set(plain) | set(plain_old)
+                    if kind(*p) == which}
             get = lambda d, p: d.get(p, (math.inf, 0))
             changed = [p for p in keys if get(old, p)[0] != get(new, p)[0]]
             rows = [p for p in keys if get(old, p)[1] != get(new, p)[1]]
             kept = lambda d, cap: sum(get(d, p)[0] <= cap for p in keys)
-            dropped = lambda d, cap: sum(get(plain, p)[0] <= cap < get(d, p)[0] for p in keys)
+            dropped = lambda d, ref, cap: sum(get(ref, p)[0] <= cap < get(d, p)[0] for p in keys)
             vals = [alphabet, k, mode, which, len(keys), len(changed), len(rows),
                     kept(old, 10), kept(new, 10), kept(old, 1e-3), kept(new, 1e-3),
-                    dropped(new, 10), dropped(new, 1e-3), dropped(old, 10), dropped(old, 1e-3)]
+                    dropped(new, plain, 10), dropped(new, plain, 1e-3),
+                    dropped(old, plain_old, 10), dropped(old, plain_old, 1e-3)]
             line = "\t".join(map(str, vals))
             print(line)
             summary.write(line + "\n")

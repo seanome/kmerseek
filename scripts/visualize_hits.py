@@ -206,22 +206,29 @@ def _union_coverage(regions):
     return covered
 
 
-OLD_CSV_MESSAGE = ("the search CSV has no region_evalue_source column, so it was written by "
-                   "kmerseek before 0.5; run the search again with kmerseek 0.6 or later")
+OLD_CSV_MESSAGE = ("no region of the search CSV has a finite region_evalue, so targets cannot be "
+                   "ranked: it was written by kmerseek 0.4 without extension, or by an older "
+                   "kmerseek; run the search again with kmerseek 0.6 or later")
 
 
-def require_current_csv(columns):
-    """Stop when a search CSV's `columns` lack region_evalue_source, which kmerseek 0.5 added.
-    kmerseek 0.4 wrote region_evalue as inf on every region it did not extend, so its targets
-    would all tie and be ranked by name."""
-    if "region_evalue_source" not in columns:
+def require_current_csv(lazy_rows):
+    """Stop when the search CSV cannot rank targets: it has no region_evalue column (before
+    kmerseek 0.4), or it has no region_evalue_source column (added in 0.5) and no region with a
+    finite region_evalue. kmerseek 0.4 wrote inf on every region it did not extend, so a search
+    without extension would rank all targets as ties, by name; an extended 0.4 search has real
+    E-values and is ranked by them."""
+    columns = lazy_rows.collect_schema().names()
+    if "region_evalue" not in columns:
+        raise SystemExit(OLD_CSV_MESSAGE)
+    if "region_evalue_source" in columns:
+        return
+    evalue = pl.col("region_evalue").cast(pl.Float64, strict=False)
+    if not lazy_rows.select(evalue.is_finite().any()).collect().item():
         raise SystemExit(OLD_CSV_MESSAGE)
 
 
 def region_evalue(row):
     """A row's region_evalue, or infinity when the region has none (an empty field)."""
-    if "region_evalue_source" not in row:
-        raise ValueError(OLD_CSV_MESSAGE)
     value = row["region_evalue"]
     return float("inf") if value is None or value == "" else float(value)
 
@@ -592,7 +599,7 @@ def _render_query(query_name, query_rows, query_length, args):
 def main():
     args = _build_arg_parser().parse_args()
     lazy_rows = scan_csv(args.csv)
-    require_current_csv(lazy_rows.collect_schema().names())
+    require_current_csv(lazy_rows)
     os.makedirs(args.output_dir, exist_ok=True)
 
     lengths = read_fasta_lengths(args.query_fasta)

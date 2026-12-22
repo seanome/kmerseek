@@ -29,7 +29,13 @@ dropped none.
 
 ![Each pair whose lowest E-value or row count differs between 0.6.0 and 0.6.1. The three gap-30 pairs also changed, to the same values, at gap 100, so each small filled circle sits inside an open square](../images/release_0_6_1_check_25_bcl2.png)
 
-The check ran on commit edfceff. A later commit on this release keeps a region whose own
+Chaining itself, in both builds, lets more chance pairs through than the search without it: at
+gap 100, shift 50, pairs with a shuffle at E <= 10 go from 227 to 234 (hp), 234 to 243 (gbmr4)
+and 174 to 191 (protein20); at gap 30, shift 10 only hp moves, 227 to 229. Chains of weak
+regions get E-values that are too low (docs/evalue.md, "Chaining"), which this fits.
+
+The check ran on commit edfceff. The script has since gained a cleanup step and a separate
+build folder for the new binary; its search commands are unchanged. A later commit on this release keeps a region whose own
 Pr(same) gives no positive lambda out of chains; that changes output only when K × m × n_t is
 below 1 (for example a 30-residue query against a 40-residue target at K = 0.0008). The check
 was not rerun after that commit.

@@ -29,7 +29,7 @@ def main(pairs_tsv, out):
     fig, axs = pf.figure(pf.TWO_COLUMN_MM, 70, ncols=3, sharex=True, sharey=True)
     for ax, (alphabet, title) in zip(axs, ALPHABET.items()):
         sub = df.filter(pl.col("alphabet") == alphabet)
-        for (mode, kind), grp in sub.group_by(["mode", "kind"]):
+        for (mode, kind), grp in sub.group_by(["mode", "kind"], maintain_order=True):
             marker, _ = MODE[mode]
             # Gap 30 drawn smaller and on top: its pairs also change at gap 100, often to
             # the same values, and would otherwise hide under the open squares.
@@ -45,8 +45,8 @@ def main(pairs_tsv, out):
             )
         ax.plot([1e-3, 200], [1e-3, 200], color="black", lw=0.5, zorder=1)
         for cap in (10, 1e-3):
-            ax.axhline(cap, color=pf.GREY, lw=0.3, ls=":")
-            ax.axvline(cap, color=pf.GREY, lw=0.3, ls=":")
+            ax.axhline(cap, color="black", lw=0.3, ls=":")
+            ax.axvline(cap, color="black", lw=0.3, ls=":")
         ax.set_xscale("log")
         ax.set_yscale("log")
         ticks = [1e-3, 1e-2, 0.1, 1, 10, 100]
@@ -72,7 +72,7 @@ def main(pairs_tsv, out):
         plt.Line2D([], [], ls="", marker="o", color="black", label=MODE["chain30"][1]),
         plt.Line2D([], [], ls="", marker="s", mfc="none", color="black", label=MODE["chain100"][1]),
         plt.Line2D([], [], color="black", lw=0.5, label="same in both builds"),
-        plt.Line2D([], [], color=pf.GREY, lw=0.5, ls=":", label="E = 10 and E = 0.001"),
+        plt.Line2D([], [], color="black", lw=0.5, ls=":", label="E = 10 and E = 0.001"),
     ]
     fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False)
     for ax, letter in zip(axs, "abc"):

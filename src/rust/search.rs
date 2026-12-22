@@ -3173,7 +3173,7 @@ fn exact_run_around(
 /// complexity) breaks a dense run but not a walk, so a run through such a window is reported
 /// here as one region where the dense path reports two.
 ///
-/// `n_shared` counts only the sampled k-mers inside the run, since those are the observations
+/// `n_shared` counts only the sampled k-mers inside the run, since those are the observations the
 /// region's expected chance count of shared k-mers is summed over.
 ///
 /// The walk uses the encoded sequence, falling back to the raw one when no encoded copy is
@@ -3694,9 +3694,11 @@ pub struct ChainContext<'a> {
 /// Even with every member positive, the sum statistic charges for the chance of finding that
 /// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
 /// is higher than its strongest member's own is not made, and its members stay separate rows.
-/// A region with no positive lambda of its own (Pr(same) too high for its scores to be
-/// rare) is never a member: it has no Karlin-Altschul E-value to compare, and its written
-/// E-value is the run E-value. So the lowest E-value among the rows never rises when
+/// A region whose own Pr(same) is too high for a positive lambda (2/3 or more at mismatch
+/// penalty 2) is never a member: it has no Karlin-Altschul E-value to compare, and its
+/// written E-value is the run E-value times the step factor (`run_step`). A region with no Pr(same) at all is scored at the
+/// pair's lambda; `compare` sets every region's Pr(same) before chaining, so that happens
+/// only when `chain_regions` is called directly. So the lowest E-value among the rows never rises when
 /// chaining is turned on, and a search that keeps a pair by that value keeps it with
 /// chaining too. The comparison is between the E-values the rows are written with, which
 /// use different search sizes (N n_t for the chain, n for a single region, above): for a
@@ -3805,7 +3807,7 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
     // which is the conservative outcome.
     for r in sorted {
         // A region whose own Pr(same) gives no positive lambda has no Karlin-Altschul
-        // E-value, so the rule in `flush` could not see the run E-value it is written with;
+        // E-value, so the rule in `flush` could not see the run-step E-value it is written with;
         // its normalised score is -ln(K m n_t), positive only when K m n_t < 1 (a small K
         // and short sequences). It stays its own row.
         if member_lambda(&r) <= 0.0 || normalised(&r) <= 0.0 {
@@ -5099,7 +5101,7 @@ mod tests {
     fn test_chain_regions_leaves_out_a_member_with_no_lambda() {
         // Two exact runs on one diagonal, 12 and 8 residues. The second has Pr(same) 0.9,
         // above 2/(1 + 2) at mismatch penalty 2, so it has no positive lambda and no
-        // Karlin-Altschul E-value; its row is written with the run E-value. At K = 0.001,
+        // Karlin-Altschul E-value; its row is written with the run-step E-value. At K = 0.001,
         // K m n_t = 0.001 x 25 x 25 = 0.625, so its normalised score -ln(0.625) = 0.47 is
         // positive, yet it must not join: the chain rule could not compare its E-value.
         let params = ExtensionParams { chain_max_gap: 5, ..extension(2.0, 8.0) };
@@ -5107,8 +5109,9 @@ mod tests {
         let out = chain_hp_at_k(HP_PATTERN, &members, &[None, Some(0.9)], &[], params, 0.001);
         assert_eq!(out.len(), 2, "{out:?}");
         assert!(out.iter().all(|r| r.n_chained == 1));
-        // The same two runs chain when the second has a lambda of its own.
-        let out = chain_hp_at_k(HP_PATTERN, &members, &[None, None], &[], params, 0.001);
+        // The same two runs chain when the second's Pr(same) is 0.5, which gives a positive
+        // lambda.
+        let out = chain_hp_at_k(HP_PATTERN, &members, &[None, Some(0.5)], &[], params, 0.001);
         assert_eq!(out.len(), 1, "{out:?}");
         assert_eq!(out[0].n_chained, 2);
     }

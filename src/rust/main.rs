@@ -259,7 +259,7 @@ enum Commands {
         /// regions at least this strong expected by chance for this query against the whole
         /// database. 10, the default, is BLAST's default. In an exact search (regions not
         /// extended past their runs of shared k-mers), 25 BCL-2-like proteins each searched
-        /// against 500 shuffles of themselves (keeping their counts of adjacent residue
+        /// against 500 shuffles, 20 of each of the 25 (keeping their counts of adjacent residue
         /// pairs), it let 157 to 210 of the 12,000 chance pairs through, depending on the
         /// alphabet; the 12,000 are each query against the 480 shuffles not made from it. With
         /// --chain-max-gap a chain worse than its strongest member is not made, so chaining
@@ -374,9 +374,11 @@ enum Commands {
         /// domain that a single gapless run cannot cover becomes one call, unless the chain's
         /// E-value would be higher than its strongest member's: then the members stay separate
         /// rows, which happens when a weak member costs the sum statistic more than it adds.
-        /// A region with no positive lambda of its own never joins. 0 (default) keeps
-        /// every region separate. Used only with --extend-mismatch-penalty, and only when
-        /// there is a Karlin-Altschul fit or --ka-k: the chain score needs K.
+        /// A region whose own Pr(same) is 2/3 or more at mismatch penalty 2 (no positive lambda)
+        /// never joins. 0 (default) keeps every region separate. Used only when regions are
+        /// extended (--extend-mismatch-penalty, or with no --extend-* flag the index's stored
+        /// fit), and only when there is a Karlin-Altschul fit or --ka-k: the chain score
+        /// needs K.
         #[arg(long, default_value = "0")]
         chain_max_gap: u32,
 
