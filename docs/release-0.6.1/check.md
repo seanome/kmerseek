@@ -34,11 +34,12 @@ gap 100, shift 50, pairs with a shuffle at E <= 10 go from 227 to 234 (hp), 234 
 and 174 to 191 (protein20); at gap 30, shift 10 only hp moves, 227 to 229. Chains of weak
 regions get E-values that are too low (docs/evalue.md, "Chaining"), which this fits.
 
-The check ran on commit edfceff. The script has since gained a cleanup step and a separate
-build folder for the new binary; its search commands are unchanged. A later commit on this release keeps a region whose own
-Pr(same) gives no positive lambda out of chains; that changes output only when K × m × n_t is
-below 1 (for example a 30-residue query against a 40-residue target at K = 0.0008). The check
-was not rerun after that commit.
+The check first ran on commit edfceff (job 56734010). Later commits on this release keep a
+region whose own Pr(same) gives no positive lambda out of chains, which changes output only
+when K × m × n_t is below 1 (for example a 30-residue query against a 40-residue target at
+K = 0.0008), and give the script a cleanup step and a separate build folder. Rerun on commit
+648b488 (job 56744192, 17 minutes), the summary, pairs and identical files were byte-identical
+to the first run's; its commits are in `check_56744192_commits.txt`.
 
 Files: `check_56734010_summary.tsv` (counts per alphabet, chaining and pair kind),
 `check_56734010_pairs.tsv` (every changed pair), `check_56734010_identical.tsv`,
