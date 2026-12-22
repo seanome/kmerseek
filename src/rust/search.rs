@@ -3696,10 +3696,10 @@ pub struct ChainContext<'a> {
 /// is higher than its strongest member's own is not made, and its members stay separate rows.
 /// A region whose own Pr(same) is too high for a positive lambda (2/3 or more at mismatch
 /// penalty 2) is never a member: it has no Karlin-Altschul E-value to compare, and its
-/// written E-value is the run E-value times the step factor (`run_step`). A region with no Pr(same) at all is scored at the
-/// pair's lambda; `compare` sets every region's Pr(same) before chaining, so that happens
-/// only when `chain_regions` is called directly. So the lowest E-value among the rows never rises when
-/// chaining is turned on, and a search that keeps a pair by that value keeps it with
+/// written E-value is the run E-value times the step factor (`run_step`). A region with no
+/// Pr(same) at all is scored at the pair's lambda; `compare` sets every region's Pr(same)
+/// before chaining, so in practice that happens only when `chain_regions` is called
+/// directly. So the lowest E-value among the rows never rises when chaining is turned on, and a search that keeps a pair by that value keeps it with
 /// chaining too. The comparison is between the E-values the rows are written with, which
 /// use different search sizes (N n_t for the chain, n for a single region, above): for a
 /// target longer than the mean a chain has to beat its member by that ratio to be made, and

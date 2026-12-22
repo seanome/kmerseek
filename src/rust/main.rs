@@ -263,8 +263,8 @@ enum Commands {
         /// pairs), it let 157 to 210 of the 12,000 chance pairs through, depending on the
         /// alphabet; the 12,000 are each query against the 480 shuffles not made from it. With
         /// --chain-max-gap a chain worse than its strongest member is not made, so chaining
-        /// never drops a pair that the same search without chaining reports. Pass inf to report every pair,
-        /// including one whose regions have no E-value.
+        /// never drops a pair that the same search without chaining reports. Pass inf to
+        /// report every pair, including one whose regions have no E-value.
         #[arg(long, default_value = "10", value_parser = parse_max_evalue)]
         max_evalue: f64,
 

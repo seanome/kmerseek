@@ -923,7 +923,8 @@ CED-9 163  QCPMSYGRLIGLISFGGFV  181
    HP      pphhphhphhhhhphhhhh
 BCL-2 139  RDGVNWGRIVAFFEFGGVM  157
 ```
- BAK's best region (CED-9 243-261)
+
+BAK's best region (CED-9 243-261)
 and BCL2L13's (CED-9 222-238) lie outside CED-9's Bcl-2 domain, residues 116-221. The
 page was made without `--structures`, so its TM-score column is empty.
 

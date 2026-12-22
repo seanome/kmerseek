@@ -283,9 +283,13 @@ domain to carry its label and one gapless run rarely does. A chain whose E-value
 higher than its strongest member's is not made, and the members stay separate rows: with
 r members the sum statistic charges ln(r! (r−1)!) − (r−1) ln t for the number of regions,
 so a weak member can cost more than its score adds. A region whose own Pr(same) is too high for a
-positive λ (2/3 or more at mismatch penalty 2) never joins. The chance above is the large-t form; for a sum of a few nats it is smaller
-than the true chance (about 3 times at t = 0.4), so chains of weak members get E-values that
-are too low.
+positive λ (2/3 or more at mismatch penalty 2) never joins. The chance above is the form for a large sum t. For a small sum it is far
+too small: with two members it falls to 0 as t falls to 0, while the true chance does not
+(at t = 0.4 it gives 0.13 against a true 0.40; at t = 0.01, 0.005 against 0.48, from 4
+million random draws), and it
+is largest at t = r − 1, so below that a stronger chain gets a higher chance than a weaker one.
+So chains of weak members get E-values that are much too low. Correcting it changes chained
+E-values and is left for its own change.
 
 ## Limits
 
