@@ -1806,8 +1806,8 @@ fn lowest_evalue_per_pair(
     Ok(lowest)
 }
 
-/// Turning chaining on never drops a pair, and every written pair has a row at or below
-/// `--max-evalue`. A chain's E-value adds its members' scores and then charges for the
+/// Turning chaining on never drops a pair or raises its lowest E-value, and every written pair
+/// has a row at or below `--max-evalue`. A chain's E-value adds its members' scores and then charges for the
 /// chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak
 /// member can make it higher than its strongest member's own; such a chain is not made.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
@@ -1834,7 +1834,14 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     // 14 ordered pairs of the 25 proteins have a region at E <= 1e-3, all between Bcl-2
     // family members or between BNIP3 and BNIP3L (printed by this search, hp k = 12).
     assert_eq!(plain.len(), 14);
-    assert_eq!(chained, plain, "chaining changed which pairs pass or their lowest E-value");
+    // Chaining may lower a pair's E-value (a chain better than its best member is made),
+    // so the check is "kept, and no worse", not "unchanged".
+    for (pair, &e_plain) in &plain {
+        let e_chained = chained.get(pair).copied();
+        assert!(e_chained.is_some_and(|e| e <= e_plain), "{pair:?}: {e_plain} -> {e_chained:?}");
+    }
+    let cap_value: f64 = cap.parse()?;
+    assert!(chained.values().all(|&e| e <= cap_value), "a written pair has no row <= {cap}");
     let b2cl1_bok = chained.iter().find(|((q, t), _)| q.contains("B2CL1") && t.contains("BOK_"));
     assert_eq!(b2cl1_bok.map(|(_, &e)| e), Some(0.000_470_471_629_575_944_74));
     Ok(())
