@@ -15,7 +15,7 @@ an AMD EPYC 7742, with 8 threads.
 |---|---|
 | Queries | `queries.fasta`: 1,000 Swiss-Prot proteins, md5 `a4f84f1f590c917616982eef85435b85`. The same file as notebook 239 in 2024-kmerseek-analysis, drawn with Python `random.seed(0); random.sample(records, 1000)` |
 | Target | Swiss-Prot 2026_03, `uniprot_sprot.fasta.gz`, md5 `bc9d398533e6df582b563c6c03093bd0`, 575,748 proteins, 209,017,843 residues |
-| kmerseek | `--alphabet hp_lehninger2 --ksize 24 --scaled 10 --extend-mismatch-penalty 2` (extension on), then `--max-evalue inf` for the search, so every pair is written; other options at their defaults |
+| kmerseek | `--alphabet hp_lehninger2 --ksize 24 --scaled 10 --extend-mismatch-penalty 2` (extension on), indexed with `--pr-same-from region`. The results below (commits bc3348a and f367d3c) searched with kmerseek 0.5's filter, which kept a pair by its Poisson p-value or region score. From 0.6.1 on, `speed.sh` searches with `--max-evalue inf`, so every pair is written, while DIAMOND and MMseqs2 keep their default E ≤ 0.001 |
 | DIAMOND 2.2.6 | `makedb -p 8`, then `blastp --sensitive -p 8` |
 | MMseqs2 18.8cc5c | `createdb`, `createindex --threads 8`, then `easy-search -s 5.7 --threads 8` |
 | Machine | one Sherlock CPU node, 8 CPUs, 180 GB; the node name and CPU model go on every ledger row |
@@ -73,12 +73,14 @@ p-value or region score and wrote every region of a kept pair. Since the release
 new list. Run this from the repository root, with `OUT` set to the run's output folder
 (replace `JOBID` with the run's job id). The
 first line is the baseline's line count, which should be 276,931 (a header and 276,930
-regions); if it is 0, the baseline was not read and an empty result means nothing. After
-that count it should print nothing. Explain any line it does print before going on:
+regions); if it is 0, the baseline was not read and an empty result means nothing. The
+`test` line prints a message if the run's hits file is missing or empty. After that it
+should print nothing. Explain any line it does print before going on:
 
 ```bash
 OUT=$SCRATCH/kmerseek-bench/speed_JOBID
 gzip -dc bench/baseline_hits.tsv.gz | wc -l
+test -s "$OUT/kmerseek_hits.tsv" || echo "no hits file in $OUT: set OUT to the run's output folder"
 LC_ALL=C comm -23 <(gzip -dc bench/baseline_hits.tsv.gz | tail -n +2) <(tail -n +2 "${OUT:?set OUT to the output folder of the run}"/kmerseek_hits.tsv)
 ```
 

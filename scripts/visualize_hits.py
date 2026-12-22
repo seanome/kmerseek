@@ -591,11 +591,11 @@ def _render_query(query_name, query_rows, query_length, args):
 
 def main():
     args = _build_arg_parser().parse_args()
+    lazy_rows = scan_csv(args.csv)
+    require_current_csv(lazy_rows.collect_schema().names())
     os.makedirs(args.output_dir, exist_ok=True)
 
     lengths = read_fasta_lengths(args.query_fasta)
-    lazy_rows = scan_csv(args.csv)
-    require_current_csv(lazy_rows.collect_schema().names())
 
     all_query_names = load_query_names(lazy_rows)
     query_names = resolve_query_names(args.query_name, all_query_names)

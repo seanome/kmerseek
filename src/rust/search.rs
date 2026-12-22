@@ -3694,8 +3694,14 @@ pub struct ChainContext<'a> {
 /// Even with every member positive, the sum statistic charges for the chance of finding that
 /// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
 /// is higher than its strongest member's own is not made, and its members stay separate rows.
-/// So the lowest E-value among the rows never rises when chaining is turned on, and a search
-/// that keeps a pair by that value keeps it with chaining too.
+/// A region with no positive lambda of its own (Pr(same) too high for its scores to be
+/// rare) is never a member: it has no Karlin-Altschul E-value to compare, and its written
+/// E-value is the run E-value. So the lowest E-value among the rows never rises when
+/// chaining is turned on, and a search that keeps a pair by that value keeps it with
+/// chaining too. The comparison is between the E-values the rows are written with, which
+/// use different search sizes (N n_t for the chain, n for a single region, above): for a
+/// target longer than the mean a chain has to beat its member by that ratio to be made, and
+/// for a shorter one it can be made a little weaker.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -3798,7 +3804,11 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
     // two interleaved chains on far-apart diagonals would be split at each alternation,
     // which is the conservative outcome.
     for r in sorted {
-        if normalised(&r) <= 0.0 {
+        // A region whose own Pr(same) gives no positive lambda has no Karlin-Altschul
+        // E-value, so the rule in `flush` could not see the run E-value it is written with;
+        // its normalised score is -ln(K m n_t), positive only when K m n_t < 1 (a small K
+        // and short sequences). It stays its own row.
+        if member_lambda(&r) <= 0.0 || normalised(&r) <= 0.0 {
             if !chain.is_empty() {
                 flush(&mut chain, &mut out);
             }
@@ -4953,6 +4963,18 @@ mod tests {
         ka_evalue: &[Option<f64>],
         params: ExtensionParams,
     ) -> Vec<MatchedRegion> {
+        chain_hp_at_k(t_pattern, members, pr_same, ka_evalue, params, 0.1)
+    }
+
+    /// `chain_hp_ka` with the Karlin-Altschul K given; m = n_t = 25, so K m n_t = 625 K.
+    fn chain_hp_at_k(
+        t_pattern: &str,
+        members: &[(u32, u32, u32, u32)],
+        pr_same: &[Option<f64>],
+        ka_evalue: &[Option<f64>],
+        params: ExtensionParams,
+        k: f64,
+    ) -> Vec<MatchedRegion> {
         let q = sketch_from_hp_pattern("q", HP_PATTERN);
         let t = sketch_from_hp_pattern("t", t_pattern);
         let base = find_matched_regions(&q, &q, &q.intersect(&q)).remove(0);
@@ -4979,7 +5001,7 @@ mod tests {
             t_raw: t.get_raw_sequence(),
             moltype: "hp",
             params,
-            k: 0.1,
+            k,
             r_database: 1.0,
             ka_lambda: 2.0,
             m: 25.0,
@@ -5071,6 +5093,24 @@ mod tests {
         assert_eq!(out.len(), 2, "{out:?}");
         assert!(out.iter().all(|r| r.n_chained == 1));
         assert_eq!(((out[0].start, out[0].end), (out[1].start, out[1].end)), ((0, 12), (14, 16)));
+    }
+
+    #[test]
+    fn test_chain_regions_leaves_out_a_member_with_no_lambda() {
+        // Two exact runs on one diagonal, 12 and 8 residues. The second has Pr(same) 0.9,
+        // above 2/(1 + 2) at mismatch penalty 2, so it has no positive lambda and no
+        // Karlin-Altschul E-value; its row is written with the run E-value. At K = 0.001,
+        // K m n_t = 0.001 x 25 x 25 = 0.625, so its normalised score -ln(0.625) = 0.47 is
+        // positive, yet it must not join: the chain rule could not compare its E-value.
+        let params = ExtensionParams { chain_max_gap: 5, ..extension(2.0, 8.0) };
+        let members = [(0, 12, 0, 0), (14, 22, 14, 0)];
+        let out = chain_hp_at_k(HP_PATTERN, &members, &[None, Some(0.9)], &[], params, 0.001);
+        assert_eq!(out.len(), 2, "{out:?}");
+        assert!(out.iter().all(|r| r.n_chained == 1));
+        // The same two runs chain when the second has a lambda of its own.
+        let out = chain_hp_at_k(HP_PATTERN, &members, &[None, None], &[], params, 0.001);
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].n_chained, 2);
     }
 
     #[test]

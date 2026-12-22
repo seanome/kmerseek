@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Each pair whose lowest region E-value differs between 0.6.0 and 0.6.1, from
-scripts/release_0_6_1_check.sbatch (job 56734010). Every other pair, and every pair in the
-searches without chaining, is the same in both builds.
+"""Each pair whose lowest region E-value or number of rows differs between 0.6.0 and 0.6.1,
+from scripts/release_0_6_1_check.sbatch (job 56734010). Every other pair, and every pair in
+the searches without chaining, is the same in both builds. A pair whose E-value is the same
+in both sits on the diagonal; the panel titles count only pairs whose E-value changed.
 
     python scripts/plot_release_0_6_1_check.py \\
         docs/release-0.6.1/check_56734010_pairs.tsv docs/images/release_0_6_1_check_25_bcl2
@@ -30,15 +31,17 @@ def main(pairs_tsv, out):
         sub = df.filter(pl.col("alphabet") == alphabet)
         for (mode, kind), grp in sub.group_by(["mode", "kind"]):
             marker, _ = MODE[mode]
+            # Gap 30 drawn smaller and on top: its pairs also change at gap 100, often to
+            # the same values, and would otherwise hide under the open squares.
             ax.scatter(
                 grp["e_old"],
                 grp["e_new"],
                 marker=marker,
-                s=14,
+                s=6 if mode == "chain30" else 18,
                 facecolor="none" if mode == "chain100" else KIND[kind],
                 edgecolor=KIND[kind],
                 lw=0.8,
-                zorder=3,
+                zorder=4 if mode == "chain30" else 3,
             )
         ax.plot([1e-3, 200], [1e-3, 200], color="black", lw=0.5, zorder=1)
         for cap in (10, 1e-3):
@@ -53,9 +56,10 @@ def main(pairs_tsv, out):
         ax.minorticks_off()
         ax.set_xlim(5e-4, 200)
         ax.set_ylim(5e-4, 200)
-        n = {m: sub.filter(pl.col("mode") == m).height for m in MODE}
+        moved = sub.filter(pl.col("e_old") != pl.col("e_new"))
+        n = {m: moved.filter(pl.col("mode") == m).height for m in MODE}
         ax.set_title(
-            f"{title}: pairs changed, {n['chain30']} at 30/10, {n['chain100']} at 100/50",
+            f"{title}\nE-value changed: {n['chain30']} at 30/10, {n['chain100']} at 100/50",
             fontsize=6,
         )
         ax.set_xlabel("Lowest E-value, 0.6.0")

@@ -10,11 +10,12 @@ Without chaining, the two builds wrote byte-identical CSV files for hp_lehninger
 gbmr4 k10 and protein20 k5.
 
 With chaining, a pair changes only when 0.6.0 made a chain worse than its best region; 0.6.1
-writes that chain's regions as separate rows. In 23 of the 24 changed pairs, 0.6.1 gives a
-lower lowest E-value than 0.6.0; in the other (BCL2L11 against a shuffle of TP53BP2) the
-lowest E-value is the same and only the row count differs. In all 24, 0.6.1's lowest
-E-value equals that of the search without chaining. Pair counts below add up the three
-alphabets.
+writes that chain's regions as separate rows. `check_56734010_pairs.tsv` has 24 rows, one per
+pair and chaining setting; they are 21 different pairs, because 3 changed in the same way at
+both settings. In 23 of the 24 rows, 0.6.1 gives a lower lowest E-value than 0.6.0; in the
+other (BCL2L11 against a shuffle of TP53BP2, gap 100) the lowest E-value is the same and only
+the row count differs, so the table counts 23. In all 24, 0.6.1's lowest E-value equals that
+of the search without chaining. Pair counts below add up the three alphabets.
 
 | Chaining | Real protein pairs changed | Pairs with a shuffle changed | Pairs at E <= 10, 0.6.0 to 0.6.1 |
 |---|---|---|---|
@@ -26,7 +27,12 @@ At gap 30, shift 10 the real pair that changed is BBC3 against BCL2L13, from E =
 pair and two shuffle pairs at E <= 10 that its own search without chaining kept; 0.6.1
 dropped none.
 
-![Each pair whose lowest E-value differs between 0.6.0 and 0.6.1](../images/release_0_6_1_check_25_bcl2.png)
+![Each pair whose lowest E-value or row count differs between 0.6.0 and 0.6.1. The three gap-30 pairs also changed, to the same values, at gap 100, so each small filled circle sits inside an open square](../images/release_0_6_1_check_25_bcl2.png)
+
+The check ran on commit edfceff. A later commit on this release keeps a region whose own
+Pr(same) gives no positive lambda out of chains; that changes output only when K × m × n_t is
+below 1 (for example a 30-residue query against a 40-residue target at K = 0.0008). The check
+was not rerun after that commit.
 
 Files: `check_56734010_summary.tsv` (counts per alphabet, chaining and pair kind),
 `check_56734010_pairs.tsv` (every changed pair), `check_56734010_identical.tsv`,

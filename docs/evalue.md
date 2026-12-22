@@ -279,7 +279,13 @@ targets is the chain's `region_ka_evalue`. Its `region_ka_bits` is (ln(m n_t) �
 which for a chain of one member is the single region's (λ S − ln K) / ln 2, so the two
 kinds of row rank on one scale. `region_n_chained` counts the members. On SCOPe40 domains chaining barely moves ranking;
 its purpose is region transfer in the QfO benchmark, where a call has to cover half a
-domain to carry its label and one gapless run rarely does.
+domain to carry its label and one gapless run rarely does. A chain whose E-value would be
+higher than its strongest member's is not made, and the members stay separate rows: with
+r members the sum statistic charges ln(r! (r−1)!) − (r−1) ln t for the number of regions,
+so a weak member can cost more than its score adds. A region with no positive λ of its own
+never joins. The chance above is the large-t form; for a sum of a few nats it is smaller
+than the true chance (about 3 times at t = 0.4), so chains of weak members get E-values that
+are too low.
 
 ## Limits
 

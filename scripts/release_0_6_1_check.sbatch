@@ -27,13 +27,20 @@ export CARGO_BUILD_JOBS=${SLURM_CPUS_PER_TASK:-4}
 export RAYON_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 OUT=$PWD/release_0_6_1_check_${SLURM_JOB_ID:?Run this script with sbatch}
 mkdir "$OUT"
+OLD_SRC=$OUT/release-0.6.0
+# Remove the 0.6.0 checkout and both builds (several GB) on every exit, failure included;
+# the TSVs and the log stay.
+cleanup() {
+    git worktree remove --force "$OLD_SRC" 2>/dev/null || true
+    rm -rf "$OUT"/*.db "$OUT/target_old" "$OUT/target_new"
+}
+trap cleanup EXIT
 
-cargo build --release --bin kmerseek
-NEW=$PWD/target/release/kmerseek
+CARGO_TARGET_DIR=$OUT/target_new cargo build --release --bin kmerseek
+NEW=$OUT/target_new/release/kmerseek
 OLD_SHA=7adb89aa9c011fbe3d2e28b052d59ab53cc590d2  # Merge PR 178: release 0.6.0
 git fetch -q origin "$OLD_SHA"
 printf "new=%s\nold=%s\n" "$(git rev-parse HEAD)" "$OLD_SHA" > "$OUT/commits.txt"
-OLD_SRC=$OUT/release-0.6.0
 git worktree add -q --detach "$OLD_SRC" "$OLD_SHA"
 (cd "$OLD_SRC" && CARGO_TARGET_DIR=$OUT/target_old cargo build --release --bin kmerseek)
 OLD=$OUT/target_old/release/kmerseek
@@ -125,5 +132,3 @@ for alphabet, k in [("hp_lehninger2", "15"), ("gbmr4", "10"), ("protein20", "5")
                     get(old, p)[0], get(new, p)[0], get(old, p)[1], get(new, p)[1],
                     get(plain, p)[0]])) + "\n")
 PY
-git worktree remove --force "$OLD_SRC"
-rm -rf "$OUT"/*.db "$OUT/target_old"

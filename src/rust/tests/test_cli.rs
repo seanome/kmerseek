@@ -1807,7 +1807,8 @@ fn lowest_evalue_per_pair(
 }
 
 /// Turning chaining on never drops a pair or raises its lowest E-value, and every written pair
-/// has a row at or below `--max-evalue`. A chain's E-value adds its members' scores and then charges for the
+/// has a row at or below `--max-evalue` (the cap is applied to the rows as written, after
+/// chaining). A chain's E-value adds its members' scores and then charges for the
 /// chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak
 /// member can make it higher than its strongest member's own; such a chain is not made.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
@@ -1843,7 +1844,9 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     let cap_value: f64 = cap.parse()?;
     assert!(chained.values().all(|&e| e <= cap_value), "a written pair has no row <= {cap}");
     let b2cl1_bok = chained.iter().find(|((q, t), _)| q.contains("B2CL1") && t.contains("BOK_"));
-    assert_eq!(b2cl1_bok.map(|(_, &e)| e), Some(0.000_470_471_629_575_944_74));
+    // exp and ln may differ in the last bit between platforms, so compare to 1e-12.
+    let (_, &e_b2cl1_bok) = b2cl1_bok.ok_or("no B2CL1/BOK pair in the chained search")?;
+    assert_relative_eq!(e_b2cl1_bok, 0.000_470_471_629_575_944_74, max_relative = 1e-12);
     Ok(())
 }
 

@@ -19,11 +19,11 @@ The chain's E-value is computed with the formula of `chain_regions` in src/rust/
 """
 
 import argparse
-import gzip
 import math
 
 import matplotlib
 import polars as pl
+import screed
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -53,16 +53,9 @@ CHAIN_MAX_GAP, CHAIN_MAX_SHIFT = 100, 50  # the test's chaining settings
 
 
 def read_fasta(path):
-    """Return {UniProt entry name: sequence}."""
-    seqs, name = {}, None
-    with gzip.open(path, "rt") if path.endswith(".gz") else open(path) as fh:
-        for line in fh:
-            if line.startswith(">"):
-                name = line[1:].split()[0].split("|")[-1]
-                seqs[name] = ""
-            else:
-                seqs[name] += line.strip()
-    return seqs
+    """Return {UniProt entry name: sequence}, read with screed (gzip or plain)."""
+    with screed.open(path) as records:
+        return {r.name.split()[0].split("|")[-1]: r.sequence for r in records}
 
 
 def hp(seq):
@@ -156,7 +149,7 @@ def draw_overview(ax, seqs, regions, chain, chain_e):
         )
     draw_protein(ax, yq, lq, MOTIFS[QUERY], "BCL-xL", above=True)
     draw_protein(ax, yt, lt, MOTIFS[TARGET], "BOK", above=False)
-    weak, strong = chain
+    weak, strong = sorted(chain, key=lambda r: -r["region_ka_evalue"])
     for r, side in ((weak, -1), (strong, 1)):
         x = (r["region_start"] + r["region_end"] + r["target_start"] + r["target_end"]) / 4
         e = r["region_ka_evalue"]
@@ -339,7 +332,9 @@ def main():
     assert len(chain) == 2, chain
     t_sum = sum(normalised(r, n_residues, len(seqs[TARGET])) for r in chain)
     chain_e = math.exp(sum_ln_p(t_sum, len(chain))) * len(seqs)
-    weak, strong = chain
+    weak, strong = sorted(chain, key=lambda r: -r["region_ka_evalue"])
+    # Panel b draws the strong region as two rows of 50 residues.
+    assert strong["region_end"] - strong["region_start"] == 100, strong
 
     pf.use_style()
     h = 170
@@ -378,7 +373,7 @@ def main():
         140.5,
         f"Weak region, E = {weak['region_ka_evalue']:.0f}: BOK numbers are {wshift} lower. "
         f"At the strong region's shift ({shift} lower), BCL-xL's BH3 ({bh3[0]}-{bh3[1]}) "
-        f"would face BOK {bh3[0] - shift}-{bh3[1] - shift}, which is BOK's own BH3 "
+        f"would face BOK {bh3[0] - shift}-{bh3[1] - shift}, which overlaps BOK's own BH3 "
         f"({MOTIFS[TARGET]['BH3'][0]}-{MOTIFS[TARGET]['BH3'][1]})",
     )
     pf.save(fig, args.output)

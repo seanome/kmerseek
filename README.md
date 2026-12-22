@@ -255,7 +255,10 @@ kmerseek search -q query.fasta -t proteome.db --ksize 10 --alphabet hp \
 both sequences, at most G residues apart on the query and at most D diagonals apart (a
 net indel of up to D), into one region scored with Karlin & Altschul's (1993) statistic
 for a sum of region scores; `region_n_chained` says how many regions a row is made of. A
-domain that no single gapless run covers becomes one call. On SCOPe40 domains it changes
+domain that no single gapless run covers becomes one call, unless that call's E-value would
+be higher than its strongest member's: then the members stay separate rows (see "E-values in
+the CSV" below for BCL-xL against BOK, where this keeps a 100-residue region and a weak
+16-residue one apart). On SCOPe40 domains it changes
 ranking little (chains form in 2% of regions at 30/10); its purpose is region-level
 transfer, where a call has to cover a domain to carry its label. A chained row's
 `region_ka_evalue` takes the database size as the number of targets times the target's
@@ -266,9 +269,10 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 
 `kmerseek search` writes a target only if its lowest `region_evalue` is at most
 `--max-evalue`, 10 by default (BLAST's default). Every region of a written target is
-written, including regions above the cutoff. Chaining (`--chain-max-gap`) keeps this true:
-a chain whose E-value would be higher than its strongest member's is not made, and its
-members stay separate rows. `--max-evalue inf` writes every target that passes the other
+written, including regions above the cutoff. Turning chaining on (`--chain-max-gap`) never
+drops a target that the same search without chaining writes: a chain whose E-value would be
+higher than its strongest member's is not made, and its members stay separate rows.
+`--max-evalue inf` writes every target that passes the other
 filters.
 
 BCL-xL against BOK in the 25 test proteins is such a case (HP alphabet, k = 12, the
