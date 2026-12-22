@@ -1814,7 +1814,8 @@ fn lowest_evalue_per_pair(
 /// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
 /// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
 /// with --max-evalue inf, with and without the rule in `chain_regions`.) The README section
-/// "E-values in the CSV" draws both regions residue by residue.
+/// "E-values in the CSV" draws both regions residue by residue
+/// (docs/images/bclxl_bok_matched_regions_hp_k12.png).
 #[test]
 fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;

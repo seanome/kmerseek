@@ -1,0 +1,388 @@
+#!/usr/bin/env python3
+"""Draw BCL-xL against BOK: where each matched region sits on the two proteins, which two
+regions the chaining step tries to join, and both of those regions residue by residue.
+
+A matched region lines two stretches up residue for residue, with no gaps (BLAST calls
+this a high-scoring segment pair). The input CSV is the search in
+`test_cli_chaining_never_drops_a_pair` without chaining, with every pair written:
+
+    kmerseek index --input tests/testdata/fasta/bcl2_first25_*.fasta.gz --output idx \\
+        --ksize 12 --alphabet hp --ka-queries 0
+    kmerseek search --query tests/testdata/fasta/bcl2_first25_*.fasta.gz --target idx \\
+        --output plain.csv --ksize 12 --alphabet hp --max-evalue inf \\
+        --extend-mismatch-penalty 2 --ka-k 0.03 --pr-same-from pair
+    python scripts/plot_bclxl_bok_regions.py --csv plain.csv \\
+        --fasta tests/testdata/fasta/bcl2_first25_*.fasta.gz \\
+        --output docs/images/bclxl_bok_matched_regions_hp_k12
+
+The chain's E-value is computed with the formula of `chain_regions` in src/rust/search.rs.
+"""
+
+import argparse
+import gzip
+import math
+
+import matplotlib
+import polars as pl
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import Polygon, Rectangle
+
+import pubfig as pf
+
+QUERY, TARGET = "B2CL1_HUMAN", "BOK_HUMAN"
+# BH motifs, 1-based and inclusive, from UniProt Q07817 (BCL-xL) and Q9UMX3 (BOK),
+# "Motif" features, read 2026-12-22.
+MOTIFS = {
+    QUERY: {"BH4": (4, 24), "BH3": (86, 100), "BH1": (129, 148), "BH2": (180, 195)},
+    TARGET: {"BH4": (32, 44), "BH3": (66, 82), "BH1": (112, 131), "BH2": (164, 178)},
+}
+MOTIF_COLOUR = {
+    "BH1": pf.OKABE_ITO["blue"],
+    "BH2": pf.OKABE_ITO["vermillion"],
+    "BH3": pf.OKABE_ITO["bluish_green"],
+    "BH4": pf.OKABE_ITO["reddish_purple"],
+}
+CHAIN_MEMBER = pf.OKABE_ITO["orange"]  # the two regions the chaining step tries to join
+OTHER_REGION = pf.GREY  # every other matched region of the pair
+SHARED_WORD = pf.OKABE_ITO["sky_blue"]  # inside a 12-letter HP word both proteins share
+HYDROPHOBIC = set("AFGILMPVWY")  # hp (Lehninger) alphabet: the rest are polar
+K = 12
+CHAIN_MAX_GAP, CHAIN_MAX_SHIFT = 100, 50  # the test's chaining settings
+
+
+def read_fasta(path):
+    """Return {UniProt entry name: sequence}."""
+    seqs, name = {}, None
+    with gzip.open(path, "rt") if path.endswith(".gz") else open(path) as fh:
+        for line in fh:
+            if line.startswith(">"):
+                name = line[1:].split()[0].split("|")[-1]
+                seqs[name] = ""
+            else:
+                seqs[name] += line.strip()
+    return seqs
+
+
+def hp(seq):
+    return "".join("h" if c in HYDROPHOBIC else "p" for c in seq)
+
+
+def pair_regions(csv, query, target):
+    """The pair's matched regions as dicts, 0-based half-open, in query order."""
+    df = pl.read_csv(csv).filter(
+        pl.col("query_name").str.contains(query) & pl.col("target_name").str.contains(target)
+    )
+    cols = ["region_start", "region_end", "target_start", "target_end", "region_ka_evalue"]
+    return df.select(cols).sort("region_start", "target_start").to_dicts()
+
+
+def normalised(region, n_residues, target_len):
+    """lambda S - ln(K m n_t) of one region, from its E-value K m N e^(-lambda S)."""
+    return math.log(n_residues / (target_len * region["region_ka_evalue"]))
+
+
+def sum_ln_p(t, r):
+    """karlin_altschul_sum_ln_p in src/rust/search.rs."""
+    if t <= 0:
+        return 0.0
+    return min(-t + (r - 1) * math.log(t) - math.lgamma(r + 1) - math.lgamma(r), 0.0)
+
+
+def first_chain(regions, n_residues, target_len):
+    """The first chain of two or more regions that the greedy rule in chain_regions opens."""
+    diag = lambda r: r["target_start"] - r["region_start"]
+    chain = []
+    for r in regions:
+        if normalised(r, n_residues, target_len) <= 0:
+            if len(chain) > 1:
+                return chain
+            chain = []
+            continue
+        if chain:
+            last = chain[-1]
+            colinear = r["region_start"] >= last["region_end"] and (
+                r["target_start"] >= last["target_end"]
+            )
+            gap_ok = colinear and r["region_start"] - last["region_end"] <= CHAIN_MAX_GAP
+            shift_ok = abs(diag(chain[0]) - diag(r)) <= CHAIN_MAX_SHIFT
+            if not (gap_ok and shift_ok):
+                if len(chain) > 1:
+                    return chain
+                chain = []
+        chain.append(r)
+    return chain if len(chain) > 1 else []
+
+
+def draw_protein(ax, y, length, motifs, label, above):
+    ax.plot([0.5, length + 0.5], [y, y], color="black", lw=1, solid_capstyle="butt")
+    for name, (a, b) in motifs.items():
+        ax.add_patch(
+            Rectangle((a - 0.5, y - 0.06), b - a + 1, 0.12, color=MOTIF_COLOUR[name], lw=0)
+        )
+        ty = y + 0.1 if above else y - 0.1
+        ax.text(
+            (a + b) / 2,
+            ty,
+            f"{name}\n{a}-{b}" if above else f"{a}-{b}\n{name}",
+            ha="center",
+            va="bottom" if above else "top",
+            fontsize=5,
+            linespacing=1.1,
+        )
+    ax.text(-4, y, f"{label}\n{length} aa", ha="right", va="center", fontsize=6)
+
+
+def draw_overview(ax, seqs, regions, chain, chain_e):
+    lq, lt = len(seqs[QUERY]), len(seqs[TARGET])
+    yq, yt = 1.0, 0.0
+    for r in regions:
+        member = any(r is c for c in chain)
+        # Grey on top, outlined, so a grey region inside an orange one stays visible.
+        colour, alpha = (CHAIN_MEMBER, 0.6) if member else (OTHER_REGION, 0.35)
+        qs, qe = r["region_start"] + 0.5, r["region_end"] + 0.5
+        ts, te = r["target_start"] + 0.5, r["target_end"] + 0.5
+        ax.add_patch(
+            Polygon(
+                [(qs, yq - 0.07), (qe, yq - 0.07), (te, yt + 0.07), (ts, yt + 0.07)],
+                closed=True,
+                facecolor=colour,
+                alpha=alpha,
+                edgecolor="none" if member else "#606060",
+                lw=0.3,
+                zorder=1 if member else 2,
+            )
+        )
+    draw_protein(ax, yq, lq, MOTIFS[QUERY], "BCL-xL", above=True)
+    draw_protein(ax, yt, lt, MOTIFS[TARGET], "BOK", above=False)
+    weak, strong = chain
+    for r, side in ((weak, -1), (strong, 1)):
+        x = (r["region_start"] + r["region_end"] + r["target_start"] + r["target_end"]) / 4
+        e = r["region_ka_evalue"]
+        etxt = f"{e:.2g}" if e < 0.01 else f"{e:.0f}"
+        span = f"BCL-xL {r['region_start'] + 1}-{r['region_end']}\nBOK {r['target_start'] + 1}-{r['target_end']}"
+        ax.text(
+            x + side * 2,
+            0.5,
+            f"E = {etxt}\n{span}",
+            ha="center",
+            va="center",
+            fontsize=5,
+            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none"),
+            zorder=3,
+        )
+    # The chain the chaining step would make: from the first member's start to the last's end.
+    a, b = chain[0]["region_start"] + 0.5, chain[-1]["region_end"] + 0.5
+    yb = 1.55
+    ax.plot([a, a, b, b], [yb - 0.06, yb, yb, yb - 0.06], color="black", lw=0.75)
+    ax.text(
+        (a + b) / 2,
+        yb + 0.04,
+        f"Joined as one chain, BCL-xL {chain[0]['region_start'] + 1}-{chain[-1]['region_end']} "
+        f"would have E = {chain_e:.2g},\nhigher than {strong['region_ka_evalue']:.2g} for the "
+        "strong region alone, so the chain is not made and the two stay separate rows",
+        ha="center",
+        va="bottom",
+        fontsize=5,
+    )
+    ax.set_xlim(-30, max(lq, lt) + 3)
+    ax.set_ylim(-0.55, 1.95)
+    ax.spines["bottom"].set_bounds(0, max(lq, lt))
+    ax.set_yticks([])
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("Residue (aa)")
+
+
+def motif_of(name, pos1):
+    for m, (a, b) in MOTIFS[name].items():
+        if a <= pos1 <= b:
+            return m
+    return None
+
+
+def draw_residues(ax, seqs, r, start, stop):
+    """Residues start..stop-1 of region r (offsets into the region), one column each."""
+    qs, ts = r["region_start"], r["target_start"]
+    q = seqs[QUERY][qs + start : qs + stop]
+    t = seqs[TARGET][ts + start : ts + stop]
+    qh_all = hp(seqs[QUERY][r["region_start"] : r["region_end"]])
+    th_all = hp(seqs[TARGET][r["target_start"] : r["target_end"]])
+    shared = [False] * len(qh_all)
+    for i in range(len(qh_all) - K + 1):
+        if qh_all[i : i + K] == th_all[i : i + K]:
+            shared[i : i + K] = [True] * K
+    rows = {"qmotif": 6, "qaa": 5, "qhp": 4, "tick": 3, "thp": 2, "taa": 1, "tmotif": 0}
+    for j in range(stop - start):
+        i = start + j
+        x = j
+        if shared[i]:
+            ax.add_patch(
+                Rectangle(
+                    (x - 0.5, rows["tick"] - 0.45), 1, 0.9, color=SHARED_WORD, alpha=0.45, lw=0
+                )
+            )
+        for aa, h, yaa, yhp in (
+            (q[j], qh_all[i], rows["qaa"], rows["qhp"]),
+            (t[j], th_all[i], rows["taa"], rows["thp"]),
+        ):
+            ax.text(x, yaa, aa, ha="center", va="center", family="monospace", fontsize=5.5)
+            fill = "#b0b0b0" if h == "h" else "white"
+            ax.add_patch(
+                Rectangle(
+                    (x - 0.45, yhp - 0.4), 0.9, 0.8, facecolor=fill, edgecolor="#707070", lw=0.3
+                )
+            )
+            ax.text(x, yhp, h, ha="center", va="center", family="monospace", fontsize=5)
+        if qh_all[i] == th_all[i]:
+            ax.plot([x, x], [rows["tick"] - 0.35, rows["tick"] + 0.35], color="black", lw=0.6)
+        for name, pos0, y in ((QUERY, qs + i, rows["qmotif"]), (TARGET, ts + i, rows["tmotif"])):
+            m = motif_of(name, pos0 + 1)
+            if m:
+                ax.add_patch(Rectangle((x - 0.5, y - 0.25), 1, 0.5, color=MOTIF_COLOUR[m], lw=0))
+    # motif names, once per run of motif columns
+    for name, base, y in ((QUERY, qs, rows["qmotif"]), (TARGET, ts, rows["tmotif"])):
+        for m, (a, b) in MOTIFS[name].items():
+            lo, hi = max(a, base + start + 1), min(b, base + stop)
+            if lo <= hi:
+                ax.text(
+                    (lo + hi) / 2 - (base + start + 1),
+                    y,
+                    m,
+                    ha="center",
+                    va="center",
+                    fontsize=5,
+                    color="white",
+                    fontweight="bold",
+                )
+    left = {
+        "qaa": f"BCL-xL {qs + start + 1}",
+        "qhp": "HP",
+        "thp": "HP",
+        "taa": f"BOK {ts + start + 1}",
+    }
+    right = {"qaa": f"{qs + stop}", "taa": f"{ts + stop}"}
+    for key, txt in left.items():
+        ax.text(-1, rows[key], txt, ha="right", va="center", fontsize=6)
+    for key, txt in right.items():
+        ax.text(stop - start, rows[key], txt, ha="left", va="center", fontsize=6)
+    ax.set_xlim(-9, 54)
+    ax.set_ylim(-0.6, 6.4)
+    ax.axis("off")
+
+
+def draw_key(ax):
+    ax.axis("off")
+    x = 0.0
+    items = [(MOTIF_COLOUR[m], m + " motif") for m in ("BH4", "BH3", "BH1", "BH2")]
+    items += [
+        (CHAIN_MEMBER, "the two regions the chaining step tries to join"),
+        (OTHER_REGION, "other matched regions of the pair"),
+    ]
+    for colour, label in items:
+        ax.add_patch(Rectangle((x, 0.55), 0.012, 0.3, color=colour, lw=0, transform=ax.transAxes))
+        ax.text(x + 0.016, 0.7, label, transform=ax.transAxes, va="center", fontsize=6)
+        x += 0.016 + 0.0062 * len(label) + 0.02
+    ax.add_patch(
+        Rectangle(
+            (0, 0.05),
+            0.012,
+            0.3,
+            facecolor="#b0b0b0",
+            edgecolor="#707070",
+            lw=0.3,
+            transform=ax.transAxes,
+        )
+    )
+    ax.text(
+        0.016, 0.2, "h, hydrophobic (AFGILMPVWY)", transform=ax.transAxes, va="center", fontsize=6
+    )
+    ax.add_patch(
+        Rectangle(
+            (0.2, 0.05),
+            0.012,
+            0.3,
+            facecolor="white",
+            edgecolor="#707070",
+            lw=0.3,
+            transform=ax.transAxes,
+        )
+    )
+    ax.text(0.216, 0.2, "p, polar (CDEHKNQRST)", transform=ax.transAxes, va="center", fontsize=6)
+    ax.plot([0.383, 0.383], [0.07, 0.33], color="black", lw=0.6, transform=ax.transAxes)
+    ax.text(0.39, 0.2, "same HP letter", transform=ax.transAxes, va="center", fontsize=6)
+    ax.add_patch(
+        Rectangle(
+            (0.48, 0.05), 0.012, 0.3, color=SHARED_WORD, alpha=0.45, lw=0, transform=ax.transAxes
+        )
+    )
+    ax.text(
+        0.496,
+        0.2,
+        "inside a 12-letter HP word both proteins share (a shared k-mer, k = 12)",
+        transform=ax.transAxes,
+        va="center",
+        fontsize=6,
+    )
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--csv", required=True)
+    ap.add_argument("--fasta", required=True)
+    ap.add_argument("--output", required=True)
+    args = ap.parse_args()
+    seqs = read_fasta(args.fasta)
+    n_residues = sum(map(len, seqs.values()))
+    regions = pair_regions(args.csv, QUERY, TARGET)
+    chain = first_chain(regions, n_residues, len(seqs[TARGET]))
+    assert len(chain) == 2, chain
+    t_sum = sum(normalised(r, n_residues, len(seqs[TARGET])) for r in chain)
+    chain_e = math.exp(sum_ln_p(t_sum, len(chain))) * len(seqs)
+    weak, strong = chain
+
+    pf.use_style()
+    h = 170
+    fig = plt.figure(figsize=(pf.TWO_COLUMN_MM * pf.MM, h * pf.MM))
+    ax_at = lambda top, height, left=0.02, width=0.96: fig.add_axes(
+        [left, 1 - (top + height) / h, width, height / h]
+    )
+    key = ax_at(1, 10)
+    over = ax_at(16, 50, left=0.06, width=0.92)
+    s1 = ax_at(86, 24)
+    s2 = ax_at(112, 24)
+    wk = ax_at(145, 24)
+    draw_key(key)
+    draw_overview(over, seqs, regions, chain, chain_e)
+    draw_residues(s1, seqs, strong, 0, 50)
+    draw_residues(s2, seqs, strong, 50, 100)
+    draw_residues(wk, seqs, weak, 0, weak["region_end"] - weak["region_start"])
+    qh = hp(seqs[QUERY][strong["region_start"] : strong["region_end"]])
+    th = hp(seqs[TARGET][strong["target_start"] : strong["target_end"]])
+    n_diff = sum(a != b for a, b in zip(qh, th))
+    shift = strong["region_start"] - strong["target_start"]
+    text = lambda top, s: fig.text(0.04, 1 - top / h, s, fontsize=6, va="top")
+    letter = lambda top, s: fig.text(0.005, 1 - top / h, s, fontsize=8, fontweight="bold", va="top")
+    letter(15, "a")
+    letter(81, "b")
+    text(
+        81.5,
+        f"Strong region, E = {strong['region_ka_evalue']:.2g}: BOK numbers are {shift} "
+        f"lower throughout, so BH1 faces BH1 and BH2 faces BH2; {n_diff} of {len(qh)} HP "
+        "letters differ",
+    )
+    letter(140, "c")
+    wshift = weak["region_start"] - weak["target_start"]
+    bh3 = MOTIFS[QUERY]["BH3"]
+    text(
+        140.5,
+        f"Weak region, E = {weak['region_ka_evalue']:.0f}: BOK numbers are {wshift} lower. "
+        f"At the strong region's shift ({shift} lower), BCL-xL's BH3 ({bh3[0]}-{bh3[1]}) "
+        f"would face BOK {bh3[0] - shift}-{bh3[1] - shift}, which is BOK's own BH3 "
+        f"({MOTIFS[TARGET]['BH3'][0]}-{MOTIFS[TARGET]['BH3'][1]})",
+    )
+    pf.save(fig, args.output)
+
+
+if __name__ == "__main__":
+    main()

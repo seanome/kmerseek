@@ -278,39 +278,11 @@ BCL-xL's BH1 and BH2 motifs with BOK's, with BOK's residue numbers 17 lower thro
 The weak region (E = 36) pairs BCL-xL's BH3 motif with the residues just after BOK's BH3,
 with BOK's numbers 5 lower. Joined, the two would score E = 0.0013, worse than the strong
 region alone, so they stay two rows. Motif positions are from UniProt (Q07817, Q9UMX3).
-In the lines below, `|` marks the same HP letter (h = AFGILMPVWY, p = CDEHKNQRST) and `*`
-marks positions inside a 12-letter HP word that both proteins share.
+The figure shows all eight matched regions of the pair (a), the two that chaining would
+join, and both of those residue by residue (b, c). It is drawn by
+`scripts/plot_bclxl_bok_regions.py`.
 
-```
-Strong region, E = 0.00047, 20 of 100 HP letters differ
-             BH1 (BCL-xL 129-148)
-BCL-xL  129  ELFRDGVNWGRIVAFFSFGGALCVESVDKEMQVLVSRIAAWMATYLNDHL  178
-    HP       phhpphhphhphhhhhphhhhhphpphppphphhhpphhhhhhphhppph
-             |||| |||||||| || ||||| ||||||   |||| ||  |||||||||
-
-    HP       phhphhhphhphhphhhhhhhhhhpphpphphhhhphhhpphhphhppph
-BOK     112  HIFSAGITWGKVVSLYAVAAGLAVDCVRQAQPAMVHALVDCLGEFVRKTL  161
-             BH1 (BOK 112-131)
-
-              BH2 (BCL-xL 180-195)
-BCL-xL  179  EPWIQENGGWDTFVELYGNNAAAESRKGQERFNRWFLTGMTVAGVVLLGS  228
-    HP       phhhppphhhpphhphhhpphhhpppphppphpphhhphhphhhhhhhhp
-               ||||||||||||| |||| || ||||   | | |||||||||||||||
-               *************                    ***************
-    HP       hphhppphhhpphhpphhppphhhppphhhhhhpphhphhphhhhhhhhp
-BOK     162  ATWLRRRGGWTDVLKCVVSTDPGLRSHWLVAALCSFGRFLKAAFFVLLPE  211
-               BH2 (BOK 164-178)
-
-Weak region, E = 36, all 16 HP letters the same
-             BH3 (BCL-xL 86-100)
-BCL-xL   88  QALREAGDEFELRYRR  103
-    HP       phhpphhpphphphpp
-             ||||||||||||||||
-             ****************
-    HP       phhpphhpphphphpp
-BOK      83  SVYRNVARQLHISLQS  98
-             (BOK's BH3 is 66-82, just before)
-```
+![BCL-xL against BOK: the eight matched regions, the chain that is not made, and the strong and weak regions residue by residue](docs/images/bclxl_bok_matched_regions_hp_k12.png)
 
 How many chance targets get through was measured in an exact search: one that does not
 extend regions past their runs of shared k-mers (`--extend-mismatch-penalty 0`, or an index
