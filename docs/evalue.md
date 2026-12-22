@@ -288,8 +288,11 @@ too small: with two members it falls to 0 as t falls to 0, while the true chance
 (at t = 0.4 it gives 0.13 against a true 0.40; at t = 0.01, 0.005 against 0.48, from 4
 million random draws), and it
 is largest at t = r − 1, so below that a stronger chain gets a higher chance than a weaker one.
-So chains of weak members get E-values that are much too low. Correcting it changes chained
-E-values and is left for its own change.
+So chains of weak members get E-values that are much too low. In the release 0.6.1 check
+(25 BCL-2-like proteins against 525 targets) no such chain reached E <= 10: a two-member chain
+needs a summed score below about 0.04 for that, and the weakest chain had 0.15
+(docs/release-0.6.1/check.md). In a larger database the summed score needed is smaller still.
+Correcting it changes chained E-values and is left for its own change.
 
 ## Limits
 

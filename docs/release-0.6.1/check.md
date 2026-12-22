@@ -31,8 +31,22 @@ dropped none.
 
 Chaining itself, in both builds, lets more chance pairs through than the search without it: at
 gap 100, shift 50, pairs with a shuffle at E <= 10 go from 227 to 234 (hp), 234 to 243 (gbmr4)
-and 174 to 191 (protein20); at gap 30, shift 10 only hp moves, 227 to 229. Chains of weak
-regions get E-values that are too low (docs/evalue.md, "Chaining"), which this fits.
+and 174 to 191 (protein20); at gap 30, shift 10 only hp moves, 227 to 229.
+
+These extra pairs are not caused by the chain formula's error for weak chains
+(docs/evalue.md, "Chaining"). For every chain, `scripts/check_weak_chains.py` rebuilds the
+summed score from the chain's regions in the search without chaining, checks that it gives the
+written E-value, and computes the E-value from the true chance (4 million random draws); the
+result is `check_56744192_chains.tsv`. All 35 chains that keep an extra shuffle pair (7, 9 and
+17 at gap 100; 2 for hp at gap 30) have summed scores of 4.8 or more, where the formula and the
+true chance agree: every one of them is still at E <= 10 with the true chance. The 79 chains
+with a summed score below the formula's peak (1 for two regions, 2 for three; hp and gbmr4 at gap 100, 32 and 43; 4 at gap 30) were all written
+with E-values of 19.8 or more, so none was kept at E <= 10. Eight gbmr4 chains, whose span holds
+a region of the search without chaining twice, are left out; none of them keeps an extra pair.
+These extra pairs are two regions, each above E = 10 alone, that together are as unlikely by
+chance as the formula says.
+
+![Every chain at gap 100, shift 50: its summed score against its written E-value, with the E-value of a two-region chain from the formula and from the true chance](../images/release_0_6_1_check_chain_scores_25_bcl2.png)
 
 The check first ran on commit edfceff (job 56734010). Later commits on this release keep a
 region whose own Pr(same) gives no positive lambda out of chains, which changes output only
