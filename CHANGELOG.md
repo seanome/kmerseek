@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.1
+
+Search output is the same as 0.6.0 unless `--chain-max-gap` is set.
+
 - With `--chain-max-gap`, a chain whose E-value would be higher than its strongest member's is not made; its members stay separate rows. A chain's E-value adds its members' scores and then charges for the chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak member can cost more than it adds. In 0.6.0 such a chain could drop a pair that the same search without chaining kept, or write a pair whose rows were all above `--max-evalue`. On the 25 BCL-2-like test proteins (hp, k=12, `--extend-mismatch-penalty 2 --ka-k 0.03 --pr-same-from pair --chain-max-gap 100 --chain-max-shift 50`), BCL-xL against BOK has a best region at E = 4.7e-4, which chained with a weak region at E = 36 would get 1.3e-3; at `--max-evalue 1e-3` 0.6.0 dropped the pair.
 - `scripts/visualize_hits.py` and `scripts/visualize_search.py` stop, before writing anything, with a message when the search CSV has no `region_evalue_source` column (kmerseek before 0.5). Before, a 0.4 CSV ranked every target at an E-value of inf, in name order, and an older one raised a bare `KeyError`.
 - `scripts/kmerseek_hits_template.html`: the page header says the proteins it counts are the ones the search reported, and the legend lists USalign's residue pairs only when the page has structures.
