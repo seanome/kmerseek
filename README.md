@@ -271,6 +271,47 @@ a chain whose E-value would be higher than its strongest member's is not made, a
 members stay separate rows. `--max-evalue inf` writes every target that passes the other
 filters.
 
+BCL-xL against BOK in the 25 test proteins is such a case (HP alphabet, k = 12, the
+search in `test_cli_chaining_never_drops_a_pair`). Each matched region lines the two
+stretches up residue for residue, with no gaps. The strong region (E = 0.00047) pairs
+BCL-xL's BH1 and BH2 motifs with BOK's, with BOK's residue numbers 17 lower throughout.
+The weak region (E = 36) pairs BCL-xL's BH3 motif with the residues just after BOK's BH3,
+with BOK's numbers 5 lower. Joined, the two would score E = 0.0013, worse than the strong
+region alone, so they stay two rows. Motif positions are from UniProt (Q07817, Q9UMX3).
+In the lines below, `|` marks the same HP letter (h = AFGILMPVWY, p = CDEHKNQRST) and `*`
+marks positions inside a 12-letter HP word that both proteins share.
+
+```
+Strong region, E = 0.00047, 20 of 100 HP letters differ
+             BH1 (BCL-xL 129-148)
+BCL-xL  129  ELFRDGVNWGRIVAFFSFGGALCVESVDKEMQVLVSRIAAWMATYLNDHL  178
+    HP       phhpphhphhphhhhhphhhhhphpphppphphhhpphhhhhhphhppph
+             |||| |||||||| || ||||| ||||||   |||| ||  |||||||||
+
+    HP       phhphhhphhphhphhhhhhhhhhpphpphphhhhphhhpphhphhppph
+BOK     112  HIFSAGITWGKVVSLYAVAAGLAVDCVRQAQPAMVHALVDCLGEFVRKTL  161
+             BH1 (BOK 112-131)
+
+              BH2 (BCL-xL 180-195)
+BCL-xL  179  EPWIQENGGWDTFVELYGNNAAAESRKGQERFNRWFLTGMTVAGVVLLGS  228
+    HP       phhhppphhhpphhphhhpphhhpppphppphpphhhphhphhhhhhhhp
+               ||||||||||||| |||| || ||||   | | |||||||||||||||
+               *************                    ***************
+    HP       hphhppphhhpphhpphhppphhhppphhhhhhpphhphhphhhhhhhhp
+BOK     162  ATWLRRRGGWTDVLKCVVSTDPGLRSHWLVAALCSFGRFLKAAFFVLLPE  211
+               BH2 (BOK 164-178)
+
+Weak region, E = 36, all 16 HP letters the same
+             BH3 (BCL-xL 86-100)
+BCL-xL   88  QALREAGDEFELRYRR  103
+    HP       phhpphhpphphphpp
+             ||||||||||||||||
+             ****************
+    HP       phhpphhpphphphpp
+BOK      83  SVYRNVARQLHISLQS  98
+             (BOK's BH3 is 66-82, just before)
+```
+
 How many chance targets get through was measured in an exact search: one that does not
 extend regions past their runs of shared k-mers (`--extend-mismatch-penalty 0`, or an index
 with no Karlin-Altschul fit). Each of the 25 BCL-2-like test proteins was searched against
