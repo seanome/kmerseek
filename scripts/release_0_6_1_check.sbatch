@@ -15,6 +15,7 @@
 #              test_cli_chaining_never_drops_a_pair; its alphabet, k and fit differ)
 # Expected: nochain CSVs byte-identical between builds; with chaining, 0.6.1 keeps every
 # pair that its own nochain search keeps at E <= 10 and at E <= 1e-3.
+# The job exits non-zero, after writing its files, when either does not hold.
 # Run from the repository root, on the 0.6.1 branch:
 #   sbatch scripts/release_0_6_1_check.sbatch
 # Writes release_0_6_1_check_JOBID/summary.tsv and pairs.tsv and prints the summary.
@@ -102,6 +103,7 @@ with open(f"{out}/identical.tsv") as f:
         a, k, _, v = line.split()
         identical[(a, k)] = v
 
+failures = []
 summary = open(f"{out}/summary.tsv", "w")
 pairs_out = open(f"{out}/pairs.tsv", "w")
 cols = ["alphabet", "k", "mode", "kind", "pairs", "lowest_e_changed", "rows_changed",
@@ -138,4 +140,16 @@ for alphabet, k in [("hp_lehninger2", "15"), ("gbmr4", "10"), ("protein20", "5")
                 pairs_out.write("\t".join(map(str, [alphabet, k, mode, *p, which,
                     get(old, p)[0], get(new, p)[0], get(old, p)[1], get(new, p)[1],
                     get(plain, p)[0]])) + "\n")
+            if mode != "nochain" and (vals[11] or vals[12]):
+                failures.append(f"{alphabet} k{k} {mode} {which}: 0.6.1 dropped "
+                                f"{vals[11]} pairs at E <= 10 and {vals[12]} at E <= 1e-3 "
+                                "that its search without chaining kept")
+summary.close()
+pairs_out.close()
+failures += [f"{a} k{k}: nochain CSVs differ" for (a, k), v in identical.items() if v != "yes"]
+# The files above are written either way; the job fails so its state shows the check failed.
+if failures:
+    print("CHECK FAILED:\n" + "\n".join(failures), file=sys.stderr)
+    sys.exit(1)
+print("check passed: nochain CSVs identical, no pair dropped by chaining")
 PY

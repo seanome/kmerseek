@@ -281,7 +281,7 @@ kinds of row rank on one scale. `region_n_chained` counts the members. On SCOPe4
 its purpose is region transfer in the QfO benchmark, where a call has to cover half a
 domain to carry its label and one gapless run rarely does. A chain whose E-value would be
 higher than its strongest member's is not made: its end member with the lower score becomes its
-own row and the rest is chained again. With
+own row and the rest is chained again, together with the regions after it. With
 r members the sum statistic charges ln(r! (r−1)!) − (r−1) ln t for the number of regions,
 so a weak member can cost more than its score adds. A region whose own Pr(same) is too high for a
 positive λ (2/3 or more at mismatch penalty 2) never joins. The chance above is the form for a large sum t. For a small sum it is far
@@ -295,9 +295,9 @@ largest the chance can be is 0.18 for two members, 0.045 for three, 0.0093 for f
 at most 54, 221, 1,071 or 6,142 for r = 2 to 5. In the 25-protein test database every
 two-member chain has E <= 4.6. In the release 0.6.1 check
 (25 BCL-2-like proteins against 525 targets) no such chain reached E <= 10: a two-member chain
-needs a summed score below about 0.04 for that, and of the chains whose summed score could be
-rebuilt the weakest had 0.15
-(docs/release-0.6.1/check.md). In a larger database the summed score needed is smaller still.
+needs a summed score below about 0.04 for that, and the weakest chain had 0.15
+([the check](release-0.6.1/check.md)). In a larger database the summed score needed is smaller
+still.
 Correcting it changes chained E-values and is left for its own change.
 
 ## Limits

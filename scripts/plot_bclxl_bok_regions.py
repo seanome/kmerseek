@@ -49,10 +49,16 @@ OTHER_REGION = pf.GREY  # every other matched region of the pair
 SHARED_WORD = pf.OKABE_ITO["sky_blue"]  # inside a 12-letter HP word both proteins share
 # Text on each motif bar: white only where it has 4.5:1 contrast (blue); black elsewhere.
 MOTIF_TEXT = {"BH1": "white", "BH2": "black", "BH3": "black", "BH4": "black"}
-HYDROPHOBIC_FILL = pf.OKABE_ITO["yellow"]  # an h cell; grey is kept for other regions
+HYDROPHOBIC_FILL = pf.OKABE_ITO["yellow"]  # the box behind an h; grey means other regions
 HYDROPHOBIC = set("AFGILMPVWY")  # hp (Lehninger) alphabet: the rest are polar
 K = 12
 CHAIN_MAX_GAP, CHAIN_MAX_SHIFT = 100, 50  # the test's chaining settings
+# Sizes, set once. Row labels and panel text 6 pt (the style's tick and legend size), labels on
+# the drawing 5 pt, amino acids 5.5 pt so that 50 fit one row, panel letters 8 pt bold.
+TEXT_PT, SMALL_PT, RESIDUE_PT, LETTER_PT = 6, 5, 5.5, 8
+# Line widths: the chain bracket 0.75 pt, a same-HP-letter tick 0.6 pt, box outlines 0.3 pt.
+# The protein backbone uses the style's 1 pt data line.
+BRACKET_LW, TICK_LW, OUTLINE_LW = 0.75, 0.6, 0.3
 
 
 def read_fasta(path):
@@ -116,7 +122,7 @@ def first_chain(regions, n_residues, target_len):
 
 
 def draw_protein(ax, y, length, motifs, label, above):
-    ax.plot([0.5, length + 0.5], [y, y], color="black", lw=1, solid_capstyle="butt")
+    ax.plot([0.5, length + 0.5], [y, y], color="black", solid_capstyle="butt")
     for name, (a, b) in motifs.items():
         ax.add_patch(
             Rectangle((a - 0.5, y - 0.06), b - a + 1, 0.12, color=MOTIF_COLOUR[name], lw=0)
@@ -128,10 +134,10 @@ def draw_protein(ax, y, length, motifs, label, above):
             f"{name}\n{a}-{b}" if above else f"{a}-{b}\n{name}",
             ha="center",
             va="bottom" if above else "top",
-            fontsize=5,
+            fontsize=SMALL_PT,
             linespacing=1.1,
         )
-    ax.text(-4, y, f"{label}\n{length} aa", ha="right", va="center", fontsize=6)
+    ax.text(-4, y, f"{label}\n{length} aa", ha="right", va="center", fontsize=TEXT_PT)
 
 
 def draw_overview(ax, seqs, regions, chain, chain_e):
@@ -150,15 +156,20 @@ def draw_overview(ax, seqs, regions, chain, chain_e):
                 facecolor=colour,
                 alpha=alpha,
                 edgecolor="none" if member else "#606060",
-                lw=0.3,
+                lw=OUTLINE_LW,
                 zorder=1 if member else 2,
             )
         )
     draw_protein(ax, yq, lq, MOTIFS[QUERY], "BCL-xL", above=True)
     draw_protein(ax, yt, lt, MOTIFS[TARGET], "BOK", above=False)
+    # Each region's label sits under BOK, below the band's end on BOK, where no motif label
+    # is: the weak region's under its right half, clear of BOK's BH3 label, and the strong
+    # region's under its last residues.
     weak, strong = sorted(chain, key=lambda region: -region["region_ka_evalue"])
-    for region, side in ((weak, -1), (strong, 1)):
-        x = sum(region[c] for c in ("region_start", "region_end", "target_start", "target_end")) / 4
+    for region, x in (
+        (weak, (weak["target_start"] + weak["target_end"]) / 2 + 3),
+        (strong, strong["target_end"] - 10),
+    ):
         e = region["region_ka_evalue"]
         etxt = f"{e:.2g}" if e < 0.01 else f"{e:.0f}"
         span = (
@@ -166,19 +177,18 @@ def draw_overview(ax, seqs, regions, chain, chain_e):
             f"BOK {region['target_start'] + 1}-{region['target_end']}"
         )
         ax.text(
-            x + side * 2,
-            0.5,
+            x,
+            yt - 0.1,
             f"E = {etxt}\n{span}",
             ha="center",
-            va="center",
-            fontsize=5,
-            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none"),
-            zorder=3,
+            va="top",
+            fontsize=SMALL_PT,
+            linespacing=1.1,
         )
     # The chain the chaining step would make: from the first member's start to the last's end.
     a, b = chain[0]["region_start"] + 0.5, chain[-1]["region_end"] + 0.5
     yb = 1.55
-    ax.plot([a, a, b, b], [yb - 0.06, yb, yb, yb - 0.06], color="black", lw=0.75)
+    ax.plot([a, a, b, b], [yb - 0.06, yb, yb, yb - 0.06], color="black", lw=BRACKET_LW)
     ax.text(
         (a + b) / 2,
         yb + 0.04,
@@ -187,7 +197,7 @@ def draw_overview(ax, seqs, regions, chain, chain_e):
         "strong region alone, so the chain is not made and the two stay separate rows",
         ha="center",
         va="bottom",
-        fontsize=5,
+        fontsize=SMALL_PT,
     )
     ax.set_xlim(-30, max(lq, lt) + 3)
     ax.set_ylim(-0.55, 1.95)
@@ -236,16 +246,21 @@ def draw_residues(ax, seqs, region, start, stop):
             (query_aa[j], qh_all[i], rows["qaa"], rows["qhp"]),
             (target_aa[j], th_all[i], rows["taa"], rows["thp"]),
         ):
-            ax.text(x, yaa, aa, ha="center", va="center", family="monospace", fontsize=5.5)
+            ax.text(x, yaa, aa, ha="center", va="center", family="monospace", fontsize=RESIDUE_PT)
             fill = HYDROPHOBIC_FILL if h == "h" else "white"
             ax.add_patch(
                 Rectangle(
-                    (x - 0.45, yhp - 0.4), 0.9, 0.8, facecolor=fill, edgecolor="#707070", lw=0.3
+                    (x - 0.45, yhp - 0.4),
+                    0.9,
+                    0.8,
+                    facecolor=fill,
+                    edgecolor="#707070",
+                    lw=OUTLINE_LW,
                 )
             )
-            ax.text(x, yhp, h, ha="center", va="center", family="monospace", fontsize=5)
+            ax.text(x, yhp, h, ha="center", va="center", family="monospace", fontsize=SMALL_PT)
         if qh_all[i] == th_all[i]:
-            ax.plot([x, x], [rows["tick"] - 0.35, rows["tick"] + 0.35], color="black", lw=0.6)
+            ax.plot([x, x], [rows["tick"] - 0.35, rows["tick"] + 0.35], color="black", lw=TICK_LW)
         for name, pos0, y in ((QUERY, qs + i, rows["qmotif"]), (TARGET, ts + i, rows["tmotif"])):
             m = motif_of(name, pos0 + 1)
             if m:
@@ -261,7 +276,7 @@ def draw_residues(ax, seqs, region, start, stop):
                     m,
                     ha="center",
                     va="center",
-                    fontsize=5,
+                    fontsize=SMALL_PT,
                     color=MOTIF_TEXT[m],
                     fontweight="bold",
                 )
@@ -273,9 +288,9 @@ def draw_residues(ax, seqs, region, start, stop):
     }
     right = {"qaa": f"{qs + stop}", "taa": f"{ts + stop}"}
     for key, txt in left.items():
-        ax.text(-1, rows[key], txt, ha="right", va="center", fontsize=6)
+        ax.text(-1, rows[key], txt, ha="right", va="center", fontsize=TEXT_PT)
     for key, txt in right.items():
-        ax.text(stop - start, rows[key], txt, ha="left", va="center", fontsize=6)
+        ax.text(stop - start, rows[key], txt, ha="left", va="center", fontsize=TEXT_PT)
     ax.set_xlim(-9, 54)
     ax.set_ylim(-0.6, 6.4)
     ax.axis("off")
@@ -291,7 +306,7 @@ def draw_key(ax):
     ]
     for colour, label in items:
         ax.add_patch(Rectangle((x, 0.55), 0.012, 0.3, color=colour, lw=0, transform=ax.transAxes))
-        ax.text(x + 0.016, 0.7, label, transform=ax.transAxes, va="center", fontsize=6)
+        ax.text(x + 0.016, 0.7, label, transform=ax.transAxes, va="center", fontsize=TEXT_PT)
         x += 0.016 + 0.0062 * len(label) + 0.02
     ax.add_patch(
         Rectangle(
@@ -300,12 +315,17 @@ def draw_key(ax):
             0.3,
             facecolor=HYDROPHOBIC_FILL,
             edgecolor="#707070",
-            lw=0.3,
+            lw=OUTLINE_LW,
             transform=ax.transAxes,
         )
     )
     ax.text(
-        0.016, 0.2, "h, hydrophobic (AFGILMPVWY)", transform=ax.transAxes, va="center", fontsize=6
+        0.016,
+        0.2,
+        "h, hydrophobic (AFGILMPVWY)",
+        transform=ax.transAxes,
+        va="center",
+        fontsize=TEXT_PT,
     )
     ax.add_patch(
         Rectangle(
@@ -314,13 +334,15 @@ def draw_key(ax):
             0.3,
             facecolor="white",
             edgecolor="#707070",
-            lw=0.3,
+            lw=OUTLINE_LW,
             transform=ax.transAxes,
         )
     )
-    ax.text(0.216, 0.2, "p, polar (CDEHKNQRST)", transform=ax.transAxes, va="center", fontsize=6)
-    ax.plot([0.383, 0.383], [0.07, 0.33], color="black", lw=0.6, transform=ax.transAxes)
-    ax.text(0.39, 0.2, "same HP letter", transform=ax.transAxes, va="center", fontsize=6)
+    ax.text(
+        0.216, 0.2, "p, polar (CDEHKNQRST)", transform=ax.transAxes, va="center", fontsize=TEXT_PT
+    )
+    ax.plot([0.383, 0.383], [0.07, 0.33], color="black", lw=TICK_LW, transform=ax.transAxes)
+    ax.text(0.39, 0.2, "same HP letter", transform=ax.transAxes, va="center", fontsize=TEXT_PT)
     ax.add_patch(
         Rectangle(
             (0.48, 0.05), 0.012, 0.3, color=SHARED_WORD, alpha=0.45, lw=0, transform=ax.transAxes
@@ -332,7 +354,7 @@ def draw_key(ax):
         "inside a 12-letter HP word both proteins share (a shared k-mer, k = 12)",
         transform=ax.transAxes,
         va="center",
-        fontsize=6,
+        fontsize=TEXT_PT,
     )
 
 
@@ -360,9 +382,9 @@ def main():
         [left, 1 - (top + height) / h, width, height / h]
     )
     key = ax_at(1, 10)
-    over = ax_at(16, 50, left=0.06, width=0.92)
-    s1 = ax_at(86, 24)
-    s2 = ax_at(112, 24)
+    over = ax_at(20, 48, left=0.06, width=0.92)
+    s1 = ax_at(84, 24)
+    s2 = ax_at(110, 24)
     wk = ax_at(145, 24)
     draw_key(key)
     draw_overview(over, seqs, regions, chain, chain_e)
@@ -374,30 +396,32 @@ def main():
     n_diff = sum(a != b for a, b in zip(qh, th))
     n_same_aa = identical_residues(seqs, strong)
     shift = strong["region_start"] - strong["target_start"]
-    text = lambda top, s: fig.text(0.04, 1 - top / h, s, fontsize=6, va="top")
-    letter = lambda top, s: fig.text(0.005, 1 - top / h, s, fontsize=8, fontweight="bold", va="top")
+    text = lambda top, s: fig.text(0.04, 1 - top / h, s, fontsize=TEXT_PT, va="top")
+    letter = lambda top, s: fig.text(
+        0.005, 1 - top / h, s, fontsize=LETTER_PT, fontweight="bold", va="top"
+    )
     text(
         12.5,
         f"kmerseek, BCL-xL (query) against the {len(seqs)} BCL-2-like test proteins (database); "
-        f"HP (Lehninger), k = {K}, --extend-mismatch-penalty 2, --ka-k 0.03 (K set by hand), "
+        f"HP (Lehninger), k = {K}\n--extend-mismatch-penalty 2, --ka-k 0.03 (K set by hand), "
         "--pr-same-from pair, chain gap 100, shift 50",
     )
-    letter(15, "a")
-    letter(81, "b")
+    letter(19, "a")
+    letter(79, "b")
     text(
-        81.5,
+        79.5,
         f"Strong region, E = {strong['region_ka_evalue']:.2g}: BOK numbers are {shift} "
         f"lower throughout, so BH1 faces BH1 and BH2 faces BH2; {n_diff} of {len(qh)} HP "
         f"letters differ; identical residues: {n_same_aa} of {len(qh)}",
     )
-    letter(140, "c")
+    letter(138, "c")
     wshift = weak["region_start"] - weak["target_start"]
     bh3 = MOTIFS[QUERY]["BH3"]
     text(
-        140.5,
+        138.5,
         f"Weak region, E = {weak['region_ka_evalue']:.0f}: BOK numbers are {wshift} lower. "
         f"At the strong region's shift ({shift} lower), BCL-xL's BH3 ({bh3[0]}-{bh3[1]}) "
-        f"would face BOK {bh3[0] - shift}-{bh3[1] - shift}, which overlaps BOK's own BH3 "
+        f"would face\nBOK {bh3[0] - shift}-{bh3[1] - shift}, which overlaps BOK's own BH3 "
         f"({MOTIFS[TARGET]['BH3'][0]}-{MOTIFS[TARGET]['BH3'][1]}). "
         f"Identical residues: {identical_residues(seqs, weak)} of "
         f"{weak['region_end'] - weak['region_start']}",

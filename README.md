@@ -271,10 +271,10 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 `--max-evalue`, 10 by default (BLAST's default). Every region of a written target is
 written, including regions above the cutoff. Turning chaining on (`--chain-max-gap`) never
 drops a target that the same search without chaining writes: a chain whose E-value would be
-higher than its strongest member's is not made: its weaker end region becomes its own row
-and the rest is chained again. It can
-add targets, chance ones included: a chain made of weak regions can pass a cutoff that each
-of its members fails. In the release check (docs/release-0.6.1/check.md) at
+higher than its strongest member's is not made. Its weaker end region becomes its own row,
+and the rest is chained again together with the regions after it. Chaining can add
+targets, chance ones included: a chain made of weak regions can pass a cutoff that each of
+its members fails. In the [release 0.6.1 check](docs/release-0.6.1/check.md) at
 `--chain-max-gap 100 --chain-max-shift 50`, 7 to 17 more pairs with a shuffled protein passed
 E <= 10 than without chaining, depending on the alphabet.
 `--max-evalue inf` writes every target that passes the other
@@ -286,7 +286,10 @@ stretches up residue for residue, with no gaps. The strong region (E = 0.00047) 
 BCL-xL's BH1 and BH2 motifs with BOK's, with BOK's residue numbers 17 lower throughout.
 The weak region (E = 36) pairs BCL-xL's BH3 motif with the residues just after BOK's BH3,
 with BOK's numbers 5 lower. Joined, the two would score E = 0.0013, worse than the strong
-region alone, so they stay two rows. Motif positions are from UniProt (Q07817, Q9UMX3).
+region alone, so they stay two rows. The same two regions appear at k = 15 in the release
+check, which uses the index's own Karlin-Altschul fit: E = 0.021 and 423. At gap 100, shift
+50, 0.6.0 joined them into a chain at E = 0.031, and 0.6.1 keeps them apart. Motif positions
+are from UniProt (Q07817, Q9UMX3).
 The figure shows all eight matched regions of the pair (a), the two that chaining would
 join, and both of those residue by residue (b, c). It is drawn by
 `scripts/plot_bclxl_bok_regions.py`.
