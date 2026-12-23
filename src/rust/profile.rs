@@ -26,7 +26,7 @@ pub enum Step {
     MatchedRegions,
     /// Extending regions past their exact seeds (only with extension on).
     Extension,
-    /// The per-region Poisson score, enrichment and IDF sums.
+    /// The per-region expected shared k-mer count, enrichment and IDF sums.
     RegionScoring,
     /// Karlin-Altschul bits, E-values and region chaining (only with extension on).
     KarlinAltschul,

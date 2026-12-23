@@ -1779,6 +1779,74 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     Ok(())
 }
 
+/// Each pair's lowest `region_evalue` in a `kmerseek search` of every fixture protein against
+/// `index`, with `flags` and `--max-evalue cap`.
+fn lowest_evalue_per_pair(
+    index: &std::path::Path,
+    out: &std::path::Path,
+    flags: &[&str],
+    cap: &str,
+) -> Result<std::collections::BTreeMap<(String, String), f64>, Box<dyn std::error::Error>> {
+    kmerseek()
+        .args(["search", "--query", TEST_FASTA_GZ, "--target"])
+        .arg(index)
+        .arg("--output")
+        .arg(out)
+        .args(["--ksize", "12", "--alphabet", "hp", "--max-evalue", cap])
+        .args(flags)
+        .assert()
+        .success();
+    let mut lowest = std::collections::BTreeMap::new();
+    for record in csv::Reader::from_path(out)?.deserialize::<SearchResultCsv>() {
+        let record = record?;
+        let e = record.region_evalue.unwrap_or(f64::INFINITY);
+        let best = lowest.entry((record.query_name, record.target_name)).or_insert(e);
+        *best = f64::min(*best, e);
+    }
+    Ok(lowest)
+}
+
+/// Turning chaining on never drops a pair or raises its lowest E-value, and every written pair
+/// has a row at or below `--max-evalue`. A chain's E-value adds its members' scores and then charges for the
+/// chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak
+/// member can make it higher than its strongest member's own; such a chain is not made.
+/// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
+/// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
+/// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
+/// with --max-evalue inf, with and without the rule in `chain_regions`.) The README section
+/// "E-values in the CSV" draws both regions residue by residue
+/// (docs/images/bclxl_bok_matched_regions_hp_k12.png).
+#[test]
+fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let index = temp_dir.path().join("target_index.db");
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output"])
+        .arg(&index)
+        .args(["--ksize", "12", "--alphabet", "hp", "--ka-queries", "0"])
+        .assert()
+        .success();
+    let extend = ["--extend-mismatch-penalty", "2", "--ka-k", "0.03", "--pr-same-from", "pair"];
+    let chain = [&extend[..], &["--chain-max-gap", "100", "--chain-max-shift", "50"]].concat();
+    let cap = "1e-3";
+    let plain = lowest_evalue_per_pair(&index, &temp_dir.path().join("plain.csv"), &extend, cap)?;
+    let chained = lowest_evalue_per_pair(&index, &temp_dir.path().join("chain.csv"), &chain, cap)?;
+    // 14 ordered pairs of the 25 proteins have a region at E <= 1e-3, all between Bcl-2
+    // family members or between BNIP3 and BNIP3L (printed by this search, hp k = 12).
+    assert_eq!(plain.len(), 14);
+    // Chaining may lower a pair's E-value (a chain better than its best member is made),
+    // so the check is "kept, and no worse", not "unchanged".
+    for (pair, &e_plain) in &plain {
+        let e_chained = chained.get(pair).copied();
+        assert!(e_chained.is_some_and(|e| e <= e_plain), "{pair:?}: {e_plain} -> {e_chained:?}");
+    }
+    let cap_value: f64 = cap.parse()?;
+    assert!(chained.values().all(|&e| e <= cap_value), "a written pair has no row <= {cap}");
+    let b2cl1_bok = chained.iter().find(|((q, t), _)| q.contains("B2CL1") && t.contains("BOK_"));
+    assert_eq!(b2cl1_bok.map(|(_, &e)| e), Some(0.000_470_471_629_575_944_74));
+    Ok(())
+}
+
 /// No column of `kmerseek search` output holds `inf` or `NaN`, exact, extended with and
 /// without a positive lambda, or chained. A missing value is an empty field: an awk filter
 /// reads "inf" as 0, so `E <= 10000` kept every row that had no E-value. Every row has a

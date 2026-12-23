@@ -34,13 +34,15 @@ command -v inferno-flamegraph > /dev/null || cargo install inferno --locked
 git rev-parse --short HEAD > "$REPORT/commit.txt"
 search() {
     "$@" "$BIN" search --query "$QUERIES" --target "$INDEX" --ksize 24 \
-        --alphabet hp_lehninger2 --extend-mismatch-penalty 2 --output "$OUT/km_hits.csv"
+        --alphabet hp_lehninger2 --extend-mismatch-penalty 2 --max-evalue inf \
+        --output "$OUT/km_hits.csv"
 }
 
 # Peak resident memory split into heap and the like (RssAnon) and mapped files such as
 # the index (RssFile), read from /proc every 0.1 s while the search runs.
 "$BIN" search --query "$QUERIES" --target "$INDEX" --ksize 24 --alphabet hp_lehninger2 \
-    --extend-mismatch-penalty 2 --output "$OUT/km_hits.csv" > "$OUT/rss_search.log" 2>&1 &
+    --extend-mismatch-penalty 2 --max-evalue inf --output "$OUT/km_hits.csv" \
+    > "$OUT/rss_search.log" 2>&1 &
 pid=$!
 while kill -0 $pid 2> /dev/null; do
     { grep -E '^(VmRSS|RssAnon|RssFile|RssShmem):' /proc/$pid/status 2> /dev/null || true; } | tr '\n' ' '
