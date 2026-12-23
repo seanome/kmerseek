@@ -64,3 +64,7 @@ coverage remain unchanged. BAD is the additional target in the new fixture.
 
 The [release image verification](release-0.6.0-image.md) records the post-merge build,
 published digest, and completed real-data container test.
+
+## Comparing released E-values
+
+[The 0.5.0 versus 0.6.0 comparison](evalues-0.5.0-vs-0.6.0.md) shows identical real and shuffled inputs, the DSPP decoy, and how SEG differs from the encoded homopolymer filter.
