@@ -333,11 +333,10 @@ def test_target_evalues_keeps_strongest_region_per_target():
 
 
 def test_region_evalue_reads_an_empty_field_as_infinity():
-    # A region with no E-value writes an empty field, and an empty region_evalue_source; it
-    # ranks after every number.
-    assert vh.region_evalue({"region_evalue": "", "region_evalue_source": ""}) == float("inf")
-    assert vh.region_evalue({"region_evalue": None, "region_evalue_source": None}) == float("inf")
-    assert vh.region_evalue({"region_evalue": "0.5", "region_evalue_source": "run_step"}) == 0.5
+    # A region with no E-value writes an empty field; it ranks after every number.
+    assert vh.region_evalue({"region_evalue": ""}) == float("inf")
+    assert vh.region_evalue({"region_evalue": None}) == float("inf")
+    assert vh.region_evalue({"region_evalue": "0.5"}) == 0.5
 
 
 # --- _union_coverage ------------------------------------------------------

@@ -1779,14 +1779,18 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     Ok(())
 }
 
+/// Lowest `region_evalue` per pair and rows by `region_n_chained`.
+type LowestAndChains =
+    (std::collections::BTreeMap<(String, String), f64>, std::collections::BTreeMap<u32, usize>);
+
 /// Each pair's lowest `region_evalue` in a `kmerseek search` of every fixture protein against
-/// `index`, with `flags` and `--max-evalue cap`.
+/// `index`, with `flags` and `--max-evalue cap`, and how many rows are chains of each size.
 fn lowest_evalue_per_pair(
     index: &std::path::Path,
     out: &std::path::Path,
     flags: &[&str],
     cap: &str,
-) -> Result<std::collections::BTreeMap<(String, String), f64>, Box<dyn std::error::Error>> {
+) -> Result<LowestAndChains, Box<dyn std::error::Error>> {
     kmerseek()
         .args(["search", "--query", TEST_FASTA_GZ, "--target"])
         .arg(index)
@@ -1797,19 +1801,21 @@ fn lowest_evalue_per_pair(
         .assert()
         .success();
     let mut lowest = std::collections::BTreeMap::new();
+    let mut by_members = std::collections::BTreeMap::new();
     for record in csv::Reader::from_path(out)?.deserialize::<SearchResultCsv>() {
         let record = record?;
+        *by_members.entry(record.region_n_chained).or_insert(0) += 1;
         let e = record.region_evalue.unwrap_or(f64::INFINITY);
         let best = lowest.entry((record.query_name, record.target_name)).or_insert(e);
         *best = f64::min(*best, e);
     }
-    Ok(lowest)
+    Ok((lowest, by_members))
 }
 
-/// Turning chaining on never drops a pair or raises its lowest E-value, and every written pair
-/// has a row at or below `--max-evalue`. A chain's E-value adds its members' scores and then charges for the
-/// chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak
-/// member can make it higher than its strongest member's own; such a chain is not made.
+/// Turning chaining on never drops a pair or raises its lowest E-value. A chain's E-value adds
+/// its members' scores and then charges for the chance of finding that many regions (Karlin
+/// and Altschul's sum statistic), so a weak member can make it higher than its strongest
+/// member's own; such a chain is not made as it stands.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
 /// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
 /// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
@@ -1829,21 +1835,30 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     let extend = ["--extend-mismatch-penalty", "2", "--ka-k", "0.03", "--pr-same-from", "pair"];
     let chain = [&extend[..], &["--chain-max-gap", "100", "--chain-max-shift", "50"]].concat();
     let cap = "1e-3";
-    let plain = lowest_evalue_per_pair(&index, &temp_dir.path().join("plain.csv"), &extend, cap)?;
-    let chained = lowest_evalue_per_pair(&index, &temp_dir.path().join("chain.csv"), &chain, cap)?;
+    let (plain, _) =
+        lowest_evalue_per_pair(&index, &temp_dir.path().join("plain.csv"), &extend, cap)?;
+    let (chained, by_members) =
+        lowest_evalue_per_pair(&index, &temp_dir.path().join("chain.csv"), &chain, cap)?;
     // 14 ordered pairs of the 25 proteins have a region at E <= 1e-3, all between Bcl-2
     // family members or between BNIP3 and BNIP3L (printed by this search, hp k = 12).
     assert_eq!(plain.len(), 14);
-    // Chaining may lower a pair's E-value (a chain better than its best member is made),
-    // so the check is "kept, and no worse", not "unchanged".
+    // Chaining may lower a pair's E-value (a chain better than its best member is made), so
+    // the check is "kept, and no worse". Of the 113 rows of the 14 pairs, one is a chain of two
+    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 25 and 80 to 124, E = 0.10, below
+    // the better region's own 0.84. It is not that pair's best row. No chain here loses a weak
+    // end region and keeps the rest: BCL-xL/BOK's has two regions, so what is left is one row.
+    // The unit tests test_chain_regions_drops_a_weak_end_member_and_chains_the_rest and
+    // test_chain_regions_lets_the_closing_region_join_after_a_weak_end_is_dropped cover that.
+    let expected_members = std::collections::BTreeMap::from([(1, 112), (2, 1)]);
+    assert_eq!(by_members, expected_members);
     for (pair, &e_plain) in &plain {
         let e_chained = chained.get(pair).copied();
         assert!(e_chained.is_some_and(|e| e <= e_plain), "{pair:?}: {e_plain} -> {e_chained:?}");
     }
-    let cap_value: f64 = cap.parse()?;
-    assert!(chained.values().all(|&e| e <= cap_value), "a written pair has no row <= {cap}");
     let b2cl1_bok = chained.iter().find(|((q, t), _)| q.contains("B2CL1") && t.contains("BOK_"));
-    assert_eq!(b2cl1_bok.map(|(_, &e)| e), Some(0.000_470_471_629_575_944_74));
+    // exp and ln may differ in the last bit between platforms, so compare to 1e-12.
+    let (_, &e_b2cl1_bok) = b2cl1_bok.ok_or("no B2CL1/BOK pair in the chained search")?;
+    assert_relative_eq!(e_b2cl1_bok, 0.000_470_471_629_575_944_74, max_relative = 1e-12);
     Ok(())
 }
 

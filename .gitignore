@@ -385,3 +385,6 @@ kmerseek-rust
 
 
 .claude/worktrees/
+# Output of scripts/release_0_6_1_check.sbatch
+/release_0_6_1_check_*/
+/release_0_6_1_check_*.log

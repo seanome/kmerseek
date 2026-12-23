@@ -259,11 +259,12 @@ enum Commands {
         /// regions at least this strong expected by chance for this query against the whole
         /// database. 10, the default, is BLAST's default. In an exact search (regions not
         /// extended past their runs of shared k-mers), 25 BCL-2-like proteins each searched
-        /// against 480 shuffles of the other 24 (keeping their counts of adjacent residue
+        /// against 500 shuffles, 20 of each of the 25 (keeping their counts of adjacent residue
         /// pairs), it let 157 to 210 of the 12,000 chance pairs through, depending on the
-        /// alphabet. With --chain-max-gap a chain worse than its strongest member is not made,
-        /// so the pair still has a row at or below the cap. Pass inf to report every pair,
-        /// including one whose regions have no E-value.
+        /// alphabet; the 12,000 are each query against the 480 shuffles not made from it. With
+        /// --chain-max-gap a chain worse than its strongest member is not made, so chaining
+        /// never drops a pair that the same search without chaining reports. Pass inf to
+        /// report every pair, including one whose regions have no E-value.
         #[arg(long, default_value = "10", value_parser = parse_max_evalue)]
         max_evalue: f64,
 
@@ -321,9 +322,10 @@ enum Commands {
         /// position and a target position fall in the same class: the row's
         /// `region_pr_same`, counted by --pr-same-from (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
-        /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
-        /// falls back to on every other row (times (1 - u) / ln(1 / u), with the same u), needs
-        /// no K.
+        /// Used only when regions are extended (--extend-mismatch-penalty or --extend-xdrop, or
+        /// with no --extend-* flag the index's stored fit). The run E-value, which
+        /// `region_evalue` falls back to on every other row (times (1 - u) / ln(1 / u), with
+        /// the same u), needs no K.
         #[arg(long)]
         ka_k: Option<f64>,
 
@@ -370,9 +372,15 @@ enum Commands {
 
         /// Chain colinear extended regions at most this many residues apart on the query
         /// (and within --chain-max-shift diagonals) into one region scored with Karlin-Altschul sum statistics (Karlin & Altschul 1993). A
-        /// domain that a single gapless run cannot cover becomes one call. 0 (default) keeps
-        /// every region separate. Used only with --extend-mismatch-penalty, and only when
-        /// there is a Karlin-Altschul fit or --ka-k: the chain score needs K.
+        /// domain that a single gapless run cannot cover becomes one call, unless the chain's
+        /// E-value would be higher than its strongest member's, which happens when a weak
+        /// member costs the sum statistic more than it adds: then the weaker end member is
+        /// written as its own row and the rest is chained again.
+        /// A region whose own Pr(same) is 2/3 or more at mismatch penalty 2 (no positive lambda)
+        /// never joins. 0 (default) keeps every region separate. Used only when regions are
+        /// extended (--extend-mismatch-penalty or --extend-xdrop, or with no --extend-* flag
+        /// the index's stored fit), and only when there is a Karlin-Altschul fit or --ka-k:
+        /// the chain score needs K.
         #[arg(long, default_value = "0")]
         chain_max_gap: u32,
 

@@ -1,0 +1,4 @@
+new=648b488db4f81b71de7f3d2e131045a9074fe437
+old=7adb89aa9c011fbe3d2e28b052d59ab53cc590d2
+kmerseek 0.6.0
+kmerseek 0.6.1

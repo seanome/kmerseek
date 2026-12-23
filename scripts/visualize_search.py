@@ -16,9 +16,8 @@ gene (UniProt GN= and OS=) fold into one row, so a family search is not a list o
 TrEMBL copies of the query. Clicking a row opens the pair view underneath it: the dot
 plot with protein tracks and one alignment block per run.
 
-Rows are ordered by the lowest `region_evalue` of each target's regions. Sorting by identical
-residues or run length instead puts composition-driven hits (p53, POU4F1) among family
-members, which is why the ranking statistic is the default. The page filters rows by
+Rows are ordered by the lowest `region_evalue` of each target's regions; the column
+headers also sort by percent identity of the longest run, run length, run count and shared k-mers. The page filters rows by
 name, identical residues, the statistic, Swiss-Prot status, fragments and which query
 domain a run falls in, and downloads the rows and runs as TSV, the runs as FASTA, the
 overview as SVG or PNG, and its data as JSON.
@@ -393,7 +392,7 @@ def main():
     args = _build_arg_parser().parse_args()
     kmerseek = find_kmerseek(args.kmerseek)
     lazy = scan_csv(args.csv)
-    require_current_csv(lazy.collect_schema().names())
+    require_current_csv(lazy)
     names = resolve_query_names(args.query_name, load_query_names(lazy))
     report = SearchReport(args, kmerseek, load_domains(args.domains))
     os.makedirs(args.output_dir, exist_ok=True)

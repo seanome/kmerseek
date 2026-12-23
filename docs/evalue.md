@@ -271,7 +271,7 @@ and not the default `--ka-null`.
 Two extended regions on one diagonal separated by a stretch the give-up margin would not
 cross are one alignment with a bad patch in it. `--chain-max-gap G --chain-max-shift D`
 joins regions that follow each other on both sequences, at most G residues apart on the
-query and within D diagonals of each other, into one region scored with the Karlin and
+query and each within D diagonals of the chain's first region, into one region scored with the Karlin and
 Altschul (1993) statistic for a sum of scores: each member's score in nats, less the
 size of the search, is λ S_i − ln(K m n_t), and the chance that r such scores add up to
 at least t is about e^(−t) t^(r−1) / (r! (r−1)!). That chance times the number of
@@ -279,7 +279,26 @@ targets is the chain's `region_ka_evalue`. Its `region_ka_bits` is (ln(m n_t) �
 which for a chain of one member is the single region's (λ S − ln K) / ln 2, so the two
 kinds of row rank on one scale. `region_n_chained` counts the members. On SCOPe40 domains chaining barely moves ranking;
 its purpose is region transfer in the QfO benchmark, where a call has to cover half a
-domain to carry its label and one gapless run rarely does.
+domain to carry its label and one gapless run rarely does. A chain whose E-value would be
+higher than its strongest member's is not made: its end member with the lower score becomes its
+own row and the rest is chained again, together with the regions after it. With
+r members the sum statistic charges ln(r! (r−1)!) − (r−1) ln t for the number of regions,
+so a weak member can cost more than its score adds. A region whose own Pr(same) is too high for a
+positive λ (2/3 or more at mismatch penalty 2) never joins. The chance above is the form for a large sum t. For a small sum it is far
+too small: with two members it falls to 0 as t falls to 0, while the true chance does not
+(at t = 0.4 it gives 0.13 against a true 0.25; at t = 0.01, 0.005 against 0.26, from 4
+million random draws in which every member's own term, λ S − ln(K m n_t), is above 0, as it
+must be to join), and it is largest at t = r − 1, so below that a stronger chain gets a higher
+chance than a weaker one. So chains of weak members get E-values that are much too low. The
+largest the chance can be is 0.18 for two members, 0.045 for three, 0.0093 for four and
+0.0016 for five, so in a database of N targets every chain of r members has E <= 10 when N is
+at most 54, 221, 1,071 or 6,142 for r = 2 to 5. In the 25-protein test database every
+two-member chain has E <= 4.6. In the release 0.6.1 check
+(25 BCL-2-like proteins against 525 targets) no such chain reached E <= 10: a two-member chain
+needs a summed score below about 0.04 for that, and the weakest chain had 0.15
+([the check](release-0.6.1/check.md)). In a larger database the summed score needed is smaller
+still.
+Correcting it changes chained E-values and is left for its own change.
 
 ## Limits
 

@@ -252,10 +252,13 @@ kmerseek search -q query.fasta -t proteome.db --ksize 10 --alphabet hp \
 ```
 
 `--chain-max-gap G --chain-max-shift D` chains extended regions that follow each other on
-both sequences, at most G residues apart on the query and at most D diagonals apart (a
-net indel of up to D), into one region scored with Karlin & Altschul's (1993) statistic
+both sequences, at most G residues apart on the query and each within D diagonals of the
+chain's first region (a net indel of up to D from it), into one region scored with Karlin & Altschul's (1993) statistic
 for a sum of region scores; `region_n_chained` says how many regions a row is made of. A
-domain that no single gapless run covers becomes one call. On SCOPe40 domains it changes
+domain that no single gapless run covers becomes one call, unless that call's E-value would
+be higher than its strongest member's: then the weaker end region is written as its own
+row and the rest is chained again (see "E-values in the CSV" below for BCL-xL against BOK, where this keeps a 100-residue region and a weak
+16-residue one apart). On SCOPe40 domains it changes
 ranking little (chains form in 2% of regions at 30/10); its purpose is region-level
 transfer, where a call has to cover a domain to carry its label. A chained row's
 `region_ka_evalue` takes the database size as the number of targets times the target's
@@ -266,9 +269,15 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 
 `kmerseek search` writes a target only if its lowest `region_evalue` is at most
 `--max-evalue`, 10 by default (BLAST's default). Every region of a written target is
-written, including regions above the cutoff. Chaining (`--chain-max-gap`) keeps this true:
-a chain whose E-value would be higher than its strongest member's is not made, and its
-members stay separate rows. `--max-evalue inf` writes every target that passes the other
+written, including regions above the cutoff. Turning chaining on (`--chain-max-gap`) never
+drops a target that the same search without chaining writes: a chain whose E-value would be
+higher than its strongest member's is not made. Its weaker end region becomes its own row,
+and the rest is chained again together with the regions after it. Chaining can add
+targets, chance ones included: a chain made of weak regions can pass a cutoff that each of
+its members fails. In the [release 0.6.1 check](docs/release-0.6.1/check.md) at
+`--chain-max-gap 100 --chain-max-shift 50`, 7 to 17 more pairs with a shuffled protein passed
+E <= 10 than without chaining, depending on the alphabet.
+`--max-evalue inf` writes every target that passes the other
 filters.
 
 BCL-xL against BOK in the 25 test proteins is such a case (HP alphabet, k = 12, the
@@ -277,7 +286,10 @@ stretches up residue for residue, with no gaps. The strong region (E = 0.00047) 
 BCL-xL's BH1 and BH2 motifs with BOK's, with BOK's residue numbers 17 lower throughout.
 The weak region (E = 36) pairs BCL-xL's BH3 motif with the residues just after BOK's BH3,
 with BOK's numbers 5 lower. Joined, the two would score E = 0.0013, worse than the strong
-region alone, so they stay two rows. Motif positions are from UniProt (Q07817, Q9UMX3).
+region alone, so they stay two rows. The same two regions appear at k = 15 in the release
+check, which uses the index's own Karlin-Altschul fit: E = 0.021 and 423. At gap 100, shift
+50, 0.6.0 joined them into a chain at E = 0.031, and 0.6.1 keeps them apart. Motif positions
+are from UniProt (Q07817, Q9UMX3).
 The figure shows all eight matched regions of the pair (a), the two that chaining would
 join, and both of those residue by residue (b, c). It is drawn by
 `scripts/plot_bclxl_bok_regions.py`.
@@ -285,8 +297,8 @@ join, and both of those residue by residue (b, c). It is drawn by
 ![BCL-xL against BOK: the eight matched regions, the chain that is not made, and the strong and weak regions residue by residue](docs/images/bclxl_bok_matched_regions_hp_k12.png)
 
 How many chance targets get through was measured in an exact search: one that does not
-extend regions past their runs of shared k-mers (`--extend-mismatch-penalty 0`, or an index
-with no Karlin-Altschul fit). Each of the 25 BCL-2-like test proteins was searched against
+extend regions past their runs of shared k-mers (`--extend-mismatch-penalty 0`, or no
+`--extend-*` flag on an index with no Karlin-Altschul fit). Each of the 25 BCL-2-like test proteins was searched against
 decoys: those proteins shuffled 20 times each, keeping their counts of adjacent residue
 pairs (see "One cutoff across alphabets" below). A query's own 20 shuffles are left out, so
 that is 25 x 480 = 12,000 chance pairs. E <= 10 let 157 to 210 of them through, depending
@@ -294,7 +306,8 @@ on the alphabet; an E-value that counted chance exactly would let 240 through. S
 few chance targets per query at the default, and cut lower in the CSV for a stricter list.
 
 For CED-9 against the 25 proteins in an exact search (`hp_lehninger2`, k=12), E <= 10
-keeps 8 of them, 4 with a Pfam Bcl-2 domain (filled circles). The open circles are the
+keeps 8 of them, 4 with a Pfam Bcl-2 domain (vermillion). The filled circles are that
+search; the open circles are the
 same search extended with `--extend-mismatch-penalty 2` and a K given by hand
 (`--ka-k 0.03`), not fitted:
 
@@ -900,10 +913,22 @@ at `hp_lehninger2`, k=15, with Pfam domains:
 The index is built with `--ka-queries 0`, so the search is exact: each region is a run of
 shared 15-mers, and its E-value is the run E-value times the step factor. At the default
 `--max-evalue 10` the search writes 8 of the 25, 4 of them with a Pfam Bcl-2 domain. The
-three ranked first, RTN3, BNIP2 and FBX10, have none. BCL-xL (B2CL1) ranks 5th at E = 4.0
+three ranked first, RTN3, BNIP2 and FBX10, have none: in an exact search a region's E-value
+depends only on how long its run is and on Pr(same), not on whether the residues are
+identical, so a long run ranks above a shorter one in a shared domain. BCL-xL (B2CL1) ranks 5th at E = 4.0
 and BCL-2 6th at E = 4.5. Both are matched inside both proteins' Bcl-2 domains, over the
 BH1 motif: CED-9 163-181 against BCL-2 139-157. This is the usual BH1 alignment, which
-pairs CED-9's SYGR with BCL-2's NWGR. BAK's best region (CED-9 243-261)
+pairs CED-9's SYGR with BCL-2's NWGR:
+
+```
+CED-9 163  QCPMSYGRLIGLISFGGFV  181
+   HP      pphhphhphhhhhphhhhh
+           |||||||||||||||||||   19 of 19 HP letters the same; 5 of 19 residues identical
+   HP      pphhphhphhhhhphhhhh
+BCL-2 139  RDGVNWGRIVAFFEFGGVM  157
+```
+
+BAK's best region (CED-9 243-261)
 and BCL2L13's (CED-9 222-238) lie outside CED-9's Bcl-2 domain, residues 116-221. The
 page was made without `--structures`, so its TM-score column is empty.
 
@@ -927,8 +952,7 @@ python scripts/visualize_search.py --csv results.csv \
 `--structures DIR` adds a TM-score column and USalign's residue pairs to each row's dot
 plot.
 
-Rows are ordered by each target's lowest `region_evalue`; the column headers also sort by
-identical residues, run length, run count and shared k-mers. The pair view needs every shared k-mer, which the
+Rows are ordered by each target's lowest `region_evalue`; the column headers also sort by percent identity of the longest run, run length, run count and shared k-mers. The pair view needs every shared k-mer, which the
 CSV does not carry, so the script runs `kmerseek pair` once per row (1.3 s for 40
 rows) on sequences from the two FASTA files; `--target-fasta` is the FASTA the index
 was built from. `--max-rows` caps each query (default 100), `--max-runs-shown` caps the
