@@ -1812,10 +1812,10 @@ fn lowest_evalue_per_pair(
     Ok((lowest, by_members))
 }
 
-/// Turning chaining on never drops a pair or raises its lowest E-value. A chain's E-value adds its members' scores and then charges for the
-/// chance of finding that many regions (Karlin and Altschul's sum statistic), so a weak
-/// member can make it higher than its strongest member's own; such a chain is not made as it
-/// stands.
+/// Turning chaining on never drops a pair or raises its lowest E-value. A chain's E-value adds
+/// its members' scores and then charges for the chance of finding that many regions (Karlin
+/// and Altschul's sum statistic), so a weak member can make it higher than its strongest
+/// member's own; such a chain is not made as it stands.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
 /// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
 /// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
@@ -1844,9 +1844,11 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     assert_eq!(plain.len(), 14);
     // Chaining may lower a pair's E-value (a chain better than its best member is made), so
     // the check is "kept, and no worse". Of the 113 rows of the 14 pairs, one is a chain of two
-    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 124, E = 0.10. It is made only
-    // because a longer chain there, worse than its best member, has its weaker end region
-    // written on its own and the rest chained again. It is not that pair's best row.
+    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 25 and 80 to 124, E = 0.10, below
+    // the better region's own 0.84. It is not that pair's best row. No chain here loses a weak
+    // end region and keeps the rest: BCL-xL/BOK's has two regions, so what is left is one row.
+    // The unit tests test_chain_regions_drops_a_weak_end_member_and_chains_the_rest and
+    // test_chain_regions_lets_the_closing_region_join_after_a_weak_end_is_dropped cover that.
     let expected_members = std::collections::BTreeMap::from([(1, 112), (2, 1)]);
     assert_eq!(by_members, expected_members);
     for (pair, &e_plain) in &plain {

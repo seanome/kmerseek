@@ -322,9 +322,10 @@ enum Commands {
         /// position and a target position fall in the same class: the row's
         /// `region_pr_same`, counted by --pr-same-from (Karlin & Altschul 1990). See
         /// https://seanome.github.io/kmerseek/karlin_altschul_explainer.html.
-        /// Used only with --extend-mismatch-penalty. The run E-value, which `region_evalue`
-        /// falls back to on every other row (times (1 - u) / ln(1 / u), with the same u), needs
-        /// no K.
+        /// Used only when regions are extended (--extend-mismatch-penalty or --extend-xdrop, or
+        /// with no --extend-* flag the index's stored fit). The run E-value, which
+        /// `region_evalue` falls back to on every other row (times (1 - u) / ln(1 / u), with
+        /// the same u), needs no K.
         #[arg(long)]
         ka_k: Option<f64>,
 
