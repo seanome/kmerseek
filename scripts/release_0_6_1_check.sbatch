@@ -36,6 +36,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The 0.6.1 build is the working tree, so it must be the commit recorded below.
+git diff --quiet HEAD -- || { echo "uncommitted changes: commit them first" >&2; exit 1; }
 CARGO_TARGET_DIR=$OUT/target_new cargo build --release --bin kmerseek
 NEW=$OUT/target_new/release/kmerseek
 OLD_SHA=7adb89aa9c011fbe3d2e28b052d59ab53cc590d2  # Merge PR 178: release 0.6.0

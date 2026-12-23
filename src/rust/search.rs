@@ -3693,7 +3693,9 @@ pub struct ChainContext<'a> {
 /// its strongest member alone. Such a region stays its own row and closes the open chain.
 /// Even with every member positive, the sum statistic charges for the chance of finding that
 /// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
-/// is higher than its strongest member's own is not made, and its members stay separate rows.
+/// is higher than its strongest member's own is not made. Its end member with the lower
+/// normalised score is written as its own row and the rest is chained again, so a weak region
+/// at the end of a domain-length chain costs only itself.
 /// A region whose own Pr(same) is too high for a positive lambda (2/3 or more at mismatch
 /// penalty 2) is never a member: it has no Karlin-Altschul E-value to compare, and its
 /// written E-value is the run E-value times the step factor (`run_step`). A region with no
@@ -3717,50 +3719,136 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
     let (Some(q_raw), Some(t_raw)) = (pair.q_raw, pair.t_raw) else {
         return regions;
     };
-    let (q, t, params) = (pair.q, pair.t, pair.params);
-    let agree = residues_agree(pair.moltype);
-    let diagonal = |r: &MatchedRegion| r.target_start as i64 - r.start as i64;
-    // A member's raw score, counted over its own span with an ambiguous residue agreeing
-    // with either class it stands for, as the chain's recount below does. Counted here
-    // rather than read from n_mismatches so that every member is scored by this one rule,
-    // whichever function built it.
-    let raw_score = |r: &MatchedRegion| {
-        let (qs, qe, ts) = (r.start as usize, r.end as usize, r.target_start as usize);
-        let mismatches = q[qs..qe].iter().zip(&t[ts..]).filter(|&(&a, &b)| !agree(a, b)).count();
-        (qe - qs - mismatches) as f64 - params.scoring.mismatch_penalty * mismatches as f64
-    };
+    let chainer = chainer(pair, q_raw, t_raw);
     let mut sorted = regions;
     sorted.sort_by_key(|r| (r.start, r.target_start));
-
     let mut out: Vec<MatchedRegion> = Vec::with_capacity(sorted.len());
-    let mut chain: Vec<MatchedRegion> = Vec::new();
+    chainer.chain_in_order(sorted, &mut out);
+    out.sort_by_key(|r| r.start);
+    out
+}
+
+/// One pair's scoring and merging rules for `chain_regions`.
+struct Chainer<'p, 'a, A: Fn(u8, u8) -> bool> {
+    pair: &'p ChainContext<'a>,
+    q_raw: &'a str,
+    t_raw: &'a str,
+    agree: A,
+    /// ln(m n_t), the search size of one target.
+    ln_mn: f64,
+    /// ln(K m n_t), subtracted from each member's score in nats.
+    ln_kmn: f64,
+}
+
+/// The `Chainer` for one pair.
+fn chainer<'p, 'a>(
+    pair: &'p ChainContext<'a>,
+    q_raw: &'a str,
+    t_raw: &'a str,
+) -> Chainer<'p, 'a, impl Fn(u8, u8) -> bool> {
     let ln_mn = (pair.m * pair.n_t).ln();
-    let ln_kmn = pair.k.ln() + ln_mn;
-    // lambda_i S_i - ln(K m n_t): a member's score in nats less the size of the search, at
-    // the lambda of the member's own pr_same, the one its ka_evalue was computed with.
-    let member_lambda = |r: &MatchedRegion| {
-        r.pr_same.map_or(pair.ka_lambda, |p| {
-            karlin_altschul_lambda(p, params.scoring.mismatch_penalty) * pair.r_database
+    let agree = residues_agree(pair.moltype);
+    Chainer { pair, q_raw, t_raw, agree, ln_mn, ln_kmn: pair.k.ln() + ln_mn }
+}
+
+impl<A: Fn(u8, u8) -> bool> Chainer<'_, '_, A> {
+    /// A member's raw score, counted over its own span with an ambiguous residue agreeing
+    /// with either class it stands for, as the chain's recount does. Counted here rather
+    /// than read from n_mismatches so that every member is scored by this one rule,
+    /// whichever function built it.
+    fn raw_score(&self, r: &MatchedRegion) -> f64 {
+        let (q, t) = (self.pair.q, self.pair.t);
+        let (qs, qe, ts) = (r.start as usize, r.end as usize, r.target_start as usize);
+        let agree = &self.agree;
+        let mismatches = q[qs..qe].iter().zip(&t[ts..]).filter(|&(&a, &b)| !agree(a, b)).count();
+        let penalty = self.pair.params.scoring.mismatch_penalty;
+        (qe - qs - mismatches) as f64 - penalty * mismatches as f64
+    }
+
+    /// The lambda of the member's own pr_same, the one its ka_evalue was computed with; the
+    /// pair's lambda when it has none.
+    fn member_lambda(&self, r: &MatchedRegion) -> f64 {
+        let penalty = self.pair.params.scoring.mismatch_penalty;
+        r.pr_same.map_or(self.pair.ka_lambda, |p| {
+            karlin_altschul_lambda(p, penalty) * self.pair.r_database
         })
-    };
-    let normalised = |r: &MatchedRegion| member_lambda(r) * raw_score(r) - ln_kmn;
-    // Called only with a member in the chain: every call site checks the chain is not
-    // empty first.
-    let flush = |chain: &mut Vec<MatchedRegion>, out: &mut Vec<MatchedRegion>| {
-        if chain.len() == 1 {
-            out.push(chain.pop().unwrap());
-            return;
+    }
+
+    /// lambda_i S_i - ln(K m n_t): a member's score in nats less the size of the search.
+    fn normalised(&self, r: &MatchedRegion) -> f64 {
+        self.member_lambda(r) * self.raw_score(r) - self.ln_kmn
+    }
+
+    fn diagonal(r: &MatchedRegion) -> i64 {
+        r.target_start as i64 - r.start as i64
+    }
+
+    /// Greedy colinear chaining in query order: a region joins the open chain when its
+    /// normalised score is positive, it starts after the chain's last member on both
+    /// sequences, within the gap cap on the query, and within `chain_max_shift` diagonals
+    /// of the chain's first member. Anything else closes the chain. Greedy, not optimal:
+    /// two interleaved chains on far-apart diagonals would be split at each alternation,
+    /// which is the conservative outcome. `sorted` is in (query start, target start) order.
+    fn chain_in_order(&self, sorted: Vec<MatchedRegion>, out: &mut Vec<MatchedRegion>) {
+        let params = self.pair.params;
+        let mut chain: Vec<MatchedRegion> = Vec::new();
+        for r in sorted {
+            // A region whose own Pr(same) gives no positive lambda has no Karlin-Altschul
+            // E-value, so `flush` could not see the run-step E-value it is written with;
+            // its normalised score is -ln(K m n_t), positive only when K m n_t < 1 (a small
+            // K and short sequences). It stays its own row.
+            if self.member_lambda(&r) <= 0.0 || self.normalised(&r) <= 0.0 {
+                self.flush(&mut chain, out);
+                out.push(r);
+                continue;
+            }
+            if let Some(last) = chain.last() {
+                let colinear = r.start >= last.end && r.target_start >= last.target_end;
+                let gap_ok = colinear && r.start - last.end <= params.chain_max_gap;
+                let shift_ok = (Self::diagonal(&chain[0]) - Self::diagonal(&r)).unsigned_abs()
+                    <= params.chain_max_shift as u64;
+                if !(gap_ok && shift_ok) {
+                    self.flush(&mut chain, out);
+                }
+            }
+            chain.push(r);
         }
-        let r = chain.len() as u32;
-        let t_sum: f64 = chain.iter().map(normalised).sum();
-        let ln_p = karlin_altschul_sum_ln_p(t_sum, r);
-        let chain_evalue = ln_p.exp() * pair.n_targets;
-        // Worse than its strongest member alone: the members stay separate rows.
-        let best_member = chain.iter().filter_map(|x| x.ka_evalue).min_by(f64::total_cmp);
-        if best_member.is_some_and(|best| chain_evalue > best) {
+        self.flush(&mut chain, out);
+    }
+
+    /// The chain's E-value: the sum P-value of its members times the number of targets.
+    fn chain_evalue(&self, chain: &[MatchedRegion]) -> (f64, f64) {
+        let t_sum: f64 = chain.iter().map(|x| self.normalised(x)).sum();
+        let ln_p = karlin_altschul_sum_ln_p(t_sum, chain.len() as u32);
+        (ln_p, ln_p.exp() * self.pair.n_targets)
+    }
+
+    /// Writes the open chain to `out` and leaves it empty. A chain whose E-value is higher
+    /// than its strongest member's own is not made: its end member with the lower
+    /// normalised score is written as its own row, and the rest is chained again from the
+    /// start, so the gap and shift caps are checked against its new first member.
+    fn flush(&self, chain: &mut Vec<MatchedRegion>, out: &mut Vec<MatchedRegion>) {
+        if chain.len() < 2 {
             out.append(chain);
             return;
         }
+        let (ln_p, chain_evalue) = self.chain_evalue(chain);
+        let best_member = chain.iter().filter_map(|x| x.ka_evalue).min_by(f64::total_cmp);
+        if best_member.is_some_and(|best| chain_evalue > best) {
+            let last = chain.len() - 1;
+            let weaker_end =
+                if self.normalised(&chain[0]) < self.normalised(&chain[last]) { 0 } else { last };
+            out.push(chain.remove(weaker_end));
+            self.chain_in_order(std::mem::take(chain), out);
+            return;
+        }
+        out.push(self.merge(chain, ln_p, chain_evalue));
+        chain.clear();
+    }
+
+    /// One row spanning the chain, from its first member's start to its last member's end.
+    fn merge(&self, chain: &[MatchedRegion], ln_p: f64, chain_evalue: f64) -> MatchedRegion {
+        let (q, t) = (self.pair.q, self.pair.t);
         let first = &chain[0];
         let last = &chain[chain.len() - 1];
         let (qs, qe) = (first.start as usize, last.end as usize);
@@ -3773,22 +3861,23 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
         // Recount over the span only when every member is on the first member's diagonal.
         // First and last on one diagonal is not enough: with a middle member shifted, the
         // zip would compare it one residue off and count its matches as mismatches.
-        let one_diagonal = chain.iter().all(|x| diagonal(x) == diagonal(first));
+        let one_diagonal = chain.iter().all(|x| Self::diagonal(x) == Self::diagonal(first));
+        let agree = &self.agree;
         merged.n_mismatches = if one_diagonal {
             q[qs..qe].iter().zip(&t[ts..te]).filter(|&(&a, &b)| !agree(a, b)).count() as u32
         } else {
             chain.iter().map(|x| x.n_mismatches).sum()
         };
-        merged.n_chained = r;
+        merged.n_chained = chain.len() as u32;
         merged.run_length = chain.iter().map(|x| x.run_length).max().unwrap_or(0);
-        merged.subseq = q_raw[qs..qe].to_string();
-        merged.target_subseq = t_raw[ts..te].to_string();
+        merged.subseq = self.q_raw[qs..qe].to_string();
+        merged.target_subseq = self.t_raw[ts..te].to_string();
         merged.moltype_seq = String::from_utf8_lossy(&t[ts..te]).into_owned();
         merged.ka_evalue = Some(chain_evalue);
         // Bits on the same scale as a single region, whose bits are (lambda S - ln K) / ln 2.
         // For one member -ln P = lambda S - ln(K m n_t), so adding ln(m n_t) back puts the
         // size of the search where a single region has it: in the E-value, not the bits.
-        merged.ka_bits = ((ln_mn - ln_p) / std::f64::consts::LN_2).max(0.0);
+        merged.ka_bits = ((self.ln_mn - ln_p) / std::f64::consts::LN_2).max(0.0);
         // The expectation and enrichment sum over the members, like n_shared.
         merged.expected_shared_kmers = chain.iter().map(|x| x.expected_shared_kmers).sum();
         merged.enrichment = fold_enrichment(merged.n_shared, merged.expected_shared_kmers);
@@ -3796,43 +3885,8 @@ pub fn chain_regions(regions: Vec<MatchedRegion>, pair: &ChainContext<'_>) -> Ve
         // gaps between members are not shared and add nothing.
         merged.tfidf = chain.iter().map(|x| x.tfidf).sum();
         merged.mean_idf = merged.tfidf / merged.n_shared as f64;
-        out.push(merged);
-        chain.clear();
-    };
-    // Greedy colinear chaining in query order: a region joins the open chain when its
-    // normalised score is positive, it starts after the chain's last member on both
-    // sequences, within the gap cap on the query, and within `chain_max_shift` diagonals
-    // of the chain's first member. Anything else closes the chain. Greedy, not optimal:
-    // two interleaved chains on far-apart diagonals would be split at each alternation,
-    // which is the conservative outcome.
-    for r in sorted {
-        // A region whose own Pr(same) gives no positive lambda has no Karlin-Altschul
-        // E-value, so the rule in `flush` could not see the run-step E-value it is written with;
-        // its normalised score is -ln(K m n_t), positive only when K m n_t < 1 (a small K
-        // and short sequences). It stays its own row.
-        if member_lambda(&r) <= 0.0 || normalised(&r) <= 0.0 {
-            if !chain.is_empty() {
-                flush(&mut chain, &mut out);
-            }
-            out.push(r);
-            continue;
-        }
-        if let Some(last) = chain.last() {
-            let colinear = r.start >= last.end && r.target_start >= last.target_end;
-            let gap_ok = colinear && r.start - last.end <= params.chain_max_gap;
-            let shift_ok = (diagonal(&chain[0]) - diagonal(&r)).unsigned_abs()
-                <= params.chain_max_shift as u64;
-            if !(gap_ok && shift_ok) {
-                flush(&mut chain, &mut out);
-            }
-        }
-        chain.push(r);
+        merged
     }
-    if !chain.is_empty() {
-        flush(&mut chain, &mut out);
-    }
-    out.sort_by_key(|r| r.start);
-    out
 }
 
 impl ProteinSearcher {
@@ -5069,6 +5123,28 @@ mod tests {
         let equal = run(&[Some(chain_e * 10.0), Some(chain_e)]);
         assert_eq!(equal.len(), 1, "{equal:?}");
         assert_eq!(equal[0].n_chained, 2);
+    }
+
+    #[test]
+    fn test_chain_regions_drops_a_weak_end_member_and_chains_the_rest() {
+        // Three exact runs on one diagonal: W (3 residues), S (8) and M (4). At K = 0.584,
+        // lambda 2 and m = n_t = 25, ln(K m n_t) = ln(365) = 5.90, so their normalised
+        // scores are 2 x 3 - 5.90 = 0.10, 10.10 and 2.10, and each one's E-value alone is
+        // 100 e^-x (N = 100 targets): 90.5, 0.0041 and 12.2. All three chained would have
+        // E = 0.0057, above S's 0.0041, so that chain is not made. W, the end with the lower
+        // score, is written on its own, and S and M are chained: E = 0.0031.
+        let params = ExtensionParams { chain_max_gap: 5, ..extension(2.0, 8.0) };
+        let members = [(0, 3, 0, 0), (4, 12, 4, 0), (13, 17, 13, 0)];
+        let ln_kmn = (0.584f64 * 25.0 * 25.0).ln();
+        let alone = |len: f64| Some((ln_kmn - 2.0 * len).exp() * 100.0);
+        let ka = [alone(3.0), alone(8.0), alone(4.0)];
+        let out = chain_hp_at_k(HP_PATTERN, &members, &[], &ka, params, 0.584);
+        let spans: Vec<_> = out.iter().map(|r| (r.start, r.end, r.n_chained)).collect();
+        assert_eq!(spans, [(0, 3, 1), (4, 17, 2)]);
+        let t_sm = 2.0 * 8.0 + 2.0 * 4.0 - 2.0 * ln_kmn;
+        let expected = karlin_altschul_sum_ln_p(t_sm, 2).exp() * 100.0;
+        assert_relative_eq!(out[1].ka_evalue.unwrap(), expected, max_relative = 1e-12);
+        assert!(expected < ka[1].unwrap(), "{expected} {:?}", ka[1]);
     }
 
     #[test]

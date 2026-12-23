@@ -256,8 +256,8 @@ both sequences, at most G residues apart on the query and each within D diagonal
 chain's first region (a net indel of up to D from it), into one region scored with Karlin & Altschul's (1993) statistic
 for a sum of region scores; `region_n_chained` says how many regions a row is made of. A
 domain that no single gapless run covers becomes one call, unless that call's E-value would
-be higher than its strongest member's: then the members stay separate rows (see "E-values in
-the CSV" below for BCL-xL against BOK, where this keeps a 100-residue region and a weak
+be higher than its strongest member's: then the weaker end region is written as its own
+row and the rest is chained again (see "E-values in the CSV" below for BCL-xL against BOK, where this keeps a 100-residue region and a weak
 16-residue one apart). On SCOPe40 domains it changes
 ranking little (chains form in 2% of regions at 30/10); its purpose is region-level
 transfer, where a call has to cover a domain to carry its label. A chained row's
@@ -271,7 +271,8 @@ so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a singl
 `--max-evalue`, 10 by default (BLAST's default). Every region of a written target is
 written, including regions above the cutoff. Turning chaining on (`--chain-max-gap`) never
 drops a target that the same search without chaining writes: a chain whose E-value would be
-higher than its strongest member's is not made, and its members stay separate rows. It can
+higher than its strongest member's is not made: its weaker end region becomes its own row
+and the rest is chained again. It can
 add targets, chance ones included: a chain made of weak regions can pass a cutoff that each
 of its members fails. In the release check (docs/release-0.6.1/check.md) at
 `--chain-max-gap 100 --chain-max-shift 50`, 7 to 17 more pairs with a shuffled protein passed

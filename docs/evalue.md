@@ -280,7 +280,8 @@ which for a chain of one member is the single region's (λ S − ln K) / ln 2, s
 kinds of row rank on one scale. `region_n_chained` counts the members. On SCOPe40 domains chaining barely moves ranking;
 its purpose is region transfer in the QfO benchmark, where a call has to cover half a
 domain to carry its label and one gapless run rarely does. A chain whose E-value would be
-higher than its strongest member's is not made, and the members stay separate rows: with
+higher than its strongest member's is not made: its end member with the lower score becomes its
+own row and the rest is chained again. With
 r members the sum statistic charges ln(r! (r−1)!) − (r−1) ln t for the number of regions,
 so a weak member can cost more than its score adds. A region whose own Pr(same) is too high for a
 positive λ (2/3 or more at mismatch penalty 2) never joins. The chance above is the form for a large sum t. For a small sum it is far

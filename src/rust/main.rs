@@ -372,13 +372,14 @@ enum Commands {
         /// Chain colinear extended regions at most this many residues apart on the query
         /// (and within --chain-max-shift diagonals) into one region scored with Karlin-Altschul sum statistics (Karlin & Altschul 1993). A
         /// domain that a single gapless run cannot cover becomes one call, unless the chain's
-        /// E-value would be higher than its strongest member's: then the members stay separate
-        /// rows, which happens when a weak member costs the sum statistic more than it adds.
+        /// E-value would be higher than its strongest member's, which happens when a weak
+        /// member costs the sum statistic more than it adds: then the weaker end member is
+        /// written as its own row and the rest is chained again.
         /// A region whose own Pr(same) is 2/3 or more at mismatch penalty 2 (no positive lambda)
         /// never joins. 0 (default) keeps every region separate. Used only when regions are
-        /// extended (--extend-mismatch-penalty, or with no --extend-* flag the index's stored
-        /// fit), and only when there is a Karlin-Altschul fit or --ka-k: the chain score
-        /// needs K.
+        /// extended (--extend-mismatch-penalty or --extend-xdrop, or with no --extend-* flag
+        /// the index's stored fit), and only when there is a Karlin-Altschul fit or --ka-k:
+        /// the chain score needs K.
         #[arg(long, default_value = "0")]
         chain_max_gap: u32,
 
