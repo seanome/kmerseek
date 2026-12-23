@@ -58,7 +58,7 @@ CHAIN_MAX_GAP, CHAIN_MAX_SHIFT = 100, 50  # the test's chaining settings
 def read_fasta(path):
     """Return {UniProt entry name: sequence}, read with screed (gzip or plain)."""
     with screed.open(path) as records:
-        return {r.name.split()[0].split("|")[-1]: r.sequence for r in records}
+        return {rec.name.split()[0].split("|")[-1]: rec.sequence for rec in records}
 
 
 def hp(seq):
@@ -92,26 +92,26 @@ def sum_ln_p(t, r):
 def first_chain(regions, n_residues, target_len):
     """The first chain of two or more regions that the greedy rule in chain_regions opens. A
     region with no Karlin-Altschul E-value (its own lambda is 0) never joins, as in Rust."""
-    diag = lambda r: r["target_start"] - r["region_start"]
+    diag = lambda region: region["target_start"] - region["region_start"]
     chain = []
-    for r in regions:
-        if r["region_ka_evalue"] is None or normalised(r, n_residues, target_len) <= 0:
+    for region in regions:
+        if region["region_ka_evalue"] is None or normalised(region, n_residues, target_len) <= 0:
             if len(chain) > 1:
                 return chain
             chain = []
             continue
         if chain:
             last = chain[-1]
-            colinear = r["region_start"] >= last["region_end"] and (
-                r["target_start"] >= last["target_end"]
+            colinear = region["region_start"] >= last["region_end"] and (
+                region["target_start"] >= last["target_end"]
             )
-            gap_ok = colinear and r["region_start"] - last["region_end"] <= CHAIN_MAX_GAP
-            shift_ok = abs(diag(chain[0]) - diag(r)) <= CHAIN_MAX_SHIFT
+            gap_ok = colinear and region["region_start"] - last["region_end"] <= CHAIN_MAX_GAP
+            shift_ok = abs(diag(chain[0]) - diag(region)) <= CHAIN_MAX_SHIFT
             if not (gap_ok and shift_ok):
                 if len(chain) > 1:
                     return chain
                 chain = []
-        chain.append(r)
+        chain.append(region)
     return chain if len(chain) > 1 else []
 
 
@@ -137,12 +137,12 @@ def draw_protein(ax, y, length, motifs, label, above):
 def draw_overview(ax, seqs, regions, chain, chain_e):
     lq, lt = len(seqs[QUERY]), len(seqs[TARGET])
     yq, yt = 1.0, 0.0
-    for r in regions:
-        member = any(r is c for c in chain)
+    for region in regions:
+        member = any(region is c for c in chain)
         # Grey on top, outlined, so a grey region inside an orange one stays visible.
         colour, alpha = (CHAIN_MEMBER, 0.6) if member else (OTHER_REGION, 0.35)
-        qs, qe = r["region_start"] + 0.5, r["region_end"] + 0.5
-        ts, te = r["target_start"] + 0.5, r["target_end"] + 0.5
+        qs, qe = region["region_start"] + 0.5, region["region_end"] + 0.5
+        ts, te = region["target_start"] + 0.5, region["target_end"] + 0.5
         ax.add_patch(
             Polygon(
                 [(qs, yq - 0.07), (qe, yq - 0.07), (te, yt + 0.07), (ts, yt + 0.07)],
@@ -156,12 +156,15 @@ def draw_overview(ax, seqs, regions, chain, chain_e):
         )
     draw_protein(ax, yq, lq, MOTIFS[QUERY], "BCL-xL", above=True)
     draw_protein(ax, yt, lt, MOTIFS[TARGET], "BOK", above=False)
-    weak, strong = sorted(chain, key=lambda r: -r["region_ka_evalue"])
-    for r, side in ((weak, -1), (strong, 1)):
-        x = (r["region_start"] + r["region_end"] + r["target_start"] + r["target_end"]) / 4
-        e = r["region_ka_evalue"]
+    weak, strong = sorted(chain, key=lambda region: -region["region_ka_evalue"])
+    for region, side in ((weak, -1), (strong, 1)):
+        x = sum(region[c] for c in ("region_start", "region_end", "target_start", "target_end")) / 4
+        e = region["region_ka_evalue"]
         etxt = f"{e:.2g}" if e < 0.01 else f"{e:.0f}"
-        span = f"BCL-xL {r['region_start'] + 1}-{r['region_end']}\nBOK {r['target_start'] + 1}-{r['target_end']}"
+        span = (
+            f"BCL-xL {region['region_start'] + 1}-{region['region_end']}\n"
+            f"BOK {region['target_start'] + 1}-{region['target_end']}"
+        )
         ax.text(
             x + side * 2,
             0.5,
@@ -194,6 +197,13 @@ def draw_overview(ax, seqs, regions, chain, chain_e):
     ax.set_xlabel("Residue (aa)")
 
 
+def identical_residues(seqs, region):
+    """How many aligned residue pairs of `region` are the same amino acid."""
+    query_aa = seqs[QUERY][region["region_start"] : region["region_end"]]
+    target_aa = seqs[TARGET][region["target_start"] : region["target_end"]]
+    return sum(a == b for a, b in zip(query_aa, target_aa))
+
+
 def motif_of(name, pos1):
     for m, (a, b) in MOTIFS[name].items():
         if a <= pos1 <= b:
@@ -201,13 +211,13 @@ def motif_of(name, pos1):
     return None
 
 
-def draw_residues(ax, seqs, r, start, stop):
-    """Residues start..stop-1 of region r (offsets into the region), one column each."""
-    qs, ts = r["region_start"], r["target_start"]
-    q = seqs[QUERY][qs + start : qs + stop]
-    t = seqs[TARGET][ts + start : ts + stop]
-    qh_all = hp(seqs[QUERY][r["region_start"] : r["region_end"]])
-    th_all = hp(seqs[TARGET][r["target_start"] : r["target_end"]])
+def draw_residues(ax, seqs, region, start, stop):
+    """Residues start..stop-1 of `region` (offsets into it), one column each."""
+    qs, ts = region["region_start"], region["target_start"]
+    query_aa = seqs[QUERY][qs + start : qs + stop]
+    target_aa = seqs[TARGET][ts + start : ts + stop]
+    qh_all = hp(seqs[QUERY][region["region_start"] : region["region_end"]])
+    th_all = hp(seqs[TARGET][region["target_start"] : region["target_end"]])
     shared = [False] * len(qh_all)
     for i in range(len(qh_all) - K + 1):
         if qh_all[i : i + K] == th_all[i : i + K]:
@@ -223,8 +233,8 @@ def draw_residues(ax, seqs, r, start, stop):
                 )
             )
         for aa, h, yaa, yhp in (
-            (q[j], qh_all[i], rows["qaa"], rows["qhp"]),
-            (t[j], th_all[i], rows["taa"], rows["thp"]),
+            (query_aa[j], qh_all[i], rows["qaa"], rows["qhp"]),
+            (target_aa[j], th_all[i], rows["taa"], rows["thp"]),
         ):
             ax.text(x, yaa, aa, ha="center", va="center", family="monospace", fontsize=5.5)
             fill = HYDROPHOBIC_FILL if h == "h" else "white"
@@ -243,10 +253,10 @@ def draw_residues(ax, seqs, r, start, stop):
     # motif names, once per run of motif columns
     for name, base, y in ((QUERY, qs, rows["qmotif"]), (TARGET, ts, rows["tmotif"])):
         for m, (a, b) in MOTIFS[name].items():
-            lo, hi = max(a, base + start + 1), min(b, base + stop)
-            if lo <= hi:
+            first, last = max(a, base + start + 1), min(b, base + stop)
+            if first <= last:
                 ax.text(
-                    (lo + hi) / 2 - (base + start + 1),
+                    (first + last) / 2 - (base + start + 1),
                     y,
                     m,
                     ha="center",
@@ -337,9 +347,9 @@ def main():
     regions = pair_regions(args.csv, QUERY, TARGET)
     chain = first_chain(regions, n_residues, len(seqs[TARGET]))
     assert len(chain) == 2, chain
-    t_sum = sum(normalised(r, n_residues, len(seqs[TARGET])) for r in chain)
+    t_sum = sum(normalised(region, n_residues, len(seqs[TARGET])) for region in chain)
     chain_e = math.exp(sum_ln_p(t_sum, len(chain))) * len(seqs)
-    weak, strong = sorted(chain, key=lambda r: -r["region_ka_evalue"])
+    weak, strong = sorted(chain, key=lambda region: -region["region_ka_evalue"])
     # Panel b draws the strong region as two rows of 50 residues.
     assert strong["region_end"] - strong["region_start"] == 100, strong
 
@@ -362,16 +372,23 @@ def main():
     qh = hp(seqs[QUERY][strong["region_start"] : strong["region_end"]])
     th = hp(seqs[TARGET][strong["target_start"] : strong["target_end"]])
     n_diff = sum(a != b for a, b in zip(qh, th))
+    n_same_aa = identical_residues(seqs, strong)
     shift = strong["region_start"] - strong["target_start"]
     text = lambda top, s: fig.text(0.04, 1 - top / h, s, fontsize=6, va="top")
     letter = lambda top, s: fig.text(0.005, 1 - top / h, s, fontsize=8, fontweight="bold", va="top")
+    text(
+        12.5,
+        f"kmerseek, BCL-xL (query) against the {len(seqs)} BCL-2-like test proteins (database); "
+        f"HP (Lehninger), k = {K}, --extend-mismatch-penalty 2, --ka-k 0.03 (K set by hand), "
+        "--pr-same-from pair, chain gap 100, shift 50",
+    )
     letter(15, "a")
     letter(81, "b")
     text(
         81.5,
         f"Strong region, E = {strong['region_ka_evalue']:.2g}: BOK numbers are {shift} "
         f"lower throughout, so BH1 faces BH1 and BH2 faces BH2; {n_diff} of {len(qh)} HP "
-        "letters differ",
+        f"letters differ; identical residues: {n_same_aa} of {len(qh)}",
     )
     letter(140, "c")
     wshift = weak["region_start"] - weak["target_start"]
@@ -381,7 +398,9 @@ def main():
         f"Weak region, E = {weak['region_ka_evalue']:.0f}: BOK numbers are {wshift} lower. "
         f"At the strong region's shift ({shift} lower), BCL-xL's BH3 ({bh3[0]}-{bh3[1]}) "
         f"would face BOK {bh3[0] - shift}-{bh3[1] - shift}, which overlaps BOK's own BH3 "
-        f"({MOTIFS[TARGET]['BH3'][0]}-{MOTIFS[TARGET]['BH3'][1]})",
+        f"({MOTIFS[TARGET]['BH3'][0]}-{MOTIFS[TARGET]['BH3'][1]}). "
+        f"Identical residues: {identical_residues(seqs, weak)} of "
+        f"{weak['region_end'] - weak['region_start']}",
     )
     pf.save(fig, args.output)
 

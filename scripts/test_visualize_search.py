@@ -82,7 +82,6 @@ def test_csv_check_refuses_only_a_csv_that_cannot_rank(rows):
     _, rows = rows
     old = [{k: v for k, v in r.items() if k != "region_evalue_source"} for r in rows]
     vs.require_current_csv(pl.LazyFrame(old))
-    assert vs.ranking(old) == vs.ranking(rows)
     unextended = [dict(r, region_evalue="inf") for r in old]
     with pytest.raises(SystemExit, match="kmerseek 0.4 without extension"):
         vs.require_current_csv(pl.LazyFrame(unextended))

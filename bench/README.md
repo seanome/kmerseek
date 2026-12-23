@@ -87,9 +87,14 @@ else
 fi
 ```
 
-Then delete `baseline_hits.tsv.gz`; the next run writes a new one, and later runs compare
-against it. Search times in `ledger.tsv` from that run on are for a search that writes every
-pair, so they do not compare with the earlier search rows.
+Then make the checked run's hits the new baseline, so no second run is needed:
+
+```bash
+gzip -n -c "$OUT/kmerseek_hits.tsv" > bench/baseline_hits.tsv.gz
+```
+
+Search times in `ledger.tsv` from the checked run on are for a search that writes every pair,
+so they do not compare with the earlier search rows.
 
 ## Where the search time goes
 

@@ -920,7 +920,7 @@ pairs CED-9's SYGR with BCL-2's NWGR:
 ```
 CED-9 163  QCPMSYGRLIGLISFGGFV  181
    HP      pphhphhphhhhhphhhhh
-           |||||||||||||||||||   19 of 19 HP letters the same
+           |||||||||||||||||||   19 of 19 HP letters the same; 5 of 19 residues identical
    HP      pphhphhphhhhhphhhhh
 BCL-2 139  RDGVNWGRIVAFFEFGGVM  157
 ```

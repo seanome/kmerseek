@@ -11,7 +11,8 @@
 # (--max-evalue inf):
 #   nochain    the defaults
 #   chain30    --chain-max-gap 30 --chain-max-shift 10 (the analysis pipelines' setting)
-#   chain100   --chain-max-gap 100 --chain-max-shift 50 (test_cli_chaining_never_drops_a_pair)
+#   chain100   --chain-max-gap 100 --chain-max-shift 50 (the gap and shift of
+#              test_cli_chaining_never_drops_a_pair; its alphabet, k and fit differ)
 # Expected: nochain CSVs byte-identical between builds; with chaining, 0.6.1 keeps every
 # pair that its own nochain search keeps at E <= 10 and at E <= 1e-3.
 # Run from the repository root, on the 0.6.1 branch:

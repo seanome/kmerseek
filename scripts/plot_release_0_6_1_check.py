@@ -59,8 +59,7 @@ def main(pairs_tsv, out):
         moved = sub.filter(pl.col("e_old") != pl.col("e_new"))
         n = {m: moved.filter(pl.col("mode") == m).height for m in MODE}
         ax.set_title(
-            f"{title}\nE-value changed: {n['chain30']} at 30/10, {n['chain100']} at 100/50",
-            fontsize=6,
+            f"{title}\nE-value changed: {n['chain30']} at 30/10, {n['chain100']} at 100/50"
         )
         ax.set_xlabel("Lowest E-value, 0.6.0")
     axs[0].set_ylabel("Lowest E-value, 0.6.1")
