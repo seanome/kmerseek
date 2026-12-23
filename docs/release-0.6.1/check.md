@@ -37,7 +37,8 @@ These extra pairs are not caused by the chain formula's error for weak chains
 (docs/evalue.md, "Chaining"). For every chain, `scripts/check_weak_chains.py` rebuilds the
 summed score from the chain's regions in the search without chaining, checks that it gives the
 written E-value, and computes the E-value from the true chance (4 million random draws); the
-result is `check_56744192_chains.tsv`. All 35 chains that keep an extra shuffle pair (7, 9 and
+result is `check_56744192_chains.tsv`. An `e_true` of 0 there means that no draw reached the
+chain's summed score: one draw is an E-value of about 1.3e-4 (525 targets / 4 million). All 35 chains that keep an extra shuffle pair (7, 9 and
 17 at gap 100; 2 for hp at gap 30) have summed scores of 4.8 or more, where the formula and the
 true chance agree: every one of them is still at E <= 10 with the true chance. The 79 chains
 with a summed score below the formula's peak (1 for two regions, 2 for three; hp and gbmr4 at gap 100, 32 and 43; 4 at gap 30) were all written

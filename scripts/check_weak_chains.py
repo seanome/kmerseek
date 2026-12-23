@@ -24,6 +24,11 @@ It does the same for every chain in the searches at gap 30 and gap 100, and writ
 chain: summed score, written E-value, E-value from the true chance, and whether the chain is
 one of those that keeps a shuffle pair only chaining lets through.
 
+The true chance comes from 4 million draws, so the smallest E-value it can give above 0 is one
+draw times the number of targets: 525 / 4,000,000, about 1.3e-4. An `e_true` of 0 means that no
+draw summed to t or more, not that the E-value is 0. Values are written unrounded, because
+rounding to 4 decimals would turn a small E-value into 0.
+
 Usage: check_weak_chains.py <folder with the CSVs> <query FASTA> <decoy FASTA> <out TSV>
 """
 
@@ -158,9 +163,7 @@ def main(folder, queries, decoys, out_tsv):
         "below_formula_peak",
         "only_chaining_keeps",
     ]
-    table.select(keep).sort("alphabet", "mode", "t").write_csv(
-        out_tsv, separator="\t", float_precision=4
-    )
+    table.select(keep).sort("alphabet", "mode", "t").write_csv(out_tsv, separator="\t")
     with pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_width_chars=200):
         print(
             table.group_by("alphabet", "mode", maintain_order=True).agg(
