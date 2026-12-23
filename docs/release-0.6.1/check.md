@@ -47,7 +47,7 @@ a region of the search without chaining twice, are left out; none of them keeps 
 These extra pairs are two regions, each above E = 10 alone, that together are as unlikely by
 chance as the formula says.
 
-![Every chain at gap 100, shift 50: its summed score against its written E-value, with the E-value of a two-region chain from the formula and from the true chance](../images/release_0_6_1_check_chain_scores_25_bcl2.png)
+![Every chain at gap 100, shift 50: its summed score against its written E-value, with the E-value of a two-region chain from the formula and from the true chance. Five chains have summed scores above 14 and E-values below 0.001 and lie outside the axes: 1 of the 159 for hp_lehninger2 and 4 of the 51 for protein20](../images/release_0_6_1_check_chain_scores_25_bcl2.png)
 
 The check first ran on commit edfceff (job 56734010). Later commits on this release keep a
 region whose own Pr(same) gives no positive lambda out of chains, which changes output only

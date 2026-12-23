@@ -6,6 +6,10 @@ a summed score of 1 the formula's E-value falls as the chain gets weaker; no cha
 reaches E <= 10. The shuffle pairs that only chaining keeps at E <= 10 all have summed
 scores near 5 or more, where the two lines agree.
 
+The axes stop at a summed score of 14 and an E-value of 0.001. Five chains lie beyond both and
+are not drawn, though the panel counts include them: 1 of 159 for hp_lehninger2 and 4 of 51 for
+protein20. None of them keeps a shuffle pair that only chaining keeps.
+
     python scripts/plot_weak_chains.py docs/release-0.6.1/check_56744192_chains.tsv \\
         docs/images/release_0_6_1_check_chain_scores_25_bcl2
 """
