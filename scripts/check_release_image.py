@@ -1,4 +1,7 @@
-"""Validate the 0.6.0 release image smoke test against the pinned fixture."""
+"""Validate a release image smoke test against the pinned fixture.
+
+Usage: check_release_image.py <result folder> <expected version> <expected source commit>
+"""
 
 from collections import Counter
 import csv
@@ -6,11 +9,11 @@ import json
 import math
 import sys
 from pathlib import Path
-root = Path(sys.argv[1])
+root, version, commit = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 metadata = json.loads((root / 'image-metadata.json').read_text())
 labels = metadata['data']['attributes']['labels']
-assert labels['org.opencontainers.image.revision'] == '7adb89aa9c011fbe3d2e28b052d59ab53cc590d2'
-assert labels['org.opencontainers.image.version'] == '0.6.0'
+assert labels['org.opencontainers.image.revision'] == commit
+assert labels['org.opencontainers.image.version'] == version
 def rows(path):
     with path.open() as handle:
         return list(csv.DictReader(handle))

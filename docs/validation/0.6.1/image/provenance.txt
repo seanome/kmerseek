@@ -1,0 +1,3 @@
+expected_source_commit=84cda781b2d3db4ad26f0b317b39bc07ed7b461f
+image=docker://olgabot/kmerseek@sha256:5ec2c638d15d80e4b3ccee99e684eeaa2c64420f3b719615923190c4b04a66cb
+job=56884632

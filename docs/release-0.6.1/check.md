@@ -79,3 +79,5 @@ Files: `check_56734010_summary.tsv` (counts per alphabet, chaining and pair kind
 `check_56734010_commits.txt`, `check_56844794_chains.tsv` (every chain with its summed score
 and both E-values). Figures: `scripts/plot_release_0_6_1_check.py`,
 `scripts/plot_weak_chains.py`.
+
+The 0.6.1 container image and its test: [image.md](image.md).

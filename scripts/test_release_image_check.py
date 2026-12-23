@@ -1,4 +1,4 @@
-"""Adversarial checks for the 0.6.0 container result validator; no searches run here."""
+"""Adversarial checks for the release container result validator; no searches run here."""
 
 import csv
 import json
@@ -55,8 +55,9 @@ def test_release_validator_rejects_corrupted_results(tmp_path, mutation):
                     r['ksize'] = '12'
         write_rows(tmp_path / f'{alphabet}.all.csv', rows)
         write_rows(tmp_path / f'{alphabet}.default.csv', kept)
-    result = subprocess.run([sys.executable, str(SCRIPTS / 'check_release_0_6_0_image.py'),
-                             str(tmp_path)], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, str(SCRIPTS / 'check_release_image.py'),
+                             str(tmp_path), '0.6.0',
+                             '7adb89aa9c011fbe3d2e28b052d59ab53cc590d2'], capture_output=True, text=True)
     if mutation is None:
         assert result.returncode == 0, result.stderr
         assert 'Exact fixture: 331 rows, 25 targets' in result.stdout
@@ -65,8 +66,9 @@ def test_release_validator_rejects_corrupted_results(tmp_path, mutation):
 
 
 def test_release_shell_rejects_mutable_image_tag(tmp_path):
-    result = subprocess.run(['bash', str(SCRIPTS / 'check_release_0_6_0_image.sh'),
-                             str(tmp_path), 'docker://olgabot/kmerseek:0.6.0'],
+    result = subprocess.run(['bash', str(SCRIPTS / 'check_release_image.sh'),
+                             str(tmp_path), 'docker://olgabot/kmerseek:0.6.0', '0.6.0',
+                             '7adb89aa9c011fbe3d2e28b052d59ab53cc590d2'],
                             capture_output=True, text=True)
     assert result.returncode != 0
     assert 'immutable Docker digest' in result.stderr
@@ -79,7 +81,7 @@ def test_release_shell_rejects_mutable_image_tag(tmp_path):
     (0, 'error: invalid --max-evalue: `0` must be above 0', False),
 ])
 def test_invalid_cutoff_guard_requires_parser_error(tmp_path, status, message, passes):
-    script = (SCRIPTS / 'check_release_0_6_0_image.sh').read_text()
+    script = (SCRIPTS / 'check_release_image.sh').read_text()
     guard = script.split('# Invalid cutoffs must fail before any search runs.\n', 1)[1]
     guard = guard.split('\nfi\n', 1)[0] + '\nfi\n'
     stub = 'ks() { printf "%s\\n" "$FAKE_MESSAGE"; return "$FAKE_STATUS"; }\n'

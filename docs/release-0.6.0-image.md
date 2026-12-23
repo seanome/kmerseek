@@ -67,7 +67,9 @@ Shell syntax passes. No Rust source changed in this verification PR.
 
 ## Reproduce
 
-Run `scripts/check_release_0_6_0_image.sh` inside a Sherlock Slurm allocation. Its first
+Run `scripts/check_release_image.sh` inside a Sherlock Slurm allocation, with `0.6.0` and the
+release commit as its third and fourth arguments. (Job 56171248 ran it under its earlier name,
+`check_release_0_6_0_image.sh`, with these two values written in.) Its first
 argument is a shared output directory containing the Python validator and `inputs.tar.gz`;
 its second is the immutable `docker://` image reference above. The input archive is made
 with `git archive v0.6.0` over the two FASTA fixtures named in the shell script and
