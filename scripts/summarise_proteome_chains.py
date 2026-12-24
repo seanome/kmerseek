@@ -3,16 +3,19 @@
 
 Reads <folder>/counts.tsv, which scripts/score_proteome_chains.py writes, and keeps the searches
 with shuffled queries, where every pair is chance. The two shuffled searches are added together.
-Each table has one row for each alphabet (and the three added together, "all"), cutoff, chaining
-setting and target length. It writes, into the same folder:
+Each table has one row for each alphabet (and all of those in the file added together, "all"),
+cutoff, chaining setting and target length. It writes, into the same folder:
   table1_total_pairs.tsv   pairs found by each build against the number expected
   table2_added_pairs.tsv   pairs that chaining added, against the same number of added pairs
                            spread over the target lengths as the expected pairs are
-and prints how far each build's added pairs are from that spread: the sum over the four lengths of
-(added - added_if_by_share)^2 / added_if_by_share. It also grows with the number of added pairs:
-twice as many with the same shares give twice the distance, so read it next to added_old and
-added_new. It is not a test statistic: one query can be in many pairs, so the pairs are not
-independent.
+Where both builds find fewer pairs than expected, new_is_closer in table 1 is "yes" when the new
+build finds more chance pairs than the old one.
+
+It also prints how far each build's added pairs are from that spread: the sum over the four
+lengths of (added - added_if_by_share)^2 / added_if_by_share. This distance grows with the number
+of added pairs too: twice as many with the same shares give twice the distance, so read it next
+to added_old and added_new. It is not a test statistic: one query can be in many pairs, so the
+pairs are not independent.
 
 Usage: summarise_proteome_chains.py <folder>
 """
@@ -60,6 +63,9 @@ def read_counts(path):
     assert (
         plain.agg(pl.col("pairs").n_unique())["pairs"] == 1
     ).all(), "the builds differ without chaining"
+    alone = plain.agg(pl.col("pairs").first().alias("alone"))
+    kept = counts.join(alone, on=setting[:2] + setting[4:], validate="m:1")
+    assert (kept["pairs"] >= kept["alone"]).all(), "chaining lost a pair"
     return pl.concat([counts, counts.with_columns(pl.lit("all").alias("alphabet"))])
 
 

@@ -23,8 +23,8 @@ within 1e-14.
 | Chains weaker than their best region alone | 19 | 0 |
 | Pairs whose lowest E-value chaining raised | 0 | 0 |
 
-A chain made at both chaining settings counts twice. Of the 500 chains in both builds, 447 have a higher E-value and 53 a lower one, 0.33 to 2.21
-times the old. Without chaining the two builds wrote the same files.
+A chain made at both chaining settings counts twice. Of the 500 chains in both builds, 447 have a
+higher E-value and 53 a lower one, 0.33 to 2.21 times the old. Without chaining the two builds wrote the same files.
 
 Pairs with a lowest E-value of 10 or less:
 

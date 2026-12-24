@@ -112,6 +112,14 @@ def test_tables_of_hand_made_counts(tmp_path, capsys):
     assert below["pairs_new"].to_list() == [3, 2, 2, 4]
     assert below["new_is_closer"].to_list() == ["no", "same", "no", "yes"]
 
+    assert values(
+        rows("table1_total_pairs.tsv", "gbmr4", 1.0, "chain100"), "expected"
+    ) == [
+        0.6,
+        1.0,
+        1.0,
+        1.4,
+    ]
     # At E <= 1 only the old build adds pairs, all to the longest targets.
     one = rows("table2_added_pairs.tsv", "gbmr4", 1.0, "chain100")
     assert one["added_old"].to_list() == [0, 0, 0, 2]
@@ -137,6 +145,12 @@ def test_tables_of_hand_made_counts(tmp_path, capsys):
     assert "gbmr4\t10.0\tchain100\t17.2000\t0.3757" in printed
     assert "gbmr4\t10.0\tchain30\tnot defined\t1.8571" in printed
     assert printed[0] == "alphabet\tcutoff\tmode\tdistance_old\tdistance_new"
+    assert [line.split("\t")[:3] for line in printed[1:]] == [
+        [alphabet, cutoff, mode]
+        for alphabet in ("gbmr4", "protein20", "all")
+        for cutoff in ("10.0", "1.0")
+        for mode in ("chain30", "chain100")
+    ]
     for name in ("table1_total_pairs.tsv", "table2_added_pairs.tsv"):
         table = pl.read_csv(tmp_path / name, separator="\t")
         assert table.select("alphabet", "cutoff", "mode", "target_length").rows() == [
