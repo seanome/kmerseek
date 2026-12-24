@@ -32,5 +32,9 @@ def exact_p(t, r):
     c = math.fsum(t**j / math.factorial(j) for j in range(1, r))
     # Past x = 40 the factor 1 - exp(-e^-x) is below 1e-17.
     end = min(t / r, 40)
-    d = r * integral(lambda x: -math.expm1(-math.exp(-x)) * series(t - r * x), end) if t else 0
+    d = (
+        r * integral(lambda x: -math.expm1(-math.exp(-x)) * series(t - r * x), end)
+        if t
+        else 0
+    )
     return math.exp(-t) / math.factorial(r) * (a + c - d)

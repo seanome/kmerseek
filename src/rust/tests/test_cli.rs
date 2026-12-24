@@ -1817,10 +1817,10 @@ fn lowest_evalue_per_pair(
 /// and Altschul's sum statistic), so a weak member can make it higher than its strongest
 /// member's own; such a chain is not made as it stands.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
-/// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
-/// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
-/// with --max-evalue inf, with and without the rule in `chain_regions`.) The README section
-/// "E-values in the CSV" draws both regions residue by residue
+/// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.22e-3,
+/// above the cap of 1e-3, so a chained search would drop the pair. (The first is from
+/// this search without chaining; scripts/plot_bclxl_bok_regions.py works out the second.) The
+/// README section "E-values in the CSV" draws both regions residue by residue
 /// (docs/images/bclxl_bok_matched_regions_hp_k12.png).
 #[test]
 fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Error>> {

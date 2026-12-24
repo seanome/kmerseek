@@ -56,7 +56,9 @@ def ln_p(t, r):
 def main():
     for t, r in TEST_POINTS:
         value = ln_p(t, r)
-        print(f"t = {t}, r = {r}: ln P = {mp.nstr(value, 17)}, P = {mp.nstr(mp.exp(value), 17)}")
+        print(
+            f"t = {t}, r = {r}: ln P = {mp.nstr(value, 17)}, P = {mp.nstr(mp.exp(value), 17)}"
+        )
     mp.mp.dps = 60
     # test_chain_regions_spans_a_one_residue_deletion: lambda 0.5, runs of 9 and 15,
     # K m n_t = 0.03 x 25 x 24 = 18, 100 targets.
@@ -69,9 +71,12 @@ def main():
     # runs of 12, K m n_t = 0.03 x 25 x 25 = 18.75, one target.
     same = mp.mpf(314) / 625
     lam = mp.findroot(
-        lambda x: same * mp.exp(x) + (1 - same) * mp.exp(-9 * x) - 1, 0.99 * mp.log(1 / same)
+        lambda x: same * mp.exp(x) + (1 - same) * mp.exp(-9 * x) - 1,
+        0.99 * mp.log(1 / same),
     )
-    print("searcher: E =", mp.nstr(mp.exp(ln_p(2 * (12 * lam - mp.log("18.75")), 2)), 17))
+    print(
+        "searcher: E =", mp.nstr(mp.exp(ln_p(2 * (12 * lam - mp.log("18.75")), 2)), 17)
+    )
     # test_chain_regions_lets_the_closing_region_join_after_a_weak_end_is_dropped: lambda 2,
     # two runs of 5, K m n_t = 0.584 x 25 x 25 = 365, 100 targets.
     print("S1 and S2: E =", mp.nstr(100 * mp.exp(ln_p(20 - 2 * mp.log(365), 2)), 17))

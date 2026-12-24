@@ -52,7 +52,9 @@ def kind(pair):
 def summarise(setting, pair_kind, plain, old, new):
     """One row of summary.tsv, for the pairs of one kind."""
     (old_pairs, old_chains), (new_pairs, new_chains) = old, new
-    pairs = [p for p in set(old_pairs) | set(new_pairs) | set(plain) if kind(p) == pair_kind]
+    pairs = [
+        p for p in set(old_pairs) | set(new_pairs) | set(plain) if kind(p) == pair_kind
+    ]
     chains = [c for c in set(old_chains) | set(new_chains) if kind(c[:2]) == pair_kind]
     both = [c for c in chains if c in old_chains and c in new_chains]
     ratios = [new_chains[c] / old_chains[c] for c in both if old_chains[c] > 0]
@@ -104,7 +106,9 @@ def main(folder):
                 row = summarise(setting, pair_kind, plain, old, new)
                 summary.append(row)
                 if row["chaining_raised_lowest_e"]:
-                    failures.append(f"{alphabet} k{k} {mode}: chaining raised a lowest E-value")
+                    failures.append(
+                        f"{alphabet} k{k} {mode}: chaining raised a lowest E-value"
+                    )
             for key in sorted(set(old[1]) | set(new[1])):
                 evalues = {"e_old": old[1].get(key, ""), "e_new": new[1].get(key, "")}
                 chain_rows.append({**setting, **dict(zip(PAIR + SPAN, key)), **evalues})
@@ -125,14 +129,20 @@ def main(folder):
                     )
     setting_columns = ["alphabet", "k", "mode"]
     write(f"{folder}/summary.tsv", summary, list(summary[0]))
-    write(f"{folder}/chains.tsv", chain_rows, [*setting_columns, *PAIR, *SPAN, "e_old", "e_new"])
+    write(
+        f"{folder}/chains.tsv",
+        chain_rows,
+        [*setting_columns, *PAIR, *SPAN, "e_old", "e_new"],
+    )
     pair_columns = ["kind", "e_nochain", "e_old", "e_new", "rows_old", "rows_new"]
     write(f"{folder}/pairs.tsv", pair_rows, [*setting_columns, *PAIR, *pair_columns])
     for row in summary:
         print("\n".join(f"{name}\t{value}" for name, value in row.items()), end="\n\n")
     if failures:
         sys.exit("CHECK FAILED:\n" + "\n".join(failures))
-    print("check passed: no difference without chaining, no lowest E-value raised by chaining")
+    print(
+        "check passed: no difference without chaining, no lowest E-value raised by chaining"
+    )
 
 
 if __name__ == "__main__":

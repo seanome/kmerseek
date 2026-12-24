@@ -15,7 +15,8 @@ this a high-scoring segment pair). The input CSV is the search in
         --fasta tests/testdata/fasta/bcl2_first25_*.fasta.gz \\
         --output docs/images/bclxl_bok_matched_regions_hp_k12
 
-The chain's E-value is computed with the formula of `chain_regions` in src/rust/search.rs.
+The chain's E-value uses the chance in chain_chance.py, the one `chain_regions` in
+src/rust/search.rs uses.
 """
 
 import argparse
@@ -30,6 +31,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Polygon, Rectangle
 
 import pubfig as pf
+from chain_chance import exact_p
 
 QUERY, TARGET = "B2CL1_HUMAN", "BOK_HUMAN"
 # BH motifs, 1-based and inclusive, from UniProt Q07817 (BCL-xL) and Q9UMX3 (BOK),
@@ -84,15 +86,6 @@ def pair_regions(csv, query, target):
 def normalised(region, n_residues, target_len):
     """lambda S - ln(K m n_t) of one region, from its E-value K m N e^(-lambda S)."""
     return math.log(n_residues / (target_len * region["region_ka_evalue"]))
-
-
-def sum_ln_p(t, r):
-    """karlin_altschul_sum_ln_p in src/rust/search.rs: ln of the chance that r region scores,
-    each less the size of the search, add up to at least t nats (t and r as in
-    docs/evalue.md, "Chaining")."""
-    if t <= 0:
-        return 0.0
-    return min(-t + (r - 1) * math.log(t) - math.lgamma(r + 1) - math.lgamma(r), 0.0)
 
 
 def first_chain(regions, n_residues, target_len):
@@ -370,7 +363,7 @@ def main():
     chain = first_chain(regions, n_residues, len(seqs[TARGET]))
     assert len(chain) == 2, chain
     t_sum = sum(normalised(region, n_residues, len(seqs[TARGET])) for region in chain)
-    chain_e = math.exp(sum_ln_p(t_sum, len(chain))) * len(seqs)
+    chain_e = exact_p(t_sum, len(chain)) * len(seqs)
     weak, strong = sorted(chain, key=lambda region: -region["region_ka_evalue"])
     # Panel b draws the strong region as two rows of 50 residues.
     assert strong["region_end"] - strong["region_start"] == 100, strong
