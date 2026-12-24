@@ -6,18 +6,20 @@ check_release_image.sh runs this with `python3 -I` in three steps:
       Before the image is pulled: the version looks like 0.6.1, the commit is 40 hex
       digits, and the inputs archive was made by `git archive` from that commit.
   labels <image-metadata.json> <version.txt> <version> <commit>
-      After `apptainer inspect`: the image's version and revision labels and the
-      version its binary prints equal the expected ones.
+      After `apptainer inspect`: the image's version and revision labels equal the
+      expected ones, and its binary prints the expected version (it prints no commit).
   results <job folder>
-      After the searches: the default and uncapped outputs agree, the CED-9 search
+      After the searches: the default and uncapped outputs agree and give 0.6.1's pair
+      and row counts, the CED-9 search
       equals the committed fixture in every column, and the chained BCL-xL/BOK search
       gives the value the CLI test pins. Writes pairs.tsv into the job folder.
 
 The labels are typed at build time, so they say what the builder claims. What ties the
 image to 0.6.1's code is the chained search: 0.6.0 drops the BCL-xL/BOK pair there.
-The expected chained values and the 0.6 defaults checked below (E <= 10 default cutoff,
-pr_same_from region-length-scaled, three removed columns) belong to 0.6.1; a release
-that changes any of them updates this file in its release PR.
+The pair counts, the expected chained values and the 0.6 defaults checked below (E <= 10
+default cutoff, pr_same_from region-length-scaled, three removed columns) belong to 0.6.1;
+a release that changes any of them updates this file in its release PR, so an older image
+is checked with the scripts at the commit its validation record names.
 """
 
 import argparse
@@ -35,13 +37,23 @@ DEFAULT_MAX_EVALUE = 10.0
 DEFAULT_PR_SAME_FROM = "region-length-scaled"
 REMOVED_COLUMNS = {"query_poisson_pvalue", "region_poisson_score", "region_tail_probability"}
 FIXTURE = "scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv"
+# 0.6.1's counts for the 25 proteins against themselves (docs/validation/0.6.1/image/
+# pairs.tsv, the same as 0.6.0's): pairs at E <= 10, pairs with no cutoff, and their rows.
+PAIR_COUNTS = {
+    "hp_lehninger2": (217, 590, 4605, 9828),
+    "gbmr4": (210, 572, 3002, 8338),
+    "protein20": (32, 32, 66, 66),
+}
 # From test_cli_chaining_never_drops_a_pair (src/rust/tests/test_cli.rs): 25 proteins
 # against themselves, hp k12, --max-evalue 1e-3, chained. 14 pairs; 112 rows of one
 # region and 1 chain of two; BCL-xL (B2CL1) against BOK at the value below.
 CHAIN_PAIRS = 14
 CHAIN_ROWS_BY_MEMBERS = {1: 112, 2: 1}
 CHAIN_B2CL1_BOK_EVALUE = 0.000_470_471_629_575_944_74
+# Numbers in the CED-9 and chained outputs agree to 1 part in a billion; Linux and macOS
+# differ only in the last bits (at most 5.7e-16 relative). Whole numbers must match as text.
 REL_TOL = 1e-9
+INTEGER = re.compile(r"-?[0-9]+")
 
 
 def check(condition, message):
@@ -59,8 +71,12 @@ def check_formats(version, commit):
 
 def preflight(archive, version, commit):
     check_formats(version, commit)
-    with tarfile.open(archive) as tar:
-        recorded = tar.pax_headers.get("comment")
+    try:
+        # gzip only: the shell unpacks it with `tar -xzf`.
+        with tarfile.open(archive, "r:gz") as tar:
+            recorded = tar.pax_headers.get("comment")
+    except tarfile.ReadError as error:
+        sys.exit(f"FAILED: {archive} is not a gzip tar archive ({error})")
     check(recorded == commit,
           f"{archive} was made from commit {recorded}, expected {commit}")
     print(f"inputs archive made from {commit}")
@@ -75,12 +91,15 @@ def labels(metadata_path, version_path, version, commit):
     printed = Path(version_path).read_text().strip()
     check(printed == f"kmerseek {version}",
           f"the image's binary prints {printed!r}, expected 'kmerseek {version}'")
-    print(f"image labels and binary report {version} at {commit}")
+    print(f"image labels say {version} at {commit}; the binary prints {version}")
 
 
 def rows(path):
     with Path(path).open() as handle:
-        return list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        repeated = sorted(n for n, c in Counter(reader.fieldnames or []).items() if c > 1)
+        check(not repeated, f"{Path(path).name} repeats the column(s) {repeated}")
+        return list(reader)
 
 
 def row_key(row):
@@ -121,18 +140,33 @@ def check_alphabet(root, alphabet, ksize):
     expected = {p for p, e in best_per_pair(uncapped).items() if e <= DEFAULT_MAX_EVALUE}
     found = {(r["query_md5"], r["target_md5"]) for r in kept}
     check(found == expected, f"{alphabet}: default output keeps {len(found)} pairs, "
-          f"the uncapped output has {len(expected)} with E <= {DEFAULT_MAX_EVALUE:g}")
+          f"the uncapped output has {len(expected)} with E <= {DEFAULT_MAX_EVALUE:g}; "
+          f"kept but not expected: {named(found - expected, uncapped + kept)}; "
+          f"expected but not kept: {named(expected - found, uncapped)}")
     wanted = [r for r in uncapped if (r["query_md5"], r["target_md5"]) in expected]
     check(Counter(map(row_key, kept)) == Counter(map(row_key, wanted)),
           f"{alphabet}: default rows differ from the uncapped rows of the same pairs")
-    return (alphabet, ksize, len(found), len(best_per_pair(uncapped)), len(kept), len(uncapped))
+    counts = (len(found), len(best_per_pair(uncapped)), len(kept), len(uncapped))
+    check(counts == PAIR_COUNTS[alphabet],
+          f"{alphabet}: pairs (default, no cutoff) and rows (default, no cutoff) are "
+          f"{counts}, 0.6.1 gives {PAIR_COUNTS[alphabet]}")
+    return (alphabet, ksize, *counts)
 
 
-def same_value(a, b):
-    if a == b:
+def named(pairs, data, show=3):
+    """The first few pairs as 'query -> target', for a failure message."""
+    names = {(r["query_md5"], r["target_md5"]): f"{r['query_name']} -> {r['target_name']}" for r in data}
+    listed = [names.get(p, f"{p[0]} -> {p[1]}") for p in sorted(pairs)[:show]]
+    return ", ".join(listed) + (f" and {len(pairs) - show} more" if len(pairs) > show else "") or "none"
+
+
+def same_value(actual, expected):
+    if actual == expected:
         return True
+    if INTEGER.fullmatch(expected):
+        return False
     try:
-        return math.isclose(float(a), float(b), rel_tol=REL_TOL, abs_tol=1e-12)
+        return math.isclose(float(actual), float(expected), rel_tol=REL_TOL)
     except ValueError:
         return False
 

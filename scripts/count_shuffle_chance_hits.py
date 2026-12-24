@@ -4,18 +4,20 @@
 The release check (scripts/release_0_6_1_check.sbatch) searched the 25 BCL-2-like test
 proteins against those 25 and 500 shuffles, 20 per protein, each keeping its protein's
 counts of adjacent residue pairs; a shuffle is named "<protein name>_shuffle<n>". A
-query's own 20 shuffles are left out: they keep short exact stretches of the query (the
-README's section on decoys). That leaves 25 x 480 = 12,000 query-shuffle pairs.
+query's own 20 shuffles are left out: they keep short exact stretches of the query (see
+the README paragraph that starts "Real proteins are not random"). That leaves
+25 * 480 = 12,000 query-shuffle pairs.
+The numbers of proteins and shuffles are counted from <job folder>/targets.fasta.
 
 An E-value is the number of chance hits expected per query at that score or better, in a
-database of 525 proteins, so with right E-values about 25 x x x 480/525 of those pairs
-have a lowest E-value of x or less. Only pairs sharing at least 2 k-mers get an E-value
+database of 525 proteins, so with right E-values about 25 * E * 480/525 of those pairs
+have a lowest E-value of E or less. Only pairs sharing at least 2 k-mers get an E-value
 (the default --min-shared-kmers 2), so the counts are of those pairs; the TSV gives how
 many there are.
 
     python scripts/count_shuffle_chance_hits.py <job folder> docs/release-0.6.1/check_56844794_chance_hits
 
-reads <job folder>/<alphabet>.k<k>.new.nochain.csv and writes <prefix>.tsv (counts) and
+reads <job folder>/targets.fasta and <job folder>/<alphabet>.k<k>.new.nochain.csv and writes <prefix>.tsv (counts) and
 <prefix>_region_lengths.tsv (the lengths of the regions behind the hits at E <= 10).
 """
 
@@ -24,8 +26,6 @@ import sys
 import polars as pl
 
 ALPHABETS = (("hp_lehninger2", 15), ("gbmr4", 10), ("protein20", 5))
-N_QUERIES, N_TARGETS, N_OWN = 25, 525, 20
-N_OTHER = 500 - N_OWN
 CUTOFFS = (10.0, 1.0, 0.1)
 
 
@@ -43,15 +43,26 @@ def shuffle_rows(path):
         (first_word("query_name") == source.str.split(" ").list.first()).alias("own"))
 
 
-def counts(alphabet, k, rows):
+def design(fasta):
+    """Queries (the proteins that are not shuffles), targets, and shuffles per protein."""
+    names = [line for line in open(fasta) if line.startswith(">")]
+    shuffles = sum("_shuffle" in name for name in names)
+    queries = len(names) - shuffles
+    if not queries or shuffles % queries:
+        sys.exit(f"{fasta}: {shuffles} shuffles do not divide evenly among {queries} proteins")
+    return queries, len(names), shuffles // queries, shuffles
+
+
+def counts(alphabet, k, rows, queries, targets, own, shuffles):
+    other_shuffles = shuffles - own
     best = rows.group_by("query_name", "target_name", "own").agg(pl.col("region_evalue").min())
     other, own = best.filter(~pl.col("own")), best.filter(pl.col("own"))
     if other.height + own.height == 0:
         sys.exit(f"{alphabet}: no shuffle rows")
     return [{"alphabet": alphabet, "k": k, "max_evalue": x,
-             "expected": round(N_QUERIES * x * N_OTHER / N_TARGETS, 2),
+             "expected": round(queries * x * other_shuffles / targets, 2),
              "pairs_counted": other.filter(pl.col("region_evalue") <= x).height,
-             "pairs_scored": other.height, "pairs_possible": N_QUERIES * N_OTHER,
+             "pairs_scored": other.height, "pairs_possible": queries * other_shuffles,
              "own_shuffle_pairs_left_out": own.filter(pl.col("region_evalue") <= x).height}
             for x in CUTOFFS]
 
@@ -66,9 +77,10 @@ def lengths(alphabet, k, rows):
 
 def main(folder, prefix):
     count_rows, length_rows = [], []
+    sizes = design(f"{folder}/targets.fasta")
     for alphabet, k in ALPHABETS:
         rows = shuffle_rows(f"{folder}/{alphabet}.k{k}.new.nochain.csv")
-        count_rows += counts(alphabet, k, rows)
+        count_rows += counts(alphabet, k, rows, *sizes)
         length_rows.append(lengths(alphabet, k, rows))
     pl.DataFrame(count_rows).write_csv(f"{prefix}.tsv", separator="\t")
     pl.DataFrame(length_rows).write_csv(f"{prefix}_region_lengths.tsv", separator="\t")

@@ -77,7 +77,12 @@ files and the summary, pairs and identical files were again byte-identical
 Files: `check_56734010_summary.tsv` (counts per alphabet, chaining and pair kind),
 `check_56734010_pairs.tsv` (every changed pair), `check_56734010_identical.tsv`,
 `check_56734010_commits.txt`, `check_56844794_chains.tsv` (every chain with its summed score
-and both E-values). Figures: `scripts/plot_release_0_6_1_check.py`,
-`scripts/plot_weak_chains.py`.
+and both E-values), `check_56844794_chance_hits.tsv` and
+`check_56844794_chance_hits_region_lengths.tsv` (shuffle pairs at three E-value cutoffs
+against the count right E-values give, and the lengths of their regions; written by
+`scripts/count_shuffle_chance_hits.py` from this run's searches without chaining). Figures:
+`scripts/plot_release_0_6_1_check.py`, `scripts/plot_weak_chains.py`,
+`scripts/plot_shuffle_chance_hits.py`.
 
-The 0.6.1 container image and its test: [image.md](image.md).
+The 0.6.1 container image and its test, and what the chance-hit tables show: [image.md](image.md),
+section "Chance hits among the shuffles".

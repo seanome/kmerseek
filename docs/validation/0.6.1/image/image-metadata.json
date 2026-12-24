@@ -3,7 +3,7 @@
 		"attributes": {
 			"labels": {
 				"org.label-schema.build-arch": "amd64",
-				"org.label-schema.build-date": "Wednesday_23_December_2026_16:21:42_PST",
+				"org.label-schema.build-date": "Wednesday_23_December_2026_17:17:3_PST",
 				"org.label-schema.schema-version": "1.0",
 				"org.label-schema.usage.apptainer.version": "1.5.5-1.el7",
 				"org.label-schema.usage.singularity.deffile.bootstrap": "docker",

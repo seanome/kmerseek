@@ -1,19 +1,22 @@
 """Checks for the release image test scripts; no kmerseek search runs here.
 
 Every check in check_release_image.py has a case below that breaks only that check and
-expects its own message, so deleting or loosening a check fails a test. The shell script
-runs end to end against a stand-in for apptainer that copies prepared outputs.
+expects its own message, and every limit (the E <= 10 cutoff, the 1e-9 tolerance) has a
+case just past it, so deleting or loosening a check fails a test. The shell script runs
+end to end against a stand-in for apptainer that copies prepared outputs and logs every
+call, which is compared with the calls the real run must make.
 """
 
-import copy
+import ast
 import csv
-import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
+import textwrap
 
 import pytest
 
@@ -29,6 +32,10 @@ DIGEST = "docker://olgabot/kmerseek@sha256:" + "5ec2c638d15d80e4b3ccee99e684eeaa
 PARSER_ERROR = "error: invalid value '0' for '--max-evalue <MAX_EVALUE>': `0` must be above 0"
 BCLXL = "sp|Q07817|B2CL1_HUMAN Bcl-2-like protein 1 OS=Homo sapiens OX=9606 GN=BCL2L1 PE=1 SV=1"
 BOK = "sp|Q9UMX3|BOK_HUMAN Bcl-2-related ovarian killer protein OS=Homo sapiens OX=9606 GN=BOK PE=1 SV=1"
+# docs/validation/0.6.1/image/pairs.tsv: pairs at E <= 10, pairs with no cutoff, their rows.
+PAIR_COUNTS = {"hp_lehninger2": (12, 217, 590, 4605, 9828), "gbmr4": (10, 210, 572, 3002, 8338),
+               "protein20": (5, 32, 32, 66, 66)}
+TIMEOUT = 120  # seconds; a stand-in that loops fails the test instead of hanging it
 
 
 def read_rows(path):
@@ -50,26 +57,47 @@ def chain_rows(fixture):
     E-value); the rows are CED-9 regions, enough to exercise the validator.
     """
     rows = [dict(r) for r in fixture[:113]]
+    names = {0: (BCLXL, BOK), 1: (BOK, BCLXL)}  # the real output has both directions
     for i, r in enumerate(rows):
         pair = i % 14
-        r["query_name"], r["target_name"] = (BCLXL, BOK) if pair == 0 else (f"query{pair}", f"target{pair}")
+        r["query_name"], r["target_name"] = names.get(pair, (f"query{pair}", f"target{pair}"))
         r["region_n_chained"] = "1"
     rows[0]["region_evalue"] = "0.00047047162957594474"
-    rows[1]["region_n_chained"] = "2"
+    rows[1]["region_evalue"] = "0.00042815"  # BOK against BCL-xL, as in job 56890245
+    rows[2]["region_n_chained"] = "2"
     return rows
 
 
+def alphabet_rows(template, alphabet, ksize, kept_pairs, pairs, kept_rows, rows):
+    """Rows with 0.6.1's pair and row counts, from one fixture row.
+
+    Each pair has its own target. Kept pairs have lowest E-value 1, except one at exactly
+    10; the others have 50, except one at 10.5, so moving the cutoff either way fails.
+    """
+    out = []
+    for pair in range(pairs):
+        kept = pair < kept_pairs
+        share, extra = divmod(kept_rows if kept else rows - kept_rows, kept_pairs if kept else pairs - kept_pairs)
+        n = share + (pair % (kept_pairs if kept else pairs - kept_pairs) < extra)
+        lowest = ("10" if pair == 0 else "1") if kept else ("10.5" if pair == kept_pairs else "50")
+        for i in range(n):
+            out.append({**template, "moltype": alphabet, "ksize": str(ksize), "scaled": "1",
+                        "query_md5": "q" * 32, "target_md5": f"{pair:032d}",
+                        "query_name": "query", "target_name": f"target{pair}",
+                        "region_start": str(i), "region_evalue": lowest if i == 0 else "50"})
+    return out
+
+
 def make_results(root):
-    """A results folder that passes, built from the committed CED-9 fixture rows."""
+    """A results folder that passes: the committed CED-9 fixture, 0.6.1's counts."""
     fixture = read_rows(FIXTURE)
     (root / "scripts/testdata").mkdir(parents=True)
     (root / "scripts/testdata" / FIXTURE.name).write_bytes(FIXTURE.read_bytes())
     (root / "fixture.csv").write_bytes(FIXTURE.read_bytes())
-    selected = {r["target_md5"] for r in fixture if float(r["region_evalue"]) <= 10}
-    for alphabet, ksize in [("hp_lehninger2", 12), ("gbmr4", 10), ("protein20", 5)]:
-        rows = [{**r, "moltype": alphabet, "ksize": str(ksize)} for r in fixture]
-        write_rows(root / f"{alphabet}.all.csv", rows)
-        write_rows(root / f"{alphabet}.default.csv", [r for r in rows if r["target_md5"] in selected])
+    for alphabet, (ksize, kept_pairs, pairs, kept_rows, rows) in PAIR_COUNTS.items():
+        uncapped = alphabet_rows(fixture[0], alphabet, ksize, kept_pairs, pairs, kept_rows, rows)
+        write_rows(root / f"{alphabet}.all.csv", uncapped)
+        write_rows(root / f"{alphabet}.default.csv", [r for r in uncapped if int(r["target_md5"]) < kept_pairs])
     write_rows(root / "chain.csv", chain_rows(fixture))
 
 
@@ -98,7 +126,19 @@ def rename_pair(target, query_name, target_name):
 
 def run_validator(*args):
     return subprocess.run([sys.executable, "-I", str(SCRIPTS / "check_release_image.py"), *args],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, timeout=TIMEOUT)
+
+
+def scale(column, factor, row=0):
+    def change(rows):
+        rows[row][column] = repr(float(rows[row][column]) * factor)
+    return change
+
+
+def add_pair(evalue):
+    def change(rows):
+        rows.append({**rows[0], "target_md5": "f" * 32, "target_name": "new", "region_evalue": evalue})
+    return change
 
 
 P20_ALL, P20_KEPT = "protein20.all.csv", "protein20.default.csv"
@@ -107,17 +147,27 @@ BROKEN_RESULTS = {
     "kept coordinate": (P20_KEPT, lambda r: r[0].update(region_start="999999"), "protein20: default rows differ"),
     "kept E-value": (P20_KEPT, lambda r: r[0].update(region_evalue="999999"), "protein20: default rows differ"),
     "kept pair dropped": (P20_KEPT, lambda r: [x for x in r if x["target_md5"] != r[0]["target_md5"]],
-                          "protein20: default output keeps"),
+                          "protein20: default output keeps 31 pairs, the uncapped output has 32 with E <= 10; "
+                          "kept but not expected: none; expected but not kept: query -> target0"),
+    "pair over the cutoff kept": ("hp_lehninger2.default.csv",
+                                  lambda r: r.append({**r[0], "target_md5": f"{217:032d}", "target_name": "target217"}),
+                                  "hp_lehninger2: default output keeps 218 pairs"),
+    "uncapped pair added": (P20_ALL, add_pair("50"), "protein20: pairs (default, no cutoff) and rows"),
+    "pair added at E <= 10 to both": ("gbmr4.all.csv", add_pair("1"), "gbmr4: default output keeps 210"),
     "uncapped row twice": (P20_ALL, lambda r: r.append(dict(r[0])), "protein20 uncapped output has 1 rows"),
     "kept row twice": (P20_KEPT, lambda r: r.append(dict(r[0])), "protein20 default output has 1 rows"),
     "wrong alphabet": (P20_ALL, set_all("moltype", "hp_lehninger2"), "protein20: rows report"),
     "wrong k": (P20_KEPT, set_all("ksize", "12"), "protein20: rows report"),
+    "wrong scaled": (P20_KEPT, set_all("scaled", "2"), "protein20: rows report"),
     "pr_same_from": (P20_ALL, set_all("pr_same_from", "pair"), "protein20: pr_same_from is"),
     "removed column back": (P20_ALL, set_all("region_poisson_score", "1"), "protein20: removed columns"),
     "self match": (P20_ALL, lambda r: r[0].update(target_md5=r[0]["query_md5"]), "protein20: a protein was reported"),
     "empty default": (P20_KEPT, lambda r: [], "protein20: a search wrote no rows"),
     "fixture coordinate": ("fixture.csv", lambda r: r[0].update(target_end="999999"), "CED-9 row"),
     "fixture E-value": ("fixture.csv", lambda r: r[0].update(region_evalue="123456"), "CED-9 row"),
+    "fixture number off by 1e-8": ("fixture.csv", scale("query_enrichment", 1 + 1e-8), "CED-9 row"),
+    "fixture whole number as decimal": ("fixture.csv", lambda r: r[0].update(region_start=r[0]["region_start"] + ".0"),
+                                        "CED-9 row"),
     "fixture other E-value": ("fixture.csv", lambda r: r[0].update(region_ka_evalue="123456"), "CED-9 row"),
     "fixture sequence": ("fixture.csv", lambda r: r[0].update(region_subseq="WWWW"), "CED-9 row"),
     "fixture source": ("fixture.csv", set_all("region_evalue_source", "ka"), "CED-9 row"),
@@ -126,13 +176,15 @@ BROKEN_RESULTS = {
     "fixture row dropped": ("fixture.csv", lambda r: r[1:], "CED-9 output has 330 rows"),
     "fixture row twice": ("fixture.csv", lambda r: r.append(dict(r[0])), "CED-9 output has 1 rows"),
     "chain E-value": ("chain.csv", lambda r: r[0].update(region_evalue="0.00128"), "BCL-xL against BOK has E"),
+    "chain E-value off by 1e-8": ("chain.csv", scale("region_evalue", 1 + 1e-8), "BCL-xL against BOK has E"),
+    "chain row twice": ("chain.csv", lambda r: r.append(dict(r[3])), "chained output has 1 rows"),
     "chain pair dropped": ("chain.csv", lambda r: [x for x in r if x["target_name"] != BOK],
                            "chained output rows by region count"),
     "chain BCL-xL/BOK renamed": ("chain.csv", rename_pair(BOK, "query0", "target0"),
                                  "chained output has no BCL-xL"),
     "chain pairs merged": ("chain.csv", rename_pair("target13", "query12", "target12"),
                            "chained output has 13 pairs"),
-    "chain not made": ("chain.csv", lambda r: r[1].update(region_n_chained="1"), "chained output rows by region"),
+    "chain not made": ("chain.csv", lambda r: r[2].update(region_n_chained="1"), "chained output rows by region"),
 }
 
 
@@ -142,10 +194,8 @@ def test_results_pass_and_write_pairs(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "all 331 fixture rows (25 targets) match in every column" in result.stdout
     assert "BCL-xL against BOK kept at E = 0.00047" in result.stdout
-    pairs = (tmp_path / "pairs.tsv").read_text().splitlines()
-    assert pairs[0].split("\t") == ["alphabet", "k", "default_pairs", "uncapped_evalue_pairs",
-                                    "default_rows", "uncapped_evalue_rows"]
-    assert len(pairs) == 4
+    committed = REPO / "docs/validation/0.6.1/image/pairs.tsv"
+    assert (tmp_path / "pairs.tsv").read_text() == committed.read_text()
 
 
 def test_results_allow_last_bit_differences(tmp_path):
@@ -171,10 +221,32 @@ def test_results_reject_each_broken_output(tmp_path, name):
 def test_results_cannot_be_switched_off_by_optimize(tmp_path):
     make_results(tmp_path)
     edit(tmp_path / "chain.csv", BROKEN_RESULTS["chain E-value"][1])
-    for cmd in ([sys.executable, "-O"], [sys.executable, "-I"]):
-        result = subprocess.run([*cmd, str(SCRIPTS / "check_release_image.py"), "results", str(tmp_path)],
-                                capture_output=True, text=True, env={**os.environ, "PYTHONOPTIMIZE": "2"})
-        assert result.returncode == 1, cmd
+    for flags, env in (["-OO"], {}), ([], {"PYTHONOPTIMIZE": "2"}):
+        result = subprocess.run([sys.executable, *flags, str(SCRIPTS / "check_release_image.py"), "results",
+                                 str(tmp_path)], capture_output=True, text=True, timeout=TIMEOUT,
+                                env={**os.environ, **env})
+        assert result.returncode == 1, (flags, env)
+
+
+def test_results_reject_a_repeated_column(tmp_path):
+    # csv.DictReader keeps one value per column name, so a repeated name must be refused.
+    make_results(tmp_path)
+    fixture = list(csv.reader(FIXTURE.open()))
+    column = fixture[0].index("region_evalue")
+    with (tmp_path / "fixture.csv").open("w") as handle:
+        csv.writer(handle).writerows([row[:column] + ["999"] + row[column + 1:] + [row[column]] if i else
+                                      row + ["region_evalue"] for i, row in enumerate(fixture)])
+    result = run_validator("results", str(tmp_path))
+    assert result.returncode == 1 and result.stderr.startswith(
+        "FAILED: fixture.csv repeats the column(s) ['region_evalue']"), result.stderr
+
+
+def test_validator_needs_only_the_standard_library():
+    # Sherlock runs it with the python/3.12.1 module, which has no polars or numpy.
+    tree = ast.parse((SCRIPTS / "check_release_image.py").read_text())
+    imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    imported |= {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+    assert imported <= set(sys.stdlib_module_names), imported - set(sys.stdlib_module_names)
 
 
 def write_labels(root, version=VERSION, commit=COMMIT, printed=VERSION):
@@ -201,9 +273,9 @@ def test_labels(tmp_path, labels, expected, message):
         assert result.returncode == 1 and result.stderr.startswith("FAILED: " + message), result.stderr
 
 
-def make_inputs(path, commit=COMMIT):
+def make_inputs(path, commit=COMMIT, mode="w:gz"):
     """inputs.tar.gz as `git archive --format=tar.gz <commit> <paths>` makes it."""
-    with tarfile.open(path, "w:gz", format=tarfile.PAX_FORMAT,
+    with tarfile.open(path, mode, format=tarfile.PAX_FORMAT,
                       pax_headers={"comment": commit} if commit else {}) as tar:
         for source, name in ((TARGETS, "tests/testdata/fasta/" + TARGETS.name),
                              (CED9, "tests/testdata/fasta/ced9.fasta"),
@@ -211,14 +283,17 @@ def make_inputs(path, commit=COMMIT):
             tar.add(source, arcname=name)
 
 
-@pytest.mark.parametrize("archive_commit,message", [
-    (COMMIT, None),
-    (OTHER_COMMIT, f"inputs.tar.gz was made from commit {OTHER_COMMIT}"),
-    (None, "inputs.tar.gz was made from commit None"),
+@pytest.mark.parametrize("archive,expected,message", [
+    ({}, (VERSION, COMMIT), None),
+    ({"commit": OTHER_COMMIT}, (VERSION, COMMIT), f"inputs.tar.gz was made from commit {OTHER_COMMIT}"),
+    ({"commit": None}, (VERSION, COMMIT), "inputs.tar.gz was made from commit None"),
+    ({"mode": "w"}, (VERSION, COMMIT), "inputs.tar.gz is not a gzip tar archive"),
+    ({}, ("v0.6.1", COMMIT), "version 'v0.6.1' is not of the form"),
+    ({}, (VERSION, COMMIT[:7]), "commit '84cda78' is not 40"),
 ])
-def test_preflight_ties_inputs_to_commit(tmp_path, archive_commit, message):
-    make_inputs(tmp_path / "inputs.tar.gz", archive_commit)
-    result = run_validator("preflight", str(tmp_path / "inputs.tar.gz"), VERSION, COMMIT)
+def test_preflight_ties_inputs_to_commit(tmp_path, archive, expected, message):
+    make_inputs(tmp_path / "inputs.tar.gz", **archive)
+    result = run_validator("preflight", str(tmp_path / "inputs.tar.gz"), *expected)
     if message is None:
         assert result.returncode == 0, result.stderr
     else:
@@ -226,17 +301,18 @@ def test_preflight_ties_inputs_to_commit(tmp_path, archive_commit, message):
 
 
 APPTAINER = r"""#!/bin/bash
+echo "$*" >> "$STUB/calls.txt"
 case "$1" in
 pull) : > "$2" ;;
 inspect) cat "$STUB/image-metadata.json" ;;
 exec)
-    while [[ "$1" != /usr/local/bin/kmerseek ]]; do
+    while (( $# )) && [[ "$1" != /usr/local/bin/kmerseek ]]; do
         [[ "$1" == --bind ]] && { work=${2%%:*}; shift; }
         shift
     done
+    (( $# )) || { echo "stand-in: no /usr/local/bin/kmerseek in the call" >&2; exit 99; }
     shift
     cd "$work"
-    echo "$*" >> "$STUB/calls.txt"
     if [[ "$1" == --version ]]; then cat "$STUB/version.txt"; exit; fi
     if [[ " $* " == *" --help "* ]]; then echo help; exit; fi
     if [[ " $* " == *" --max-evalue 0 "* ]]; then echo "$PARSER_ERROR" >&2; exit 2; fi
@@ -246,12 +322,15 @@ esac
 """
 
 
-def run_shell(tmp_path, image=DIGEST, version=VERSION, commit=COMMIT, printed=VERSION, inputs=True):
+def run_shell(tmp_path, image=DIGEST, version=VERSION, commit=COMMIT, printed=VERSION, inputs=True,
+              before=None):
     stub, bin_dir, folder, scratch = (tmp_path / d for d in ("stub", "bin", "in", "scratch"))
     for d in (stub, bin_dir, folder, scratch):
         d.mkdir()
     make_results(stub)
     write_labels(stub, printed=printed)
+    if before:
+        before(stub)
     (bin_dir / "apptainer").write_text(APPTAINER)
     (bin_dir / "module").write_text("#!/bin/bash\n")
     for tool in ("apptainer", "module"):
@@ -260,12 +339,40 @@ def run_shell(tmp_path, image=DIGEST, version=VERSION, commit=COMMIT, printed=VE
     if inputs:
         make_inputs(folder / "inputs.tar.gz")
         (folder / "check_release_image.py").write_bytes((SCRIPTS / "check_release_image.py").read_bytes())
-    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB": str(stub),
+    env = {**clean_environ(), "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB": str(stub),
            "PARSER_ERROR": PARSER_ERROR, "SLURM_JOB_ID": "4242", "L_SCRATCH_JOB": str(scratch)}
     env.pop("SLURM_CPUS_PER_TASK", None)
     result = subprocess.run([str(SCRIPTS / "check_release_image.sh"), str(folder), image, version, commit],
-                            capture_output=True, text=True, env=env)
+                            capture_output=True, text=True, env=env, timeout=TIMEOUT)
     return result, folder / "result_4242", stub
+
+
+def clean_environ():
+    """The environment without exported shell functions, such as Lmod's `module`."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("BASH_FUNC_") and k != "BASH_ENV"}
+
+
+def expected_calls():
+    """Every apptainer call the real run makes, in order; $JOB is the job's scratch folder."""
+    ks = "exec --cleanenv --bind $JOB:/work --pwd /work $JOB/kmerseek.sif /usr/local/bin/kmerseek "
+    targets = "tests/testdata/fasta/" + TARGETS.name
+    query = "tests/testdata/fasta/ced9.fasta"
+    calls = [f"pull $JOB/kmerseek.sif {DIGEST}", "inspect --json $JOB/kmerseek.sif",
+             ks + "--version", ks + "search --help", ks + "index --help"]
+    for alphabet, (k, *_) in PAIR_COUNTS.items():
+        same = f"--alphabet {alphabet} --ksize {k}"
+        calls += [ks + f"index --input {targets} --output {alphabet}.db {same}",
+                  ks + f"search --query {targets} --target {alphabet}.db {same} --output {alphabet}.default.csv",
+                  ks + f"search --query {targets} --target {alphabet}.db {same} --max-evalue inf "
+                       f"--output {alphabet}.all.csv"]
+    calls += [ks + f"search --query {query} --target hp_lehninger2.db --alphabet hp_lehninger2 --ksize 12 "
+                   "--min-shared-kmers 0 --extend-mismatch-penalty 0 --max-evalue inf --output fixture.csv",
+              ks + f"index --input {targets} --output hp.db --alphabet hp --ksize 12 --ka-queries 0",
+              ks + f"search --query {targets} --target hp.db --alphabet hp --ksize 12 --max-evalue 1e-3 "
+                   "--extend-mismatch-penalty 2 --ka-k 0.03 --pr-same-from pair --chain-max-gap 100 "
+                   "--chain-max-shift 50 --output chain.csv",
+              ks + f"search --query {query} --target hp_lehninger2.db --max-evalue 0"]
+    return calls
 
 
 def test_shell_runs_end_to_end_without_cpus_per_task(tmp_path):
@@ -276,10 +383,21 @@ def test_shell_runs_end_to_end_without_cpus_per_task(tmp_path):
     assert (out / "pairs.tsv").exists() and (out / "chain.csv").exists()
     summary = (out / "summary.txt").read_text()
     assert "chained search: 14 pairs" in summary
+    assert (out / "check.log").read_text().endswith("RELEASE IMAGE CHECK PASSED\n")
     provenance = (out / "provenance.txt").read_text()
-    assert f"expected_source_commit={COMMIT}" in provenance and "check_release_image.py" in provenance
-    calls = (stub / "calls.txt").read_text()
-    assert "--chain-max-gap 100 --chain-max-shift 50" in calls
+    for line in (f"expected_source_commit={COMMIT}", "  check_release_image.sh (run as ",
+                 "check_release_image.py", f"preflight: inputs archive made from {COMMIT}"):
+        assert line in provenance, line
+    calls = re.sub(r"\S*/kmerseek-release-check\.\w+", "$JOB", (stub / "calls.txt").read_text())
+    assert calls.splitlines() == expected_calls()
+
+
+def test_shell_keeps_finished_outputs_when_a_search_fails(tmp_path):
+    # Node-local scratch is deleted when the job ends, so finished outputs are copied out.
+    result, out, _ = run_shell(tmp_path, before=lambda stub: (stub / "chain.csv").unlink())
+    assert result.returncode != 0
+    assert (out / "protein20.all.csv").exists() and (out / "fixture.csv").exists()
+    assert not (out / "summary.txt").exists()
 
 
 def test_shell_stops_when_binary_reports_another_version(tmp_path):
@@ -308,11 +426,11 @@ def test_shell_refuses_to_overwrite_a_result_folder(tmp_path):
     (tmp_path / "in/result_4242").mkdir()
     for d in ("stub", "bin", "scratch"):
         (tmp_path / d).mkdir()
-    env = {**os.environ, "SLURM_JOB_ID": "4242", "L_SCRATCH_JOB": str(tmp_path / "scratch")}
+    env = {**clean_environ(), "SLURM_JOB_ID": "4242", "L_SCRATCH_JOB": str(tmp_path / "scratch")}
     make_inputs(tmp_path / "in/inputs.tar.gz")
     (tmp_path / "in/check_release_image.py").write_text("")
     result = subprocess.run([str(SCRIPTS / "check_release_image.sh"), str(tmp_path / "in"), DIGEST, VERSION, COMMIT],
-                            capture_output=True, text=True, env=env)
+                            capture_output=True, text=True, env=env, timeout=TIMEOUT)
     assert result.returncode == 1 and "already exists" in result.stderr
 
 
@@ -328,12 +446,12 @@ def test_shell_refuses_to_overwrite_a_result_folder(tmp_path):
 def test_invalid_cutoff_guard_requires_parser_error(tmp_path, status, message, passes):
     script = (SCRIPTS / "check_release_image.sh").read_text()
     guard = script.split("# Invalid cutoffs must fail before any search runs.\n", 1)[1]
-    guard = guard.split("\nfi\n", 1)[0] + "\nfi\n"
+    guard = textwrap.dedent(guard.split("\n    fi\n", 1)[0] + "\n    fi\n")
     # The stand-in answers only the zero cutoff the guard must send, and on stderr.
     stub = ('ks() { [[ " $* " == *" --max-evalue 0 "* ]] || return 99; '
             'printf "%s\\n" "$FAKE_MESSAGE" >&2; return "$FAKE_STATUS"; }\n')
     result = subprocess.run(["bash", "-ue", "-c", stub + guard],
-                            env={**os.environ, "OUT": str(tmp_path), "QUERY": "unused",
+                            env={**clean_environ(), "OUT": str(tmp_path), "QUERY": "unused",
                                  "FAKE_STATUS": str(status), "FAKE_MESSAGE": message},
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, timeout=TIMEOUT)
     assert (result.returncode == 0) == passes, result.stdout + result.stderr

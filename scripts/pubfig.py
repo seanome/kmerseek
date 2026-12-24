@@ -28,6 +28,12 @@ OKABE_ITO = {
     "black": "#000000",
 }
 GREY = "#999999"  # for "everything else" / context marks
+# One colour per alphabet, so an alphabet looks the same in every figure that names it.
+ALPHABET_COLOURS = {
+    "hp_lehninger2": OKABE_ITO["blue"],
+    "gbmr4": OKABE_ITO["orange"],
+    "protein20": OKABE_ITO["vermillion"],
+}
 
 
 def use_style():
