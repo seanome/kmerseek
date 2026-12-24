@@ -28,7 +28,8 @@ OKABE_ITO = {
     "black": "#000000",
 }
 GREY = "#999999"  # for "everything else" / context marks
-# One colour per alphabet, so an alphabet looks the same in every figure that names it.
+# One colour per alphabet. Only plot_shuffle_chance_hits.py reads this table;
+# plot_run_evalue_checks.py sets its own colours, and draws gbmr4 in vermillion.
 ALPHABET_COLOURS = {
     "hp_lehninger2": OKABE_ITO["blue"],
     "gbmr4": OKABE_ITO["orange"],
