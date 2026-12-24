@@ -121,10 +121,11 @@ a lowest E-value of E or less. Only pairs sharing at least 2 k-mers get an E-val
 For hp_lehninger2 and gbmr4 the counts fall inside the range a right E-value gives
 (panel a). protein20 has far fewer, and at E <= 1 and 0.1 its E-values are cautious: 4
 pairs where 22.9 are expected, which right E-values give with a chance of 1.6 in a million.
-The shared k-mer minimum does not explain that: a pair it removes shares one 5-mer, so its
-region is 5 residues, and every such region in this search has E >= 5.5; pairs sharing
-exactly 2 never go below E = 1.46. At E <= 10 the minimum may also play a part, since only
-206 of protein20's 12,000 pairs share 2 k-mers. The regions behind these hits
+The shared k-mer minimum does not explain that. A rerun of the release check's protein20 k5
+search without chaining, with `--min-shared-kmers 1`, also gives 4 pairs at E <= 1. In that
+rerun the 1,056 pairs that share one 5-mer never go below E = 3.5, and pairs sharing exactly
+2 never go below E = 1.46. At E <= 10 the minimum does explain the low count: the rerun has
+320 pairs there, more than the 228.6 expected. The regions behind the hits in the table
 (panel b) are 25 to 101 residues for hp_lehninger2, 12 to 62 for gbmr4 (76 of 226 at most
 20) and 5 to 7 for protein20, so at protein20 k5 every chance hit is a short region. The
 database is small, so this says nothing about E-values below about 0.1.
