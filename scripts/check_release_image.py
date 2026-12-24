@@ -1,51 +1,208 @@
-"""Validate a release image smoke test against the pinned fixture.
+"""Check a kmerseek release image's test outputs, step by step.
 
-Usage: check_release_image.py <result folder> <expected version> <expected source commit>
+check_release_image.sh runs this with `python3 -I` in three steps:
+
+  preflight <inputs.tar.gz> <version> <commit>
+      Before the image is pulled: the version looks like 0.6.1, the commit is 40 hex
+      digits, and the inputs archive was made by `git archive` from that commit.
+  labels <image-metadata.json> <version.txt> <version> <commit>
+      After `apptainer inspect`: the image's version and revision labels and the
+      version its binary prints equal the expected ones.
+  results <job folder>
+      After the searches: the default and uncapped outputs agree, the CED-9 search
+      equals the committed fixture in every column, and the chained BCL-xL/BOK search
+      gives the value the CLI test pins. Writes pairs.tsv into the job folder.
+
+The labels are typed at build time, so they say what the builder claims. What ties the
+image to 0.6.1's code is the chained search: 0.6.0 drops the BCL-xL/BOK pair there.
+The expected chained values and the 0.6 defaults checked below (E <= 10 default cutoff,
+pr_same_from region-length-scaled, three removed columns) belong to 0.6.1; a release
+that changes any of them updates this file in its release PR.
 """
 
+import argparse
 from collections import Counter
 import csv
 import json
 import math
-import sys
 from pathlib import Path
-root, version, commit = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-metadata = json.loads((root / 'image-metadata.json').read_text())
-labels = metadata['data']['attributes']['labels']
-assert labels['org.opencontainers.image.revision'] == commit
-assert labels['org.opencontainers.image.version'] == version
+import re
+import sys
+import tarfile
+
+ALPHABETS = (("hp_lehninger2", 12), ("gbmr4", 10), ("protein20", 5))
+DEFAULT_MAX_EVALUE = 10.0
+DEFAULT_PR_SAME_FROM = "region-length-scaled"
+REMOVED_COLUMNS = {"query_poisson_pvalue", "region_poisson_score", "region_tail_probability"}
+FIXTURE = "scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv"
+# From test_cli_chaining_never_drops_a_pair (src/rust/tests/test_cli.rs): 25 proteins
+# against themselves, hp k12, --max-evalue 1e-3, chained. 14 pairs; 112 rows of one
+# region and 1 chain of two; BCL-xL (B2CL1) against BOK at the value below.
+CHAIN_PAIRS = 14
+CHAIN_ROWS_BY_MEMBERS = {1: 112, 2: 1}
+CHAIN_B2CL1_BOK_EVALUE = 0.000_470_471_629_575_944_74
+REL_TOL = 1e-9
+
+
+def check(condition, message):
+    """Stop with a message; unlike assert, this cannot be switched off by -O."""
+    if not condition:
+        sys.exit(f"FAILED: {message}")
+
+
+def check_formats(version, commit):
+    check(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version),
+          f"version {version!r} is not of the form 0.6.1")
+    check(re.fullmatch(r"[0-9a-f]{40}", commit),
+          f"commit {commit!r} is not 40 lower-case hex digits")
+
+
+def preflight(archive, version, commit):
+    check_formats(version, commit)
+    with tarfile.open(archive) as tar:
+        recorded = tar.pax_headers.get("comment")
+    check(recorded == commit,
+          f"{archive} was made from commit {recorded}, expected {commit}")
+    print(f"inputs archive made from {commit}")
+
+
+def labels(metadata_path, version_path, version, commit):
+    check_formats(version, commit)
+    found = json.loads(Path(metadata_path).read_text())["data"]["attributes"]["labels"]
+    for name, expected in (("revision", commit), ("version", version)):
+        value = found.get(f"org.opencontainers.image.{name}")
+        check(value == expected, f"image {name} label is {value!r}, expected {expected!r}")
+    printed = Path(version_path).read_text().strip()
+    check(printed == f"kmerseek {version}",
+          f"the image's binary prints {printed!r}, expected 'kmerseek {version}'")
+    print(f"image labels and binary report {version} at {commit}")
+
+
 def rows(path):
-    with path.open() as handle:
+    with Path(path).open() as handle:
         return list(csv.DictReader(handle))
-def pairs(data):
-    return {(r['query_md5'],r['target_md5']) for r in data}
-for alphabet, ksize in (('hp_lehninger2',12),('gbmr4',10),('protein20',5)):
-    all_rows = rows(root / f'{alphabet}.all.csv')
-    kept = rows(root / f'{alphabet}.default.csv')
-    assert all_rows and kept, (alphabet, 'empty results')
-    assert {(r['moltype'], int(r['ksize']), int(r['scaled'])) for r in all_rows + kept} == {(alphabet, ksize, 1)}
-    assert {r['pr_same_from'] for r in all_rows} == {'region-length-scaled'}
-    assert all(r['query_md5'] != r['target_md5'] for r in all_rows)
+
+
+def row_key(row):
+    return tuple(sorted(row.items()))
+
+
+def check_unique(data, name):
+    repeated = [k for k, n in Counter(map(row_key, data)).items() if n > 1]
+    check(not repeated, f"{name} has {len(repeated)} rows written more than once")
+
+
+def evalue(row):
+    return float(row["region_evalue"]) if row["region_evalue"] else math.inf
+
+
+def best_per_pair(data):
     best = {}
-    for r in all_rows:
-        p = (r['query_md5'],r['target_md5'])
-        value = float(r['region_evalue']) if r['region_evalue'] else math.inf
-        best[p] = min(best.get(p,math.inf),value)
-    expected = {p for p,e in best.items() if e <= 10}
-    assert pairs(kept) == expected, (alphabet,pairs(kept),expected)
-    row_key = lambda r: tuple(sorted(r.items()))
-    assert Counter(map(row_key, kept)) == Counter(row_key(r) for r in all_rows
-                                                  if (r['query_md5'],r['target_md5']) in expected)
-    assert not {'query_poisson_pvalue','region_poisson_score','region_tail_probability'} & all_rows[0].keys()
-    print(f'{alphabet}: {len(pairs(kept))}/{len(pairs(all_rows))} pairs retained; default cutoff and complete pair output correct')
-actual = rows(root/'fixture.csv')
-expected = rows(root/'scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv')
-key = lambda r: (r['query_md5'],r['target_md5'],r['region_start'],r['region_end'],r['target_start'],r['target_end'])
-a = sorted(actual,key=key); e = sorted(expected,key=key)
-assert len(a)==len(e)==331
-assert len({r['target_name'] for r in a})==25
-for ar,er in zip(a,e):
-    assert key(ar)==key(er),(key(ar),key(er))
-    assert ar['region_evalue_source']=='run_step'
-    assert math.isclose(float(ar['region_evalue']),float(er['region_evalue']),rel_tol=1e-9,abs_tol=1e-12)
-print('Exact fixture: 331 rows, 25 targets, all run_step; coordinates and E-values match committed fixture')
+    for r in data:
+        pair = (r["query_md5"], r["target_md5"])
+        best[pair] = min(best.get(pair, math.inf), evalue(r))
+    return best
+
+
+def check_alphabet(root, alphabet, ksize):
+    uncapped = rows(root / f"{alphabet}.all.csv")
+    kept = rows(root / f"{alphabet}.default.csv")
+    check(uncapped and kept, f"{alphabet}: a search wrote no rows")
+    for name, data in (("default", kept), ("uncapped", uncapped)):
+        check_unique(data, f"{alphabet} {name} output")
+    settings = {(r["moltype"], int(r["ksize"]), int(r["scaled"])) for r in uncapped + kept}
+    check(settings == {(alphabet, ksize, 1)}, f"{alphabet}: rows report {settings}")
+    sources = {r["pr_same_from"] for r in uncapped}
+    check(sources == {DEFAULT_PR_SAME_FROM}, f"{alphabet}: pr_same_from is {sources}")
+    check(all(r["query_md5"] != r["target_md5"] for r in uncapped),
+          f"{alphabet}: a protein was reported against itself")
+    removed = REMOVED_COLUMNS & uncapped[0].keys()
+    check(not removed, f"{alphabet}: removed columns are back: {sorted(removed)}")
+    expected = {p for p, e in best_per_pair(uncapped).items() if e <= DEFAULT_MAX_EVALUE}
+    found = {(r["query_md5"], r["target_md5"]) for r in kept}
+    check(found == expected, f"{alphabet}: default output keeps {len(found)} pairs, "
+          f"the uncapped output has {len(expected)} with E <= {DEFAULT_MAX_EVALUE:g}")
+    wanted = [r for r in uncapped if (r["query_md5"], r["target_md5"]) in expected]
+    check(Counter(map(row_key, kept)) == Counter(map(row_key, wanted)),
+          f"{alphabet}: default rows differ from the uncapped rows of the same pairs")
+    return (alphabet, ksize, len(found), len(best_per_pair(uncapped)), len(kept), len(uncapped))
+
+
+def same_value(a, b):
+    if a == b:
+        return True
+    try:
+        return math.isclose(float(a), float(b), rel_tol=REL_TOL, abs_tol=1e-12)
+    except ValueError:
+        return False
+
+
+def check_fixture(root):
+    actual, expected = rows(root / "fixture.csv"), rows(root / FIXTURE)
+    check(actual, "the CED-9 search wrote no rows")
+    check(list(actual[0]) == list(expected[0]), "CED-9 output columns differ from the fixture's")
+    check_unique(actual, "CED-9 output")
+    check(len(actual) == len(expected),
+          f"CED-9 output has {len(actual)} rows, the fixture {len(expected)}")
+    key = lambda r: (r["query_md5"], r["target_md5"], r["region_start"], r["region_end"],
+                     r["target_start"], r["target_end"])
+    for a, e in zip(sorted(actual, key=key), sorted(expected, key=key)):
+        for column in e:
+            check(same_value(a[column], e[column]),
+                  f"CED-9 row {key(e)}: {column} is {a[column]!r}, fixture {e[column]!r}")
+    targets = len({r["target_md5"] for r in expected})
+    return f"CED-9 search: all {len(expected)} fixture rows ({targets} targets) match in every column"
+
+
+def check_chain(root):
+    data = rows(root / "chain.csv")
+    check_unique(data, "chained output")
+    members = Counter(int(r["region_n_chained"]) for r in data)
+    check(dict(members) == CHAIN_ROWS_BY_MEMBERS,
+          f"chained output rows by region count are {dict(members)}, "
+          f"expected {CHAIN_ROWS_BY_MEMBERS}")
+    lowest = {}
+    for r in data:
+        pair = (r["query_name"], r["target_name"])
+        lowest[pair] = min(lowest.get(pair, math.inf), evalue(r))
+    check(len(lowest) == CHAIN_PAIRS, f"chained output has {len(lowest)} pairs, expected {CHAIN_PAIRS}")
+    bok = [e for (q, t), e in lowest.items() if "B2CL1" in q and "BOK_" in t]
+    check(len(bok) == 1, "chained output has no BCL-xL (B2CL1) against BOK pair")
+    check(math.isclose(bok[0], CHAIN_B2CL1_BOK_EVALUE, rel_tol=REL_TOL),
+          f"BCL-xL against BOK has E = {bok[0]!r}, expected {CHAIN_B2CL1_BOK_EVALUE!r}")
+    return f"chained search: {CHAIN_PAIRS} pairs, BCL-xL against BOK kept at E = {bok[0]:.3g}"
+
+
+def results(root):
+    root = Path(root)
+    counts = [check_alphabet(root, alphabet, ksize) for alphabet, ksize in ALPHABETS]
+    lines = [f"{a}: {kept}/{total} pairs retained; default cutoff and complete pair output correct"
+             for a, _, kept, total, _, _ in counts]
+    lines += [check_fixture(root), check_chain(root)]
+    with (root / "pairs.tsv").open("w") as handle:
+        handle.write("alphabet\tk\tdefault_pairs\tuncapped_evalue_pairs\tdefault_rows\tuncapped_evalue_rows\n")
+        for row in counts:
+            handle.write("\t".join(map(str, row)) + "\n")
+    print("\n".join(lines))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    steps = parser.add_subparsers(dest="step", required=True)
+    for name, args in (("preflight", ["archive", "version", "commit"]),
+                       ("labels", ["metadata", "version_txt", "version", "commit"]),
+                       ("results", ["root"])):
+        step = steps.add_parser(name)
+        for arg in args:
+            step.add_argument(arg)
+    a = parser.parse_args()
+    if a.step == "preflight":
+        preflight(a.archive, a.version, a.commit)
+    elif a.step == "labels":
+        labels(a.metadata, a.version_txt, a.version, a.commit)
+    else:
+        results(a.root)
+
+
+if __name__ == "__main__":
+    main()

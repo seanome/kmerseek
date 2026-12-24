@@ -1,3 +1,6 @@
 expected_source_commit=84cda781b2d3db4ad26f0b317b39bc07ed7b461f
 image=docker://olgabot/kmerseek@sha256:5ec2c638d15d80e4b3ccee99e684eeaa2c64420f3b719615923190c4b04a66cb
-job=56884632
+job=56890245
+21afe414a3959af88def953b06684d368c7235dc7681b8cad5238f344d35dcae  /var/spool/slurmd/job56890245/slurm_script
+7aeb887c22558325861452531697ee7cb3e46f6e0970f9d0d2d7d1700140f523  /scratch/users/olgabot/kmerseek-image-check-061-committed/check_release_image.py
+1c4bdff01cfb56fb925364d1ccbf924e5b5424c00d028a6077016e2cf97d0396  /scratch/users/olgabot/kmerseek-image-check-061-committed/inputs.tar.gz

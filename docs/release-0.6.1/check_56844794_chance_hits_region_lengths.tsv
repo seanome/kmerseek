@@ -1,0 +1,4 @@
+alphabet	k	regions	min	q25	median	q75	max	at_most_20_residues
+hp_lehninger2	15	220	25	36.0	44.0	52.0	101	0
+gbmr4	10	226	12	19.0	23.0	28.0	62	76
+protein20	5	106	5	6.0	6.0	6.0	7	106
