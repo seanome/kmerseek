@@ -67,9 +67,13 @@ Shell syntax passes. No Rust source changed in this verification PR.
 
 ## Reproduce
 
-Run `scripts/check_release_0_6_0_image.sh` inside a Sherlock Slurm allocation. Its first
-argument is a shared output directory containing the Python validator and `inputs.tar.gz`;
-its second is the immutable `docker://` image reference above. The input archive is made
+Use the scripts at the `v0.6.1` tag (PR 180 added them after `v0.6.0` was tagged),
+`scripts/check_release_0_6_0_image.sh` and
+`scripts/check_release_0_6_0_image.py`; job 56171248 ran those. (The script on `main`,
+`scripts/check_release_image.sh`, also runs a chained search whose result 0.6.1 changed, so it
+fails a 0.6.0 image by design.) From a Sherlock login node, in an allocation with `-c 2`:
+`bash scripts/check_release_0_6_0_image.sh <folder> docker://olgabot/kmerseek@sha256:9f804041d62c3b5663b6b7fcb6b2ed62d21c0c18a53c1f186466028f9aecb8d6`.
+The folder holds `check_release_0_6_0_image.py` and `inputs.tar.gz`. The input archive is made
 with `git archive v0.6.0` over the two FASTA fixtures named in the shell script and
 `scripts/testdata/ced9_vs_bcl2_25.hp.k12.search.csv`, then gzip-compressed. The script stages
 inputs and the container into node-local scratch and copies evidence out before validation.

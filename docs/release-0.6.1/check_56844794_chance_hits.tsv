@@ -1,0 +1,10 @@
+alphabet	k	max_evalue	expected	pairs_counted	pairs_scored	pairs_possible	own_shuffle_pairs_left_out
+hp_lehninger2	15	10.0	228.57	217	6726	12000	10
+hp_lehninger2	15	1.0	22.86	30	6726	12000	1
+hp_lehninger2	15	0.1	2.29	2	6726	12000	0
+gbmr4	10	10.0	228.57	225	10470	12000	9
+gbmr4	10	1.0	22.86	21	10470	12000	3
+gbmr4	10	0.1	2.29	3	10470	12000	0
+protein20	5	10.0	228.57	94	206	12000	80
+protein20	5	1.0	22.86	4	206	12000	10
+protein20	5	0.1	2.29	0	206	12000	0
