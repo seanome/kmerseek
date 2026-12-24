@@ -15,9 +15,14 @@
 # the other species, so it never meets the protein it was made from.
 # Run from the repository root:
 #   OUT=<folder> QFO=<folder> sbatch scripts/chain_evalue_proteomes.sbatch build
-#   OUT=<folder> QFO=<folder> sbatch --array=0-2 scripts/chain_evalue_proteomes.sbatch search
-# Array task: 0 hp_lehninger2 k15, 1 gbmr4 k10, 2 protein20 k5.
+#   OUT=<folder> QFO=<folder> sbatch --array=0-6 scripts/chain_evalue_proteomes.sbatch search
+# Array tasks: 0-2 hp_lehninger2 k15 and 3-5 gbmr4 k10, one for each search above in that order;
+# 6 protein20 k5, all three.
+# Each CSV keeps the columns the scoring reads. The searches without chaining are compared whole,
+# byte for byte, before that, and the job stops if the two builds differ.
 # N_QUERIES=100 takes that many queries, spread evenly over each proteome (default: all).
+# Then score the CSVs, with the same N_QUERIES (0 for all):
+#   python scripts/score_proteome_chains.py $OUT <E. coli FASTA> <yeast FASTA> <N_QUERIES>
 # STAGE all (no argument) builds and then searches the three alphabets in one job, for sizing.
 set -euo pipefail
 
@@ -68,30 +73,56 @@ for path in sys.argv[2:]:
 PY
 }
 
+# Keeps the columns of one search CSV that score_proteome_chains.py reads.
+keep_columns() {
+    python3 - "$1" "$2" <<'PY'
+import csv, sys
+KEEP = ("query_name", "target_name", "region_start", "region_end", "target_start",
+        "target_end", "region_n_chained", "region_evalue", "region_evalue_source")
+with open(sys.argv[1], newline="") as f, open(sys.argv[2], "w", newline="") as out:
+    reader = csv.reader(f)
+    header = next(reader, None)
+    if header:  # a search with no hits writes nothing
+        at = [header.index(c) for c in KEEP]
+        writer = csv.writer(out, lineterminator="\n")
+        writer.writerow(KEEP)
+        writer.writerows([row[i] for i in at] for row in reader)
+PY
+}
+
+# Searches with one alphabet: search_alphabet <alphabet> <k> <query:target>...
 search_alphabet() {
-    local alphabet=$1 k=$2 target query build mode name gap shift_ csv
-    for target in ecoli yeast; do
+    local alphabet=$1 k=$2 target query build mode name gap shift_ csv full
+    shift 2
+    for target in $(printf '%s\n' "${@#*:}" | sort -u); do
         /usr/bin/time -v -o "$OUT/time.$alphabet.index.$target.txt" \
             "$OUT/bin/kmerseek_new" index --input "$WORK/$target.fasta" \
             --output "$WORK/$alphabet.$target.db" --ksize "$k" --alphabet "$alphabet"
     done
-    for query in ecoli_shuffled:yeast yeast_shuffled:ecoli ecoli:yeast; do
+    for query in "$@"; do
         target=${query#*:}
         query=${query%:*}
         for mode in nochain:0:0 chain30:30:10 chain100:100:50; do
             IFS=: read -r name gap shift_ <<< "$mode"
             for build in old new; do
                 csv=$OUT/$alphabet.k$k.$query.$target.$build.$name.csv
+                full=$WORK/full.$build.csv
                 /usr/bin/time -v -o "$OUT/time.$alphabet.$query.$target.$build.$name.txt" \
                     "$OUT/bin/kmerseek_$build" search --query "$WORK/$query.queries.fasta" \
                     --target "$WORK/$alphabet.$target.db" --ksize "$k" --alphabet "$alphabet" \
-                    --chain-max-gap "$gap" --chain-max-shift "$shift_" --output "$csv"
+                    --chain-max-gap "$gap" --chain-max-shift "$shift_" --output "$full"
+                keep_columns "$full" "$csv"
             done
+            if [[ $name == nochain ]]; then
+                cmp "$WORK/full.old.csv" "$WORK/full.new.csv"
+                echo "$alphabet $query $target: byte-identical without chaining"
+            fi
+            rm -f "$WORK"/full.{old,new}.csv
         done
     done
 }
 
-ALPHABETS=("hp_lehninger2 15" "gbmr4 10" "protein20 5")
+SEARCHES=(ecoli_shuffled:yeast yeast_shuffled:ecoli ecoli:yeast)
 export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK
 [[ $STAGE == build || $STAGE == all ]] && build
 if [[ $STAGE == search || $STAGE == all ]]; then
@@ -99,9 +130,16 @@ if [[ $STAGE == search || $STAGE == all ]]; then
     queries "$QFO/Eukaryota/UP000002311_559292.fasta" yeast
 fi
 if [[ $STAGE == all ]]; then
-    for a in "${ALPHABETS[@]}"; do read -r alphabet k <<< "$a"; search_alphabet "$alphabet" "$k"; done
+    search_alphabet hp_lehninger2 15 "${SEARCHES[@]}"
+    search_alphabet gbmr4 10 "${SEARCHES[@]}"
+    search_alphabet protein20 5 "${SEARCHES[@]}"
 elif [[ $STAGE == search ]]; then
-    read -r alphabet k <<< "${ALPHABETS[${SLURM_ARRAY_TASK_ID:?use --array=0-2}]}"
-    search_alphabet "$alphabet" "$k"
+    task=${SLURM_ARRAY_TASK_ID:?use --array=0-6}
+    case $task in
+        [0-2]) search_alphabet hp_lehninger2 15 "${SEARCHES[task]}" ;;
+        [3-5]) search_alphabet gbmr4 10 "${SEARCHES[task - 3]}" ;;
+        6) search_alphabet protein20 5 "${SEARCHES[@]}" ;;
+        *) echo "no array task $task" >&2; exit 1 ;;
+    esac
 fi
 echo "finished $STAGE"

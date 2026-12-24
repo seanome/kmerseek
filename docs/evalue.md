@@ -280,10 +280,12 @@ the residues in the whole database and n_t the target's own length. Its `region_
 chain, the bits use e^(−t), the number of such regions expected by chance, in place of P. That
 makes them (λ S − ln K) / ln 2, so the two kinds of row rank on one scale. Its E-value,
 K m n e^(−λ S), is e^(−t) × n / n_t, so both kinds of row use the same database size, n. NCBI
-BLAST scales its sum statistic the same way (`BLAST_LargeGapSumE` in its `blast_stat.c`). Up to
-0.6.1 a chain's E-value was P times the number of targets instead, which is lower than
-P × n / n_t for a target shorter than the database's mean and higher for a longer one, so a
-chain on a short target could be made although its best region was stronger alone.
+BLAST scales its sum statistic by the same factor (`BLAST_LargeGapSumE` in its `blast_stat.c`),
+after turning P into an expected count, −ln(1 − P), 16% higher at P = 0.264 and the same for a
+small P. Up to 0.6.1 the chance of a chain was multiplied by the number of targets instead. That
+is lower than n / n_t times it for a target shorter than the database's mean and higher for a
+longer one, so a chain on a short target could be made although its best region was stronger
+alone ([what one database size changed](chain-evalue/one-database-size.md)).
 `region_n_chained` counts the members. On SCOPe40 domains chaining barely moves ranking; its purpose is region transfer in
 the QfO benchmark, where a call has to cover half a domain to carry its label and one gapless
 run rarely does. A chain whose E-value would be higher than its strongest member's is not made:
@@ -311,7 +313,10 @@ chance of r or more regions at t = 0: 0.264, 0.080, 0.019 and 0.0037 for r = 2 t
 
 ![The E-value of a chain of two and of three regions against its summed score: the exact chance now used, 4 million random draws from the same model, and the old formula; and each chain's new E-value over its old one](images/chain_evalue_exact_25_bcl2.png)
 
-[What the change did to the chains of 25 BCL-2-like proteins](chain-evalue/check.md).
+The figure was drawn before chains and single regions shared a database size: its E-values are P
+times 525 targets, which is P × n / n_t only for a target of mean length, and BCL2L13 against
+BAX, marked in panel c, is no longer chained.
+[What the exact chance did to the chains of 25 BCL-2-like proteins](chain-evalue/check.md).
 
 Three limits remain:
 

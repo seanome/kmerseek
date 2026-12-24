@@ -3808,8 +3808,8 @@ pub struct ChainContext<'a> {
 /// before chaining, so in practice that happens only when `chain_regions` is called directly.
 /// So the lowest E-value among the rows never rises when chaining is turned on, and a search
 /// that keeps a pair by that value keeps it with chaining too. The comparison is between the
-/// E-values the rows are written with, which use one database size, so the length of the
-/// target does not decide whether a chain is made.
+/// E-values the rows are written with, which use one database size, so the size of the
+/// database does not decide whether a chain is made.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -3954,8 +3954,9 @@ impl<A: Fn(u8, u8) -> bool> Chainer<'_, '_, A> {
     /// The natural log of the sum P-value of the chain's members, and the chain's E-value: P
     /// times n / n_t, the database's residues over the target's. P is for a search of this one
     /// target, m x n_t; the factor makes it a search of the whole database, m x n, as in a
-    /// single region's K m n e^(-lambda S). NCBI BLAST scales its sum P-value the same way
-    /// (`BLAST_LargeGapSumE` in blast_stat.c: the search space over the pair's own).
+    /// single region's K m n e^(-lambda S). NCBI BLAST scales by the same
+    /// factor (`BLAST_LargeGapSumE` in blast_stat.c: the search space over the pair's own), after
+    /// turning P into an expected count, -ln(1 - P); the two differ by 16% at P = 0.264.
     fn chain_evalue(&self, chain: &[MatchedRegion]) -> (f64, f64) {
         let t_sum: f64 = chain.iter().map(|x| self.normalised(x)).sum();
         let ln_p = karlin_altschul_sum_ln_p(t_sum, chain.len() as u32);
@@ -5550,7 +5551,7 @@ mod tests {
         let index = ProteomeIndex::new(dir.path().join("index"), 10, 1, "gbmr4", true)?;
         index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
         let mut searcher = ProteinSearcher::new(index)?;
-        // The fit of the 525-protein index in docs/chain-evalue/check.md.
+        // The gbmr4 fit of the 525-protein index in docs/chain-evalue/one-database-size.md.
         let ka = KaParams { k: 0.018_816_235_500_355_247, r_database: 0.814_396_015_662_635_8 };
         searcher.set_extension(Some(ExtensionParams {
             scoring: ExtensionScoring::default(),

@@ -12,7 +12,10 @@ score in one pair, and it was P × number of targets.
 Sherlock job 56940040 (9 minutes, peak memory 15.1 GB), `scripts/chain_evalue_check.sbatch`. It
 compared the build before the change (commit 4d0e487, PR 185) with this one (commit 81f6d2c).
 Queries: the 25 proteins. Targets: those 25 and 20 shuffles of each, 195,048 residues in 525
-targets. Settings: hp_lehninger2 k15, gbmr4 k10 and protein20 k5, every pair written.
+targets. Settings: hp_lehninger2 k15, gbmr4 k10 and protein20 k5, every pair written. The gbmr4
+index's fit is K = 0.0188162355 with r_database = 0.8143960157; the unit test on BCL2L13 and BAX
+uses it. Both were worked back from the E-values in the search CSV, which they reproduce to
+within 1e-14.
 
 | All settings together | Before | Now |
 |---|---|---|
@@ -34,14 +37,20 @@ Pairs with a lowest E-value of 10 or less:
 | gap 100, shift 50 | gbmr4 k10 | 60 to 56 | 243 to 240 |
 | gap 100, shift 50 | protein20 k5 | 24 to 24 | 191 to 193 |
 
-Four real pairs go above 10, all under gbmr4. No real pair crosses 1 or 0.001.
+Four real pairs go above 10, all under gbmr4. Three of them were at or below 10 in 0.6.1 too. No
+real pair crosses 1 or 0.001.
 
-| Query | Target | Chaining | Unchained | Before | Now |
-|---|---|---|---|---|---|
-| MCL1 | BCL2A1 | both | 24.3 | 6.74 | 14.3 |
-| BCL2L13 | BAX | both | 16.3 | 9.49 | 16.3 (not chained) |
-| BCL2L10 | BCL-w (BCL2L2) | gap 100 | 19.8 | 8.86 | 17.1 |
-| BCL-w (BCL2L2) | BCL2L10 | gap 100 | 18.8 | 8.86 | 16.1 |
+| Query | Target | Chaining | Unchained | 0.6.1 | Before | Now |
+|---|---|---|---|---|---|---|
+| MCL1 | BCL2A1 | both | 24.3 | 7.45 | 6.74 | 14.3 |
+| BCL2L13 | BAX | both | 16.3 | 10.5 | 9.49 | 16.3 (not chained) |
+| BCL2L10 | BCL-w (BCL2L2) | gap 100 | 19.8 | 9.82 | 8.86 | 17.1 |
+| BCL-w (BCL2L2) | BCL2L10 | gap 100 | 18.8 | 9.82 | 8.86 | 16.1 |
+
+Shuffle pairs cross E = 1 in both directions, all through chains. Four go above it: ASPP2 against
+BAD (0.68 to 1.51, hp_lehninger2, both settings), and SEC20 and BNIP2 against shuffles of
+themselves (protein20, gap 100). Two go below it under protein20 at gap 100, both on shuffles of
+the long protein ASPP2: from BAX (2.64 to 0.87) and from BCL2A1 (1.88 to 0.62).
 
 Tables: [every chain](check_56940040_chains.tsv), [every pair that changed](check_56940040_pairs.tsv),
 [counts](check_56940040_summary.tsv), [commits](check_56940040_commits.txt).

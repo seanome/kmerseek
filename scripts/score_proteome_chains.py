@@ -5,7 +5,9 @@ after chains use the database's residues for their E-value.
 A pair counts at a cutoff c when its lowest region_evalue is at most c. In a search with
 shuffled queries every pair is chance. If E-values are right, a query finds c of them, spread
 over the targets by length: a target of n_t residues gets c n_t / n (n: the database's
-residues), because E = K m n e^(-lambda S) is n / n_t times what the target alone would get.
+residues), because E = K m n e^(-lambda S) is n / n_t times what the target alone would get. The old build's
+chains were expected at c / (number of targets) for every target, whatever its length. A row with
+no Karlin-Altschul E-value (region_evalue_source run_step) follows this only closely.
 
 Reads <folder>/<alphabet>.k<k>.<query>.<target>.<old|new>.<mode>.csv and writes
   counts.tsv   pairs at E <= 10, 1 and 0.001 by target length, with the number expected
@@ -56,11 +58,15 @@ def read_targets(fasta):
 
 
 def read_hits(path):
-    return pl.read_csv(
-        path,
-        columns=[*PAIR, *SPAN, "region_evalue"],
-        schema_overrides={"region_evalue": pl.Float64},
-        infer_schema_length=10_000,
+    """The columns used here, as text turned to numbers, so a search with no hits (an empty
+    file, or a header alone) reads as an empty table with the same types."""
+    columns = [*PAIR, *SPAN, "region_evalue"]
+    if Path(path).stat().st_size == 0:
+        table = pl.DataFrame(schema=dict.fromkeys(columns, pl.String))
+    else:
+        table = pl.read_csv(path, columns=columns, infer_schema=False)
+    return table.with_columns(
+        pl.col(SPAN).cast(pl.Int64), pl.col("region_evalue").cast(pl.Float64)
     )
 
 
@@ -153,7 +159,14 @@ def main(folder, ecoli, yeast, n_queries):
                 )
                 pair_rows.append(both.filter(crosses).select(*labels, pl.all()))
     order = ["alphabet", "query", "mode", "query_name", "target_name"]
-    counts = pl.concat(counts)
+    counts = pl.concat(counts).sort(
+        "alphabet",
+        "query",
+        pl.col("mode").replace_strict({m: i for i, m in enumerate(MODES)}),
+        pl.col("build").replace_strict({"old": 0, "new": 1}),
+        -pl.col("cutoff"),
+        pl.col("target_length").replace_strict({b: i for i, b in enumerate(LABELS)}),
+    )
     counts.write_csv(folder / "counts.tsv", separator="\t")
     pl.concat(chain_rows).sort(*order, "region_start").write_csv(
         folder / "chains.tsv", separator="\t"
@@ -161,7 +174,10 @@ def main(folder, ecoli, yeast, n_queries):
     pl.concat(pair_rows).sort(order).write_csv(folder / "pairs.tsv", separator="\t")
     total = counts.group_by(
         "alphabet", "query", "mode", "build", "cutoff", maintain_order=True
-    ).agg(pl.col("pairs").sum(), pl.col("expected").sum())
+    ).agg(
+        pl.col("pairs").sum(),
+        pl.when(pl.col("expected").count() > 0).then(pl.col("expected").sum()),
+    )
     with pl.Config(tbl_rows=-1, tbl_width_chars=200):
         print(total)
     if failures:
