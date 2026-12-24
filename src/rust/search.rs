@@ -271,28 +271,133 @@ impl Display for KaSource {
     }
 }
 
-/// Chance that `n_segments` chained regions between an unrelated pair add up to at least
-/// `sum_normalised_score` (Karlin & Altschul 1993, PNAS 90:5873, equation 5 with the sum
-/// statistic's tail):
-///
-/// P(T_r >= t) ~ e^-t t^(r-1) / (r! (r-1)!), with r the number of regions and t the sum.
+/// Chance that the `n_segments` best regions between an unrelated pair all have a normalised
+/// score above 0 and that those scores add up to at least `sum_normalised_score`.
 ///
 /// Each region's normalised score is lambda S_i - ln(K m n): its raw score in nats (the
-/// natural-log unit of chance), less the size of the search. The approximation needs each
-/// of them positive and the sum well above 0; a non-positive sum returns 1.
+/// natural-log unit of chance), less the size of the search. Karlin & Altschul 1993 (PNAS
+/// 90:5873) give the model: the scores of unrelated sequences are -ln of the arrival times
+/// a_1 < a_2 < ... of a Poisson process of rate 1. Their published tail,
+/// e^-t t^(r-1) / (r! (r-1)!) for r regions and sum t, holds for a large t only: it falls to
+/// 0 as t does. This is the same model's chance at any t, see `karlin_altschul_sum_ln_p`.
+///
+/// The r! comes from taking the r best regions. It does not account for the regions having to
+/// follow each other on both proteins, nor for the gap and shift caps; each would make a
+/// chance chain rarer, so the value is on the high side for a chain.
+///
+/// For one region it returns e^-t, the expected number of such regions rather than a chance,
+/// because that is what a single region's E-value is made of.
 pub fn karlin_altschul_sum_p(sum_normalised_score: f64, n_segments: u32) -> f64 {
     karlin_altschul_sum_ln_p(sum_normalised_score, n_segments).exp()
 }
 
 /// ln of `karlin_altschul_sum_p`, at most 0. The log form is what `chain_regions` keeps:
 /// a long chain's P underflows to 0 in `f64`, and its bits are read off ln P directly.
+///
+/// With r regions and sum t, given a_r = g < 1 the other r - 1 arrivals are uniform on (0, g),
+/// so the sum is -r ln g plus a Gamma(r - 1) variable. Integrating over g, split at
+/// g = e^(-t/r), below which the sum is at least t whatever the others are:
+///
+/// P = e^-t / r! x (A + C - D), with S(w) = sum of w^j / j! over j = 0..=r-2 and
+///   A = r x integral of s^(r-1) exp(-s e^(-t/r)) over s in 0..1     (g below the split)
+///   C = integral of S(w) over w in 0..t = sum of t^j / j! over j = 1..=r-1
+///   D = r x integral of (1 - exp(-e^-x)) S(t - r x) over x in 0..t/r
+///
+/// C's last term alone is the published large-t form. All three are divided by S(t) here, so
+/// that no term overflows for a long chain.
+///
+/// One region keeps e^-t, the expected number of regions rather than the chance of one or
+/// more, because that is what a single region's E-value is made of.
+///
+/// A sum of 0 or less gives the chance at 0, since scores that are all above 0 always sum to
+/// more. An infinite sum gives chance 0. A NaN sum gives chance 1; `chain_regions` never
+/// passes one, since a region joins a chain only if its score is above 0, which NaN is not.
 pub fn karlin_altschul_sum_ln_p(sum_normalised_score: f64, n_segments: u32) -> f64 {
-    let (t, r) = (sum_normalised_score, n_segments);
-    if t <= 0.0 || r == 0 {
+    let r = n_segments;
+    if r == 0 || sum_normalised_score.is_nan() {
         return 0.0;
     }
-    let ln_fact = |x: u32| ln_factorial(u64::from(x));
-    (-t + (f64::from(r) - 1.0) * t.ln() - ln_fact(r) - ln_fact(r - 1)).min(0.0)
+    let t = sum_normalised_score.max(0.0);
+    if r == 1 || t.is_infinite() {
+        return -t;
+    }
+    let ln_s = ln_exp_series(t, 0, r - 2);
+    let a = sum_p_best_regions_above_split(t, r) * (-ln_s).exp();
+    let c = (ln_exp_series(t, 1, r - 1) - ln_s).exp();
+    let d = sum_p_correction(t, r, ln_s);
+    (-t - ln_factorial(u64::from(r)) + ln_s + (a + c - d).ln()).min(0.0)
+}
+
+/// ln of the sum of w^j / j! over j = `first`..=`last`, scaled by its largest term so that it
+/// does not overflow.
+fn ln_exp_series(w: f64, first: u32, last: u32) -> f64 {
+    if last == 0 || w <= 0.0 {
+        return if first == 0 { 0.0 } else { f64::NEG_INFINITY };
+    }
+    let ln_term = |j: u32| f64::from(j) * w.ln() - ln_factorial(u64::from(j));
+    // The terms rise until j reaches w, then fall.
+    let largest = ln_term((w as u32).clamp(first, last));
+    largest + (first..=last).map(|j| (ln_term(j) - largest).exp()).sum::<f64>().ln()
+}
+
+/// A in `karlin_altschul_sum_ln_p`: r x integral of s^(r-1) e^(-s z) over s in 0..1, z =
+/// e^(-t/r). Integrating by parts again and again gives e^-z x (1 + z/(r+1) +
+/// z^2/((r+1)(r+2)) + ...), every term positive and, with z at most 1, soon negligible.
+fn sum_p_best_regions_above_split(t: f64, r: u32) -> f64 {
+    let z = (-t / f64::from(r)).exp();
+    let (mut sum, mut term, mut denominator) = (0.0, 1.0, f64::from(r));
+    while term > f64::EPSILON * sum {
+        sum += term;
+        denominator += 1.0;
+        term *= z / denominator;
+    }
+    sum * (-z).exp()
+}
+
+/// Positive half of the 16-point Gauss-Legendre rule on -1..1, as (position, weight); the
+/// other half mirrors it. Abramowitz & Stegun, Handbook of Mathematical Functions, table 25.4.
+const GAUSS_LEGENDRE_16: [(f64, f64); 8] = [
+    (0.095_012_509_837_637_44, 0.189_450_610_455_068_6),
+    (0.281_603_550_779_258_9, 0.182_603_415_044_923_6),
+    (0.458_016_777_657_227_37, 0.169_156_519_395_002_6),
+    (0.617_876_244_402_643_8, 0.149_595_988_816_576_65),
+    (0.755_404_408_355_003_1, 0.124_628_971_255_533_95),
+    (0.865_631_202_387_831_6, 0.095_158_511_682_493),
+    (0.944_575_023_073_232_6, 0.062_253_523_938_647_61),
+    (0.989_400_934_991_649_9, 0.027_152_459_411_754_055),
+];
+
+/// Integral of `f` over `from`..`from + width` by the 16-point Gauss-Legendre rule.
+fn gauss_legendre_16(from: f64, width: f64, f: impl Fn(f64) -> f64) -> f64 {
+    let (half, middle) = (width / 2.0, from + width / 2.0);
+    let pair = |&(x, w): &(f64, f64)| w * (f(middle - half * x) + f(middle + half * x));
+    half * GAUSS_LEGENDRE_16.iter().map(pair).sum::<f64>()
+}
+
+/// D / S(t) in `karlin_altschul_sum_ln_p`, for a finite t. `slope` is at least the integrand's
+/// rate of fall at x = 0. For 3 or more regions the rate then rises, to about r + 1 at the end,
+/// so a later step can span more than 4 factors of e (15 at t = 300, r = 30, and 30 at t = 280,
+/// r = 20); ln P still agrees with scripts/chain_chance_reference.py to 1e-12 at both. The sum
+/// stops when a step no longer changes it.
+fn sum_p_correction(t: f64, r: u32, ln_s: f64) -> f64 {
+    let regions = f64::from(r);
+    let integrand = |x: f64| {
+        let ln_ratio = ln_exp_series(t - regions * x, 0, r - 2) - ln_s;
+        -(-(-x).exp()).exp_m1() * ln_ratio.exp()
+    };
+    let end = t / regions;
+    let slope = 1.0 + regions * (f64::from(r - 2) / t.max(1.0)).min(1.0);
+    let (mut from, mut sum) = (0.0, 0.0);
+    while from < end {
+        let width = (4.0 / slope).min(end - from);
+        let step = gauss_legendre_16(from, width, integrand);
+        sum += step;
+        if step <= f64::EPSILON * sum {
+            break;
+        }
+        from += width;
+    }
+    regions * sum
 }
 
 /// Fraction of an encoded sequence in each class, indexed by the class's byte. Gaps and
@@ -3688,9 +3793,10 @@ pub struct ChainContext<'a> {
 /// and an unchained row's uses the database's residues n; the two are close but not the
 /// same formula.
 ///
-/// Members must each have a positive normalised score: the sum statistic assumes it, and
-/// a member at or below 0 lowers the sum, which would give the chain a worse E-value than
-/// its strongest member alone. Such a region stays its own row and closes the open chain.
+/// Members must each have a positive normalised score: the sum statistic is the chance that
+/// all the regions score above 0 and add up to at least the chain's sum, so it says nothing
+/// about a set with a member at or below 0.
+/// Such a region stays its own row and closes the open chain.
 /// Even with every member positive, the sum statistic charges for the chance of finding that
 /// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
 /// is higher than its strongest member's own is not made. Its end member with the lower
@@ -3706,7 +3812,8 @@ pub struct ChainContext<'a> {
 /// that keeps a pair by that value keeps it with chaining too. The comparison is between the
 /// E-values the rows are written with, which use different search sizes (N n_t for the chain, n
 /// for a single region, above): for a target longer than the mean a chain has to beat its
-/// member by that ratio to be made, and for a shorter one it can be made a little weaker.
+/// member by that ratio to be made, and for a shorter one it can be made although its
+/// best member would have a lower E-value at the chain's search size.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -4926,31 +5033,109 @@ mod tests {
 
     #[test]
     fn test_karlin_altschul_sum_p() {
-        // r = 1 is the plain exponential tail.
+        // One region: e^-t, the expected number of regions, as in a single region's E-value.
         assert_relative_eq!(karlin_altschul_sum_p(3.0, 1), (-3.0f64).exp(), epsilon = 1e-12);
-        // r = 2: e^-t t / (2! 1!).
-        assert_relative_eq!(
-            karlin_altschul_sum_p(4.0, 2),
-            (-4.0f64).exp() * 4.0 / 2.0,
-            epsilon = 1e-12
-        );
-        assert_eq!(karlin_altschul_sum_p(0.0, 2), 1.0);
-        assert_eq!(karlin_altschul_sum_p(-1.0, 1), 1.0);
-        assert!(karlin_altschul_sum_p(50.0, 3) < karlin_altschul_sum_p(20.0, 3));
-        // The log form is what a chain keeps: it neither underflows nor exceeds 0.
         assert_relative_eq!(karlin_altschul_sum_ln_p(3.0, 1), -3.0, epsilon = 1e-12);
-        assert_relative_eq!(
-            karlin_altschul_sum_ln_p(0.5, 2),
-            -0.5 + 0.5f64.ln() - 2f64.ln(),
-            epsilon = 1e-12
-        );
-        assert!(karlin_altschul_sum_ln_p(0.001, 1) <= 0.0);
-        assert_relative_eq!(
-            karlin_altschul_sum_ln_p(2000.0, 2),
-            -2000.0 + 2000f64.ln() - 2f64.ln(),
-            epsilon = 1e-9
-        );
+        // A region at 0 or below never joins a chain; its chance is held at 1.
+        assert_eq!(karlin_altschul_sum_p(-1.0, 1), 1.0);
+        // The log form is what a chain keeps: P underflows at t = 2000, ln P does not.
         assert_eq!(karlin_altschul_sum_p(2000.0, 2), 0.0, "P itself underflows there");
+    }
+
+    #[test]
+    fn test_sum_p_at_zero_is_the_chance_of_that_many_regions() {
+        // At t = 0 every set of r regions with scores above 0 qualifies, so P is the chance
+        // that a Poisson count of mean 1 is r or more: 1 - e^-1 (1 + 1 + 1/2! + ...), the
+        // bracket having r terms. For r = 2 that is 1 - 2/e = 0.264, for r = 3 1 - 2.5/e = 0.080.
+        let e = std::f64::consts::E;
+        let expected = [(2, 1.0 - 2.0 / e), (3, 1.0 - 2.5 / e), (4, 1.0 - (8.0 / 3.0) / e)];
+        for (r, p) in expected {
+            assert_relative_eq!(karlin_altschul_sum_p(0.0, r), p, max_relative = 1e-13);
+        }
+    }
+
+    /// `karlin_altschul_sum_ln_p` against the same A, C and D worked out another way, to about
+    /// 80 digits: scripts/chain_chance_reference.py expands 1 - exp(-e^-x) in powers of
+    /// e^-x and integrates each term in closed form, with no numeric integration. Run it to
+    /// print these values.
+    #[test]
+    fn test_sum_ln_p_matches_high_precision_values() {
+        let expected = [
+            // Small sums. The large-t form gives P = 0.134 at (0.4, 2), where P is 0.252.
+            (0.4, 2, -1.377_565_974_528_637_3),
+            (0.5, 3, -2.533_465_067_440_124),
+            (3.0, 4, -4.352_069_838_231_055),
+            (4.0, 5, -6.035_884_367_075_001),
+            // Near the reporting cutoff: x 525 targets, E = 9.34 and 7.30.
+            (4.8, 2, -4.028_565_493_223_532),
+            (4.8, 3, -4.274_864_684_558_802),
+            // A strong chain, then two whose P is too small for f64.
+            (40.0, 6, -33.196_835_225_094_643),
+            (2000.0, 2, -1_993.092_541_364_611_5),
+            (3000.0, 120, -2_958.855_413_930_298),
+        ];
+        for (t, r, ln_p) in expected {
+            assert_relative_eq!(karlin_altschul_sum_ln_p(t, r), ln_p, epsilon = 1e-11);
+        }
+    }
+
+    /// Two regions, straight from the model, without A, C or D. The scores are -ln g1 and
+    /// -ln g2, where g1 < g2 are the first two arrivals of a rate-1 Poisson process, whose
+    /// joint density is e^-g2. Both scores are above 0 when g2 < 1, and they sum to t or more
+    /// when g1 g2 <= e^-t, so P = integral of e^-g min(g, e^-t / g) over g in 0..1. The two
+    /// parts meet at g = e^(-t/2); the upper one is integrated over x = -ln g.
+    #[test]
+    fn test_sum_p_of_two_regions_matches_the_arrival_times() {
+        for t in [0.4, 1.5, 3.0, 4.8, 6.0f64] {
+            let below = gauss_legendre_16(0.0, (-t / 2.0).exp(), |g| g * (-g).exp());
+            let above = gauss_legendre_16(0.0, t / 2.0, |x| (-(-x).exp()).exp());
+            let p = below + (-t).exp() * above;
+            assert_relative_eq!(karlin_altschul_sum_p(t, 2), p, max_relative = 1e-13);
+        }
+    }
+
+    #[test]
+    fn test_sum_ln_p_of_an_infinite_or_nan_sum() {
+        // Without its early return, an infinite sum at r >= 3 never leaves the integral's loop.
+        for r in 1..=4 {
+            assert_eq!(karlin_altschul_sum_ln_p(f64::INFINITY, r), f64::NEG_INFINITY, "r = {r}");
+            assert_eq!(karlin_altschul_sum_ln_p(f64::NAN, r), 0.0, "r = {r}");
+            assert_eq!(karlin_altschul_sum_ln_p(-1.0, r), karlin_altschul_sum_ln_p(0.0, r));
+        }
+    }
+
+    #[test]
+    fn test_sum_p_falls_as_the_sum_rises() {
+        // A stronger chain never gets a higher chance. The large-t form rose up to t = r - 1.
+        for r in 2..=6 {
+            let ln_p: Vec<f64> =
+                (0..=400).map(|i| karlin_altschul_sum_ln_p(f64::from(i) * 0.05, r)).collect();
+            assert!(ln_p.windows(2).all(|w| w[1] < w[0]), "r = {r}");
+        }
+    }
+
+    #[test]
+    fn test_sum_p_nears_the_published_form_for_a_large_sum() {
+        // Karlin & Altschul 1993: e^-t t^(r-1) / (r! (r-1)!). What it leaves out, C's lower
+        // terms, A and D, is each at most about r (r - 1) / t of C's last term, so at t = 1e6
+        // the two agree to about 1e-5. D is the largest of the three.
+        let t = 1e6f64;
+        for (r, r_factorials) in [(2, 2.0f64), (3, 12.0), (4, 144.0)] {
+            let published = -t + f64::from(r - 1) * t.ln() - r_factorials.ln();
+            let difference = karlin_altschul_sum_ln_p(t, r) - published;
+            assert!(difference.abs() < 1e-5, "r = {r}: {difference}");
+        }
+    }
+
+    #[test]
+    fn test_gauss_legendre_16_is_exact_to_degree_31() {
+        // An n-point rule integrates polynomials up to degree 2n - 1 exactly. An error
+        // of 1e-11 or more in any entry of the table breaks one of these: x^31 over 0..1 is
+        // 1/32, x^30 is 1/31, x^2 is 1/3.
+        for degree in [0, 1, 2, 30, 31] {
+            let integral = gauss_legendre_16(0.0, 1.0, |x| x.powi(degree));
+            assert_relative_eq!(integral, 1.0 / f64::from(degree + 1), max_relative = 1e-13);
+        }
     }
 
     /// B stands for D or N. Under sdm12 D and N are separate classes, so B agrees with
@@ -5012,11 +5197,12 @@ mod tests {
         assert_eq!(c.length, 25);
         assert_eq!((c.tfidf, c.mean_idf), (10.0, 1.0));
         // Two members of 12 and 12 residues at lambda 0.5 against ln(K m n_t) = ln(0.03 x
-        // 625): t = 2 (6 - 2.931) = 6.138, P = e^-t t / 2, E = 100 P, and the bits are
-        // ln(m n_t) - ln P over ln 2.
+        // 625): t = 2 (6 - 2.931) = 6.138, E = 100 P (scripts/chain_chance_reference.py works
+        // it out), and the bits are ln(m n_t) - ln P over ln 2.
         let t_sum = 2.0 * (0.5 * 12.0 - (0.03 * 25.0 * 25.0f64).ln());
-        let p = (-t_sum).exp() * t_sum / 2.0;
+        let p = karlin_altschul_sum_p(t_sum, 2);
         assert_relative_eq!(c.ka_evalue.unwrap(), p * 100.0, epsilon = 1e-12);
+        assert_relative_eq!(c.ka_evalue.unwrap(), 0.605_452_348_654_457_2, epsilon = 1e-12);
         assert_relative_eq!(
             c.ka_bits,
             (625f64.ln() - p.ln()) / std::f64::consts::LN_2,
@@ -5172,8 +5358,8 @@ mod tests {
         // lambda 2 and m = n_t = 25, ln(K m n_t) = ln(365) = 5.90, so their normalised
         // scores are 2 x 3 - 5.90 = 0.10, 10.10 and 2.10, and each one's E-value alone is
         // 100 e^-x (N = 100 targets): 90.5, 0.0041 and 12.2. All three chained would have
-        // E = 0.0057, above S's 0.0041, so that chain is not made. W, the end with the lower
-        // score, is written on its own, and S and M are chained: E = 0.0031.
+        // E = 0.0049, above S's 0.0041, so that chain is not made. W, the end with the lower
+        // score, is written on its own, and S and M are chained: E = 0.0029.
         let params = ExtensionParams { chain_max_gap: 5, ..extension(2.0, 8.0) };
         let members = [(0, 3, 0, 0), (4, 12, 4, 0), (13, 17, 13, 0)];
         let ln_kmn = (0.584f64 * 25.0 * 25.0).ln();
@@ -5195,9 +5381,9 @@ mod tests {
         // --chain-max-shift 1, W and S1 chain, and S2, two diagonals from W, closes that
         // chain. At K = 0.584, lambda 2 and m = n_t = 25, ln(K m n_t) = ln(365) = 5.90, so
         // the normalised scores are 0.10, 4.10 and 4.10, and the E-values alone 100 e^-x
-        // (N = 100 targets): 90.5, 1.66 and 1.66. W and S1 chained would have E = 3.15, above
+        // (N = 100 targets): 90.5, 1.66 and 1.66. W and S1 chained would have E = 2.82, above
         // S1's 1.66, so W is written on its own. S1 goes back ahead of S2, which is one
-        // diagonal from it, and the two chain: E = 0.11.
+        // diagonal from it, and the two chain: E = 0.10.
         let t = format!("{}{}{}", &HP_PATTERN[..6], &HP_PATTERN[7..12], &HP_PATTERN[13..]);
         let params =
             ExtensionParams { chain_max_gap: 2, chain_max_shift: 1, ..extension(2.0, 8.0) };
@@ -5214,7 +5400,7 @@ mod tests {
         let t_s1_s2 = 2.0 * (2.0 * 5.0 - ln_kmn);
         let expected = karlin_altschul_sum_ln_p(t_s1_s2, 2).exp() * 100.0;
         assert_relative_eq!(out[1].ka_evalue.unwrap(), expected, max_relative = 1e-12);
-        assert_relative_eq!(expected, 0.1125, max_relative = 1e-3);
+        assert_relative_eq!(expected, 0.104_745_541_828_313_3, max_relative = 1e-12);
     }
 
     #[test]
@@ -5329,11 +5515,12 @@ mod tests {
         assert_eq!(c.target_subseq, t.get_raw_sequence().unwrap());
         assert_eq!(c.moltype_seq, te);
         // Karlin-Altschul sum statistic for two members: each contributes lambda S - ln(K m
-        // n_t) with S its run length (no mismatches), and P(T >= t) = e^-t t / 2 for r = 2.
+        // n_t) with S its run length (no mismatches). The sum is 12 - 2 ln 18 = 6.219, and the
+        // E-value is worked out in scripts/chain_chance_reference.py.
         let t_sum = 0.5 * (9.0 + 15.0) - 2.0 * (0.03 * 25.0 * 24.0f64).ln();
-        let p = (-t_sum).exp() * t_sum / 2.0;
+        let p = karlin_altschul_sum_p(t_sum, 2);
         assert_relative_eq!(c.ka_evalue.unwrap(), p * 100.0, epsilon = 1e-12);
-        assert_relative_eq!(c.ka_evalue.unwrap(), 0.619_041_406_804_322, epsilon = 1e-12);
+        assert_relative_eq!(c.ka_evalue.unwrap(), 0.565_868_857_948_691_4, epsilon = 1e-12);
         // Bits put the search size back: ln(m n_t) - ln P, in bits.
         assert_relative_eq!(
             c.ka_bits,
@@ -5387,12 +5574,13 @@ mod tests {
         assert_eq!(region_span(c), (0, 25, 0, 25, 10, 1));
         assert_eq!((c.n_chained, c.length), (2, 25));
         // The query is 12 h and 13 p, the target 11 h and 14 p, so a = (12*11 + 13*14)/625;
-        // both members score 12 against ln(K m n_t) = ln(0.03 * 25 * 25); one target.
+        // both members score 12 against ln(K m n_t) = ln(0.03 * 25 * 25); one target. The
+        // E-value is worked out in scripts/chain_chance_reference.py.
         let lambda = karlin_altschul_lambda(314.0 / 625.0, 9.0);
         let t_sum = 2.0 * (lambda * 12.0 - (0.03 * 25.0 * 25.0f64).ln());
-        let p = (-t_sum).exp() * t_sum / 2.0;
+        let p = karlin_altschul_sum_p(t_sum, 2);
         assert_relative_eq!(c.ka_evalue.unwrap(), p, epsilon = 1e-12);
-        assert_relative_eq!(c.ka_evalue.unwrap(), 0.000_128_092_796_225_336_54, epsilon = 1e-12);
+        assert_relative_eq!(c.ka_evalue.unwrap(), 0.000_121_025_876_121_536_86, epsilon = 1e-12);
         assert_relative_eq!(
             c.ka_bits,
             (625f64.ln() - p.ln()) / std::f64::consts::LN_2,

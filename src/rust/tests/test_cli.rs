@@ -1817,11 +1817,11 @@ fn lowest_evalue_per_pair(
 /// and Altschul's sum statistic), so a weak member can make it higher than its strongest
 /// member's own; such a chain is not made as it stands.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
-/// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.28e-3,
-/// above the cap of 1e-3, so a chained search would drop the pair. (Values from this search
-/// with --max-evalue inf, with and without the rule in `chain_regions`.) The README section
-/// "E-values in the CSV" draws both regions residue by residue
-/// (docs/images/bclxl_bok_matched_regions_hp_k12.png).
+/// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.22e-3,
+/// above the cap of 1e-3, so a chained search would drop the pair. (4.70e-4 and 36 are
+/// from this search without chaining and with --max-evalue inf; scripts/plot_bclxl_bok_regions.py
+/// works out 1.22e-3.) The README section "E-values in the CSV" draws both regions residue by
+/// residue (docs/images/bclxl_bok_matched_regions_hp_k12.png).
 #[test]
 fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
@@ -1844,7 +1844,7 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     assert_eq!(plain.len(), 14);
     // Chaining may lower a pair's E-value (a chain better than its best member is made), so
     // the check is "kept, and no worse". Of the 113 rows of the 14 pairs, one is a chain of two
-    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 25 and 80 to 124, E = 0.10, below
+    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 25 and 80 to 124, E = 0.093, below
     // the better region's own 0.84. It is not that pair's best row. No chain here loses a weak
     // end region and keeps the rest: BCL-xL/BOK's has two regions, so what is left is one row.
     // The unit tests test_chain_regions_drops_a_weak_end_member_and_chains_the_rest and

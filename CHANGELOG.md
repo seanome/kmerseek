@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With `--chain-max-gap`, a chain's E-value now uses the exact chance that the best regions of an unrelated pair all score above 0 and add up to at least the chain's sum. Up to 0.6.1 it used Karlin and Altschul's form for a large sum, which falls to 0 for a small one, so a chain of weak regions got a lower E-value than a stronger chain: two regions summing to 0.4 nats (a nat is the natural-log unit of score) got a chance of 0.134 where it is 0.252. For stronger chains that form was up to 12% too high with two regions, and more with more regions. Every chained `region_evalue`, `region_ka_evalue` and `region_ka_bits` changes; rows that are not chains keep their values. A search CSV does not say which version wrote it, so do not pool chained rows from 0.6.1 or earlier with new ones; search again instead. On the 25 BCL-2-like test proteins and their 500 shuffles, chained E-values are 0.85 to 4.06 times what they were (median 0.94), 2 more chains are made, and one pair crosses E = 10: BCL2L13 against BAX under gbmr4, from 10.5 to 9.5. No pair crosses 0.001 ([what changed](docs/chain-evalue/check.md)).
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

@@ -276,7 +276,8 @@ and the rest is chained again together with the regions after it. Chaining can a
 targets, chance ones included: a chain made of weak regions can pass a cutoff that each of
 its members fails. In the [release 0.6.1 check](docs/release-0.6.1/check.md) at
 `--chain-max-gap 100 --chain-max-shift 50`, 7 to 17 more pairs with a shuffled protein passed
-E <= 10 than without chaining, depending on the alphabet.
+E <= 10 than without chaining, depending on the alphabet. For protein20, 15 of its 17 are a
+protein against a shuffle of itself, which keeps short stretches of it.
 `--max-evalue inf` writes every target that passes the other
 filters.
 
@@ -285,7 +286,7 @@ search in `test_cli_chaining_never_drops_a_pair`). Each matched region lines the
 stretches up residue for residue, with no gaps. The strong region (E = 0.00047) pairs
 BCL-xL's BH1 and BH2 motifs with BOK's, with BOK's residue numbers 17 lower throughout.
 The weak region (E = 36) pairs BCL-xL's BH3 motif with the residues just after BOK's BH3,
-with BOK's numbers 5 lower. Joined, the two would score E = 0.0013, worse than the strong
+with BOK's numbers 5 lower. Joined, the two would score E = 0.0012, worse than the strong
 region alone, so they stay two rows. The same two regions appear at k = 15 in the release
 check, which uses the index's own Karlin-Altschul fit: E = 0.021 and 423. At gap 100, shift
 50, 0.6.0 joined them into a chain at E = 0.031, and 0.6.1 keeps them apart. Motif positions

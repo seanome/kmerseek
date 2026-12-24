@@ -388,3 +388,6 @@ kmerseek-rust
 # Output of scripts/release_0_6_1_check.sbatch
 /release_0_6_1_check_*/
 /release_0_6_1_check_*.log
+# Output of scripts/chain_evalue_check.sbatch
+/chain_evalue_check_*/
+/chain_evalue_check_*.log

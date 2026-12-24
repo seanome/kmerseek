@@ -33,6 +33,12 @@ Chaining itself, in 0.6.1, lets more chance pairs through than the search withou
 gap 100, shift 50, pairs with a shuffle at E <= 10 go from 227 to 234 (hp), 234 to 243 (gbmr4)
 and 174 to 191 (protein20); at gap 30, shift 10 only hp moves, 227 to 229.
 
+(Since this check, kmerseek uses the exact chance for a chain's summed score, which this page
+calls the true chance, in place of the formula: see
+[what that changed](../chain-evalue/check.md). The rest of this page describes 0.6.1. Its chain
+table and second figure were made by `scripts/check_weak_chains.py` and
+`scripts/plot_weak_chains.py` as they were in release 0.6.1.)
+
 These extra pairs are not caused by the chain formula's error for weak chains
 ([docs/evalue.md](../evalue.md), "Chaining"). That formula turns a chain's summed score into an
 E-value. The summed score adds, over the chain's regions, each region's score in nats
