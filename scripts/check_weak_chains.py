@@ -29,12 +29,17 @@ members:
   is 0 or less counts as no chain. The draws for r members are seeded by r, so they do not
   depend on the order chains are read in.
 
+With `exact`, the script exits non-zero if any E-value above 0.01 is more than 5 standard
+errors of the draws from the true chance's.
+
 It does this for every chain in the searches at gap 30 and gap 100, and writes one row per
 chain, sorted by alphabet, setting, t, query, target and start: summed score, written E-value,
-E-value from the large-t form, E-value from the true chance, and whether the chain is a shuffle
-pair's row at E <= 10 when the pair's lowest E-value without chaining is above 10. A chain whose members cannot be found is
-printed and written to `<out TSV without .tsv>_left_out.tsv`; no file is written when there is
-none.
+E-value from the large-t form, E-value from the true chance, the E-value the old build wrote
+for the same chain (`e_old`, empty when it made no such chain), and whether the chain is a
+shuffle pair's row at E <= 10 when the pair's lowest E-value without chaining is above 10. A
+chain whose members cannot be found is printed and written to
+`<out TSV without .tsv>_left_out.tsv`, and the script then exits non-zero. No such file is
+written when there is none. If no chain at all is rebuilt, the out TSV is not written.
 
 The true chance comes from 4 million draws, so the smallest E-value it can give above 0 is one
 draw times the number of targets: 525 / 4,000,000, about 1.3e-4. An `e_true` of 0 means that no
@@ -62,6 +67,8 @@ ALPHABETS = [("hp_lehninger2", 15), ("gbmr4", 10), ("protein20", 5)]
 CAP = 10.0
 CHANCES = {"exact": exact_p, "large_t": large_t_p}
 N_DRAWS = 4_000_000
+# Draws measure an E-value only where enough of them reach the sum, and may be off by chance.
+MIN_E_MEASURED, MAX_STANDARD_ERRORS = 0.01, 5
 PAIR = ["query_name", "target_name"]
 SPAN = ["region_start", "region_end", "target_start", "target_end"]
 SCHEMA = {
@@ -77,6 +84,7 @@ SCHEMA = {
     "t": pl.Float64,
     "e_large_t": pl.Float64,
     "e_true": pl.Float64,
+    "e_old": pl.Float64,
 }
 SORT = ["alphabet", "mode", "t", "query_name", "target_name", "region_start"]
 
@@ -168,6 +176,17 @@ def member_t(chain, rows, chance):
     return found.pop() if len(found) == 1 else None
 
 
+def largest_gap_in_standard_errors(table):
+    """Largest distance between a chain's E-value and the draws', in standard errors of the
+    draws, over the chains common enough for the draws to measure; and how many those are.
+    """
+    p = pl.col("region_evalue") / pl.col("db_n_targets")
+    gap = (pl.col("e_true") / pl.col("db_n_targets") - p).abs()
+    measured = table.filter(pl.col("region_evalue") > MIN_E_MEASURED)
+    errors = measured.select((gap / (p * (1 - p) / N_DRAWS).sqrt()).max()).item()
+    return errors or 0.0, measured.height
+
+
 def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
     """Every chained row of one search, with its summed score t rebuilt from its members, and
     the chained rows whose members could not be found."""
@@ -180,6 +199,11 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
     by_pair = candidates(full, length)
     found, left_out = [], []
     chained = read(f"{base}.{mode}.csv").filter(pl.col("region_n_chained") > 1)
+    key_columns = [*PAIR, *SPAN, "region_n_chained"]
+    old = read(f"{folder}/{alphabet}.k{k}.old.{mode}.csv")
+    e_old = {
+        row[:-1]: row[-1] for row in old.select(*key_columns, "region_evalue").rows()
+    }
     for chain in chained.iter_rows(named=True):
         key = (chain["query_name"], chain["target_name"])
         rows = [x for x in by_pair[key] if inside(x, chain)]
@@ -192,6 +216,7 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
             r, n = chain["region_n_chained"], chain["db_n_targets"]
             record["e_large_t"] = large_t_p(t, r) * n
             record["e_true"] = true_p(t, r, sums_by_r) * n
+            record["e_old"] = e_old.get(tuple(chain[c] for c in key_columns))
             found.append(record)
     return pl.DataFrame(left_out, schema=SCHEMA), pl.DataFrame(found, schema=SCHEMA)
 
@@ -217,6 +242,8 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
         left_out.write_csv(
             str(out_tsv).removesuffix(".tsv") + "_left_out.tsv", separator="\t"
         )
+    if not sum(len(table) for table in tables):
+        sys.exit(f"no chain rebuilt: does the {build} build use the {chance} chance?")
     table = pl.concat(tables).with_columns(
         (pl.col("t") < pl.col("region_n_chained") - 1).alias("below_large_t_peak"),
         # The pairs only chaining lets through: a shuffle, kept with chaining, above 10 without.
@@ -238,6 +265,7 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
         "region_evalue",
         "e_large_t",
         "e_true",
+        "e_old",
         "e_without_chaining",
         "below_large_t_peak",
         "only_chaining_keeps",
@@ -265,6 +293,19 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
                 .alias("of_those_true_e10"),
             )
         )
+    gap, n_measured = largest_gap_in_standard_errors(table)
+    print(
+        f"largest difference from the draws: {gap:.2f} standard errors, over {n_measured} chains"
+    )
+    failures = []
+    if left_out.height:
+        failures.append(
+            f"{left_out.height} chains have no members that give their E-value"
+        )
+    if chance == "exact" and gap > MAX_STANDARD_ERRORS:
+        failures.append(f"an E-value is {gap:.1f} standard errors from the draws")
+    if failures:
+        sys.exit("CHECK FAILED: " + "; ".join(failures))
 
 
 if __name__ == "__main__":

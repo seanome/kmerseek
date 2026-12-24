@@ -19,7 +19,12 @@ def large_t_p(t, r):
 
 @functools.lru_cache(maxsize=None)
 def exact_p(t, r):
-    """The chance at any t >= 0, for r >= 2 regions."""
+    """The chance for 0 <= t <= 300 and 2 <= r <= 100. Beyond that the terms leave the range of
+    a float; chain_chance_reference.py has no such limit."""
+    if not (0 <= t <= 300 and 2 <= r <= 100):
+        raise ValueError(
+            f"exact_p: t = {t}, r = {r} is outside the range it is right for"
+        )
 
     def series(u):
         return math.fsum(u**j / math.factorial(j) for j in range(r - 1))

@@ -274,10 +274,11 @@ joins regions that follow each other on both sequences, at most G residues apart
 query and each within D diagonals of the chain's first region, into one region scored with the Karlin and
 Altschul (1993) statistic for a sum of scores: each member's score in nats, less the
 size of the search, is λ S_i − ln(K m n_t). The chain's `region_ka_evalue` is the number of
-targets times the chance P that the r best regions of an unrelated pair each have a score
-above 0 on that scale and add up to at least the chain's sum t. Its `region_ka_bits` is
-(ln(m n_t) − ln P) / ln 2, which for a chain of one member is the single region's
-(λ S − ln K) / ln 2, so the two kinds of row rank on one scale. `region_n_chained` counts the
+targets times the chance P that the r best regions of an unrelated pair (r is the number of
+regions in the chain) each have a score above 0 on that scale and add up to at least the
+chain's sum t. Its `region_ka_bits` is (ln(m n_t) − ln P) / ln 2. A region that is not in a chain keeps e^(−t), the number of such
+regions expected by chance, in place of P. That makes its bits (λ S − ln K) / ln 2, so the two
+kinds of row rank on one scale. `region_n_chained` counts the
 members. On SCOPe40 domains chaining barely moves ranking; its purpose is region transfer in
 the QfO benchmark, where a call has to cover half a domain to carry its label and one gapless
 run rarely does. A chain whose E-value would be higher than its strongest member's is not made:
@@ -286,11 +287,14 @@ with the regions after it. The sum statistic charges for the number of regions, 
 can cost more than its score adds. A region whose own Pr(same) is too high for a positive λ
 (2/3 or more at mismatch penalty 2) never joins.
 
-In Karlin and Altschul's model the scores of an unrelated pair's regions, best first, are
-−ln G_1, −ln G_2, ..., where G_1 < G_2 < ... are the arrival times of a Poisson process of
-rate 1. Fixing G_r leaves the other r − 1 arrivals uniform below it, which gives
+In Karlin and Altschul's model, chance regions turn up like random events in time, one per unit
+of time on average (a Poisson process). If G_1 < G_2 < ... are the times of the first, second,
+... event, the scores of an unrelated pair's regions, best first, are −ln G_1, −ln G_2, ....
+Fixing G_r leaves the other r − 1 times spread evenly at random below it, which gives
 
-P = e^(−t) / r! × [ r ∫₀¹ s^(r−1) exp(−s e^(−t/r)) ds + ∫₀ᵗ exp(−e^((u−t)/r)) (1 + u + ... + u^(r−2)/(r−2)!) du ]
+P = e^(−t) / r! × [ r ∫₀¹ s^(r−1) exp(−s e^(−t/r)) ds + ∫₀ᵗ exp(−e^((y−t)/r)) (1 + y + ... + y^(r−2)/(r−2)!) dy ]
+
+(s and y are only the variables of the two integrals.)
 
 For a large t this nears the form they published, e^(−t) t^(r−1) / (r! (r−1)!), which kmerseek
 used up to 0.6.1. That form is largest at t = r − 1 and falls to 0 below it, so a weaker chain
@@ -310,9 +314,10 @@ Two limits remain:
 - **P does not count where the regions lie.** The r! comes from taking the r best regions. It
   is not a correction for their order. Members must also follow each other on both proteins
   within G residues and D diagonals, which regions placed at random rarely do. So P is too high
-  for a chain of regions placed at random, more so for small G and D. Correcting that would
-  lower chained E-values, and needs its own test: at G = 100, D = 50, 32 chains of protein20
-  shuffles have E ≤ 1 in the check above, where P predicts 24.
+  for a chain of regions placed at random, more so for small G and D. The check above
+  shows it: at G = 100, D = 50, 1 chain of a query with another protein's shuffle has E ≤ 1 under
+  protein20, where an exact E-value would give 23. Correcting that would lower chained E-values,
+  and needs its own test.
 
 ## Limits
 

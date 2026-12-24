@@ -16,6 +16,8 @@
 # It also writes bcl2_25.hp.k12.nochain.csv, the input of scripts/plot_bclxl_bok_regions.py.
 # Run from the repository root, on the new branch: sbatch scripts/chain_evalue_check.sbatch
 # Writes chain_evalue_check_JOBID/ with the search CSVs, the TSVs and commits.txt.
+# Then, in the kmerseek environment, scripts/check_weak_chains.py makes the committed
+# docs/chain-evalue/check_JOBID_chains.tsv from the CSVs. It is not the job's own chains.tsv.
 # Memory: the 0.6.1 check, one build and one search at a time, peaked at 9.5 GB; here two
 # builds, then three alphabets, run at a time.
 set -euo pipefail
@@ -29,30 +31,38 @@ OUT=$PWD/chain_evalue_check_${SLURM_JOB_ID:?Run this script with sbatch}
 WORK=${L_SCRATCH_JOB:-$OUT/work}  # builds and indexes; the node's own disk, emptied at job end
 mkdir -p "$OUT" "$WORK"
 OLD_SRC=$WORK/old_src
+NEW_SRC=$WORK/new_src  # its own checkout, so that a branch switch meanwhile changes nothing
 cleanup() {
     git worktree remove --force "$OLD_SRC" 2>/dev/null || true
+    git worktree remove --force "$NEW_SRC" 2>/dev/null || true
     rm -rf "$OUT/work"
 }
 trap cleanup EXIT
 
-# Waits for every background job started so far; stops the script when one failed.
+# Waits for the background jobs in `pids`; stops the script when one failed.
+pids=()
 wait_all() {
     local pid
-    for pid in $(jobs -p); do wait "$pid"; done
+    for pid in "${pids[@]}"; do wait "$pid"; done
+    pids=()
 }
 
 git diff --quiet HEAD -- || { echo "uncommitted changes: commit them first" >&2; exit 1; }
 OLD_SHA=84cda781b2d3db4ad26f0b317b39bc07ed7b461f  # Merge PR 183: release 0.6.1
 git fetch -q origin "$OLD_SHA"
 git worktree add -q --detach "$OLD_SRC" "$OLD_SHA"
-printf 'new=%s\nold=%s\n' "$(git rev-parse HEAD)" "$OLD_SHA" > "$OUT/commits.txt"
-CARGO_TARGET_DIR=$WORK/target_new cargo build --release --bin kmerseek &
+NEW_SHA=$(git rev-parse HEAD)
+git worktree add -q --detach "$NEW_SRC" "$NEW_SHA"
+printf 'new=%s\nold=%s\n' "$NEW_SHA" "$OLD_SHA" > "$OUT/commits.txt"
+(cd "$NEW_SRC" && CARGO_TARGET_DIR=$WORK/target_new cargo build --release --bin kmerseek) &
+pids+=($!)
 (cd "$OLD_SRC" && CARGO_TARGET_DIR=$WORK/target_old cargo build --release --bin kmerseek) &
+pids+=($!)
 wait_all
 OLD=$WORK/target_old/release/kmerseek
 NEW=$WORK/target_new/release/kmerseek
 
-FASTAS=tests/testdata/fasta
+FASTAS=$NEW_SRC/tests/testdata/fasta
 QUERIES=$FASTAS/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz
 DECOYS=$FASTAS/bcl2_25_shuffled_2mer_20x_seed1.fasta.gz
 { gzip -dc "$QUERIES"; gzip -dc "$DECOYS"; } > "$WORK/targets.fasta"
@@ -76,8 +86,11 @@ check_alphabet() {
     done
 }
 check_alphabet hp_lehninger2 15 &
+pids+=($!)
 check_alphabet gbmr4 10 &
+pids+=($!)
 check_alphabet protein20 5 &
+pids+=($!)
 wait_all
 
 "$NEW" index --input "$QUERIES" --output "$WORK/bcl2_25.db" --ksize 12 --alphabet hp \
@@ -86,4 +99,4 @@ wait_all
     --output "$OUT/bcl2_25.hp.k12.nochain.csv" --max-evalue inf \
     --extend-mismatch-penalty 2 --ka-k 0.03 --pr-same-from pair
 
-python3 scripts/compare_chain_evalues.py "$OUT"
+python3 "$NEW_SRC/scripts/compare_chain_evalues.py" "$OUT"

@@ -12,9 +12,11 @@ pair all score above 0 and sum to t or more as
 and integrates D numerically. Here nothing is integrated numerically. A is an incomplete gamma
 function with a closed form. For D, 1 - exp(-y) = y - y^2/2! + y^3/3! - ... with y = e^(-v/r),
 and the integral of e^(-kv/r) (t - v)^j / j! follows from the one for j - 1 by parts. Those
-steps lose hundreds of digits to cancellation, so they are done with 400 + t digits.
+steps lose hundreds of digits to cancellation, so they are done with 400 + t + r log10(r) digits.
 
-    python scripts/chain_chance_reference.py      # needs mpmath; takes about a second
+    python scripts/chain_chance_reference.py      # takes about a second
+
+Needs mpmath, which the environment files do not include: pip install mpmath.
 """
 
 import mpmath as mp
@@ -35,7 +37,7 @@ TEST_POINTS = [
 
 def ln_p(t, r):
     """ln P for r >= 2 regions summing to t > 0 or more; t is a string or an mpf."""
-    mp.mp.dps = int(400 + mp.mpf(t))
+    mp.mp.dps = int(400 + mp.mpf(t) + r * mp.log10(r))
     t = mp.mpf(t)
     z = mp.exp(-t / r)
     poisson_below_r = mp.exp(-z) * mp.fsum(z**j / mp.factorial(j) for j in range(r))

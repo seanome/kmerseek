@@ -1844,7 +1844,7 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     assert_eq!(plain.len(), 14);
     // Chaining may lower a pair's E-value (a chain better than its best member is made), so
     // the check is "kept, and no worse". Of the 113 rows of the 14 pairs, one is a chain of two
-    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 25 and 80 to 124, E = 0.10, below
+    // regions: BCL-xL against BCL-2, BCL-xL residues 4 to 25 and 80 to 124, E = 0.093, below
     // the better region's own 0.84. It is not that pair's best row. No chain here loses a weak
     // end region and keeps the rest: BCL-xL/BOK's has two regions, so what is left is one row.
     // The unit tests test_chain_regions_drops_a_weak_end_member_and_chains_the_rest and

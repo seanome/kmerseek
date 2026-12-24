@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """The E-value of a chain against its summed score: what kmerseek gives after 0.6.1, the chance
 in random draws, and the large-t formula used up to 0.6.1 (panels a and b), and how much that
-changed each chain of the check at gap 100, shift 50 (panel c).
+changed each chain that both versions make at gap 100, shift 50 (panel c).
 
 The summed score adds each region's lambda S - ln(K m n_t): its score in nats (natural-log
 units) less the size of the search. The chains come from the table that
 scripts/check_weak_chains.py writes for the new build. Panel c stops at a summed score of 14;
-the chains beyond it are counted in its text. The script stops if a chain's summed score could
-not be rebuilt, if a chain lies outside panel c's vertical range, or if a chain's E-value is
-not the one chain_chance.py gives.
+the chains beyond it are counted in its text. Chains that only the new version makes are not
+drawn, since they have no old E-value. The script stops if a chain lies outside panel c's
+vertical range, or if a chain's E-value is not the one chain_chance.py gives. A chain whose
+summed score could not be rebuilt is not in the table; check_weak_chains.py then exits non-zero.
 
     python scripts/plot_weak_chains.py docs/chain-evalue/check_<job>_chains.tsv \\
         docs/images/chain_evalue_exact_25_bcl2
@@ -38,8 +39,10 @@ NEW = pf.OKABE_ITO["blue"]
 OLD = pf.OKABE_ITO["vermillion"]
 CROSSES = pf.OKABE_ITO["orange"]
 HEADER = (
-    "a, b: calculated for a database of 525 proteins. c: every chain of kmerseek searches at "
-    "gap 100, shift 50 with hp_lehninger2 k15, gbmr4 k10 and protein20 k5.\n"
+    "a, b: calculated for a database of 525 proteins. c: every chain that both versions of "
+    "kmerseek make at gap 100, shift 50, with 3 alphabets:\n"
+    "hp_lehninger2, k=15 (AFGILMPVWY hydrophobic, CDEHKNQRST polar); gbmr4, k=10 (YFLIVMCWH, "
+    "ADKERNTSQ, G, P); protein20, k=5 (all 20 amino acids apart).\n"
     "Queries: the 25 BCL-2-like test proteins. Database: those 25 and 20 dipeptide shuffles of "
     "each. A lower E-value means a chain less likely by chance.\n"
     "The vertical axes are spaced by ratio: 1 to 10 takes as much room as 10 to 100."
@@ -76,11 +79,12 @@ def draw_curves(ax, r):
 def draw_ratios(ax, df):
     """New E-value over old for every chain, against its summed score."""
     ax.axhline(1, color="black", lw=REFERENCE_LW, zorder=1)
-    crosses = (pl.col("e_large_t") <= CAP) != (pl.col("region_evalue") <= CAP)
+    crosses = (pl.col("e_old") <= CAP) != (pl.col("region_evalue") <= CAP)
     inside = df.filter(pl.col("t") <= RATIO_MAX_T)
-    for members, filled in (
-        (pl.col("region_n_chained") == 2, True),
-        (pl.col("region_n_chained") > 2, False),
+    # Triangles go on top, so that the diamond does not hide one beside it.
+    for members, marker, filled, order in (
+        (pl.col("region_n_chained") == 2, "o", True, 3),
+        (pl.col("region_n_chained") > 2, "^", False, 5),
     ):
         for highlight in (False, True):
             group = inside.filter(members & (crosses == highlight))
@@ -89,16 +93,16 @@ def draw_ratios(ax, df):
                 group["t"],
                 group["ratio"],
                 s=16 if highlight else 6,
-                marker="D" if highlight else "o",
+                marker="D" if highlight else marker,
                 facecolors=colour if filled else "none",
                 edgecolors="black" if highlight else colour,
                 lw=REFERENCE_LW,
-                zorder=4 if highlight else 3,
+                zorder=4 if highlight else order,
             )
     ax.text(
         0.97,
         0.97,
-        f"{df.height} chains,\n{df.height - inside.height} beyond {RATIO_MAX_T} nats",
+        f"{df.height} chains made by both,\n{df.height - inside.height} beyond {RATIO_MAX_T} nats",
         transform=ax.transAxes,
         ha="right",
         va="top",
@@ -130,7 +134,7 @@ def legend_handles():
             label="a, b: E = 10, the default cutoff",
         ),
         dot(color=pf.GREY, label="c: chain of 2 regions"),
-        dot(mfc="none", mec=pf.GREY, label="c: chain of 3 or more regions"),
+        dot(marker="^", mfc="none", mec=pf.GREY, label="c: chain of 3 or more regions"),
         dot(marker="D", mfc=CROSSES, mec="black", label="c: chain that crosses E = 10"),
         line(color="black", lw=REFERENCE_LW, label="c: no change"),
     ]
@@ -138,11 +142,11 @@ def legend_handles():
 
 def main(chains_tsv, out):
     df = pl.read_csv(chains_tsv, separator="\t").filter(pl.col("mode") == "chain100")
-    assert df["t"].null_count() == 0, "a chain without a summed score"
-    df = df.with_columns((pl.col("region_evalue") / pl.col("e_large_t")).alias("ratio"))
-    assert df["ratio"].is_between(*RATIO_RANGE).all(), "a chain outside panel c"
     for t, r, e in df.select("t", "region_n_chained", "region_evalue").iter_rows():
         assert abs(exact_p(t, r) * N_TARGETS / e - 1) < 1e-6, (t, r, e)
+    df = df.filter(pl.col("e_old").is_not_null())
+    df = df.with_columns((pl.col("region_evalue") / pl.col("e_old")).alias("ratio"))
+    assert df["ratio"].is_between(*RATIO_RANGE).all(), "a chain outside panel c"
     pf.use_style()
     fig, axs = pf.figure(pf.TWO_COLUMN_MM, 78, ncols=3)
     draw_curves(axs[0], 2)

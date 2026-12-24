@@ -276,7 +276,8 @@ and the rest is chained again together with the regions after it. Chaining can a
 targets, chance ones included: a chain made of weak regions can pass a cutoff that each of
 its members fails. In the [release 0.6.1 check](docs/release-0.6.1/check.md) at
 `--chain-max-gap 100 --chain-max-shift 50`, 7 to 17 more pairs with a shuffled protein passed
-E <= 10 than without chaining, depending on the alphabet.
+E <= 10 than without chaining, depending on the alphabet. For protein20, 15 of its 17 are a
+protein against a shuffle of itself, which keeps short stretches of it.
 `--max-evalue inf` writes every target that passes the other
 filters.
 

@@ -1,5 +1,12 @@
 # What the exact chance changes in chained E-values
 
+With `--chain-max-gap`, kmerseek joins matched regions that follow each other on both proteins
+into one row, a chain. "Gap 30, shift 10" means at most 30 residues between neighbouring
+regions, and at most 10 residues of insertion or deletion away from the chain's first region.
+A chain's summed score adds up its regions' scores, each less the size of the search. The exact
+chance is the chance that an unrelated pair has that many regions, all scoring above 0, with a
+sum at least as high. [How it is worked out](../evalue.md#chaining---chain-max-gap---chain-max-shift).
+
 Sherlock job 56889584 (9 minutes, peak memory 15.4 GB), `scripts/chain_evalue_check.sbatch`.
 It compared kmerseek 0.6.1 (commit 84cda78) with the build that uses the exact chance for a
 chain's summed score (commit b59cc63). Queries: the 25 BCL-2-like test proteins. Targets: those
@@ -12,10 +19,12 @@ raised a pair's lowest E-value.
 
 ![The E-value of a chain of two and of three regions against its summed score, and each chain's new E-value over its old one](../images/chain_evalue_exact_25_bcl2.png)
 
-**Chains.** 516 chains are in both builds, and every one got a new E-value: 364 lower, 152
+**Chains.** Counting each chaining setting separately, 516 chains are in both builds (449
+different chains, 67 of them at both settings), and every one got a new E-value: 364 lower, 152
 higher. The new value is 0.85 to 4.06 times the old, median 0.94. The large rises are the weak
-chains the old formula scored too low. The new build makes 3 chains that 0.6.1 did not,
-because their old E-value was above their best region's own. It loses none.
+chains the old formula scored too low. The new build makes 3 chains that 0.6.1 did not (2
+different chains, one of them at both settings), because their old E-value was above their best
+region's own. It loses none.
 
 | Chaining | Alphabet | Chains in both | Lower | Higher | New / old, lowest to highest | New chains |
 |---|---|---|---|---|---|---|
@@ -58,18 +67,24 @@ BAX      56 TKKLSECLKRIGDELDSNME 75      BAX      93 FRVAADMFSDG 103
 among the rows of its search without chaining. Each chain's E-value agrees, to 1 part in a
 million, with the chance worked out separately in `scripts/chain_chance.py`. It also agrees
 with 4 million random draws: the largest difference is 2.3 standard errors, over the chains
-common enough for the draws to measure (E above 0.01).
+common enough for the draws to measure (E above 0.01, 499 chains).
 
-Chains of protein20 shuffles are still more numerous than the model predicts for strong
-chains: at gap 100, shift 50, 32 have E <= 1, against 23.8 expected (12,500 query-shuffle pairs
-/ 525 targets). This change does not address that.
+**Chains with a shuffled protein.** At gap 100, shift 50, 32 chains of protein20 shuffles have
+E <= 1. 31 of them join a protein to a shuffle of itself, which keeps some short stretches of
+the protein, so the pair is not unrelated. Among the 12,000 pairs of a query with another
+protein's shuffle there is 1 such chain (BNIP3L with a shuffle of BNIP3, its paralog), where an
+exact E-value would give 22.9 (12,000 / 525 targets). So chained E-values are too high for
+unrelated proteins here, not too low. The chance used does not count that a chain's regions must
+also lie in order and close together, which would make it smaller.
 
-Three unit tests have a new expected E-value for the same reason. Their made-up pairs, drawn by
+Four unit tests have a new expected E-value for the same reason. Their made-up pairs, drawn by
 `scripts/plot_chain_test_pairs.py`:
 
-![The matched regions of three test pairs, with the chain's E-value before and after](../images/chain_evalue_test_pairs.png)
+![The matched regions of the four test pairs, with the chain's E-value before and after](../images/chain_evalue_test_pairs.png)
 
 Files: `check_56889584_summary.tsv` (counts), `check_56889584_pairs.tsv` (every pair whose
 lowest E-value or row count changed), `check_56889584_chains.tsv` (every chain of the new build,
-with its summed score, its E-value, the old formula's E-value `e_large_t` and the random draws'
-`e_true`), `check_56889584_commits.txt`. Figure: `scripts/plot_weak_chains.py`.
+with its summed score, its E-value, the old formula's E-value `e_large_t`, the random draws'
+`e_true` and the E-value 0.6.1 wrote, `e_old`), `check_56889584_commits.txt`. The job writes all
+but the chains table, which `scripts/check_weak_chains.py` makes from the job's CSVs; the job's
+own `chains.tsv` is a different table. Figure: `scripts/plot_weak_chains.py`.

@@ -8,7 +8,8 @@ Reads <folder>/<alphabet>.k<k>.<old|new>.<nochain|chain30|chain100>.csv and writ
   pairs.tsv    every pair whose lowest E-value or number of rows differs between the builds
   summary.tsv  counts per alphabet, chaining setting and pair kind
 Exits non-zero, after writing them, when the searches without chaining differ between the
-builds, or when chaining raises a pair's lowest E-value in the new build.
+builds, when a build makes no chains at a setting, or when chaining raises a pair's lowest
+E-value in either build.
 
 Standard library only, so that it runs on a cluster without an environment.
 
@@ -79,7 +80,9 @@ def summarise(setting, pair_kind, plain, old, new):
         row[f"pairs_e{cutoff:g}_gained"] = len(now - was)
         row[f"pairs_e{cutoff:g}_lost"] = len(was - now)
     row["chaining_raised_lowest_e"] = sum(
-        new_pairs.get(p, NOT_FOUND)[0] > plain.get(p, NOT_FOUND)[0] for p in pairs
+        max(old_pairs.get(p, NOT_FOUND)[0], new_pairs.get(p, NOT_FOUND)[0])
+        > plain.get(p, NOT_FOUND)[0]
+        for p in pairs
     )
     return row
 
@@ -102,6 +105,8 @@ def main(folder):
         for mode in MODES:
             setting = {"alphabet": alphabet, "k": k, "mode": mode}
             old, new = read(f"{base}.old.{mode}.csv"), read(f"{base}.new.{mode}.csv")
+            if not old[1] or not new[1]:
+                failures.append(f"{alphabet} k{k} {mode}: a build made no chains")
             for pair_kind in ("real", "shuffle"):
                 row = summarise(setting, pair_kind, plain, old, new)
                 summary.append(row)

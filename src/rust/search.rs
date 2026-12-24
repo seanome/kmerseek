@@ -305,10 +305,17 @@ pub fn karlin_altschul_sum_p(sum_normalised_score: f64, n_segments: u32) -> f64 
 ///
 /// One region keeps e^-t, the expected number of regions rather than the chance of one or
 /// more, because that is what a single region's E-value is made of.
+///
+/// A sum of 0 or less gives the chance at 0, since scores that are all above 0 always sum to
+/// more. An infinite sum gives chance 0. A NaN sum gives chance 1, so no chain is made from it.
 pub fn karlin_altschul_sum_ln_p(sum_normalised_score: f64, n_segments: u32) -> f64 {
-    let (t, r) = (sum_normalised_score.max(0.0), n_segments);
-    if r < 2 {
-        return if r == 0 { 0.0 } else { -t };
+    let r = n_segments;
+    if r == 0 || sum_normalised_score.is_nan() {
+        return 0.0;
+    }
+    let t = sum_normalised_score.max(0.0);
+    if r == 1 || t.is_infinite() {
+        return -t;
     }
     let ln_s = ln_exp_series(t, 0, r - 2);
     let a = sum_p_best_regions_above_split(t, r) * (-ln_s).exp();
@@ -363,9 +370,11 @@ fn gauss_legendre_16(from: f64, width: f64, f: impl Fn(f64) -> f64) -> f64 {
     half * GAUSS_LEGENDRE_16.iter().map(pair).sum::<f64>()
 }
 
-/// D / S(t) in `karlin_altschul_sum_ln_p`. The integrand falls off at a rate of at most
-/// `slope` in x, so each step spans at most 4 factors of e, and the sum stops when a step no
-/// longer changes it.
+/// D / S(t) in `karlin_altschul_sum_ln_p`, for a finite t. `slope` is at least the integrand's
+/// rate of fall at x = 0. For 3 or more regions the rate then rises, to about r + 1 at the end,
+/// so a later step can span more than 4 factors of e (26 at t = 300, r = 30); ln P still agrees
+/// with scripts/chain_chance_reference.py to 1e-12 there. The sum stops when a step no longer
+/// changes it.
 fn sum_p_correction(t: f64, r: u32, ln_s: f64) -> f64 {
     let regions = f64::from(r);
     let integrand = |x: f64| {
@@ -3780,9 +3789,9 @@ pub struct ChainContext<'a> {
 /// and an unchained row's uses the database's residues n; the two are close but not the
 /// same formula.
 ///
-/// Members must each have a positive normalised score: the sum statistic assumes it, and
-/// a member at or below 0 lowers the sum, which would give the chain a worse E-value than
-/// its strongest member alone. Such a region stays its own row and closes the open chain.
+/// Members must each have a positive normalised score: the sum statistic is the chance that
+/// all the regions score above 0, so it says nothing about a set with a member at or below 0.
+/// Such a region stays its own row and closes the open chain.
 /// Even with every member positive, the sum statistic charges for the chance of finding that
 /// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
 /// is higher than its strongest member's own is not made. Its end member with the lower
@@ -5065,6 +5074,31 @@ mod tests {
         }
     }
 
+    /// Two regions, straight from the model, without A, C or D. The scores are -ln g1 and
+    /// -ln g2, where g1 < g2 are the first two arrivals of a rate-1 Poisson process, whose
+    /// joint density is e^-g2. Both scores are above 0 when g2 < 1, and they sum to t or more
+    /// when g1 g2 <= e^-t, so P = integral of e^-g min(g, e^-t / g) over g in 0..1. The two
+    /// parts meet at g = e^(-t/2); the upper one is integrated over x = -ln g.
+    #[test]
+    fn test_sum_p_of_two_regions_matches_the_arrival_times() {
+        for t in [0.4, 1.5, 3.0, 4.8, 6.0f64] {
+            let below = gauss_legendre_16(0.0, (-t / 2.0).exp(), |g| g * (-g).exp());
+            let above = gauss_legendre_16(0.0, t / 2.0, |x| (-(-x).exp()).exp());
+            let p = below + (-t).exp() * above;
+            assert_relative_eq!(karlin_altschul_sum_p(t, 2), p, max_relative = 1e-13);
+        }
+    }
+
+    #[test]
+    fn test_sum_ln_p_of_an_infinite_or_nan_sum() {
+        // Without its early return, an infinite sum at r >= 3 never leaves the integral's loop.
+        for r in 1..=4 {
+            assert_eq!(karlin_altschul_sum_ln_p(f64::INFINITY, r), f64::NEG_INFINITY, "r = {r}");
+            assert_eq!(karlin_altschul_sum_ln_p(f64::NAN, r), 0.0, "r = {r}");
+            assert_eq!(karlin_altschul_sum_ln_p(-1.0, r), karlin_altschul_sum_ln_p(0.0, r));
+        }
+    }
+
     #[test]
     fn test_sum_p_falls_as_the_sum_rises() {
         // A stronger chain never gets a higher chance. The large-t form rose up to t = r - 1.
@@ -5077,8 +5111,9 @@ mod tests {
 
     #[test]
     fn test_sum_p_nears_the_published_form_for_a_large_sum() {
-        // Karlin & Altschul 1993: e^-t t^(r-1) / (r! (r-1)!). The next term of C is
-        // (r - 1) / t of the last, so at t = 1e6 the two agree to about 1e-5.
+        // Karlin & Altschul 1993: e^-t t^(r-1) / (r! (r-1)!). What it leaves out, C's lower
+        // terms, A and D, is each at most about r (r - 1) / t of C's last term, so at t = 1e6
+        // the two agree to about 1e-5. D is the largest of the three.
         let t = 1e6f64;
         for (r, r_factorials) in [(2, 2.0f64), (3, 12.0), (4, 144.0)] {
             let published = -t + f64::from(r - 1) * t.ln() - r_factorials.ln();
