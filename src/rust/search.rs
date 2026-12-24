@@ -1226,8 +1226,8 @@ pub struct MatchedRegion {
     /// `KaParams::k`, fitted on the index for the alphabet, penalty, give-up margin and
     /// `--scaled` in use, with the same n: K absorbs the scaled factor, so a K measured at
     /// one `--scaled` does not carry to another. For a chain it is the sum
-    /// P-value times the number of targets (see `chain_regions`). None without extension,
-    /// without DB context, when the region's own pr_same gives no positive lambda (then no
+    /// P-value times the database's residues over the target's (see `chain_regions`). None
+    /// without extension, without DB context, when the region's own pr_same gives no positive lambda (then no
     /// score is surprising and there is no number to report), or when there is no K.
     pub ka_evalue: Option<f64>,
 

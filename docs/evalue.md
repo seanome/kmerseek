@@ -273,15 +273,18 @@ cross are one alignment with a bad patch in it. `--chain-max-gap G --chain-max-s
 joins regions that follow each other on both sequences, at most G residues apart on the
 query and each within D diagonals of the chain's first region, into one region scored with the Karlin and
 Altschul (1993) statistic for a sum of scores: each member's score in nats, less the
-size of the search, is λ S_i − ln(K m n_t). The chain's `region_ka_evalue` is the number of
-targets times the chance P that the r best regions of an unrelated pair (r is the number of
-regions in the chain) each have a score above 0 on that scale and add up to at least the
-chain's sum t. Its `region_ka_bits` is (ln(m n_t) − ln P) / ln 2. For a region that is not in a
+size of the search, is λ S_i − ln(K m n_t). The chain's `region_ka_evalue` is P × n / n_t. P
+is the chance that the r best regions of an unrelated pair (r is the number of regions in the
+chain) each have a score above 0 on that scale and add up to at least the chain's sum t. n is
+the residues in the whole database and n_t the target's own length. Its `region_ka_bits` is (ln(m n_t) − ln P) / ln 2. For a region that is not in a
 chain, the bits use e^(−t), the number of such regions expected by chance, in place of P. That
-makes them (λ S − ln K) / ln 2, so the two kinds of row rank on one scale. Its E-value is worked
-out differently: K m n e^(−λ S), with n all the residues in the database, where a chain uses the
-number of targets times the target's own length n_t. `region_n_chained` counts the
-members. On SCOPe40 domains chaining barely moves ranking; its purpose is region transfer in
+makes them (λ S − ln K) / ln 2, so the two kinds of row rank on one scale. Its E-value,
+K m n e^(−λ S), is e^(−t) × n / n_t, so both kinds of row use the same database size, n. NCBI
+BLAST scales its sum statistic the same way (`BLAST_LargeGapSumE` in its `blast_stat.c`). Up to
+0.6.1 a chain's E-value was P times the number of targets instead, which is lower than
+P × n / n_t for a target shorter than the database's mean and higher for a longer one, so a
+chain on a short target could be made although its best region was stronger alone.
+`region_n_chained` counts the members. On SCOPe40 domains chaining barely moves ranking; its purpose is region transfer in
 the QfO benchmark, where a call has to cover half a domain to carry its label and one gapless
 run rarely does. A chain whose E-value would be higher than its strongest member's is not made:
 its end member with the lower score becomes its own row and the rest is chained again, together
@@ -312,9 +315,9 @@ chance of r or more regions at t = 0: 0.264, 0.080, 0.019 and 0.0037 for r = 2 t
 
 Three limits remain:
 
-- In a small database every chain passes. P is at most 0.264 for two members, so with 37
-  targets or fewer every two-member chain has E ≤ 10 (124 for three members, 526 for four and
-  2,732 for five).
+- In a small database every chain passes. P is at most 0.264 for two members, so when the
+  database has at most 37 times the target's residues every two-member chain has E ≤ 10 (124
+  times for three members, 526 for four and 2,732 for five).
 - P does not count the choice of how many regions to join. kmerseek tries to join
   every region that follows within G and D, and drops a weak end region only when the chain would
   score worse than its best region. P is the chance for the final number only, so the chances for
