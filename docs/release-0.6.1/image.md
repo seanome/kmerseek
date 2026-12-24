@@ -134,9 +134,10 @@ Counts: `check_56844794_chance_hits.tsv` and `check_56844794_chance_hits_region_
 from `scripts/count_shuffle_chance_hits.py` run on job 56844794's search output; figure:
 `scripts/plot_shuffle_chance_hits.py`.
 
-Chained regions have a known error. A chain's summed score adds, over its regions, each
+In 0.6.1, chained regions have a known error. A chain's summed score adds, over its regions, each
 region's score in natural-log units less the size of the search, λ S − ln(K m n_t)
-([docs/evalue.md](../evalue.md), "Chaining"). Where that sum is below r − 1, r being the
+([docs/evalue.md at v0.6.1](https://github.com/seanome/kmerseek/blob/v0.6.1/docs/evalue.md),
+"Chaining"). Where that sum is below r − 1, r being the
 number of regions, the chain formula gives E-values lower than the true chance
 ([the check](check.md)). Just above r − 1 it can still be low: in the release check, 73 of
 the 424 chains with a summed score of at least r − 1 have a true chance up to 13% higher
