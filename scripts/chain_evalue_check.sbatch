@@ -5,7 +5,9 @@
 #SBATCH --mem=32G
 #SBATCH --time=01:00:00
 #SBATCH --output=chain_evalue_check_%j.log
-# What the exact chance for a chain's summed score changes against main before it (0.6.1).
+# What a change to the chains' E-values does to 25 proteins and their shuffles: the commit in
+# OLD_SHA (default: PR 185, whose chains use the number of targets) against this branch.
+# docs/chain-evalue/check.md is this script's run on PR 185 against 0.6.1, 84cda78.
 # Queries: the 25 BCL-2-like proteins of the test fixture. Targets: the same 25 plus their 500
 # dipeptide shuffles (20 each). Each build indexes the targets itself and searches them three
 # ways, every pair written (--max-evalue inf):
@@ -50,7 +52,7 @@ wait_all() {
 }
 
 git diff --quiet HEAD -- || { echo "uncommitted changes: commit them first" >&2; exit 1; }
-OLD_SHA=84cda781b2d3db4ad26f0b317b39bc07ed7b461f  # Merge PR 183: release 0.6.1
+OLD_SHA=${OLD_SHA:-4d0e487116d094282d1a6b47672fbabcfb3931c7}  # PR 185
 git fetch -q origin "$OLD_SHA"
 git worktree add -q --detach "$OLD_SRC" "$OLD_SHA"
 NEW_SHA=$(git rev-parse HEAD)
