@@ -17,13 +17,13 @@ index's fit is K = 0.0188162355 with r_database = 0.8143960157; the unit test on
 uses it. Both were worked back from the E-values in the search CSV, which they reproduce to
 within 1e-14.
 
-| All settings together | Before | Now |
+| All three alphabets and both chaining settings | Before | Now |
 |---|---|---|
 | Chains | 519 | 509 (19 lost, 9 new) |
 | Chains weaker than their best region alone | 19 | 0 |
 | Pairs whose lowest E-value chaining raised | 0 | 0 |
 
-Of the 500 chains in both builds, 447 have a higher E-value and 53 a lower one, 0.33 to 2.21
+A chain made at both chaining settings counts twice. Of the 500 chains in both builds, 447 have a higher E-value and 53 a lower one, 0.33 to 2.21
 times the old. Without chaining the two builds wrote the same files.
 
 Pairs with a lowest E-value of 10 or less:
@@ -47,9 +47,9 @@ real pair crosses 1 or 0.001.
 | BCL2L10 | BCL-w (BCL2L2) | gap 100 | 19.8 | 9.82 | 8.86 | 17.1 |
 | BCL-w (BCL2L2) | BCL2L10 | gap 100 | 18.8 | 9.82 | 8.86 | 16.1 |
 
-Shuffle pairs cross E = 1 in both directions, all through chains. Four go above it: ASPP2 against
-BAD (0.68 to 1.51, hp_lehninger2, both settings), and SEC20 and BNIP2 against shuffles of
-themselves (protein20, gap 100). Two go below it under protein20 at gap 100, both on shuffles of
+Shuffle pairs cross E = 1 in both directions, all through chains. Three go above it: ASPP2 against
+a shuffle of BAD (0.68 to 1.51, hp_lehninger2, both chaining settings), and SEC20 and BNIP2 against
+shuffles of themselves (protein20, gap 100). Two go below it under protein20 at gap 100, both on shuffles of
 the long protein ASPP2: from BAX (2.64 to 0.87) and from BCL2A1 (1.88 to 0.62).
 
 Tables: [every chain](check_56940040_chains.tsv), [every pair that changed](check_56940040_pairs.tsv),
