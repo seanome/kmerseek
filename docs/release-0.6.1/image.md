@@ -119,7 +119,7 @@ a lowest E-value of E or less. Only pairs sharing at least 2 k-mers get an E-val
 | Pairs sharing at least 2 k-mers | | 6,726 | 10,470 | 206 |
 
 For hp_lehninger2 and gbmr4 the counts fall inside the range a right E-value gives
-(panel a). protein20 has far fewer, and at E <= 1 and 0.1 its E-values are cautious: 4
+(panel a). protein20 has far fewer, and at E <= 1 its E-values are cautious: 4
 pairs where 22.9 are expected, which right E-values give with a chance of 1.6 in a million.
 The shared k-mer minimum does not explain that. A rerun of the release check's protein20 k5
 search without chaining, with `--min-shared-kmers 1`, also gives 4 pairs at E <= 1. In that
