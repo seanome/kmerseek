@@ -315,9 +315,10 @@ Three limits remain:
 - In a small database every chain passes. P is at most 0.264 for two members, so with 37
   targets or fewer every two-member chain has E ≤ 10 (124 for three members, 526 for four and
   2,732 for five).
-- P does not count the choice of how many regions to join. kmerseek joins as many as the pair
-  offers, and P is the chance for that number only, so the chances for 2, 3, 4 and more regions
-  add up. This makes chained E-values too low.
+- P does not count the choice of how many regions to join. kmerseek tries to join
+  every region that follows within G and D, and drops a weak end region only when the chain would
+  score worse than its best region. P is the chance for the final number only, so the chances for
+  2, 3, 4 and more regions add up. This makes chained E-values too low.
 - P does not count where the regions lie, which works the other way. The r! comes from taking the r best regions. It
   is not a correction for their order. Members must also follow each other on both proteins
   within G residues on the query and D diagonals, which regions placed at random rarely do. So P is too high
