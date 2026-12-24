@@ -1818,8 +1818,9 @@ fn lowest_evalue_per_pair(
 /// member's own; such a chain is not made as it stands.
 /// BCL-xL (B2CL1) against BOK is that case: its best region (BCL-xL residues 129 to 228) has
 /// E = 4.70e-4, and chained with a weak region at 88 to 103 (E = 36) it would have 1.22e-3,
-/// above the cap of 1e-3, so a chained search would drop the pair. (The first is from
-/// this search without chaining; scripts/plot_bclxl_bok_regions.py works out the second.) The
+/// above the cap of 1e-3, so a chained search would drop the pair. (4.70e-4 and 36 are
+/// from this search without chaining and with --max-evalue inf; scripts/plot_bclxl_bok_regions.py
+/// works out 1.22e-3.) The
 /// README section "E-values in the CSV" draws both regions residue by residue
 /// (docs/images/bclxl_bok_matched_regions_hp_k12.png).
 #[test]

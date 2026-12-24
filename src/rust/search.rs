@@ -277,13 +277,16 @@ impl Display for KaSource {
 /// Each region's normalised score is lambda S_i - ln(K m n): its raw score in nats (the
 /// natural-log unit of chance), less the size of the search. Karlin & Altschul 1993 (PNAS
 /// 90:5873) give the model: the scores of unrelated sequences are -ln of the arrival times
-/// G_1 < G_2 < ... of a Poisson process of rate 1. Their published tail,
+/// a_1 < a_2 < ... of a Poisson process of rate 1. Their published tail,
 /// e^-t t^(r-1) / (r! (r-1)!) for r regions and sum t, holds for a large t only: it falls to
 /// 0 as t does. This is the same model's chance at any t, see `karlin_altschul_sum_ln_p`.
 ///
 /// The r! comes from taking the r best regions. It does not account for the regions having to
 /// follow each other on both proteins, nor for the gap and shift caps; each would make a
 /// chance chain rarer, so the value is on the high side for a chain.
+///
+/// For one region it returns e^-t, the expected number of such regions rather than a chance,
+/// because that is what a single region's E-value is made of.
 pub fn karlin_altschul_sum_p(sum_normalised_score: f64, n_segments: u32) -> f64 {
     karlin_altschul_sum_ln_p(sum_normalised_score, n_segments).exp()
 }
@@ -291,13 +294,13 @@ pub fn karlin_altschul_sum_p(sum_normalised_score: f64, n_segments: u32) -> f64 
 /// ln of `karlin_altschul_sum_p`, at most 0. The log form is what `chain_regions` keeps:
 /// a long chain's P underflows to 0 in `f64`, and its bits are read off ln P directly.
 ///
-/// With r regions and sum t, given G_r = g < 1 the other r - 1 arrivals are uniform on (0, g),
+/// With r regions and sum t, given a_r = g < 1 the other r - 1 arrivals are uniform on (0, g),
 /// so the sum is -r ln g plus a Gamma(r - 1) variable. Integrating over g, split at
 /// g = e^(-t/r), below which the sum is at least t whatever the others are:
 ///
-/// P = e^-t / r! x (A + C - D), with S(u) = sum of u^j / j! over j = 0..=r-2 and
+/// P = e^-t / r! x (A + C - D), with S(w) = sum of w^j / j! over j = 0..=r-2 and
 ///   A = r x integral of s^(r-1) exp(-s e^(-t/r)) over s in 0..1     (g below the split)
-///   C = integral of S(u) over u in 0..t = sum of t^j / j! over j = 1..=r-1
+///   C = integral of S(w) over w in 0..t = sum of t^j / j! over j = 1..=r-1
 ///   D = r x integral of (1 - exp(-e^-x)) S(t - r x) over x in 0..t/r
 ///
 /// C's last term alone is the published large-t form. All three are divided by S(t) here, so
@@ -307,7 +310,8 @@ pub fn karlin_altschul_sum_p(sum_normalised_score: f64, n_segments: u32) -> f64 
 /// more, because that is what a single region's E-value is made of.
 ///
 /// A sum of 0 or less gives the chance at 0, since scores that are all above 0 always sum to
-/// more. An infinite sum gives chance 0. A NaN sum gives chance 1, so no chain is made from it.
+/// more. An infinite sum gives chance 0. A NaN sum gives chance 1; `chain_regions` never
+/// passes one, since a region joins a chain only if its score is above 0, which NaN is not.
 pub fn karlin_altschul_sum_ln_p(sum_normalised_score: f64, n_segments: u32) -> f64 {
     let r = n_segments;
     if r == 0 || sum_normalised_score.is_nan() {
@@ -324,15 +328,15 @@ pub fn karlin_altschul_sum_ln_p(sum_normalised_score: f64, n_segments: u32) -> f
     (-t - ln_factorial(u64::from(r)) + ln_s + (a + c - d).ln()).min(0.0)
 }
 
-/// ln of the sum of u^j / j! over j = `first`..=`last`, scaled by its largest term so that it
+/// ln of the sum of w^j / j! over j = `first`..=`last`, scaled by its largest term so that it
 /// does not overflow.
-fn ln_exp_series(u: f64, first: u32, last: u32) -> f64 {
-    if last == 0 || u <= 0.0 {
+fn ln_exp_series(w: f64, first: u32, last: u32) -> f64 {
+    if last == 0 || w <= 0.0 {
         return if first == 0 { 0.0 } else { f64::NEG_INFINITY };
     }
-    let ln_term = |j: u32| f64::from(j) * u.ln() - ln_factorial(u64::from(j));
-    // The terms rise until j reaches u, then fall.
-    let largest = ln_term((u as u32).clamp(first, last));
+    let ln_term = |j: u32| f64::from(j) * w.ln() - ln_factorial(u64::from(j));
+    // The terms rise until j reaches w, then fall.
+    let largest = ln_term((w as u32).clamp(first, last));
     largest + (first..=last).map(|j| (ln_term(j) - largest).exp()).sum::<f64>().ln()
 }
 
@@ -372,9 +376,9 @@ fn gauss_legendre_16(from: f64, width: f64, f: impl Fn(f64) -> f64) -> f64 {
 
 /// D / S(t) in `karlin_altschul_sum_ln_p`, for a finite t. `slope` is at least the integrand's
 /// rate of fall at x = 0. For 3 or more regions the rate then rises, to about r + 1 at the end,
-/// so a later step can span more than 4 factors of e (26 at t = 300, r = 30); ln P still agrees
-/// with scripts/chain_chance_reference.py to 1e-12 there. The sum stops when a step no longer
-/// changes it.
+/// so a later step can span more than 4 factors of e (15 at t = 300, r = 30, and 30 at t = 280,
+/// r = 20); ln P still agrees with scripts/chain_chance_reference.py to 1e-12 at both. The sum
+/// stops when a step no longer changes it.
 fn sum_p_correction(t: f64, r: u32, ln_s: f64) -> f64 {
     let regions = f64::from(r);
     let integrand = |x: f64| {
@@ -3790,7 +3794,8 @@ pub struct ChainContext<'a> {
 /// same formula.
 ///
 /// Members must each have a positive normalised score: the sum statistic is the chance that
-/// all the regions score above 0, so it says nothing about a set with a member at or below 0.
+/// all the regions score above 0 and add up to at least the chain's sum, so it says nothing
+/// about a set with a member at or below 0.
 /// Such a region stays its own row and closes the open chain.
 /// Even with every member positive, the sum statistic charges for the chance of finding that
 /// many regions, so a weak member can cost the chain more than it adds: a chain whose E-value
@@ -3807,7 +3812,8 @@ pub struct ChainContext<'a> {
 /// that keeps a pair by that value keeps it with chaining too. The comparison is between the
 /// E-values the rows are written with, which use different search sizes (N n_t for the chain, n
 /// for a single region, above): for a target longer than the mean a chain has to beat its
-/// member by that ratio to be made, and for a shorter one it can be made a little weaker.
+/// member by that ratio to be made, and for a shorter one it can be made although its
+/// best member would have a lower E-value at the chain's search size.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -5027,7 +5033,6 @@ mod tests {
 
     #[test]
     fn test_karlin_altschul_sum_p() {
-        // r = 1 is the plain exponential tail.
         // One region: e^-t, the expected number of regions, as in a single region's E-value.
         assert_relative_eq!(karlin_altschul_sum_p(3.0, 1), (-3.0f64).exp(), epsilon = 1e-12);
         assert_relative_eq!(karlin_altschul_sum_ln_p(3.0, 1), -3.0, epsilon = 1e-12);
@@ -5049,8 +5054,8 @@ mod tests {
         }
     }
 
-    /// `karlin_altschul_sum_ln_p` against the same A, C and D worked out another way, to 400
-    /// digits or more: scripts/chain_chance_reference.py expands 1 - exp(-e^-x) in powers of
+    /// `karlin_altschul_sum_ln_p` against the same A, C and D worked out another way, to about
+    /// 80 digits: scripts/chain_chance_reference.py expands 1 - exp(-e^-x) in powers of
     /// e^-x and integrates each term in closed form, with no numeric integration. Run it to
     /// print these values.
     #[test]
@@ -5064,7 +5069,7 @@ mod tests {
             // Near the reporting cutoff: x 525 targets, E = 9.34 and 7.30.
             (4.8, 2, -4.028_565_493_223_532),
             (4.8, 3, -4.274_864_684_558_802),
-            // Strong and long chains, where P or its terms leave the range of f64.
+            // A strong chain, then two whose P is too small for f64.
             (40.0, 6, -33.196_835_225_094_643),
             (2000.0, 2, -1_993.092_541_364_611_5),
             (3000.0, 120, -2_958.855_413_930_298),
@@ -5124,9 +5129,10 @@ mod tests {
 
     #[test]
     fn test_gauss_legendre_16_is_exact_to_degree_31() {
-        // An n-point rule integrates polynomials up to degree 2n - 1 exactly, which a wrong
-        // digit in the table would break: x^31 over 0..1 is 1/32, x^30 is 1/31.
-        for degree in [0, 1, 30, 31] {
+        // An n-point rule integrates polynomials up to degree 2n - 1 exactly. An error
+        // of 1e-11 or more in any entry of the table breaks one of these: x^31 over 0..1 is
+        // 1/32, x^30 is 1/31, x^2 is 1/3.
+        for degree in [0, 1, 2, 30, 31] {
             let integral = gauss_legendre_16(0.0, 1.0, |x| x.powi(degree));
             assert_relative_eq!(integral, 1.0 / f64::from(degree + 1), max_relative = 1e-13);
         }

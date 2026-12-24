@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The made-up protein pairs of the four Rust tests whose expected chain E-value changed when the
 exact chance replaced the large-t formula: the residues of both proteins, which matched regions
-are chained, and the chain's E-value before and after.
+are chained, and the chain's E-value in 0.6.1 and in this version.
 
 The sequences, regions, settings and expected E-values are copied by hand from the tests in
 src/rust/search.rs; if a test changes, change CASES too. The script stops if a region's
@@ -24,7 +24,7 @@ import pubfig as pf
 from chain_chance import exact_p, large_t_p
 
 PATTERN = "hpphhpphphphhppphhhppphhp"
-CHAINED, ALONE = pf.OKABE_ITO["sky_blue"], "#dddddd"
+CHAINED, ALONE = pf.OKABE_ITO["orange"], "#dddddd"
 
 
 def residues(pattern):
@@ -80,7 +80,7 @@ CASES = [
     ),
     (
         "test_chain_regions_lets_the_closing_region_join_after_a_weak_end_is_dropped",
-        "target lacks query residues 7 and 13",
+        "target lacks query residues 7 and 13; scored as if 25 residues long, as the test sets",
         [6, 12],
         PATTERN[:6] + PATTERN[7:12] + PATTERN[13:],
         [(3, 6, 3, False), (7, 12, 6, True), (13, 18, 11, True)],
@@ -103,7 +103,8 @@ def draw(ax, letter, case):
     old, new = n * large_t_p(t, 2), n * exact_p(t, 2)
     assert math.isclose(new, expected, rel_tol=1e-9), (name, new, expected)
     print(f"{name}: t {t:.3f}, E {old:.6g} -> {new:.6g}")
-    mono = {"family": "monospace", "fontsize": 6}
+    small = plt.rcParams["legend.fontsize"]
+    mono = {"family": "monospace", "fontsize": small}
     row(ax, 4, query_raw, 0, **mono)
     row(ax, 3, PATTERN, 0, **mono)
     # Each target residue goes under the query residue it lines up with.
@@ -126,19 +127,19 @@ def draw(ax, letter, case):
             f"query {a + 1}-{b}\ntarget {ta + 1}-{ta + length}\n{same} of {length} identical",
             ha="center",
             va="top",
-            fontsize=5,
+            fontsize=5,  # two neighbouring short regions leave no room for more
             linespacing=1.1,
         )
     for y, label in ((4, "Query"), (3, "h/p"), (1, "h/p"), (0, "Target")):
-        ax.text(-0.5, y, label, ha="right", va="center", fontsize=6)
-    ax.text(0, 5.1, f"{name}\n{change}", va="bottom", fontsize=6)
+        ax.text(-0.5, y, label, ha="right", va="center", fontsize=small)
+    ax.text(0, 5.1, f"{name}\n{change}", va="bottom", fontsize=small)
     ax.text(
         26.5,
         2,
         f"Chain of 2 regions, summed score {t:.3f} nats, {n} target{'s' * (n > 1)}\n"
-        f"E before: {old:.4g}\nE after: {new:.4g}",
+        f"Chain's E-value, kmerseek 0.6.1: {old:.4g}\nChain's E-value, this version: {new:.4g}",
         va="center",
-        fontsize=6,
+        fontsize=small,
     )
     ax.set_xlim(-4, 45)
     ax.set_ylim(-4.2, 6.8)
@@ -151,12 +152,14 @@ def main():
     fig, axs = pf.figure(pf.TWO_COLUMN_MM, 142, nrows=4)
     handles = [Rectangle((0, 0), 1, 1, fc=c, ec="none") for c in (CHAINED, ALONE)]
     handles.append(plt.Line2D([], [], color="black", marker="|", ls="", ms=5))
+    handles.append(plt.Line2D([], [], ls=""))
     labels = [
         "matched region in the chain",
         "matched region written on its own",
         "same class, inside a matched region: h hydrophobic (AFGILMPVWY), p polar (CDEHKNQRST)",
+        "nat: natural-log unit of score",
     ]
-    fig.legend(handles, labels, loc="outside upper center", ncols=3, frameon=False)
+    fig.legend(handles, labels, loc="outside upper center", ncols=2, frameon=False)
     for ax, letter, case in zip(axs, "abcd", CASES):
         draw(ax, letter, case)
     pf.save(fig, sys.argv[1])

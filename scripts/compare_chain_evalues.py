@@ -8,8 +8,9 @@ Reads <folder>/<alphabet>.k<k>.<old|new>.<nochain|chain30|chain100>.csv and writ
   pairs.tsv    every pair whose lowest E-value or number of rows differs between the builds
   summary.tsv  counts per alphabet, chaining setting and pair kind
 Exits non-zero, after writing them, when the searches without chaining differ between the
-builds, when a build makes no chains at a setting, or when chaining raises a pair's lowest
-E-value in either build.
+builds, when a build makes no chains at a setting, when a row that is not a chain differs from
+the search without chaining, or when chaining raises a pair's lowest E-value in either build.
+It does not check that the chains' E-values are right; scripts/check_weak_chains.py does.
 
 Standard library only, so that it runs on a cluster without an environment.
 
@@ -31,8 +32,9 @@ NOT_FOUND = (math.inf, 0)
 
 
 def read(path):
-    """(lowest E-value and number of rows by pair, E-value by chained row)."""
-    pairs, chains = {}, {}
+    """(lowest E-value and number of rows by pair, E-value by chained row, the rows that are
+    not chains)."""
+    pairs, chains, single = {}, {}, set()
     with open(path) as f:
         for row in csv.DictReader(f):
             pair = tuple(row[c] for c in PAIR)
@@ -43,7 +45,9 @@ def read(path):
                 key = pair + tuple(int(row[c]) for c in SPAN)
                 assert key not in chains, f"two chained rows with one span: {key}"
                 chains[key] = e
-    return pairs, chains
+            else:
+                single.add("\t".join(row.values()))
+    return pairs, chains, single
 
 
 def kind(pair):
@@ -52,7 +56,7 @@ def kind(pair):
 
 def summarise(setting, pair_kind, plain, old, new):
     """One row of summary.tsv, for the pairs of one kind."""
-    (old_pairs, old_chains), (new_pairs, new_chains) = old, new
+    (old_pairs, old_chains, _), (new_pairs, new_chains, _) = old, new
     pairs = [
         p for p in set(old_pairs) | set(new_pairs) | set(plain) if kind(p) == pair_kind
     ]
@@ -101,12 +105,17 @@ def main(folder):
         plain_csvs = f"{base}.old.nochain.csv", f"{base}.new.nochain.csv"
         if not filecmp.cmp(*plain_csvs, shallow=False):
             failures.append(f"{alphabet} k{k}: the searches without chaining differ")
-        plain, _ = read(plain_csvs[1])
+        plain, _, plain_rows = read(plain_csvs[1])
         for mode in MODES:
             setting = {"alphabet": alphabet, "k": k, "mode": mode}
             old, new = read(f"{base}.old.{mode}.csv"), read(f"{base}.new.{mode}.csv")
             if not old[1] or not new[1]:
                 failures.append(f"{alphabet} k{k} {mode}: a build made no chains")
+            if not (old[2] <= plain_rows and new[2] <= plain_rows):
+                failures.append(
+                    f"{alphabet} k{k} {mode}: a row that is not a chain differs from the "
+                    "search without chaining"
+                )
             for pair_kind in ("real", "shuffle"):
                 row = summarise(setting, pair_kind, plain, old, new)
                 summary.append(row)
@@ -146,7 +155,9 @@ def main(folder):
     if failures:
         sys.exit("CHECK FAILED:\n" + "\n".join(failures))
     print(
-        "check passed: no difference without chaining, no lowest E-value raised by chaining"
+        "check passed: no difference without chaining or in rows that are not chains, no "
+        "lowest E-value raised by chaining. This does not check that the new chained E-values "
+        "are right: run scripts/check_weak_chains.py for that."
     )
 
 

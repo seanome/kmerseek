@@ -4,15 +4,16 @@
 `karlin_altschul_sum_ln_p` there writes the chance that the r best regions of an unrelated
 pair all score above 0 and sum to t or more as
 
-    P = e^-t / r! x (A + C - D),   S(u) = sum of u^j / j! over j = 0..r-2
+    P = e^-t / r! x (A + C - D),   S(w) = sum of w^j / j! over j = 0..r-2
     A = r x integral of s^(r-1) exp(-s z) over s in 0..1,   z = e^(-t/r)
-    C = integral of S(u) over u in 0..t
+    C = integral of S(w) over w in 0..t
     D = integral of (1 - exp(-e^(-v/r))) S(t - v) over v in 0..t
 
 and integrates D numerically. Here nothing is integrated numerically. A is an incomplete gamma
 function with a closed form. For D, 1 - exp(-y) = y - y^2/2! + y^3/3! - ... with y = e^(-v/r),
 and the integral of e^(-kv/r) (t - v)^j / j! follows from the one for j - 1 by parts. Those
 steps lose hundreds of digits to cancellation, so they are done with 400 + t + r log10(r) digits.
+The series stops at 59 terms, so ln P is right to about 80 digits.
 
     python scripts/chain_chance_reference.py      # takes about a second
 

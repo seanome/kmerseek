@@ -5,10 +5,9 @@ changed each chain that both versions make at gap 100, shift 50 (panel c).
 
 The summed score adds each region's lambda S - ln(K m n_t): its score in nats (natural-log
 units) less the size of the search. The chains come from the table that
-scripts/check_weak_chains.py writes for the new build. Panel c stops at a summed score of 14;
-the chains beyond it are counted in its text. Chains that only the new version makes are not
-drawn, since they have no old E-value. The script stops if a chain lies outside panel c's
-vertical range, or if a chain's E-value is not the one chain_chance.py gives. A chain whose
+scripts/check_weak_chains.py writes for the new build. Panel c's horizontal axis is broken
+at a summed score of 14; the chains beyond it have their summed score written beside them. Chains that only the new version makes are not
+drawn, since they have no old E-value. The script stops if a chain lies outside panel c, or if a chain's E-value is not the one chain_chance.py gives. A chain whose
 summed score could not be rebuilt is not in the table; check_weak_chains.py then exits non-zero.
 
     python scripts/plot_weak_chains.py docs/chain-evalue/check_<job>_chains.tsv \\
@@ -30,7 +29,11 @@ from check_weak_chains import chain_sums
 
 N_TARGETS = 525
 CAP = 10
-CURVE_MAX, RATIO_MAX_T = 8, 14
+CURVE_MAX, BREAK, RATIO_MAX_T = 8, 14, 95
+BEYOND_FROM, BEYOND_WIDTH = (
+    15.5,
+    7,
+)  # where panel c's second piece sits, in nats of the first
 RATIO_RANGE = (0.7, 10)
 REFERENCE_LW = (
     0.5  # cutoff and no-change lines and marker edges, thinner than the data lines
@@ -76,21 +79,61 @@ def draw_curves(ax, r):
     ax.set_xlabel("Summed score (nats)")
 
 
+def panel_c_x(t):
+    """Where a summed score goes on panel c's broken axis: as it is up to BREAK, then BREAK to
+    RATIO_MAX_T squeezed into BEYOND_WIDTH."""
+    beyond = (t - BREAK) / (RATIO_MAX_T - BREAK) * BEYOND_WIDTH + BEYOND_FROM
+    return np.where(t <= BREAK, t, beyond)
+
+
+def label_strong_chains(ax, df):
+    """Writes the summed score beside each chain beyond the break, and marks the break."""
+    beyond = df.filter(pl.col("t") > BREAK).with_columns(pl.col("t").round(1))
+    for t, n in beyond.group_by("t").len().sort("t").rows():
+        ax.annotate(
+            f"{t}" + (f" ({n})" if n > 1 else ""),
+            (float(panel_c_x(t)), 1),  # above the no-change line
+            xytext=(0, 5),
+            textcoords="offset points",
+            rotation=90,
+            ha="center",
+            va="bottom",
+            fontsize=plt.rcParams["legend.fontsize"],
+        )
+    to_axes = ax.get_xaxis_transform()
+    ax.plot(
+        [BREAK, BEYOND_FROM],
+        [0, 0],
+        color="white",
+        lw=2,
+        transform=to_axes,
+        clip_on=False,
+    )
+    for x in (BREAK, BEYOND_FROM):
+        ax.plot(
+            [x - 0.25, x + 0.25],
+            [-0.02, 0.02],
+            color="black",
+            lw=plt.rcParams["axes.linewidth"],
+            transform=to_axes,
+            clip_on=False,
+        )
+
+
 def draw_ratios(ax, df):
     """New E-value over old for every chain, against its summed score."""
     ax.axhline(1, color="black", lw=REFERENCE_LW, zorder=1)
     crosses = (pl.col("e_old") <= CAP) != (pl.col("region_evalue") <= CAP)
-    inside = df.filter(pl.col("t") <= RATIO_MAX_T)
     # Triangles go on top, so that the diamond does not hide one beside it.
     for members, marker, filled, order in (
         (pl.col("region_n_chained") == 2, "o", True, 3),
         (pl.col("region_n_chained") > 2, "^", False, 5),
     ):
         for highlight in (False, True):
-            group = inside.filter(members & (crosses == highlight))
+            group = df.filter(members & (crosses == highlight))
             colour = CROSSES if highlight else pf.GREY
             ax.scatter(
-                group["t"],
+                panel_c_x(group["t"].to_numpy()),
                 group["ratio"],
                 s=16 if highlight else 6,
                 marker="D" if highlight else marker,
@@ -102,18 +145,20 @@ def draw_ratios(ax, df):
     ax.text(
         0.97,
         0.97,
-        f"{df.height} chains made by both,\n{df.height - inside.height} beyond {RATIO_MAX_T} nats",
+        f"{df.height} chains made by both.\nPast the break: summed\nscore written; (2): two chains",
         transform=ax.transAxes,
         ha="right",
         va="top",
         fontsize=plt.rcParams["legend.fontsize"],
     )
     ax.set_yscale("log")
-    ax.set_xlim(-0.35, RATIO_MAX_T)
+    ax.set_xlim(-0.35, BEYOND_FROM + BEYOND_WIDTH)
     ax.set_ylim(*RATIO_RANGE)
     ax.set_yticks([0.7, 1, 2, 5, 10], ["0.7", "1", "2", "5", "10"])
     ax.minorticks_off()
-    ax.set_xticks([0, 5, 10])
+    ticks = [0, 5, 10, 50, 90]
+    ax.set_xticks([float(panel_c_x(t)) for t in ticks], [str(t) for t in ticks])
+    label_strong_chains(ax, df)
     ax.set_ylabel("New E-value / old E-value")
     ax.set_xlabel("Summed score (nats)")
 
@@ -125,7 +170,11 @@ def legend_handles():
     )
     return [
         line(color=NEW, label="a, b: new, the exact chance"),
-        dot(mfc="white", mec="black", label="a, b: 4 million random draws"),
+        dot(
+            mfc="white",
+            mec="black",
+            label="a, b: 4 million random draws from the model",
+        ),
         line(color=OLD, ls="--", label="a, b: old formula (0.6.1 and earlier)"),
         line(
             color="black",
@@ -147,6 +196,7 @@ def main(chains_tsv, out):
     df = df.filter(pl.col("e_old").is_not_null())
     df = df.with_columns((pl.col("region_evalue") / pl.col("e_old")).alias("ratio"))
     assert df["ratio"].is_between(*RATIO_RANGE).all(), "a chain outside panel c"
+    assert df["t"].max() <= RATIO_MAX_T, "a chain outside panel c"
     pf.use_style()
     fig, axs = pf.figure(pf.TWO_COLUMN_MM, 78, ncols=3)
     draw_curves(axs[0], 2)

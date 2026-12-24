@@ -276,21 +276,25 @@ Altschul (1993) statistic for a sum of scores: each member's score in nats, less
 size of the search, is λ S_i − ln(K m n_t). The chain's `region_ka_evalue` is the number of
 targets times the chance P that the r best regions of an unrelated pair (r is the number of
 regions in the chain) each have a score above 0 on that scale and add up to at least the
-chain's sum t. Its `region_ka_bits` is (ln(m n_t) − ln P) / ln 2. A region that is not in a chain keeps e^(−t), the number of such
-regions expected by chance, in place of P. That makes its bits (λ S − ln K) / ln 2, so the two
-kinds of row rank on one scale. `region_n_chained` counts the
+chain's sum t. Its `region_ka_bits` is (ln(m n_t) − ln P) / ln 2. For a region that is not in a
+chain, the bits use e^(−t), the number of such regions expected by chance, in place of P. That
+makes them (λ S − ln K) / ln 2, so the two kinds of row rank on one scale. Its E-value is worked
+out differently: K m n e^(−λ S), with n all the residues in the database, where a chain uses the
+number of targets times the target's own length n_t. `region_n_chained` counts the
 members. On SCOPe40 domains chaining barely moves ranking; its purpose is region transfer in
 the QfO benchmark, where a call has to cover half a domain to carry its label and one gapless
 run rarely does. A chain whose E-value would be higher than its strongest member's is not made:
 its end member with the lower score becomes its own row and the rest is chained again, together
 with the regions after it. The sum statistic charges for the number of regions, so a weak member
 can cost more than its score adds. A region whose own Pr(same) is too high for a positive λ
-(2/3 or more at mismatch penalty 2) never joins.
+(2/3 or more at mismatch penalty 2) never joins, nor does a region whose score less the size of
+the search is 0 or less. Either kind becomes its own row and ends the open chain, so the regions
+before and after it are chained separately.
 
 In Karlin and Altschul's model, chance regions turn up like random events in time, one per unit
-of time on average (a Poisson process). If G_1 < G_2 < ... are the times of the first, second,
-... event, the scores of an unrelated pair's regions, best first, are −ln G_1, −ln G_2, ....
-Fixing G_r leaves the other r − 1 times spread evenly at random below it, which gives
+of time on average (a Poisson process). If a_1 < a_2 < ... are the times of the first, second,
+... event, the scores of an unrelated pair's regions, best first, are −ln a_1, −ln a_2, ....
+Fixing a_r leaves the other r − 1 times spread evenly at random below it, which gives
 
 P = e^(−t) / r! × [ r ∫₀¹ s^(r−1) exp(−s e^(−t/r)) ds + ∫₀ᵗ exp(−e^((y−t)/r)) (1 + y + ... + y^(r−2)/(r−2)!) dy ]
 
@@ -302,22 +306,25 @@ got a lower E-value. With two members at t = 0.4 it gives 0.134 where P is 0.252
 t = 1.45 (two members) it is a little high instead, by up to 12%. P itself falls as t rises, from the
 chance of r or more regions at t = 0: 0.264, 0.080, 0.019 and 0.0037 for r = 2 to 5.
 
-![The E-value of a chain of two and of three regions against its summed score: the exact chance now used, 4 million random draws, and the old formula; and each chain's new E-value over its old one](images/chain_evalue_exact_25_bcl2.png)
+![The E-value of a chain of two and of three regions against its summed score: the exact chance now used, 4 million random draws from the same model, and the old formula; and each chain's new E-value over its old one](images/chain_evalue_exact_25_bcl2.png)
 
 [What the change did to the chains of 25 BCL-2-like proteins](chain-evalue/check.md).
 
-Two limits remain:
+Three limits remain:
 
-- **In a small database every chain passes.** P is at most 0.264 for two members, so with 37
+- In a small database every chain passes. P is at most 0.264 for two members, so with 37
   targets or fewer every two-member chain has E ≤ 10 (124 for three members, 526 for four and
   2,732 for five).
-- **P does not count where the regions lie.** The r! comes from taking the r best regions. It
+- P does not count the choice of how many regions to join. kmerseek joins as many as the pair
+  offers, and P is the chance for that number only, so the chances for 2, 3, 4 and more regions
+  add up. This makes chained E-values too low.
+- P does not count where the regions lie, which works the other way. The r! comes from taking the r best regions. It
   is not a correction for their order. Members must also follow each other on both proteins
-  within G residues and D diagonals, which regions placed at random rarely do. So P is too high
-  for a chain of regions placed at random, more so for small G and D. The check above
-  shows it: at G = 100, D = 50, 1 chain of a query with another protein's shuffle has E ≤ 1 under
-  protein20, where an exact E-value would give 23. Correcting that would lower chained E-values,
-  and needs its own test.
+  within G residues on the query and D diagonals, which regions placed at random rarely do. So P is too high
+  for a chain of regions placed at random, more so for small G and D. In the check
+  above this is the larger of the last two. At G = 100, D = 50 under gbmr4, no chain of a query
+  with another protein's shuffle has E ≤ 1, while without chaining 21 single regions do, close to
+  the 23 expected. A correction has to take in both limits, and needs its own test.
 
 ## Limits
 

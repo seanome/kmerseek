@@ -30,7 +30,9 @@ members:
   depend on the order chains are read in.
 
 With `exact`, the script exits non-zero if any E-value above 0.01 is more than 5 standard
-errors of the draws from the true chance's.
+errors of the draws from the true chance's, or if no chain is common enough to compare. With
+either chance it does so when a search holds no chain, or when a chained row's region_ka_evalue
+or region_ka_bits does not follow from its region_evalue.
 
 It does this for every chain in the searches at gap 30 and gap 100, and writes one row per
 chain, sorted by alphabet, setting, t, query, target and start: summed score, written E-value,
@@ -39,7 +41,8 @@ for the same chain (`e_old`, empty when it made no such chain), and whether the 
 shuffle pair's row at E <= 10 when the pair's lowest E-value without chaining is above 10. A
 chain whose members cannot be found is printed and written to
 `<out TSV without .tsv>_left_out.tsv`, and the script then exits non-zero. No such file is
-written when there is none. If no chain at all is rebuilt, the out TSV is not written.
+written when there is none. If no chain at all is rebuilt, the out TSV is not written. Both
+files of an earlier run with the same out TSV are deleted first.
 
 The true chance comes from 4 million draws, so the smallest E-value it can give above 0 is one
 draw times the number of targets: 525 / 4,000,000, about 1.3e-4. An `e_true` of 0 means that no
@@ -56,6 +59,7 @@ by this script as of release 0.6.1; `new large_t` on that check's CSVs gives its
 import itertools
 import math
 import sys
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -187,6 +191,20 @@ def largest_gap_in_standard_errors(table):
     return errors or 0.0, measured.height
 
 
+def ka_columns_agree(chain, length):
+    """Whether a chained row's region_ka_evalue is its region_evalue, and its region_ka_bits the
+    bits of that E-value: (ln(m n_t) - ln(E / number of targets)) / ln 2, or 0 when negative.
+    """
+    e = chain["region_evalue"]
+    if chain["region_ka_evalue"] != e:
+        return False
+    if e < 1e-300:  # too close to 0 to keep all its digits
+        return True
+    ln_mn = math.log(length[chain["query_name"]] * length[chain["target_name"]])
+    bits = max((ln_mn - math.log(e / chain["db_n_targets"])) / math.log(2), 0)
+    return math.isclose(chain["region_ka_bits"], bits, rel_tol=1e-9, abs_tol=1e-9)
+
+
 def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
     """Every chained row of one search, with its summed score t rebuilt from its members, and
     the chained rows whose members could not be found."""
@@ -197,7 +215,7 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
         for q, t, e in full.group_by(PAIR).agg(pl.col("region_evalue").min()).rows()
     }
     by_pair = candidates(full, length)
-    found, left_out = [], []
+    found, left_out, n_wrong_ka = [], [], 0
     chained = read(f"{base}.{mode}.csv").filter(pl.col("region_n_chained") > 1)
     key_columns = [*PAIR, *SPAN, "region_n_chained"]
     old = read(f"{folder}/{alphabet}.k{k}.old.{mode}.csv")
@@ -207,6 +225,7 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
     for chain in chained.iter_rows(named=True):
         key = (chain["query_name"], chain["target_name"])
         rows = [x for x in by_pair[key] if inside(x, chain)]
+        n_wrong_ka += not ka_columns_agree(chain, length)
         t = member_t(chain, rows, chance)
         record = {c: chain[c] for c in SCHEMA if c in chain}
         record.update(alphabet=alphabet, mode=mode, e_without_chaining=best[key], t=t)
@@ -218,30 +237,43 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
             record["e_true"] = true_p(t, r, sums_by_r) * n
             record["e_old"] = e_old.get(tuple(chain[c] for c in key_columns))
             found.append(record)
-    return pl.DataFrame(left_out, schema=SCHEMA), pl.DataFrame(found, schema=SCHEMA)
+    return (
+        pl.DataFrame(left_out, schema=SCHEMA),
+        pl.DataFrame(found, schema=SCHEMA),
+        n_wrong_ka,
+    )
 
 
 def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
+    left_out_tsv = str(out_tsv).removesuffix(".tsv") + "_left_out.tsv"
+    for path in (out_tsv, left_out_tsv):  # an earlier run's tables
+        Path(path).unlink(missing_ok=True)
     length = lengths(queries, decoys)
+    failures = []
     sums_by_r = {}
     tables, left_outs = [], []
     for alphabet, k in ALPHABETS:
         for mode in ("chain30", "chain100"):
-            left_out, table = chains(
+            left_out, table, n_wrong_ka = chains(
                 folder, alphabet, k, mode, length, sums_by_r, build, CHANCES[chance]
             )
             print(
                 f"{alphabet} {mode}: {table.height} chains rebuilt, {left_out.height} not"
             )
+            if n_wrong_ka:
+                failures.append(
+                    f"{alphabet} {mode}: {n_wrong_ka} chains whose region_ka_evalue or "
+                    "region_ka_bits does not follow from region_evalue"
+                )
+            if not table.height:
+                failures.append(f"{alphabet} {mode}: no chain rebuilt")
             tables.append(table)
             left_outs.append(left_out)
     left_out = pl.concat(left_outs).sort(SORT[:2] + SORT[3:])
     if left_out.height:
         with pl.Config(tbl_rows=-1, tbl_width_chars=200, fmt_str_lengths=40):
             print(left_out)
-        left_out.write_csv(
-            str(out_tsv).removesuffix(".tsv") + "_left_out.tsv", separator="\t"
-        )
+        left_out.write_csv(left_out_tsv, separator="\t")
     if not sum(len(table) for table in tables):
         sys.exit(f"no chain rebuilt: does the {build} build use the {chance} chance?")
     table = pl.concat(tables).with_columns(
@@ -297,13 +329,14 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
     print(
         f"largest difference from the draws: {gap:.2f} standard errors, over {n_measured} chains"
     )
-    failures = []
     if left_out.height:
         failures.append(
             f"{left_out.height} chains have no members that give their E-value"
         )
     if chance == "exact" and gap > MAX_STANDARD_ERRORS:
         failures.append(f"an E-value is {gap:.1f} standard errors from the draws")
+    if chance == "exact" and not n_measured:
+        failures.append(f"no chain has E above {MIN_E_MEASURED}, so none was compared")
     if failures:
         sys.exit("CHECK FAILED: " + "; ".join(failures))
 

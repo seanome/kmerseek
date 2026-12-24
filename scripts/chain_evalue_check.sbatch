@@ -38,6 +38,8 @@ cleanup() {
     rm -rf "$OUT/work"
 }
 trap cleanup EXIT
+cleanup  # what an earlier start of this job left, if its node failed
+mkdir -p "$WORK"
 
 # Waits for the background jobs in `pids`; stops the script when one failed.
 pids=()
