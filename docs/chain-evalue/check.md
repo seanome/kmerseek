@@ -1,5 +1,8 @@
 # What the exact chance changes in chained E-values
 
+This is the check of the exact chance alone. A later change gives chains and single regions one
+database size and moves these E-values again: [what that changes](one-database-size.md).
+
 With `--chain-max-gap`, kmerseek joins matched regions that follow each other on both proteins
 into one row, a chain. "Gap 30, shift 10" means at most 30 residues on the query
 between neighbouring regions, and at most 10 residues of insertion or deletion away from the
