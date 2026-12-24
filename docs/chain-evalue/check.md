@@ -64,6 +64,11 @@ Chains of protein20 shuffles are still more numerous than the model predicts for
 chains: at gap 100, shift 50, 32 have E <= 1, against 23.8 expected (12,500 query-shuffle pairs
 / 525 targets). This change does not address that.
 
+Three unit tests have a new expected E-value for the same reason. Their made-up pairs, drawn by
+`scripts/plot_chain_test_pairs.py`:
+
+![The matched regions of three test pairs, with the chain's E-value before and after](../images/chain_evalue_test_pairs.png)
+
 Files: `check_56889584_summary.tsv` (counts), `check_56889584_pairs.tsv` (every pair whose
 lowest E-value or row count changed), `check_56889584_chains.tsv` (every chain of the new build,
 with its summed score, its E-value, the old formula's E-value `e_large_t` and the random draws'

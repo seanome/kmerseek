@@ -1,0 +1,1248 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="515.619677pt" height="295.717555pt" viewBox="0 0 515.619677 295.717555" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-23T16:28:56.863719</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.6, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 295.717555 
+L 515.619677 295.717555 
+L 515.619677 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 59.826912 81.041179 
+L 150.697465 81.041179 
+L 150.697465 46.289152 
+L 59.826912 46.289152 
+z
+" clip-path="url(#pc2c586e489)" style="fill: #56b4e9"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 160.794194 81.041179 
+L 312.245115 81.041179 
+L 312.245115 46.289152 
+L 160.794194 46.289152 
+z
+" clip-path="url(#pc2c586e489)" style="fill: #56b4e9"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="51.03748" transform="rotate(-0 64.875277 51.03748)">F</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="51.03748" transform="rotate(-0 74.972005 51.03748)">E</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="51.03748" transform="rotate(-0 85.068733 51.03748)">K</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="51.03748" transform="rotate(-0 95.165461 51.03748)">I</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="51.03748" transform="rotate(-0 105.262189 51.03748)">L</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="51.03748" transform="rotate(-0 115.358917 51.03748)">N</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="51.03748" transform="rotate(-0 125.455645 51.03748)">Q</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="51.03748" transform="rotate(-0 135.552373 51.03748)">M</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="51.03748" transform="rotate(-0 145.649101 51.03748)">R</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="51.03748" transform="rotate(-0 155.74583 51.03748)">V</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="51.03748" transform="rotate(-0 165.842558 51.03748)">D</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="51.03748" transform="rotate(-0 175.939286 51.03748)">A</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="51.03748" transform="rotate(-0 186.036014 51.03748)">F</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="51.03748" transform="rotate(-0 196.132742 51.03748)">E</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="51.03748" transform="rotate(-0 206.22947 51.03748)">K</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="51.03748" transform="rotate(-0 216.326198 51.03748)">N</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="51.03748" transform="rotate(-0 226.422926 51.03748)">I</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="51.03748" transform="rotate(-0 236.519654 51.03748)">L</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="51.03748" transform="rotate(-0 246.616383 51.03748)">M</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="51.03748" transform="rotate(-0 256.713111 51.03748)">Q</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="51.03748" transform="rotate(-0 266.809839 51.03748)">R</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="51.03748" transform="rotate(-0 276.906567 51.03748)">D</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="51.03748" transform="rotate(-0 287.003295 51.03748)">V</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="51.03748" transform="rotate(-0 297.100023 51.03748)">A</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="51.03748" transform="rotate(-0 307.196751 51.03748)">E</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="57.987885" transform="rotate(-0 64.875277 57.987885)">h</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="57.987885" transform="rotate(-0 74.972005 57.987885)">p</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="57.987885" transform="rotate(-0 85.068733 57.987885)">p</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="57.987885" transform="rotate(-0 95.165461 57.987885)">h</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="57.987885" transform="rotate(-0 105.262189 57.987885)">h</text>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="57.987885" transform="rotate(-0 115.358917 57.987885)">p</text>
+   </g>
+   <g id="text_32">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="57.987885" transform="rotate(-0 125.455645 57.987885)">p</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="57.987885" transform="rotate(-0 135.552373 57.987885)">h</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="57.987885" transform="rotate(-0 145.649101 57.987885)">p</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="57.987885" transform="rotate(-0 155.74583 57.987885)">h</text>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="57.987885" transform="rotate(-0 165.842558 57.987885)">p</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="57.987885" transform="rotate(-0 175.939286 57.987885)">h</text>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="57.987885" transform="rotate(-0 186.036014 57.987885)">h</text>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="57.987885" transform="rotate(-0 196.132742 57.987885)">p</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="57.987885" transform="rotate(-0 206.22947 57.987885)">p</text>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="57.987885" transform="rotate(-0 216.326198 57.987885)">p</text>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="57.987885" transform="rotate(-0 226.422926 57.987885)">h</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="57.987885" transform="rotate(-0 236.519654 57.987885)">h</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="57.987885" transform="rotate(-0 246.616383 57.987885)">h</text>
+   </g>
+   <g id="text_45">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="57.987885" transform="rotate(-0 256.713111 57.987885)">p</text>
+   </g>
+   <g id="text_46">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="57.987885" transform="rotate(-0 266.809839 57.987885)">p</text>
+   </g>
+   <g id="text_47">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="57.987885" transform="rotate(-0 276.906567 57.987885)">p</text>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="57.987885" transform="rotate(-0 287.003295 57.987885)">h</text>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="57.987885" transform="rotate(-0 297.100023 57.987885)">h</text>
+   </g>
+   <g id="text_50">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="57.987885" transform="rotate(-0 307.196751 57.987885)">p</text>
+   </g>
+   <g id="text_51">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="64.93829" transform="rotate(-0 64.875277 64.93829)">|</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="64.93829" transform="rotate(-0 74.972005 64.93829)">|</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="64.93829" transform="rotate(-0 85.068733 64.93829)">|</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="64.93829" transform="rotate(-0 95.165461 64.93829)">|</text>
+   </g>
+   <g id="text_55">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="64.93829" transform="rotate(-0 105.262189 64.93829)">|</text>
+   </g>
+   <g id="text_56">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="64.93829" transform="rotate(-0 115.358917 64.93829)">|</text>
+   </g>
+   <g id="text_57">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="64.93829" transform="rotate(-0 125.455645 64.93829)">|</text>
+   </g>
+   <g id="text_58">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="64.93829" transform="rotate(-0 135.552373 64.93829)">|</text>
+   </g>
+   <g id="text_59">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="64.93829" transform="rotate(-0 145.649101 64.93829)">|</text>
+   </g>
+   <g id="text_60">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="71.888696" transform="rotate(-0 64.875277 71.888696)">h</text>
+   </g>
+   <g id="text_61">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="71.888696" transform="rotate(-0 74.972005 71.888696)">p</text>
+   </g>
+   <g id="text_62">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="71.888696" transform="rotate(-0 85.068733 71.888696)">p</text>
+   </g>
+   <g id="text_63">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="71.888696" transform="rotate(-0 95.165461 71.888696)">h</text>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="71.888696" transform="rotate(-0 105.262189 71.888696)">h</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="71.888696" transform="rotate(-0 115.358917 71.888696)">p</text>
+   </g>
+   <g id="text_66">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="71.888696" transform="rotate(-0 125.455645 71.888696)">p</text>
+   </g>
+   <g id="text_67">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="71.888696" transform="rotate(-0 135.552373 71.888696)">h</text>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="71.888696" transform="rotate(-0 145.649101 71.888696)">p</text>
+   </g>
+   <g id="text_69">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="78.839101" transform="rotate(-0 64.875277 78.839101)">F</text>
+   </g>
+   <g id="text_70">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="78.839101" transform="rotate(-0 74.972005 78.839101)">E</text>
+   </g>
+   <g id="text_71">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="78.839101" transform="rotate(-0 85.068733 78.839101)">K</text>
+   </g>
+   <g id="text_72">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="78.839101" transform="rotate(-0 95.165461 78.839101)">I</text>
+   </g>
+   <g id="text_73">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="78.839101" transform="rotate(-0 105.262189 78.839101)">L</text>
+   </g>
+   <g id="text_74">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="78.839101" transform="rotate(-0 115.358917 78.839101)">N</text>
+   </g>
+   <g id="text_75">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="78.839101" transform="rotate(-0 125.455645 78.839101)">Q</text>
+   </g>
+   <g id="text_76">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="78.839101" transform="rotate(-0 135.552373 78.839101)">M</text>
+   </g>
+   <g id="text_77">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="78.839101" transform="rotate(-0 145.649101 78.839101)">R</text>
+   </g>
+   <g id="text_78">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(94.701642 88.805172)">query 1-9</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(94.56258 93.810641)">target 1-9</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(89.141486 98.799781)">9 of 9 identical</text>
+   </g>
+   <g id="text_79">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="64.93829" transform="rotate(-0 165.842558 64.93829)">|</text>
+   </g>
+   <g id="text_80">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="64.93829" transform="rotate(-0 175.939286 64.93829)">|</text>
+   </g>
+   <g id="text_81">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="64.93829" transform="rotate(-0 186.036014 64.93829)">|</text>
+   </g>
+   <g id="text_82">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="64.93829" transform="rotate(-0 196.132742 64.93829)">|</text>
+   </g>
+   <g id="text_83">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="64.93829" transform="rotate(-0 206.22947 64.93829)">|</text>
+   </g>
+   <g id="text_84">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="64.93829" transform="rotate(-0 216.326198 64.93829)">|</text>
+   </g>
+   <g id="text_85">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="64.93829" transform="rotate(-0 226.422926 64.93829)">|</text>
+   </g>
+   <g id="text_86">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="64.93829" transform="rotate(-0 236.519654 64.93829)">|</text>
+   </g>
+   <g id="text_87">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="64.93829" transform="rotate(-0 246.616383 64.93829)">|</text>
+   </g>
+   <g id="text_88">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="64.93829" transform="rotate(-0 256.713111 64.93829)">|</text>
+   </g>
+   <g id="text_89">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="64.93829" transform="rotate(-0 266.809839 64.93829)">|</text>
+   </g>
+   <g id="text_90">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="64.93829" transform="rotate(-0 276.906567 64.93829)">|</text>
+   </g>
+   <g id="text_91">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="64.93829" transform="rotate(-0 287.003295 64.93829)">|</text>
+   </g>
+   <g id="text_92">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="64.93829" transform="rotate(-0 297.100023 64.93829)">|</text>
+   </g>
+   <g id="text_93">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="64.93829" transform="rotate(-0 307.196751 64.93829)">|</text>
+   </g>
+   <g id="text_94">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="71.888696" transform="rotate(-0 165.842558 71.888696)">p</text>
+   </g>
+   <g id="text_95">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="71.888696" transform="rotate(-0 175.939286 71.888696)">h</text>
+   </g>
+   <g id="text_96">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="71.888696" transform="rotate(-0 186.036014 71.888696)">h</text>
+   </g>
+   <g id="text_97">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="71.888696" transform="rotate(-0 196.132742 71.888696)">p</text>
+   </g>
+   <g id="text_98">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="71.888696" transform="rotate(-0 206.22947 71.888696)">p</text>
+   </g>
+   <g id="text_99">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="71.888696" transform="rotate(-0 216.326198 71.888696)">p</text>
+   </g>
+   <g id="text_100">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="71.888696" transform="rotate(-0 226.422926 71.888696)">h</text>
+   </g>
+   <g id="text_101">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="71.888696" transform="rotate(-0 236.519654 71.888696)">h</text>
+   </g>
+   <g id="text_102">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="71.888696" transform="rotate(-0 246.616383 71.888696)">h</text>
+   </g>
+   <g id="text_103">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="71.888696" transform="rotate(-0 256.713111 71.888696)">p</text>
+   </g>
+   <g id="text_104">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="71.888696" transform="rotate(-0 266.809839 71.888696)">p</text>
+   </g>
+   <g id="text_105">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="71.888696" transform="rotate(-0 276.906567 71.888696)">p</text>
+   </g>
+   <g id="text_106">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="71.888696" transform="rotate(-0 287.003295 71.888696)">h</text>
+   </g>
+   <g id="text_107">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="71.888696" transform="rotate(-0 297.100023 71.888696)">h</text>
+   </g>
+   <g id="text_108">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="71.888696" transform="rotate(-0 307.196751 71.888696)">p</text>
+   </g>
+   <g id="text_109">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="78.839101" transform="rotate(-0 165.842558 78.839101)">D</text>
+   </g>
+   <g id="text_110">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="78.839101" transform="rotate(-0 175.939286 78.839101)">V</text>
+   </g>
+   <g id="text_111">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="78.839101" transform="rotate(-0 186.036014 78.839101)">A</text>
+   </g>
+   <g id="text_112">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="78.839101" transform="rotate(-0 196.132742 78.839101)">E</text>
+   </g>
+   <g id="text_113">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="78.839101" transform="rotate(-0 206.22947 78.839101)">K</text>
+   </g>
+   <g id="text_114">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="78.839101" transform="rotate(-0 216.326198 78.839101)">N</text>
+   </g>
+   <g id="text_115">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="78.839101" transform="rotate(-0 226.422926 78.839101)">F</text>
+   </g>
+   <g id="text_116">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="78.839101" transform="rotate(-0 236.519654 78.839101)">I</text>
+   </g>
+   <g id="text_117">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="78.839101" transform="rotate(-0 246.616383 78.839101)">L</text>
+   </g>
+   <g id="text_118">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="78.839101" transform="rotate(-0 256.713111 78.839101)">Q</text>
+   </g>
+   <g id="text_119">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="78.839101" transform="rotate(-0 266.809839 78.839101)">R</text>
+   </g>
+   <g id="text_120">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="78.839101" transform="rotate(-0 276.906567 78.839101)">D</text>
+   </g>
+   <g id="text_121">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="78.839101" transform="rotate(-0 287.003295 78.839101)">M</text>
+   </g>
+   <g id="text_122">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="78.839101" transform="rotate(-0 297.100023 78.839101)">V</text>
+   </g>
+   <g id="text_123">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="78.839101" transform="rotate(-0 307.196751 78.839101)">E</text>
+   </g>
+   <g id="text_124">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(223.363014 88.805172)">query 11-25</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(223.039576 93.810641)">target 10-24</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(219.008717 98.799781)">8 of 15 identical</text>
+   </g>
+   <g id="text_125">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="51.31873" transform="rotate(-0 54.778548 51.31873)">Query</text>
+   </g>
+   <g id="text_126">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="58.302416" transform="rotate(-0 54.778548 58.302416)">h/p</text>
+   </g>
+   <g id="text_127">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="72.203227" transform="rotate(-0 54.778548 72.203227)">h/p</text>
+   </g>
+   <g id="text_128">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="79.081914" transform="rotate(-0 54.778548 79.081914)">Target</text>
+   </g>
+   <g id="text_129">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(59.826912 34.418284)">test_chain_regions_spans_a_one_residue_deletion</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(59.826912 40.856097)">target lacks query residue 10</text>
+   </g>
+   <g id="text_130">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 58.87154)">Chain of 2 regions, summed score 6.219 nats, 100 targets</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 65.287978)">E before: 0.619</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 71.634103)">E after: 0.5659</text>
+   </g>
+   <g id="text_131">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="1.44" y="24.72447" transform="rotate(-0 1.44 24.72447)">a</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_4">
+    <path d="M 59.826912 174.801117 
+L 180.98765 174.801117 
+L 180.98765 140.049091 
+L 59.826912 140.049091 
+z
+" clip-path="url(#pa9948f00b8)" style="fill: #56b4e9"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 191.084378 174.801117 
+L 312.245115 174.801117 
+L 312.245115 140.049091 
+L 191.084378 140.049091 
+z
+" clip-path="url(#pa9948f00b8)" style="fill: #56b4e9"/>
+   </g>
+   <g id="text_132">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="144.797418" transform="rotate(-0 64.875277 144.797418)">F</text>
+   </g>
+   <g id="text_133">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="144.797418" transform="rotate(-0 74.972005 144.797418)">E</text>
+   </g>
+   <g id="text_134">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="144.797418" transform="rotate(-0 85.068733 144.797418)">K</text>
+   </g>
+   <g id="text_135">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="144.797418" transform="rotate(-0 95.165461 144.797418)">I</text>
+   </g>
+   <g id="text_136">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="144.797418" transform="rotate(-0 105.262189 144.797418)">L</text>
+   </g>
+   <g id="text_137">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="144.797418" transform="rotate(-0 115.358917 144.797418)">N</text>
+   </g>
+   <g id="text_138">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="144.797418" transform="rotate(-0 125.455645 144.797418)">Q</text>
+   </g>
+   <g id="text_139">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="144.797418" transform="rotate(-0 135.552373 144.797418)">M</text>
+   </g>
+   <g id="text_140">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="144.797418" transform="rotate(-0 145.649101 144.797418)">R</text>
+   </g>
+   <g id="text_141">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="144.797418" transform="rotate(-0 155.74583 144.797418)">V</text>
+   </g>
+   <g id="text_142">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="144.797418" transform="rotate(-0 165.842558 144.797418)">D</text>
+   </g>
+   <g id="text_143">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="144.797418" transform="rotate(-0 175.939286 144.797418)">A</text>
+   </g>
+   <g id="text_144">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="144.797418" transform="rotate(-0 186.036014 144.797418)">F</text>
+   </g>
+   <g id="text_145">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="144.797418" transform="rotate(-0 196.132742 144.797418)">E</text>
+   </g>
+   <g id="text_146">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="144.797418" transform="rotate(-0 206.22947 144.797418)">K</text>
+   </g>
+   <g id="text_147">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="144.797418" transform="rotate(-0 216.326198 144.797418)">N</text>
+   </g>
+   <g id="text_148">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="144.797418" transform="rotate(-0 226.422926 144.797418)">I</text>
+   </g>
+   <g id="text_149">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="144.797418" transform="rotate(-0 236.519654 144.797418)">L</text>
+   </g>
+   <g id="text_150">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="144.797418" transform="rotate(-0 246.616383 144.797418)">M</text>
+   </g>
+   <g id="text_151">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="144.797418" transform="rotate(-0 256.713111 144.797418)">Q</text>
+   </g>
+   <g id="text_152">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="144.797418" transform="rotate(-0 266.809839 144.797418)">R</text>
+   </g>
+   <g id="text_153">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="144.797418" transform="rotate(-0 276.906567 144.797418)">D</text>
+   </g>
+   <g id="text_154">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="144.797418" transform="rotate(-0 287.003295 144.797418)">V</text>
+   </g>
+   <g id="text_155">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="144.797418" transform="rotate(-0 297.100023 144.797418)">A</text>
+   </g>
+   <g id="text_156">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="144.797418" transform="rotate(-0 307.196751 144.797418)">E</text>
+   </g>
+   <g id="text_157">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="151.747824" transform="rotate(-0 64.875277 151.747824)">h</text>
+   </g>
+   <g id="text_158">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="151.747824" transform="rotate(-0 74.972005 151.747824)">p</text>
+   </g>
+   <g id="text_159">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="151.747824" transform="rotate(-0 85.068733 151.747824)">p</text>
+   </g>
+   <g id="text_160">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="151.747824" transform="rotate(-0 95.165461 151.747824)">h</text>
+   </g>
+   <g id="text_161">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="151.747824" transform="rotate(-0 105.262189 151.747824)">h</text>
+   </g>
+   <g id="text_162">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="151.747824" transform="rotate(-0 115.358917 151.747824)">p</text>
+   </g>
+   <g id="text_163">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="151.747824" transform="rotate(-0 125.455645 151.747824)">p</text>
+   </g>
+   <g id="text_164">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="151.747824" transform="rotate(-0 135.552373 151.747824)">h</text>
+   </g>
+   <g id="text_165">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="151.747824" transform="rotate(-0 145.649101 151.747824)">p</text>
+   </g>
+   <g id="text_166">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="151.747824" transform="rotate(-0 155.74583 151.747824)">h</text>
+   </g>
+   <g id="text_167">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="151.747824" transform="rotate(-0 165.842558 151.747824)">p</text>
+   </g>
+   <g id="text_168">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="151.747824" transform="rotate(-0 175.939286 151.747824)">h</text>
+   </g>
+   <g id="text_169">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="151.747824" transform="rotate(-0 186.036014 151.747824)">h</text>
+   </g>
+   <g id="text_170">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="151.747824" transform="rotate(-0 196.132742 151.747824)">p</text>
+   </g>
+   <g id="text_171">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="151.747824" transform="rotate(-0 206.22947 151.747824)">p</text>
+   </g>
+   <g id="text_172">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="151.747824" transform="rotate(-0 216.326198 151.747824)">p</text>
+   </g>
+   <g id="text_173">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="151.747824" transform="rotate(-0 226.422926 151.747824)">h</text>
+   </g>
+   <g id="text_174">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="151.747824" transform="rotate(-0 236.519654 151.747824)">h</text>
+   </g>
+   <g id="text_175">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="151.747824" transform="rotate(-0 246.616383 151.747824)">h</text>
+   </g>
+   <g id="text_176">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="151.747824" transform="rotate(-0 256.713111 151.747824)">p</text>
+   </g>
+   <g id="text_177">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="151.747824" transform="rotate(-0 266.809839 151.747824)">p</text>
+   </g>
+   <g id="text_178">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="151.747824" transform="rotate(-0 276.906567 151.747824)">p</text>
+   </g>
+   <g id="text_179">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="151.747824" transform="rotate(-0 287.003295 151.747824)">h</text>
+   </g>
+   <g id="text_180">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="151.747824" transform="rotate(-0 297.100023 151.747824)">h</text>
+   </g>
+   <g id="text_181">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="151.747824" transform="rotate(-0 307.196751 151.747824)">p</text>
+   </g>
+   <g id="text_182">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="158.698229" transform="rotate(-0 64.875277 158.698229)">|</text>
+   </g>
+   <g id="text_183">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="158.698229" transform="rotate(-0 74.972005 158.698229)">|</text>
+   </g>
+   <g id="text_184">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="158.698229" transform="rotate(-0 85.068733 158.698229)">|</text>
+   </g>
+   <g id="text_185">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="158.698229" transform="rotate(-0 95.165461 158.698229)">|</text>
+   </g>
+   <g id="text_186">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="158.698229" transform="rotate(-0 105.262189 158.698229)">|</text>
+   </g>
+   <g id="text_187">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="158.698229" transform="rotate(-0 115.358917 158.698229)">|</text>
+   </g>
+   <g id="text_188">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="158.698229" transform="rotate(-0 125.455645 158.698229)">|</text>
+   </g>
+   <g id="text_189">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="158.698229" transform="rotate(-0 135.552373 158.698229)">|</text>
+   </g>
+   <g id="text_190">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="158.698229" transform="rotate(-0 145.649101 158.698229)">|</text>
+   </g>
+   <g id="text_191">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="158.698229" transform="rotate(-0 155.74583 158.698229)">|</text>
+   </g>
+   <g id="text_192">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="158.698229" transform="rotate(-0 165.842558 158.698229)">|</text>
+   </g>
+   <g id="text_193">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="158.698229" transform="rotate(-0 175.939286 158.698229)">|</text>
+   </g>
+   <g id="text_194">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="165.648634" transform="rotate(-0 64.875277 165.648634)">h</text>
+   </g>
+   <g id="text_195">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="165.648634" transform="rotate(-0 74.972005 165.648634)">p</text>
+   </g>
+   <g id="text_196">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="165.648634" transform="rotate(-0 85.068733 165.648634)">p</text>
+   </g>
+   <g id="text_197">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="165.648634" transform="rotate(-0 95.165461 165.648634)">h</text>
+   </g>
+   <g id="text_198">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="165.648634" transform="rotate(-0 105.262189 165.648634)">h</text>
+   </g>
+   <g id="text_199">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="165.648634" transform="rotate(-0 115.358917 165.648634)">p</text>
+   </g>
+   <g id="text_200">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="165.648634" transform="rotate(-0 125.455645 165.648634)">p</text>
+   </g>
+   <g id="text_201">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="165.648634" transform="rotate(-0 135.552373 165.648634)">h</text>
+   </g>
+   <g id="text_202">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="165.648634" transform="rotate(-0 145.649101 165.648634)">p</text>
+   </g>
+   <g id="text_203">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="165.648634" transform="rotate(-0 155.74583 165.648634)">h</text>
+   </g>
+   <g id="text_204">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="165.648634" transform="rotate(-0 165.842558 165.648634)">p</text>
+   </g>
+   <g id="text_205">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="165.648634" transform="rotate(-0 175.939286 165.648634)">h</text>
+   </g>
+   <g id="text_206">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="172.59904" transform="rotate(-0 64.875277 172.59904)">F</text>
+   </g>
+   <g id="text_207">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="172.59904" transform="rotate(-0 74.972005 172.59904)">E</text>
+   </g>
+   <g id="text_208">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="172.59904" transform="rotate(-0 85.068733 172.59904)">K</text>
+   </g>
+   <g id="text_209">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="172.59904" transform="rotate(-0 95.165461 172.59904)">I</text>
+   </g>
+   <g id="text_210">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="172.59904" transform="rotate(-0 105.262189 172.59904)">L</text>
+   </g>
+   <g id="text_211">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="172.59904" transform="rotate(-0 115.358917 172.59904)">N</text>
+   </g>
+   <g id="text_212">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="172.59904" transform="rotate(-0 125.455645 172.59904)">Q</text>
+   </g>
+   <g id="text_213">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="172.59904" transform="rotate(-0 135.552373 172.59904)">M</text>
+   </g>
+   <g id="text_214">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="172.59904" transform="rotate(-0 145.649101 172.59904)">R</text>
+   </g>
+   <g id="text_215">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="172.59904" transform="rotate(-0 155.74583 172.59904)">V</text>
+   </g>
+   <g id="text_216">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="172.59904" transform="rotate(-0 165.842558 172.59904)">D</text>
+   </g>
+   <g id="text_217">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="172.59904" transform="rotate(-0 175.939286 172.59904)">A</text>
+   </g>
+   <g id="text_218">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(108.4565 182.56511)">query 1-12</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(108.317437 187.570579)">target 1-12</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(101.506109 192.55972)">12 of 12 identical</text>
+   </g>
+   <g id="text_219">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="158.698229" transform="rotate(-0 196.132742 158.698229)">|</text>
+   </g>
+   <g id="text_220">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="158.698229" transform="rotate(-0 206.22947 158.698229)">|</text>
+   </g>
+   <g id="text_221">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="158.698229" transform="rotate(-0 216.326198 158.698229)">|</text>
+   </g>
+   <g id="text_222">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="158.698229" transform="rotate(-0 226.422926 158.698229)">|</text>
+   </g>
+   <g id="text_223">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="158.698229" transform="rotate(-0 236.519654 158.698229)">|</text>
+   </g>
+   <g id="text_224">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="158.698229" transform="rotate(-0 246.616383 158.698229)">|</text>
+   </g>
+   <g id="text_225">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="158.698229" transform="rotate(-0 256.713111 158.698229)">|</text>
+   </g>
+   <g id="text_226">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="158.698229" transform="rotate(-0 266.809839 158.698229)">|</text>
+   </g>
+   <g id="text_227">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="158.698229" transform="rotate(-0 276.906567 158.698229)">|</text>
+   </g>
+   <g id="text_228">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="158.698229" transform="rotate(-0 287.003295 158.698229)">|</text>
+   </g>
+   <g id="text_229">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="158.698229" transform="rotate(-0 297.100023 158.698229)">|</text>
+   </g>
+   <g id="text_230">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="158.698229" transform="rotate(-0 307.196751 158.698229)">|</text>
+   </g>
+   <g id="text_231">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="165.648634" transform="rotate(-0 196.132742 165.648634)">p</text>
+   </g>
+   <g id="text_232">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="165.648634" transform="rotate(-0 206.22947 165.648634)">p</text>
+   </g>
+   <g id="text_233">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="165.648634" transform="rotate(-0 216.326198 165.648634)">p</text>
+   </g>
+   <g id="text_234">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="165.648634" transform="rotate(-0 226.422926 165.648634)">h</text>
+   </g>
+   <g id="text_235">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="165.648634" transform="rotate(-0 236.519654 165.648634)">h</text>
+   </g>
+   <g id="text_236">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="165.648634" transform="rotate(-0 246.616383 165.648634)">h</text>
+   </g>
+   <g id="text_237">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="165.648634" transform="rotate(-0 256.713111 165.648634)">p</text>
+   </g>
+   <g id="text_238">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="165.648634" transform="rotate(-0 266.809839 165.648634)">p</text>
+   </g>
+   <g id="text_239">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="165.648634" transform="rotate(-0 276.906567 165.648634)">p</text>
+   </g>
+   <g id="text_240">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="165.648634" transform="rotate(-0 287.003295 165.648634)">h</text>
+   </g>
+   <g id="text_241">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="165.648634" transform="rotate(-0 297.100023 165.648634)">h</text>
+   </g>
+   <g id="text_242">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="165.648634" transform="rotate(-0 307.196751 165.648634)">p</text>
+   </g>
+   <g id="text_243">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="172.59904" transform="rotate(-0 196.132742 172.59904)">K</text>
+   </g>
+   <g id="text_244">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="172.59904" transform="rotate(-0 206.22947 172.59904)">N</text>
+   </g>
+   <g id="text_245">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="172.59904" transform="rotate(-0 216.326198 172.59904)">Q</text>
+   </g>
+   <g id="text_246">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="172.59904" transform="rotate(-0 226.422926 172.59904)">F</text>
+   </g>
+   <g id="text_247">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="172.59904" transform="rotate(-0 236.519654 172.59904)">I</text>
+   </g>
+   <g id="text_248">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="172.59904" transform="rotate(-0 246.616383 172.59904)">L</text>
+   </g>
+   <g id="text_249">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="172.59904" transform="rotate(-0 256.713111 172.59904)">R</text>
+   </g>
+   <g id="text_250">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="172.59904" transform="rotate(-0 266.809839 172.59904)">D</text>
+   </g>
+   <g id="text_251">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="172.59904" transform="rotate(-0 276.906567 172.59904)">E</text>
+   </g>
+   <g id="text_252">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="172.59904" transform="rotate(-0 287.003295 172.59904)">M</text>
+   </g>
+   <g id="text_253">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="172.59904" transform="rotate(-0 297.100023 172.59904)">V</text>
+   </g>
+   <g id="text_254">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="172.59904" transform="rotate(-0 307.196751 172.59904)">K</text>
+   </g>
+   <g id="text_255">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(238.323731 182.56511)">query 14-25</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(238.184668 187.570579)">target 14-25</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(234.153809 192.55972)">0 of 12 identical</text>
+   </g>
+   <g id="text_256">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="145.078668" transform="rotate(-0 54.778548 145.078668)">Query</text>
+   </g>
+   <g id="text_257">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="152.062355" transform="rotate(-0 54.778548 152.062355)">h/p</text>
+   </g>
+   <g id="text_258">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="165.963165" transform="rotate(-0 54.778548 165.963165)">h/p</text>
+   </g>
+   <g id="text_259">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="172.841852" transform="rotate(-0 54.778548 172.841852)">Target</text>
+   </g>
+   <g id="text_260">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(59.826912 128.111847)">test_search_chains_regions_when_asked</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(59.826912 134.616035)">residue 13 changed from h to p</text>
+   </g>
+   <g id="text_261">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 152.631479)">Chain of 2 regions, summed score 10.634 nats, 1 target</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 159.047916)">E before: 0.0001281</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 165.394041)">E after: 0.000121</text>
+   </g>
+   <g id="text_262">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="1.44" y="118.484408" transform="rotate(-0 1.44 118.484408)">b</text>
+   </g>
+  </g>
+  <g id="axes_3">
+   <g id="patch_6">
+    <path d="M 90.117097 268.561056 
+L 120.407281 268.561056 
+L 120.407281 233.809029 
+L 90.117097 233.809029 
+z
+" clip-path="url(#p21f7c6a180)" style="fill: #dddddd"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 130.504009 268.561056 
+L 180.98765 268.561056 
+L 180.98765 233.809029 
+L 130.504009 233.809029 
+z
+" clip-path="url(#p21f7c6a180)" style="fill: #56b4e9"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 191.084378 268.561056 
+L 241.568018 268.561056 
+L 241.568018 233.809029 
+L 191.084378 233.809029 
+z
+" clip-path="url(#p21f7c6a180)" style="fill: #56b4e9"/>
+   </g>
+   <g id="text_263">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="238.557357" transform="rotate(-0 64.875277 238.557357)">F</text>
+   </g>
+   <g id="text_264">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="238.557357" transform="rotate(-0 74.972005 238.557357)">E</text>
+   </g>
+   <g id="text_265">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="238.557357" transform="rotate(-0 85.068733 238.557357)">K</text>
+   </g>
+   <g id="text_266">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="238.557357" transform="rotate(-0 95.165461 238.557357)">I</text>
+   </g>
+   <g id="text_267">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="238.557357" transform="rotate(-0 105.262189 238.557357)">L</text>
+   </g>
+   <g id="text_268">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="238.557357" transform="rotate(-0 115.358917 238.557357)">N</text>
+   </g>
+   <g id="text_269">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="238.557357" transform="rotate(-0 125.455645 238.557357)">Q</text>
+   </g>
+   <g id="text_270">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="238.557357" transform="rotate(-0 135.552373 238.557357)">M</text>
+   </g>
+   <g id="text_271">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="238.557357" transform="rotate(-0 145.649101 238.557357)">R</text>
+   </g>
+   <g id="text_272">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="238.557357" transform="rotate(-0 155.74583 238.557357)">V</text>
+   </g>
+   <g id="text_273">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="238.557357" transform="rotate(-0 165.842558 238.557357)">D</text>
+   </g>
+   <g id="text_274">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="238.557357" transform="rotate(-0 175.939286 238.557357)">A</text>
+   </g>
+   <g id="text_275">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="238.557357" transform="rotate(-0 186.036014 238.557357)">F</text>
+   </g>
+   <g id="text_276">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="238.557357" transform="rotate(-0 196.132742 238.557357)">E</text>
+   </g>
+   <g id="text_277">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="238.557357" transform="rotate(-0 206.22947 238.557357)">K</text>
+   </g>
+   <g id="text_278">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="238.557357" transform="rotate(-0 216.326198 238.557357)">N</text>
+   </g>
+   <g id="text_279">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="238.557357" transform="rotate(-0 226.422926 238.557357)">I</text>
+   </g>
+   <g id="text_280">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="238.557357" transform="rotate(-0 236.519654 238.557357)">L</text>
+   </g>
+   <g id="text_281">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="238.557357" transform="rotate(-0 246.616383 238.557357)">M</text>
+   </g>
+   <g id="text_282">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="238.557357" transform="rotate(-0 256.713111 238.557357)">Q</text>
+   </g>
+   <g id="text_283">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="238.557357" transform="rotate(-0 266.809839 238.557357)">R</text>
+   </g>
+   <g id="text_284">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="238.557357" transform="rotate(-0 276.906567 238.557357)">D</text>
+   </g>
+   <g id="text_285">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="238.557357" transform="rotate(-0 287.003295 238.557357)">V</text>
+   </g>
+   <g id="text_286">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="238.557357" transform="rotate(-0 297.100023 238.557357)">A</text>
+   </g>
+   <g id="text_287">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="238.557357" transform="rotate(-0 307.196751 238.557357)">E</text>
+   </g>
+   <g id="text_288">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="64.875277" y="245.507762" transform="rotate(-0 64.875277 245.507762)">h</text>
+   </g>
+   <g id="text_289">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="74.972005" y="245.507762" transform="rotate(-0 74.972005 245.507762)">p</text>
+   </g>
+   <g id="text_290">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="85.068733" y="245.507762" transform="rotate(-0 85.068733 245.507762)">p</text>
+   </g>
+   <g id="text_291">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="245.507762" transform="rotate(-0 95.165461 245.507762)">h</text>
+   </g>
+   <g id="text_292">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="245.507762" transform="rotate(-0 105.262189 245.507762)">h</text>
+   </g>
+   <g id="text_293">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="245.507762" transform="rotate(-0 115.358917 245.507762)">p</text>
+   </g>
+   <g id="text_294">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="125.455645" y="245.507762" transform="rotate(-0 125.455645 245.507762)">p</text>
+   </g>
+   <g id="text_295">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="245.507762" transform="rotate(-0 135.552373 245.507762)">h</text>
+   </g>
+   <g id="text_296">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="245.507762" transform="rotate(-0 145.649101 245.507762)">p</text>
+   </g>
+   <g id="text_297">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="245.507762" transform="rotate(-0 155.74583 245.507762)">h</text>
+   </g>
+   <g id="text_298">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="245.507762" transform="rotate(-0 165.842558 245.507762)">p</text>
+   </g>
+   <g id="text_299">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="245.507762" transform="rotate(-0 175.939286 245.507762)">h</text>
+   </g>
+   <g id="text_300">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="186.036014" y="245.507762" transform="rotate(-0 186.036014 245.507762)">h</text>
+   </g>
+   <g id="text_301">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="245.507762" transform="rotate(-0 196.132742 245.507762)">p</text>
+   </g>
+   <g id="text_302">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="245.507762" transform="rotate(-0 206.22947 245.507762)">p</text>
+   </g>
+   <g id="text_303">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="245.507762" transform="rotate(-0 216.326198 245.507762)">p</text>
+   </g>
+   <g id="text_304">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="245.507762" transform="rotate(-0 226.422926 245.507762)">h</text>
+   </g>
+   <g id="text_305">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="245.507762" transform="rotate(-0 236.519654 245.507762)">h</text>
+   </g>
+   <g id="text_306">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="246.616383" y="245.507762" transform="rotate(-0 246.616383 245.507762)">h</text>
+   </g>
+   <g id="text_307">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="256.713111" y="245.507762" transform="rotate(-0 256.713111 245.507762)">p</text>
+   </g>
+   <g id="text_308">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="266.809839" y="245.507762" transform="rotate(-0 266.809839 245.507762)">p</text>
+   </g>
+   <g id="text_309">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="276.906567" y="245.507762" transform="rotate(-0 276.906567 245.507762)">p</text>
+   </g>
+   <g id="text_310">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="287.003295" y="245.507762" transform="rotate(-0 287.003295 245.507762)">h</text>
+   </g>
+   <g id="text_311">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="297.100023" y="245.507762" transform="rotate(-0 297.100023 245.507762)">h</text>
+   </g>
+   <g id="text_312">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="307.196751" y="245.507762" transform="rotate(-0 307.196751 245.507762)">p</text>
+   </g>
+   <g id="text_313">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="252.458167" transform="rotate(-0 95.165461 252.458167)">|</text>
+   </g>
+   <g id="text_314">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="252.458167" transform="rotate(-0 105.262189 252.458167)">|</text>
+   </g>
+   <g id="text_315">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="252.458167" transform="rotate(-0 115.358917 252.458167)">|</text>
+   </g>
+   <g id="text_316">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="259.408573" transform="rotate(-0 95.165461 259.408573)">h</text>
+   </g>
+   <g id="text_317">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="259.408573" transform="rotate(-0 105.262189 259.408573)">h</text>
+   </g>
+   <g id="text_318">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="259.408573" transform="rotate(-0 115.358917 259.408573)">p</text>
+   </g>
+   <g id="text_319">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="95.165461" y="266.358978" transform="rotate(-0 95.165461 266.358978)">I</text>
+   </g>
+   <g id="text_320">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="105.262189" y="266.358978" transform="rotate(-0 105.262189 266.358978)">L</text>
+   </g>
+   <g id="text_321">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="115.358917" y="266.358978" transform="rotate(-0 115.358917 266.358978)">N</text>
+   </g>
+   <g id="text_322">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(94.701642 276.325049)">query 4-6</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(94.56258 281.330518)">target 4-6</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(89.141486 286.319658)">3 of 3 identical</text>
+   </g>
+   <g id="text_323">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="252.458167" transform="rotate(-0 135.552373 252.458167)">|</text>
+   </g>
+   <g id="text_324">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="252.458167" transform="rotate(-0 145.649101 252.458167)">|</text>
+   </g>
+   <g id="text_325">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="252.458167" transform="rotate(-0 155.74583 252.458167)">|</text>
+   </g>
+   <g id="text_326">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="252.458167" transform="rotate(-0 165.842558 252.458167)">|</text>
+   </g>
+   <g id="text_327">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="252.458167" transform="rotate(-0 175.939286 252.458167)">|</text>
+   </g>
+   <g id="text_328">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="259.408573" transform="rotate(-0 135.552373 259.408573)">h</text>
+   </g>
+   <g id="text_329">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="259.408573" transform="rotate(-0 145.649101 259.408573)">p</text>
+   </g>
+   <g id="text_330">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="259.408573" transform="rotate(-0 155.74583 259.408573)">h</text>
+   </g>
+   <g id="text_331">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="259.408573" transform="rotate(-0 165.842558 259.408573)">p</text>
+   </g>
+   <g id="text_332">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="259.408573" transform="rotate(-0 175.939286 259.408573)">h</text>
+   </g>
+   <g id="text_333">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="135.552373" y="266.358978" transform="rotate(-0 135.552373 266.358978)">M</text>
+   </g>
+   <g id="text_334">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="145.649101" y="266.358978" transform="rotate(-0 145.649101 266.358978)">Q</text>
+   </g>
+   <g id="text_335">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="155.74583" y="266.358978" transform="rotate(-0 155.74583 266.358978)">V</text>
+   </g>
+   <g id="text_336">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="165.842558" y="266.358978" transform="rotate(-0 165.842558 266.358978)">R</text>
+   </g>
+   <g id="text_337">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="175.939286" y="266.358978" transform="rotate(-0 175.939286 266.358978)">A</text>
+   </g>
+   <g id="text_338">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(143.795048 276.325049)">query 8-12</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(143.840361 281.330518)">target 7-11</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(139.625126 286.319658)">3 of 5 identical</text>
+   </g>
+   <g id="text_339">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="252.458167" transform="rotate(-0 196.132742 252.458167)">|</text>
+   </g>
+   <g id="text_340">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="252.458167" transform="rotate(-0 206.22947 252.458167)">|</text>
+   </g>
+   <g id="text_341">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="252.458167" transform="rotate(-0 216.326198 252.458167)">|</text>
+   </g>
+   <g id="text_342">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="252.458167" transform="rotate(-0 226.422926 252.458167)">|</text>
+   </g>
+   <g id="text_343">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="252.458167" transform="rotate(-0 236.519654 252.458167)">|</text>
+   </g>
+   <g id="text_344">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="259.408573" transform="rotate(-0 196.132742 259.408573)">p</text>
+   </g>
+   <g id="text_345">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="259.408573" transform="rotate(-0 206.22947 259.408573)">p</text>
+   </g>
+   <g id="text_346">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="259.408573" transform="rotate(-0 216.326198 259.408573)">p</text>
+   </g>
+   <g id="text_347">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="259.408573" transform="rotate(-0 226.422926 259.408573)">h</text>
+   </g>
+   <g id="text_348">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="259.408573" transform="rotate(-0 236.519654 259.408573)">h</text>
+   </g>
+   <g id="text_349">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="196.132742" y="266.358978" transform="rotate(-0 196.132742 266.358978)">D</text>
+   </g>
+   <g id="text_350">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="206.22947" y="266.358978" transform="rotate(-0 206.22947 266.358978)">E</text>
+   </g>
+   <g id="text_351">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="216.326198" y="266.358978" transform="rotate(-0 216.326198 266.358978)">K</text>
+   </g>
+   <g id="text_352">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="226.422926" y="266.358978" transform="rotate(-0 226.422926 266.358978)">F</text>
+   </g>
+   <g id="text_353">
+    <text style="font-size: 6px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="236.519654" y="266.358978" transform="rotate(-0 236.519654 266.358978)">I</text>
+   </g>
+   <g id="text_354">
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(202.985183 276.325049)">query 14-18</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(202.84612 281.330518)">target 12-16</text>
+    <text style="font-size: 5px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(200.205495 286.319658)">0 of 5 identical</text>
+   </g>
+   <g id="text_355">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="238.838607" transform="rotate(-0 54.778548 238.838607)">Query</text>
+   </g>
+   <g id="text_356">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="245.822293" transform="rotate(-0 54.778548 245.822293)">h/p</text>
+   </g>
+   <g id="text_357">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="259.723104" transform="rotate(-0 54.778548 259.723104)">h/p</text>
+   </g>
+   <g id="text_358">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="54.778548" y="266.60179" transform="rotate(-0 54.778548 266.60179)">Target</text>
+   </g>
+   <g id="text_359">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(59.826912 221.938161)">test_chain_regions_lets_the_closing_region_join_after_a_weak_end_is_dropped</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(59.826912 228.375973)">target lacks query residues 7 and 13</text>
+   </g>
+   <g id="text_360">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 246.391417)">Chain of 2 regions, summed score 8.200 nats, 100 targets</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 252.807855)">E before: 0.1126</text>
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(327.390207 259.15398)">E after: 0.1047</text>
+   </g>
+   <g id="text_361">
+    <text style="font-weight: 700; font-size: 8px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="1.44" y="212.244347" transform="rotate(-0 1.44 212.244347)">c</text>
+   </g>
+  </g>
+  <g id="legend_1">
+   <g id="patch_9">
+    <path d="M 109.514682 8.494688 
+L 116.714682 8.494688 
+L 116.714682 4.294688 
+L 109.514682 4.294688 
+z
+" style="fill: #56b4e9"/>
+   </g>
+   <g id="text_362">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="119.114682" y="8.494688" transform="rotate(-0 119.114682 8.494688)">matched region in the chain</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 198.822807 8.494688 
+L 206.022807 8.494688 
+L 206.022807 4.294688 
+L 198.822807 4.294688 
+z
+" style="fill: #dddddd"/>
+   </g>
+   <g id="text_363">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="208.422807" y="8.494688" transform="rotate(-0 208.422807 8.494688)">matched region written on its own</text>
+   </g>
+   <g id="line2d_1">
+    <defs>
+     <path id="m51e6b5b658" d="M 0 2.5 
+L 0 -2.5 
+" style="stroke: #000000"/>
+    </defs>
+    <g>
+     <use xlink:href="#m51e6b5b658" x="307.39562" y="6.394688" style="stroke: #000000"/>
+    </g>
+   </g>
+   <g id="text_364">
+    <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="313.39562" y="8.494688" transform="rotate(-0 313.39562 8.494688)">same class: h hydrophobic, p polar</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pc2c586e489">
+   <rect x="19.44" y="30.30322" width="494.739677" height="76.454458"/>
+  </clipPath>
+  <clipPath id="pa9948f00b8">
+   <rect x="19.44" y="124.063158" width="494.739677" height="76.454458"/>
+  </clipPath>
+  <clipPath id="p21f7c6a180">
+   <rect x="19.44" y="217.823097" width="494.739677" height="76.454458"/>
+  </clipPath>
+ </defs>
+</svg>
