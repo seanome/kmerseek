@@ -20,6 +20,12 @@ PAIRS = {
     ("yeast_shuffled", "chain100", "old"): [3, 6, 11, 13],
     ("yeast_shuffled", "chain100", "new"): [1, 6, 10, 15],
 }
+# Every other search with shuffled queries has one pair for each target length, but for these.
+OTHER_PAIRS = {
+    ("protein20", 10.0, "ecoli_shuffled", "chain100", "old"): [3, 1, 2, 1],
+    ("protein20", 10.0, "ecoli_shuffled", "chain100", "new"): [2, 1, 1, 3],
+    ("gbmr4", 1.0, "yeast_shuffled", "chain100", "old"): [1, 1, 1, 3],
+}
 EXPECTED = {
     "ecoli_shuffled": [2.0, 4.0, 6.0, 8.0],
     "yeast_shuffled": [4.0, 6.0, 4.0, 6.0],
@@ -27,14 +33,17 @@ EXPECTED = {
 
 
 def write_counts(path):
-    """Two alphabets: gbmr4 with PAIRS, protein20 with one pair everywhere. The rows at
+    """Two alphabets: gbmr4 with PAIRS, protein20 with OTHER_PAIRS. The rows at
     E <= 0.001 and the real queries, with no expected number, must not be counted."""
     rows = []
     for alphabet in ("protein20", "gbmr4"):
         for (query, mode, build), pairs in PAIRS.items():
             for cutoff, scale in ((10.0, 1.0), (1.0, 0.1), (0.001, 0.0001)):
                 for i, length in enumerate(LENGTHS):
-                    n = pairs[i] if alphabet == "gbmr4" and cutoff == 10.0 else 1
+                    setting = (alphabet, cutoff, query, mode, build)
+                    n = OTHER_PAIRS.get(setting, [1] * 4)[i]
+                    if alphabet == "gbmr4" and cutoff == 10.0:
+                        n = pairs[i]
                     if cutoff == 0.001:
                         n = 1000
                     expected = EXPECTED[query][i] * scale
@@ -96,11 +105,23 @@ def test_tables_of_hand_made_counts(tmp_path, capsys):
     assert values(table2, "added_old_if_by_share") == [1.5, 2.5, 2.5, 3.5]
     assert values(table2, "added_new_if_by_share") == [1.35, 2.25, 2.25, 3.15]
 
-    # "all" adds the two alphabets: protein20 has 1 pair in each of the two searches.
+    # Both builds below the expected number: the one with more pairs is closer.
+    below = rows("table1_total_pairs.tsv", "protein20", 10.0, "chain100")
+    assert values(below, "expected") == [6.0, 10.0, 10.0, 14.0]
+    assert below["pairs_old"].to_list() == [4, 2, 3, 2]
+    assert below["pairs_new"].to_list() == [3, 2, 2, 4]
+    assert below["new_is_closer"].to_list() == ["no", "same", "no", "yes"]
+
+    # At E <= 1 only the old build adds pairs, all to the longest targets.
+    one = rows("table2_added_pairs.tsv", "gbmr4", 1.0, "chain100")
+    assert one["added_old"].to_list() == [0, 0, 0, 2]
+    assert values(one, "added_old_if_by_share") == [0.3, 0.5, 0.5, 0.7]
+
+    # "all" adds the two alphabets.
     both = rows("table1_total_pairs.tsv", "all", 10.0, "chain100")
     assert values(both, "expected") == [12.0, 20.0, 20.0, 28.0]
     assert both["pairs_nochain"].to_list() == [7, 12, 17, 22]
-    assert both["pairs_new"].to_list() == [8, 14, 19, 26]
+    assert both["pairs_new"].to_list() == [9, 14, 19, 28]
     low = rows("table1_total_pairs.tsv", "all", 1.0, "chain30")
     assert low["pairs_old"].to_list() == [4, 4, 4, 4]
 
@@ -115,4 +136,13 @@ def test_tables_of_hand_made_counts(tmp_path, capsys):
     printed = capsys.readouterr().out.splitlines()
     assert "gbmr4\t10.0\tchain100\t17.2000\t0.3757" in printed
     assert "gbmr4\t10.0\tchain30\tnot defined\t1.8571" in printed
-    assert len(pl.read_csv(tmp_path / "table1_total_pairs.tsv", separator="\t")) == 48
+    assert printed[0] == "alphabet\tcutoff\tmode\tdistance_old\tdistance_new"
+    for name in ("table1_total_pairs.tsv", "table2_added_pairs.tsv"):
+        table = pl.read_csv(tmp_path / name, separator="\t")
+        assert table.select("alphabet", "cutoff", "mode", "target_length").rows() == [
+            (alphabet, cutoff, mode, length)
+            for alphabet in ("gbmr4", "protein20", "all")
+            for cutoff in (10.0, 1.0)
+            for mode in ("chain30", "chain100")
+            for length in LENGTHS
+        ]

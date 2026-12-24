@@ -9,8 +9,10 @@ setting and target length. It writes, into the same folder:
   table2_added_pairs.tsv   pairs that chaining added, against the same number of added pairs
                            spread over the target lengths as the expected pairs are
 and prints how far each build's added pairs are from that spread: the sum over the four lengths of
-(added - added_if_by_share)^2 / added_if_by_share. It is not a test statistic: one query can be
-in many pairs, so the pairs are not independent.
+(added - added_if_by_share)^2 / added_if_by_share. It also grows with the number of added pairs:
+twice as many with the same shares give twice the distance, so read it next to added_old and
+added_new. It is not a test statistic: one query can be in many pairs, so the pairs are not
+independent.
 
 Usage: summarise_proteome_chains.py <folder>
 """
@@ -22,6 +24,7 @@ import polars as pl
 
 LENGTHS = ("1-200", "201-400", "401-800", "801+")
 CUTOFFS = (10.0, 1.0)
+QUERIES = ["ecoli_shuffled", "yeast_shuffled"]
 MODES = ("chain30", "chain100")
 GROUP = ["alphabet", "cutoff", "mode"]
 KEYS = ["alphabet", "cutoff", "target_length"]
@@ -42,14 +45,21 @@ def read_counts(path):
         not counts.select(setting).is_duplicated().any()
     ), "a setting is counted twice"
     settings = counts.group_by("alphabet").agg(pl.len().alias("rows"))
-    n_queries = counts["query"].n_unique()
-    wanted = n_queries * (len(MODES) + 1) * 2 * len(LENGTHS) * len(CUTOFFS)
+    searched = sorted(counts["query"].unique())
+    assert searched == QUERIES, f"shuffled queries are {searched}, not {QUERIES}"
+    wanted = len(QUERIES) * (len(MODES) + 1) * 2 * len(LENGTHS) * len(CUTOFFS)
     assert (
         settings["rows"] == wanted
     ).all(), f"an alphabet does not have {wanted} rows"
     assert (
         counts["expected"].null_count() == 0
     ), "a shuffled search has no expected number"
+    plain = counts.filter(pl.col("mode") == "nochain").group_by(
+        setting[:2] + setting[4:]
+    )
+    assert (
+        plain.agg(pl.col("pairs").n_unique())["pairs"] == 1
+    ).all(), "the builds differ without chaining"
     return pl.concat([counts, counts.with_columns(pl.lit("all").alias("alphabet"))])
 
 
