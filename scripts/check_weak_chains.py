@@ -18,8 +18,10 @@ one after another (each starting after the previous one ends, on both proteins) 
 chain's start to its end and whose t gives the written E-value. Then it compares, for r
 members:
 
-* the chance the build uses, times the number of targets, which equals the chained row's
-  E-value by the choice of members above: `exact` (kmerseek after 0.6.1) or `large_t` (up to
+* the chance the build uses, times the database's size over the target's, which equals the
+  chained row's E-value by the choice of members above. The size is `residues`, the residues in
+  the database over the target's length (this version), or `targets`, the number of targets (up
+  to PR 185). The chance is `exact` (kmerseek after 0.6.1) or `large_t` (up to
   0.6.1, e^-t t^(r-1) / (r! (r-1)!)), both from chain_chance.py;
 * the large-t form's E-value, whichever the build uses;
 * the true chance that unrelated sequences give r regions, each with a summed-score term above
@@ -31,8 +33,10 @@ members:
 
 With `exact`, the script exits non-zero if any E-value above 0.01 is more than 5 standard
 errors of the draws from the true chance's, or if no chain is common enough to compare. With
-either chance it does so when a search holds no chain, or when a chained row's region_ka_evalue
-or region_ka_bits does not follow from its region_evalue.
+`residues` it does so when a chain's E-value is above the lowest one its regions have alone,
+at the chain's own database size (`e_best_region`). With either chance it does so when a search
+holds no chain, or when a chained row's region_ka_evalue or region_ka_bits does not follow from
+its region_evalue.
 
 It does this for every chain in the searches at gap 30 and gap 100, and writes one row per
 chain, sorted by alphabet, setting, t, query, target and start: summed score, written E-value,
@@ -45,15 +49,19 @@ written when there is none. If no chain at all is rebuilt, the out TSV is not wr
 files of an earlier run with the same out TSV are deleted first.
 
 The true chance comes from 4 million draws, so the smallest E-value it can give above 0 is one
-draw times the number of targets: 525 / 4,000,000, about 1.3e-4. An `e_true` of 0 means that no
+draw times the size factor: 1.3e-4 for 525 targets under `targets`. An `e_true` of 0 means that no
 draw summed to t or more, not that the E-value is 0. Values are written unrounded, because
 rounding to 4 decimals would turn a small E-value into 0.
 
 Usage: check_weak_chains.py <folder with the CSVs> <query FASTA> <decoy FASTA> <out TSV>
-           [<build: new or old> <chance: exact or large_t>]     (default: new exact)
+           [<build: new or old> <chance: exact or large_t> <size: residues or targets>]
+           (default: new exact residues)
+
+The table of PR 185's check, docs/chain-evalue/check_56889584_chains.tsv, came from `new exact
+targets`, without the column `e_best_region`.
 
 The table of the 0.6.1 release check, docs/release-0.6.1/check_56844794_chains.tsv, was written
-by this script as of release 0.6.1; `new large_t` on that check's CSVs gives its values.
+by this script as of release 0.6.1; `new large_t targets` on that check's CSVs gives its values.
 """
 
 import itertools
@@ -70,6 +78,12 @@ from chain_chance import exact_p, large_t_p
 ALPHABETS = [("hp_lehninger2", 15), ("gbmr4", 10), ("protein20", 5)]
 CAP = 10.0
 CHANCES = {"exact": exact_p, "large_t": large_t_p}
+# How many times the pair's own search size the database is, for a chained row.
+SIZES = {
+    "residues": lambda chain, length: sum(length.values())
+    / length[chain["target_name"]],
+    "targets": lambda chain, length: chain["db_n_targets"],
+}
 N_DRAWS = 4_000_000
 # Draws measure an E-value only where enough of them reach the sum, and may be off by chance.
 MIN_E_MEASURED, MAX_STANDARD_ERRORS = 0.01, 5
@@ -82,13 +96,14 @@ SCHEMA = {
     "target_name": pl.String,
     **{c: pl.Int64 for c in SPAN},
     "region_n_chained": pl.Int64,
-    "db_n_targets": pl.Int64,
+    "size_factor": pl.Float64,
     "region_evalue": pl.Float64,
     "e_without_chaining": pl.Float64,
     "t": pl.Float64,
     "e_large_t": pl.Float64,
     "e_true": pl.Float64,
     "e_old": pl.Float64,
+    "e_best_region": pl.Float64,
 }
 SORT = ["alphabet", "mode", "t", "query_name", "target_name", "region_start"]
 
@@ -163,10 +178,11 @@ def runs_from_start_to_end(members, chain):
     )
 
 
-def member_t(chain, rows, chance):
-    """The chain's summed score t from its members among `rows` (those inside its span, in
-    query order); None when no set of members, or more than one t, gives its E-value."""
-    r, n, e = chain["region_n_chained"], chain["db_n_targets"], chain["region_evalue"]
+def member_terms(chain, rows, chance, size):
+    """The terms x of the chain's members among `rows` (those inside its span, in query order);
+    None when no set of members, or more than one, gives its E-value at `size` times the
+    pair's own search size."""
+    r, e = chain["region_n_chained"], chain["region_evalue"]
     found = set()
     for members in itertools.combinations(rows, r):
         # chain_regions joins a region only when its own term is above 0.
@@ -174,9 +190,9 @@ def member_t(chain, rows, chance):
             continue
         if not runs_from_start_to_end(members, chain):
             continue
-        t = sum(m["x"] for m in members)
-        if math.isclose(chance(t, r) * n, e, rel_tol=1e-6):
-            found.add(t)
+        terms = tuple(m["x"] for m in members)
+        if math.isclose(chance(sum(terms), r) * size, e, rel_tol=1e-6):
+            found.add(terms)
     return found.pop() if len(found) == 1 else None
 
 
@@ -184,16 +200,16 @@ def largest_gap_in_standard_errors(table):
     """Largest distance between a chain's E-value and the draws', in standard errors of the
     draws, over the chains common enough for the draws to measure; and how many those are.
     """
-    p = pl.col("region_evalue") / pl.col("db_n_targets")
-    gap = (pl.col("e_true") / pl.col("db_n_targets") - p).abs()
+    p = pl.col("region_evalue") / pl.col("size_factor")
+    gap = (pl.col("e_true") / pl.col("size_factor") - p).abs()
     measured = table.filter(pl.col("region_evalue") > MIN_E_MEASURED)
     errors = measured.select((gap / (p * (1 - p) / N_DRAWS).sqrt()).max()).item()
     return errors or 0.0, measured.height
 
 
-def ka_columns_agree(chain, length):
+def ka_columns_agree(chain, length, size):
     """Whether a chained row's region_ka_evalue is its region_evalue, and its region_ka_bits the
-    bits of that E-value: (ln(m n_t) - ln(E / number of targets)) / ln 2, or 0 when negative.
+    bits of that E-value: (ln(m n_t) - ln(E / size)) / ln 2, or 0 when negative.
     """
     e = chain["region_evalue"]
     if chain["region_ka_evalue"] != e:
@@ -201,11 +217,11 @@ def ka_columns_agree(chain, length):
     if e < 1e-300:  # too close to 0 to keep all its digits
         return True
     ln_mn = math.log(length[chain["query_name"]] * length[chain["target_name"]])
-    bits = max((ln_mn - math.log(e / chain["db_n_targets"])) / math.log(2), 0)
+    bits = max((ln_mn - math.log(e / size)) / math.log(2), 0)
     return math.isclose(chain["region_ka_bits"], bits, rel_tol=1e-9, abs_tol=1e-9)
 
 
-def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
+def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance, size_of):
     """Every chained row of one search, with its summed score t rebuilt from its members, and
     the chained rows whose members could not be found."""
     base = f"{folder}/{alphabet}.k{k}.{build}"
@@ -225,16 +241,21 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
     for chain in chained.iter_rows(named=True):
         key = (chain["query_name"], chain["target_name"])
         rows = [x for x in by_pair[key] if inside(x, chain)]
-        n_wrong_ka += not ka_columns_agree(chain, length)
-        t = member_t(chain, rows, chance)
+        size = size_of(chain, length)
+        n_wrong_ka += not ka_columns_agree(chain, length, size)
+        terms = member_terms(chain, rows, chance, size)
         record = {c: chain[c] for c in SCHEMA if c in chain}
-        record.update(alphabet=alphabet, mode=mode, e_without_chaining=best[key], t=t)
-        if t is None:
+        record.update(
+            alphabet=alphabet, mode=mode, size_factor=size, e_without_chaining=best[key]
+        )
+        if terms is None:
             left_out.append(record)
         else:
-            r, n = chain["region_n_chained"], chain["db_n_targets"]
-            record["e_large_t"] = large_t_p(t, r) * n
-            record["e_true"] = true_p(t, r, sums_by_r) * n
+            r, t = chain["region_n_chained"], sum(terms)
+            record["t"] = t
+            record["e_large_t"] = large_t_p(t, r) * size
+            record["e_true"] = true_p(t, r, sums_by_r) * size
+            record["e_best_region"] = math.exp(-max(terms)) * size
             record["e_old"] = e_old.get(tuple(chain[c] for c in key_columns))
             found.append(record)
     return (
@@ -244,7 +265,9 @@ def chains(folder, alphabet, k, mode, length, sums_by_r, build, chance):
     )
 
 
-def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
+def main(
+    folder, queries, decoys, out_tsv, build="new", chance="exact", size="residues"
+):
     left_out_tsv = str(out_tsv).removesuffix(".tsv") + "_left_out.tsv"
     for path in (out_tsv, left_out_tsv):  # an earlier run's tables
         Path(path).unlink(missing_ok=True)
@@ -255,7 +278,15 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
     for alphabet, k in ALPHABETS:
         for mode in ("chain30", "chain100"):
             left_out, table, n_wrong_ka = chains(
-                folder, alphabet, k, mode, length, sums_by_r, build, CHANCES[chance]
+                folder,
+                alphabet,
+                k,
+                mode,
+                length,
+                sums_by_r,
+                build,
+                CHANCES[chance],
+                SIZES[size],
             )
             print(
                 f"{alphabet} {mode}: {table.height} chains rebuilt, {left_out.height} not"
@@ -275,7 +306,10 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
             print(left_out)
         left_out.write_csv(left_out_tsv, separator="\t")
     if not sum(len(table) for table in tables):
-        sys.exit(f"no chain rebuilt: does the {build} build use the {chance} chance?")
+        sys.exit(
+            f"no chain rebuilt: does the {build} build use the {chance} chance and "
+            f"{size}?"
+        )
     table = pl.concat(tables).with_columns(
         (pl.col("t") < pl.col("region_n_chained") - 1).alias("below_large_t_peak"),
         # The pairs only chaining lets through: a shuffle, kept with chaining, above 10 without.
@@ -299,6 +333,7 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
         "e_true",
         "e_old",
         "e_without_chaining",
+        "e_best_region",
         "below_large_t_peak",
         "only_chaining_keeps",
     ]
@@ -329,6 +364,13 @@ def main(folder, queries, decoys, out_tsv, build="new", chance="exact"):
     print(
         f"largest difference from the draws: {gap:.2f} standard errors, over {n_measured} chains"
     )
+    # A rounding error's width above, for two E-values computed on different paths.
+    weaker = table.filter(
+        pl.col("region_evalue") > pl.col("e_best_region") * (1 + 1e-9)
+    ).height
+    print(f"{weaker} chains weaker than their best region at the chain's database size")
+    if size == "residues" and weaker:
+        failures.append(f"{weaker} chains are weaker than their best region")
     if left_out.height:
         failures.append(
             f"{left_out.height} chains have no members that give their E-value"

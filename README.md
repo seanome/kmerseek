@@ -261,9 +261,9 @@ row and the rest is chained again (see "E-values in the CSV" below for BCL-xL ag
 16-residue one apart). On SCOPe40 domains it changes
 ranking little (chains form in 2% of regions at 30/10); its purpose is region-level
 transfer, where a call has to cover a domain to carry its label. A chained row's
-`region_ka_evalue` takes the database size as the number of targets times the target's
-length; an unchained row's takes it as the database's residues. The two are close, not identical,
-so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a single region.
+`region_ka_evalue` uses the same database size as an unchained row's, the residues in the
+database, but another formula (the chance of the summed score), so `region_evalue_source` says
+`ka_chain` for a chained row and `ka` for a single region.
 
 ## E-values in the CSV
 
@@ -286,7 +286,7 @@ search in `test_cli_chaining_never_drops_a_pair`). Each matched region lines the
 stretches up residue for residue, with no gaps. The strong region (E = 0.00047) pairs
 BCL-xL's BH1 and BH2 motifs with BOK's, with BOK's residue numbers 17 lower throughout.
 The weak region (E = 36) pairs BCL-xL's BH3 motif with the residues just after BOK's BH3,
-with BOK's numbers 5 lower. Joined, the two would score E = 0.0012, worse than the strong
+with BOK's numbers 5 lower. Joined, the two would score E = 0.0021, worse than the strong
 region alone, so they stay two rows. The same two regions appear at k = 15 in the release
 check, which uses the index's own Karlin-Altschul fit: E = 0.021 and 423. At gap 100, shift
 50, 0.6.0 joined them into a chain at E = 0.031, and 0.6.1 keeps them apart. Motif positions

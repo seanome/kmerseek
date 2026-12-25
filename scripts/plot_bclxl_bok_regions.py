@@ -363,7 +363,7 @@ def main():
     chain = first_chain(regions, n_residues, len(seqs[TARGET]))
     assert len(chain) == 2, chain
     t_sum = sum(normalised(region, n_residues, len(seqs[TARGET])) for region in chain)
-    chain_e = exact_p(t_sum, len(chain)) * len(seqs)
+    chain_e = exact_p(t_sum, len(chain)) * n_residues / len(seqs[TARGET])
     weak, strong = sorted(chain, key=lambda region: -region["region_ka_evalue"])
     # Panel b draws the strong region as two rows of 50 residues.
     assert strong["region_end"] - strong["region_start"] == 100, strong

@@ -1,5 +1,8 @@
 # What the exact chance changes in chained E-values
 
+This is the check of the exact chance alone. A later change gives chains and single regions one
+database size and moves these E-values again: [what that changes](one-database-size.md).
+
 With `--chain-max-gap`, kmerseek joins matched regions that follow each other on both proteins
 into one row, a chain. "Gap 30, shift 10" means at most 30 residues on the query
 between neighbouring regions, and at most 10 residues of insertion or deletion away from the
@@ -55,9 +58,9 @@ crosses E = 0.001.
 | gap 100, shift 50 | protein20 k5 | 24 to 24 | 191 to 191 |
 
 The chain that crosses joins these two regions (E = 16 and 533 alone). Joining them does
-not make the match stronger. A chain's E-value takes the database's size as the number of targets
-times BAX's own length (525 x 192 = 100,800 residues), and a single region's takes all the
-database's residues (195,048), 1.9 times more. At the chain's size the first region alone would
+not make the match stronger. In this build a chain's E-value took the database's size as the
+number of targets times BAX's own length (525 x 192 = 100,800 residues), and a single region's
+took all the database's residues (195,048), 1.9 times more. At the chain's size the first region alone would
 have E = 8.4, better than the chain's 9.5. That holds for 19 of the 519 chains of the new build,
 and for 32 of the 516 of 0.6.1. The gbmr4 classes, in the letters kmerseek writes, are
 y (YFLIVMCWH), a (ADKERNTSQ), g (G) and p (P):

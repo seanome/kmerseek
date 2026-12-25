@@ -553,7 +553,7 @@ mod tests {
             ka_lambda: 0.5,
             m: 124.0,
             n_t: 150.0,
-            n_targets: 125.0,
+            n: 18_750.0,
         };
         let chained = chain_regions(extended, &pair);
         let spans: Vec<_> = chained

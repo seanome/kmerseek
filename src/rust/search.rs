@@ -1225,8 +1225,8 @@ pub struct MatchedRegion {
     /// residues (`ProteinSearcher::db_n_residues`), the same n as `run_evalue`. K is
     /// `KaParams::k`, fitted on the index for the alphabet, penalty, give-up margin and
     /// `--scaled` in use, with the same n: K absorbs the scaled factor, so a K measured at
-    /// one `--scaled` does not carry to another. For a chain it is the sum
-    /// P-value times the number of targets (see `chain_regions`). None without extension,
+    /// one `--scaled` does not carry to another. For a chain it is the sum P-value times the
+    /// database's residues over the target's (see `chain_regions`). None without extension,
     /// without DB context, when the region's own pr_same gives no positive lambda (then no
     /// score is surprising and there is no number to report), or when there is no K.
     pub ka_evalue: Option<f64>,
@@ -2685,7 +2685,7 @@ impl ProteinSearcher {
                         ka_lambda,
                         m,
                         n_t: t_enc.len() as f64,
-                        n_targets: self.stats.total_signatures as f64,
+                        n,
                     };
                     result.matched_regions =
                         chain_regions(std::mem::take(&mut result.matched_regions), &pair);
@@ -3767,9 +3767,9 @@ pub struct ChainContext<'a> {
     pub m: f64,
     /// Target length in residues, n_t.
     pub n_t: f64,
-    /// Number of targets in the database, N: the sum P-value times N is the chain's
-    /// E-value.
-    pub n_targets: f64,
+    /// Residues in the whole database, n, the same count a single region's E-value uses: the
+    /// chance of the summed score in this pair, times n / n_t, is the chain's E-value.
+    pub n: f64,
 }
 
 /// Chain colinear extended regions within `chain_max_gap` residues of each other on the
@@ -3786,12 +3786,10 @@ pub struct ChainContext<'a> {
 /// sequences; `n_shared` is summed, `n_mismatches` is recounted over the whole span (the
 /// gap's disagreements included, so the span is honest about what it contains),
 /// `n_chained` is the number of members. `tfidf` is summed over the members and `mean_idf`
-/// divides it by the summed `n_shared`. Its E-value is the sum P-value times the number
-/// of targets: each member's normalised score is lambda S_i - ln(K m n_t) with n_t the
-/// target length, so for a single region this reduces to the per-region E within the
-/// approximation n = N n_t. So a chained row's `evalue` uses N n_t for the database size
-/// and an unchained row's uses the database's residues n; the two are close but not the
-/// same formula.
+/// divides it by the summed `n_shared`. Its E-value is the sum P-value times n / n_t, the
+/// residues in the database over the target's: each member's normalised score is lambda S_i -
+/// ln(K m n_t), the search size of this one target, and n / n_t makes that m n. So a chained
+/// row's `evalue` and an unchained row's use the same database size, n.
 ///
 /// Members must each have a positive normalised score: the sum statistic is the chance that
 /// all the regions score above 0 and add up to at least the chain's sum, so it says nothing
@@ -3810,10 +3808,8 @@ pub struct ChainContext<'a> {
 /// before chaining, so in practice that happens only when `chain_regions` is called directly.
 /// So the lowest E-value among the rows never rises when chaining is turned on, and a search
 /// that keeps a pair by that value keeps it with chaining too. The comparison is between the
-/// E-values the rows are written with, which use different search sizes (N n_t for the chain, n
-/// for a single region, above): for a target longer than the mean a chain has to beat its
-/// member by that ratio to be made, and for a shorter one it can be made although its
-/// best member would have a lower E-value at the chain's search size.
+/// E-values the rows are written with, which use one database size, so the size of the
+/// database does not decide whether a chain is made.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -3955,11 +3951,16 @@ impl<A: Fn(u8, u8) -> bool> Chainer<'_, '_, A> {
         gap_ok && shift <= u64::from(params.chain_max_shift)
     }
 
-    /// The chain's E-value: the sum P-value of its members times the number of targets.
+    /// The natural log of the sum P-value of the chain's members, and the chain's E-value: P
+    /// times n / n_t, the database's residues over the target's. P is for a search of this one
+    /// target, m x n_t; the factor makes it a search of the whole database, m x n, as in a
+    /// single region's K m n e^(-lambda S). NCBI BLAST scales by the same
+    /// factor (`BLAST_LargeGapSumE` in blast_stat.c: the search space over the pair's own), after
+    /// turning P into an expected count, -ln(1 - P); the two differ by 16% at P = 0.264.
     fn chain_evalue(&self, chain: &[MatchedRegion]) -> (f64, f64) {
         let t_sum: f64 = chain.iter().map(|x| self.normalised(x)).sum();
         let ln_p = karlin_altschul_sum_ln_p(t_sum, chain.len() as u32);
-        (ln_p, ln_p.exp() * self.pair.n_targets)
+        (ln_p, ln_p.exp() * self.pair.n / self.pair.n_t)
     }
 
     /// Writes the open chain to `out` and leaves it empty. A chain whose E-value is higher
@@ -5185,7 +5186,7 @@ mod tests {
             ka_lambda: 0.5,
             m: 25.0,
             n_t: 25.0,
-            n_targets: 100.0,
+            n: 2500.0,
         };
         let chained = chain_regions(ext.clone(), &pair);
         assert_eq!(chained.len(), 1, "{chained:?}");
@@ -5289,7 +5290,7 @@ mod tests {
             ka_lambda: 2.0,
             m: 25.0,
             n_t: 25.0,
-            n_targets: 100.0,
+            n: 2500.0,
         };
         chain_regions(regions, &pair)
     }
@@ -5500,7 +5501,7 @@ mod tests {
                 ka_lambda: 0.5,
                 m: 25.0,
                 n_t: 24.0,
-                n_targets: 100.0,
+                n: 2400.0,
             };
             chain_regions(exact.clone(), &pair)
         };
@@ -5531,6 +5532,68 @@ mod tests {
         let same_diagonal = chain(ExtensionParams { chain_max_shift: 0, ..params });
         assert_eq!(same_diagonal.len(), 2);
         assert!(same_diagonal.iter().all(|r| r.n_chained == 1));
+    }
+
+    #[test]
+    fn test_search_keeps_bcl2l13_bax_regions_apart_at_one_database_size() -> Result<()> {
+        // BCL2L13 against BAX under gbmr4 at k=10. y is YFLIVMCWH, a is ADKERNTSQ:
+        //
+        //   BCL2L13  97 ESSMEDCLAHLGEKVSQELK 116     BCL2L13 139 CTLETTVHASG 149
+        //   BAX      56 TKKLSECLKRIGDELDSNME 75      BAX      93 FRVAADMFSDG 103
+        //               aaayaayyayygaayaaaya                     yayaaayyaag  (BCL2L13)
+        //               aaayaayyaaygaayaaaya                     yayaaayyaag  (BAX)
+        //
+        // BAX has 192 residues and the 25 proteins have 9,288, 372 each on average. The first
+        // region alone has a lower E-value than the two chained when both use the database's
+        // residues, so the chain is not made. With the number of targets times BAX's length,
+        // 25 x 192 = 4,800, for the chain only, the chain won.
+        let dir = TempDir::new()?;
+        let index = ProteomeIndex::new(dir.path().join("index"), 10, 1, "gbmr4", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        // The gbmr4 fit of the 525-protein index in docs/chain-evalue/one-database-size.md.
+        let ka = KaParams { k: 0.018_816_235_500_355_247, r_database: 0.814_396_015_662_635_8 };
+        searcher.set_extension(Some(ExtensionParams {
+            scoring: ExtensionScoring::default(),
+            ka: Some(ka),
+            chain_max_gap: 30,
+            chain_max_shift: 10,
+        }));
+        let mut reader = parse_fastx_file(TEST_FASTA_GZ)?;
+        let mut proteins = Vec::new();
+        while let Some(record) = reader.next() {
+            let record = record?;
+            proteins.push((
+                String::from_utf8(record.id().to_vec())?,
+                String::from_utf8(record.seq().to_vec())?,
+            ));
+        }
+        let residues: usize = proteins.iter().map(|(_, seq)| seq.len()).sum();
+        assert_eq!((proteins.len(), residues), (25, 9_288));
+        let (name, seq) = proteins.iter().find(|(name, _)| name.contains("B2L13_HUMAN")).unwrap();
+        let query = ProteinSketch::from_protein_sequence(name, seq, 10, 1, "gbmr4")?;
+        let filters = SearchFilters { max_evalue: f64::INFINITY, ..SearchFilters::default() };
+        let results = searcher.search(&[query], &filters)?;
+        let bax = results.iter().find(|r| r.target_name.contains("BAX_HUMAN")).unwrap();
+        let region = |start: u32| {
+            let region = bax.matched_regions.iter().find(|r| r.start == start).unwrap();
+            assert_eq!(region.n_chained, 1);
+            (region.end, region.target_start, region.target_end, region.ka_evalue.unwrap())
+        };
+        let (first, second) = (region(96), region(138));
+        println!("{first:?} {second:?}");
+        assert_eq!((first.0, first.1, first.2), (116, 55, 75));
+        assert_eq!((second.0, second.1, second.2), (149, 92, 103));
+        // 16.27 and 532.5 at the 525 proteins' 195,048 residues, times 9,288 / 195,048.
+        assert_relative_eq!(first.3, 0.774_761_574_884_177_1, max_relative = 1e-9);
+        assert_relative_eq!(second.3, 25.357_152_784_450_99, max_relative = 1e-9);
+        // What the chain would have, at either database size.
+        let x = |e: f64| -(e * 192.0 / 9_288.0).ln();
+        assert!(x(first.3) > 0.0 && x(second.3) > 0.0);
+        let p = karlin_altschul_sum_p(x(first.3) + x(second.3), 2);
+        assert!(p * 9_288.0 / 192.0 > first.3, "one database size: the region wins");
+        assert!(p * 25.0 < first.3, "number of targets: the chain won");
+        Ok(())
     }
 
     /// A searcher over one target, the flipped half of `one_flip_pair`, at hp k=8.
@@ -5900,7 +5963,7 @@ mod tests {
                 ka_lambda: 0.5,
                 m: 25.0,
                 n_t: 25.0,
-                n_targets: 100.0,
+                n: 2500.0,
             };
             chain_regions(regions, &pair)
         };
