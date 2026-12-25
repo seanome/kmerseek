@@ -1,0 +1,110 @@
+# Do shuffled queries find too few chance pairs because of the sequences the E-values are fitted on?
+
+In the [E. coli and yeast searches](one-database-size.md#e-coli-and-yeast-proteomes), shuffled
+queries found about half the pairs expected, also without chaining: 168,074 pairs at an E-value of
+10 or less, where 313,200 were expected. A shuffled query has no relatives, so every pair it finds
+is a chance match, and right E-values would give the expected number.
+
+## The idea
+
+`kmerseek index` fits the two E-value constants, K and r_database, on the database's real sequences
+(`--ka-null database`, the default). [Such a fit gives larger E-values than one on shuffled
+sequences](../evalue.md#why-the-e-values-are-fitted-on-real-sequences): 1,310 against 660 at a
+region score of 15 on a Swiss-Prot sample. The queries here are shuffled so that each protein keeps
+its counts of neighbouring residue pairs, which is what `--ka-null shuffled-dipeptide` fits on. So
+the default may find too few of them by design.
+
+## The test
+
+The same shuffled queries were searched against the same proteomes without chaining, on indexes
+fitted with `--ka-null shuffled-dipeptide`. This does not propose changing the default.
+
+The prediction was fixed before the run: with the three alphabets and the four target lengths added
+together, at E = 10, found / expected is between 0.8 and 1.25 if the choice of fit explains the
+shortfall. These limits come from the Swiss-Prot figure above, not from these proteomes.
+
+## The result
+
+**Not explained: with the shuffled fit the queries find 541,189 pairs, 1.73 times the number
+expected.**
+
+![Chance pairs by the sequences the E-values are fitted on](../images/chance_pairs_by_fit_ecoli_yeast.png)
+
+E-value of 10 or less, no chaining, both shuffled searches and all target lengths added together. 1
+is right.
+
+The three alphabets added together:
+
+| Cutoff | Target length | Expected | Found, default fit | Found, shuffled fit | Default / expected | Shuffled / expected |
+|---|---|---|---|---|---|---|
+| E = 10 | 1-200 | 30,938 | 13,629 | 42,673 | 0.44 | 1.38 |
+| E = 10 | 201-400 | 93,777 | 50,642 | 143,199 | 0.54 | 1.53 |
+| E = 10 | 401-800 | 120,920 | 66,089 | 213,279 | 0.55 | 1.76 |
+| E = 10 | 801+ | 67,565 | 37,714 | 142,038 | 0.56 | 2.10 |
+| E = 10 | all | 313,200 | 168,074 | 541,189 | 0.54 | 1.73 |
+| E = 1 | 1-200 | 3,094 | 942 | 27,917 | 0.30 | 9.02 |
+| E = 1 | 201-400 | 9,378 | 3,802 | 89,042 | 0.41 | 9.50 |
+| E = 1 | 401-800 | 12,092 | 4,881 | 124,134 | 0.40 | 10.27 |
+| E = 1 | 801+ | 6,756 | 2,984 | 76,745 | 0.44 | 11.36 |
+| E = 1 | all | 31,320 | 12,609 | 317,838 | 0.40 | 10.15 |
+
+The combined number adds up unlike results. By alphabet, at E = 10 and all target lengths:
+
+| Alphabet | Expected | Found, default fit | Found, shuffled fit | Default / expected | Shuffled / expected |
+|---|---|---|---|---|---|
+| hp_lehninger2 k15 | 104,400 | 68,670 | 80,898 | 0.66 | 0.77 |
+| gbmr4 k10 | 104,400 | 72,751 | 161,614 | 0.70 | 1.55 |
+| protein20 k5 | 104,400 | 26,653 | 298,677 | 0.26 | 2.86 |
+
+The shuffled fit brings hp_lehninger2 closer to the expected number, but not inside the limits. It
+takes gbmr4 and protein20 from too few pairs to too many.
+
+By search, at E = 10 and all target lengths:
+
+| Alphabet | Search | Expected | Found, default fit | Found, shuffled fit | Default / expected | Shuffled / expected |
+|---|---|---|---|---|---|---|
+| hp_lehninger2 k15 | shuffled E. coli against yeast | 43,910 | 29,507 | 32,244 | 0.67 | 0.73 |
+| hp_lehninger2 k15 | shuffled yeast against E. coli | 60,490 | 39,163 | 48,654 | 0.65 | 0.80 |
+| gbmr4 k10 | shuffled E. coli against yeast | 43,910 | 27,043 | 134,402 | 0.62 | 3.06 |
+| gbmr4 k10 | shuffled yeast against E. coli | 60,490 | 45,708 | 27,212 | 0.76 | 0.45 |
+| protein20 k5 | shuffled E. coli against yeast | 43,910 | 8,949 | 149,915 | 0.20 | 3.41 |
+| protein20 k5 | shuffled yeast against E. coli | 60,490 | 17,704 | 148,762 | 0.29 | 2.46 |
+
+Under gbmr4 the two searches move apart: far too many pairs on yeast targets, and fewer than with
+the default fit on E. coli targets.
+
+## The fits
+
+| Alphabet | Database | K, default | K, shuffled | r_database, default | r_database, shuffled |
+|---|---|---|---|---|---|
+| hp_lehninger2 k15 | E. coli | 0.0085 | 0.0177 | 0.910 | 0.977 |
+| hp_lehninger2 k15 | yeast | 0.0135 | 0.0084 | 0.947 | 0.921 |
+| gbmr4 k10 | E. coli | 0.0148 | 0.0041 | 0.790 | 0.688 |
+| gbmr4 k10 | yeast | 0.0103 | 0.0166 | 0.762 | 0.888 |
+| protein20 k5 | E. coli | 0.0000 | 45048491.4144 | 0.370 | 2.415 |
+| protein20 k5 | yeast | 0.0019 | 615886950.1007 | 0.642 | 2.575 |
+
+Under protein20 the shuffled fit is poor. Its K is 45 million for E. coli and 616 million for yeast,
+and 292,121 of the 298,677 pairs found at E = 10 are also at or below E = 1, where 10,440 are expected.
+It was fitted on region scores 14 to 16, and its points lie further from the fitted line than those of
+the other two alphabets (rms 1.121 and 0.973, against 0.157 or less). The default protein20 fit is
+poor too (rms 0.925 and 0.644). Under gbmr4 the shuffled fit used scores 6.5 to 9, lower than the
+default's 9.5 to 17.5.
+
+So this run does not show what a good fit on shuffled sequences would give for gbmr4 and protein20.
+Each protein was shuffled once, with one seed.
+
+## Where it ran
+
+Sherlock job 57033278, `scripts/null_check_proteomes.sbatch` at commit cabafc2: 3 tasks, 1 min 13 s to
+34 min 36 s, peak memory 5.2 GiB. The searches used the build of job 56941517, commit 3eb942c. Every
+index log says the shuffled fit was stored, and every search log says it was used. The default
+searches are those of job 56941518. Counted by
+`scripts/score_null_check.py` in job 57035018.
+
+Tables: [pairs found and expected](null_check_57033278_counts.tsv),
+[by search](null_check_57033278_by_search.tsv),
+[K and r_database](null_check_57033278_fits.tsv), [the fit line of each search
+log](null_check_57033278_fit_lines.txt). The figure is drawn by `scripts/plot_null_check.py`. The
+search CSVs and logs are only on Sherlock, in
+`/scratch/users/olgabot/kmerseek-one-database-size/null_check`.
