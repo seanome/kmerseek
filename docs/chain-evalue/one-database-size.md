@@ -54,3 +54,111 @@ the long protein ASPP2: from BAX (2.64 to 0.87) and from BCL2A1 (1.88 to 0.62).
 
 Tables: [every chain](check_56940040_chains.tsv), [every pair that changed](check_56940040_pairs.tsv),
 [counts](check_56940040_summary.tsv), [commits](check_56940040_commits.txt).
+
+## E. coli and yeast proteomes
+
+Three searches, each at three kmerseek settings (hp_lehninger2 k15, gbmr4 k10 and protein20 k5):
+shuffled E. coli against yeast, shuffled yeast against E. coli, and real E. coli against yeast.
+E. coli has 4,391 proteins (1,354,179 residues) and yeast 6,049 (2,936,363 residues). Every protein
+was a query, and each was shuffled once, keeping its counts of neighbouring residue pairs. A
+shuffled query has no relatives, so every pair it finds is a chance match. A pair counts at E = 10
+when its lowest E-value is 10 or less. If E-values were right, each shuffled query would find 10
+such pairs, spread over the targets by their residues.
+
+| Sherlock job | What it did | Run time | Peak memory |
+|---|---|---|---|
+| 56941517 | build both versions | 7 min 42 s | 14.6 GiB |
+| 56941518, 7 tasks | search, `scripts/chain_evalue_proteomes.sbatch` | 4 min 9 s to 1 h 35 min 20 s | 3.0 GiB |
+| 57032355 | count, `scripts/score_proteome_chains.py` | 26 s | 9.0 GiB |
+
+Before is commit 4d0e487 (PR 185), now is commit 3eb942c. Later commits on this branch change only
+comments in `src/rust/`. Without chaining the two builds wrote the same files, and chaining raised
+no pair's lowest E-value.
+
+![Chance pairs by target length](../images/chance_pairs_by_target_length_ecoli_yeast.png)
+
+Gap 100, shift 50, E-value of 10 or less, the three kmerseek settings and both shuffled searches
+added together. **a**, chance pairs found over the number expected; 1 is right. **b**, where the
+pairs that chaining added fall, by target length; on the grey band is right.
+
+### All chance pairs
+
+This is the test that was set before the run.
+
+| Chaining | Target length | Expected | Unchained | Before | Now | Before / expected | Now / expected | Now is closer |
+|---|---|---|---|---|---|---|---|---|
+| gap 30, shift 10 | 1-200 | 30,938 | 13,629 | 14,027 | 13,794 | 0.453 | 0.446 | no |
+| gap 30, shift 10 | 201-400 | 93,777 | 50,642 | 51,150 | 51,070 | 0.545 | 0.545 | no |
+| gap 30, shift 10 | 401-800 | 120,920 | 66,089 | 66,371 | 66,450 | 0.549 | 0.550 | yes |
+| gap 30, shift 10 | 801+ | 67,565 | 37,714 | 37,735 | 37,792 | 0.559 | 0.559 | yes |
+| gap 100, shift 50 | 1-200 | 30,938 | 13,629 | 16,101 | 14,880 | 0.520 | 0.481 | no |
+| gap 100, shift 50 | 201-400 | 93,777 | 50,642 | 55,650 | 54,996 | 0.593 | 0.586 | no |
+| gap 100, shift 50 | 401-800 | 120,920 | 66,089 | 68,853 | 69,913 | 0.569 | 0.578 | yes |
+| gap 100, shift 50 | 801+ | 67,565 | 37,714 | 37,956 | 38,619 | 0.562 | 0.572 | yes |
+
+Both builds find about half the chance pairs expected at every target length, with or without
+chaining, so the build that finds more of them is always the closer one.
+
+Rule 1: the test set before the run fails, because the new build is closer to the expected number
+for targets of 801 residues or more but not for targets of 1 to 200.
+
+### Chance pairs that chaining added
+
+The second comparison was chosen after seeing the 100-query pilot, so it does not replace the first.
+
+| Chaining | Target length | Expected share | Added before | Added now | Share before | Share now |
+|---|---|---|---|---|---|---|
+| gap 30, shift 10 | 1-200 | 9.9% | 398 | 165 | 32.9% | 16.0% |
+| gap 30, shift 10 | 201-400 | 29.9% | 508 | 428 | 42.0% | 41.5% |
+| gap 30, shift 10 | 401-800 | 38.6% | 282 | 361 | 23.3% | 35.0% |
+| gap 30, shift 10 | 801+ | 21.6% | 21 | 78 | 1.7% | 7.6% |
+| gap 100, shift 50 | 1-200 | 9.9% | 2,472 | 1,251 | 23.6% | 12.1% |
+| gap 100, shift 50 | 201-400 | 29.9% | 5,008 | 4,354 | 47.8% | 42.1% |
+| gap 100, shift 50 | 401-800 | 38.6% | 2,764 | 3,824 | 26.4% | 37.0% |
+| gap 100, shift 50 | 801+ | 21.6% | 242 | 905 | 2.3% | 8.8% |
+
+The added pairs are now spread over the target lengths more as expected, at both chaining
+settings, and still too few fall on long targets.
+
+Rule 2: the comparison favours the new build at gap 100, with a distance from the expected spread of
+1,358 against 5,315 before.
+
+The distance is the sum over the four lengths of (added - expected)² / expected, where expected is
+the build's own added pairs split by the expected share. It also grows with the number of added
+pairs, which is close in the two builds (10,486 before, 10,334 now). It is not a test statistic,
+because one query can be in many pairs.
+
+In the `801+` class the expected share is 21.6%, and the new build's added pairs give it 8.8% at gap
+100 (2.3% before).
+
+### Real E. coli queries against yeast
+
+Pairs at or under each cutoff in one build and not in the other, lost / gained:
+
+| Chaining | Alphabet | E = 10 | E = 1 | E = 0.001 |
+|---|---|---|---|---|
+| gap 30, shift 10 | hp_lehninger2 k15 | 56 / 19 | 9 / 2 | 0 / 0 |
+| gap 30, shift 10 | gbmr4 k10 | 88 / 5 | 10 / 1 | 2 / 0 |
+| gap 30, shift 10 | protein20 k5 | 44 / 32 | 10 / 6 | 4 / 4 |
+| gap 100, shift 50 | hp_lehninger2 k15 | 359 / 77 | 51 / 10 | 0 / 0 |
+| gap 100, shift 50 | gbmr4 k10 | 385 / 18 | 39 / 2 | 3 / 4 |
+| gap 100, shift 50 | protein20 k5 | 485 / 315 | 72 / 23 | 5 / 6 |
+
+Rule 3: at gap 100 the new build loses 1,229 real-query pairs and gains 410 at E = 10, loses 162 and
+gains 35 at E = 1, and loses 8 and gains 10 at E = 0.001, over the three alphabets.
+
+The shuffled E. coli queries, which have no relatives, change about as much: at gap 100 and E = 10
+they lose 1,113 and gain 307. This search does not say which of the real-query pairs are relatives.
+
+Under protein20 at gap 100, chaining itself adds many chance pairs, in both builds. Shuffled yeast
+queries find 51 pairs in E. coli at E = 1 without chaining, 1,030 with it before and 931 now, where
+6,049 are expected.
+
+Tables: [all chance pairs](proteomes_56941518_table1_total_pairs.tsv),
+[pairs chaining added](proteomes_56941518_table2_added_pairs.tsv), each also by alphabet and at
+E = 1; [counts](proteomes_56941518_counts.tsv),
+[every pair that changed side of a cutoff](proteomes_56941518_pairs.tsv),
+[commits](proteomes_56941518_commits.txt). The first two come from
+`scripts/summarise_proteome_chains.py`, the figure from `scripts/plot_proteome_chains.py`. The
+search CSVs and the table of every chain (`chains.tsv`, 8.2 MB) are only on Sherlock, in
+`/scratch/users/olgabot/kmerseek-one-database-size/full`.

@@ -1,0 +1,649 @@
+alphabet	query	target	mode	build	target_length	targets	residues	pairs	cutoff	expected
+gbmr4	ecoli	yeast	nochain	old	1-200	1286	160734	1386	10.0	
+gbmr4	ecoli	yeast	nochain	old	201-400	1775	531287	5891	10.0	
+gbmr4	ecoli	yeast	nochain	old	401-800	2089	1170005	13716	10.0	
+gbmr4	ecoli	yeast	nochain	old	801+	899	1074337	12360	10.0	
+gbmr4	ecoli	yeast	nochain	old	1-200	1286	160734	190	1.0	
+gbmr4	ecoli	yeast	nochain	old	201-400	1775	531287	827	1.0	
+gbmr4	ecoli	yeast	nochain	old	401-800	2089	1170005	2224	1.0	
+gbmr4	ecoli	yeast	nochain	old	801+	899	1074337	1802	1.0	
+gbmr4	ecoli	yeast	nochain	old	1-200	1286	160734	32	0.001	
+gbmr4	ecoli	yeast	nochain	old	201-400	1775	531287	172	0.001	
+gbmr4	ecoli	yeast	nochain	old	401-800	2089	1170005	503	0.001	
+gbmr4	ecoli	yeast	nochain	old	801+	899	1074337	158	0.001	
+gbmr4	ecoli	yeast	nochain	new	1-200	1286	160734	1386	10.0	
+gbmr4	ecoli	yeast	nochain	new	201-400	1775	531287	5891	10.0	
+gbmr4	ecoli	yeast	nochain	new	401-800	2089	1170005	13716	10.0	
+gbmr4	ecoli	yeast	nochain	new	801+	899	1074337	12360	10.0	
+gbmr4	ecoli	yeast	nochain	new	1-200	1286	160734	190	1.0	
+gbmr4	ecoli	yeast	nochain	new	201-400	1775	531287	827	1.0	
+gbmr4	ecoli	yeast	nochain	new	401-800	2089	1170005	2224	1.0	
+gbmr4	ecoli	yeast	nochain	new	801+	899	1074337	1802	1.0	
+gbmr4	ecoli	yeast	nochain	new	1-200	1286	160734	32	0.001	
+gbmr4	ecoli	yeast	nochain	new	201-400	1775	531287	172	0.001	
+gbmr4	ecoli	yeast	nochain	new	401-800	2089	1170005	503	0.001	
+gbmr4	ecoli	yeast	nochain	new	801+	899	1074337	158	0.001	
+gbmr4	ecoli	yeast	chain30	old	1-200	1286	160734	1467	10.0	
+gbmr4	ecoli	yeast	chain30	old	201-400	1775	531287	5938	10.0	
+gbmr4	ecoli	yeast	chain30	old	401-800	2089	1170005	13724	10.0	
+gbmr4	ecoli	yeast	chain30	old	801+	899	1074337	12360	10.0	
+gbmr4	ecoli	yeast	chain30	old	1-200	1286	160734	199	1.0	
+gbmr4	ecoli	yeast	chain30	old	201-400	1775	531287	841	1.0	
+gbmr4	ecoli	yeast	chain30	old	401-800	2089	1170005	2231	1.0	
+gbmr4	ecoli	yeast	chain30	old	801+	899	1074337	1802	1.0	
+gbmr4	ecoli	yeast	chain30	old	1-200	1286	160734	37	0.001	
+gbmr4	ecoli	yeast	chain30	old	201-400	1775	531287	182	0.001	
+gbmr4	ecoli	yeast	chain30	old	401-800	2089	1170005	514	0.001	
+gbmr4	ecoli	yeast	chain30	old	801+	899	1074337	158	0.001	
+gbmr4	ecoli	yeast	chain30	new	1-200	1286	160734	1403	10.0	
+gbmr4	ecoli	yeast	chain30	new	201-400	1775	531287	5915	10.0	
+gbmr4	ecoli	yeast	chain30	new	401-800	2089	1170005	13725	10.0	
+gbmr4	ecoli	yeast	chain30	new	801+	899	1074337	12363	10.0	
+gbmr4	ecoli	yeast	chain30	new	1-200	1286	160734	194	1.0	
+gbmr4	ecoli	yeast	chain30	new	201-400	1775	531287	837	1.0	
+gbmr4	ecoli	yeast	chain30	new	401-800	2089	1170005	2231	1.0	
+gbmr4	ecoli	yeast	chain30	new	801+	899	1074337	1802	1.0	
+gbmr4	ecoli	yeast	chain30	new	1-200	1286	160734	36	0.001	
+gbmr4	ecoli	yeast	chain30	new	201-400	1775	531287	181	0.001	
+gbmr4	ecoli	yeast	chain30	new	401-800	2089	1170005	514	0.001	
+gbmr4	ecoli	yeast	chain30	new	801+	899	1074337	158	0.001	
+gbmr4	ecoli	yeast	chain100	old	1-200	1286	160734	1715	10.0	
+gbmr4	ecoli	yeast	chain100	old	201-400	1775	531287	6116	10.0	
+gbmr4	ecoli	yeast	chain100	old	401-800	2089	1170005	13778	10.0	
+gbmr4	ecoli	yeast	chain100	old	801+	899	1074337	12361	10.0	
+gbmr4	ecoli	yeast	chain100	old	1-200	1286	160734	220	1.0	
+gbmr4	ecoli	yeast	chain100	old	201-400	1775	531287	868	1.0	
+gbmr4	ecoli	yeast	chain100	old	401-800	2089	1170005	2239	1.0	
+gbmr4	ecoli	yeast	chain100	old	801+	899	1074337	1806	1.0	
+gbmr4	ecoli	yeast	chain100	old	1-200	1286	160734	39	0.001	
+gbmr4	ecoli	yeast	chain100	old	201-400	1775	531287	188	0.001	
+gbmr4	ecoli	yeast	chain100	old	401-800	2089	1170005	520	0.001	
+gbmr4	ecoli	yeast	chain100	old	801+	899	1074337	158	0.001	
+gbmr4	ecoli	yeast	chain100	new	1-200	1286	160734	1446	10.0	
+gbmr4	ecoli	yeast	chain100	new	201-400	1775	531287	6003	10.0	
+gbmr4	ecoli	yeast	chain100	new	401-800	2089	1170005	13786	10.0	
+gbmr4	ecoli	yeast	chain100	new	801+	899	1074337	12368	10.0	
+gbmr4	ecoli	yeast	chain100	new	1-200	1286	160734	197	1.0	
+gbmr4	ecoli	yeast	chain100	new	201-400	1775	531287	853	1.0	
+gbmr4	ecoli	yeast	chain100	new	401-800	2089	1170005	2240	1.0	
+gbmr4	ecoli	yeast	chain100	new	801+	899	1074337	1806	1.0	
+gbmr4	ecoli	yeast	chain100	new	1-200	1286	160734	38	0.001	
+gbmr4	ecoli	yeast	chain100	new	201-400	1775	531287	186	0.001	
+gbmr4	ecoli	yeast	chain100	new	401-800	2089	1170005	524	0.001	
+gbmr4	ecoli	yeast	chain100	new	801+	899	1074337	158	0.001	
+gbmr4	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	1220	10.0	2403.595856506842
+gbmr4	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	4782	10.0	7944.798436024428
+gbmr4	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	10909	10.0	17496.106424852784
+gbmr4	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	10132	10.0	16065.499282615943
+gbmr4	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	108	1.0	240.3595856506842
+gbmr4	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	421	1.0	794.4798436024428
+gbmr4	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	944	1.0	1749.6106424852785
+gbmr4	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	872	1.0	1606.5499282615942
+gbmr4	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	0	0.001	0.24035958565068422
+gbmr4	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	2	0.001	0.7944798436024428
+gbmr4	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	1	0.001	1.7496106424852786
+gbmr4	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	2	0.001	1.6065499282615943
+gbmr4	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	1220	10.0	2403.595856506842
+gbmr4	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	4782	10.0	7944.798436024428
+gbmr4	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	10909	10.0	17496.106424852784
+gbmr4	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	10132	10.0	16065.499282615943
+gbmr4	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	108	1.0	240.3595856506842
+gbmr4	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	421	1.0	794.4798436024428
+gbmr4	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	944	1.0	1749.6106424852785
+gbmr4	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	872	1.0	1606.5499282615942
+gbmr4	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	0	0.001	0.24035958565068422
+gbmr4	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	2	0.001	0.7944798436024428
+gbmr4	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	1	0.001	1.7496106424852786
+gbmr4	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	2	0.001	1.6065499282615943
+gbmr4	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	1283	10.0	2403.595856506842
+gbmr4	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	4809	10.0	7944.798436024428
+gbmr4	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	10914	10.0	17496.106424852784
+gbmr4	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	10132	10.0	16065.499282615943
+gbmr4	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	114	1.0	240.3595856506842
+gbmr4	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	424	1.0	794.4798436024428
+gbmr4	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	944	1.0	1749.6106424852785
+gbmr4	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	872	1.0	1606.5499282615942
+gbmr4	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	0	0.001	0.24035958565068422
+gbmr4	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	2	0.001	0.7944798436024428
+gbmr4	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	1	0.001	1.7496106424852786
+gbmr4	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	2	0.001	1.6065499282615943
+gbmr4	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	1230	10.0	2403.595856506842
+gbmr4	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	4796	10.0	7944.798436024428
+gbmr4	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	10914	10.0	17496.106424852784
+gbmr4	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	10132	10.0	16065.499282615943
+gbmr4	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	111	1.0	240.3595856506842
+gbmr4	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	423	1.0	794.4798436024428
+gbmr4	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	945	1.0	1749.6106424852785
+gbmr4	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	872	1.0	1606.5499282615942
+gbmr4	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	0	0.001	0.24035958565068422
+gbmr4	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	2	0.001	0.7944798436024428
+gbmr4	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	1	0.001	1.7496106424852786
+gbmr4	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	2	0.001	1.6065499282615943
+gbmr4	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	1533	10.0	2403.595856506842
+gbmr4	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	4987	10.0	7944.798436024428
+gbmr4	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	10958	10.0	17496.106424852784
+gbmr4	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	10133	10.0	16065.499282615943
+gbmr4	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	122	1.0	240.3595856506842
+gbmr4	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	438	1.0	794.4798436024428
+gbmr4	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	948	1.0	1749.6106424852785
+gbmr4	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	872	1.0	1606.5499282615942
+gbmr4	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	0	0.001	0.24035958565068422
+gbmr4	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	2	0.001	0.7944798436024428
+gbmr4	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	1	0.001	1.7496106424852786
+gbmr4	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	2	0.001	1.6065499282615943
+gbmr4	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	1276	10.0	2403.595856506842
+gbmr4	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	4873	10.0	7944.798436024428
+gbmr4	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	10956	10.0	17496.106424852784
+gbmr4	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	10137	10.0	16065.499282615943
+gbmr4	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	113	1.0	240.3595856506842
+gbmr4	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	427	1.0	794.4798436024428
+gbmr4	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	949	1.0	1749.6106424852785
+gbmr4	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	872	1.0	1606.5499282615942
+gbmr4	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	0	0.001	0.24035958565068422
+gbmr4	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	2	0.001	0.7944798436024428
+gbmr4	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	1	0.001	1.7496106424852786
+gbmr4	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	2	0.001	1.6065499282615943
+gbmr4	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	4861	10.0	7908.982438806096
+gbmr4	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	17485	10.0	23314.338547562766
+gbmr4	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	17714	10.0	22810.604750184426
+gbmr4	yeast_shuffled	ecoli	nochain	old	801+	142	144531	5648	10.0	6456.074263446708
+gbmr4	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	458	1.0	790.8982438806096
+gbmr4	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	1710	1.0	2331.4338547562766
+gbmr4	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	1626	1.0	2281.0604750184425
+gbmr4	yeast_shuffled	ecoli	nochain	old	801+	142	144531	599	1.0	645.6074263446708
+gbmr4	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	0	0.001	0.7908982438806096
+gbmr4	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	1	0.001	2.3314338547562765
+gbmr4	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	1	0.001	2.2810604750184424
+gbmr4	yeast_shuffled	ecoli	nochain	old	801+	142	144531	1	0.001	0.6456074263446708
+gbmr4	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	4861	10.0	7908.982438806096
+gbmr4	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	17485	10.0	23314.338547562766
+gbmr4	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	17714	10.0	22810.604750184426
+gbmr4	yeast_shuffled	ecoli	nochain	new	801+	142	144531	5648	10.0	6456.074263446708
+gbmr4	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	458	1.0	790.8982438806096
+gbmr4	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	1710	1.0	2331.4338547562766
+gbmr4	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	1626	1.0	2281.0604750184425
+gbmr4	yeast_shuffled	ecoli	nochain	new	801+	142	144531	599	1.0	645.6074263446708
+gbmr4	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	0	0.001	0.7908982438806096
+gbmr4	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	1	0.001	2.3314338547562765
+gbmr4	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	1	0.001	2.2810604750184424
+gbmr4	yeast_shuffled	ecoli	nochain	new	801+	142	144531	1	0.001	0.6456074263446708
+gbmr4	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	4953	10.0	7908.982438806096
+gbmr4	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	17532	10.0	23314.338547562766
+gbmr4	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	17729	10.0	22810.604750184426
+gbmr4	yeast_shuffled	ecoli	chain30	old	801+	142	144531	5648	10.0	6456.074263446708
+gbmr4	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	467	1.0	790.8982438806096
+gbmr4	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	1714	1.0	2331.4338547562766
+gbmr4	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	1627	1.0	2281.0604750184425
+gbmr4	yeast_shuffled	ecoli	chain30	old	801+	142	144531	599	1.0	645.6074263446708
+gbmr4	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	0	0.001	0.7908982438806096
+gbmr4	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	1	0.001	2.3314338547562765
+gbmr4	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	1	0.001	2.2810604750184424
+gbmr4	yeast_shuffled	ecoli	chain30	old	801+	142	144531	1	0.001	0.6456074263446708
+gbmr4	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	4891	10.0	7908.982438806096
+gbmr4	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	17524	10.0	23314.338547562766
+gbmr4	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	17735	10.0	22810.604750184426
+gbmr4	yeast_shuffled	ecoli	chain30	new	801+	142	144531	5648	10.0	6456.074263446708
+gbmr4	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	459	1.0	790.8982438806096
+gbmr4	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	1713	1.0	2331.4338547562766
+gbmr4	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	1628	1.0	2281.0604750184425
+gbmr4	yeast_shuffled	ecoli	chain30	new	801+	142	144531	599	1.0	645.6074263446708
+gbmr4	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	0	0.001	0.7908982438806096
+gbmr4	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	1	0.001	2.3314338547562765
+gbmr4	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	1	0.001	2.2810604750184424
+gbmr4	yeast_shuffled	ecoli	chain30	new	801+	142	144531	1	0.001	0.6456074263446708
+gbmr4	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	5292	10.0	7908.982438806096
+gbmr4	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	17777	10.0	23314.338547562766
+gbmr4	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	17755	10.0	22810.604750184426
+gbmr4	yeast_shuffled	ecoli	chain100	old	801+	142	144531	5648	10.0	6456.074263446708
+gbmr4	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	491	1.0	790.8982438806096
+gbmr4	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	1737	1.0	2331.4338547562766
+gbmr4	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	1629	1.0	2281.0604750184425
+gbmr4	yeast_shuffled	ecoli	chain100	old	801+	142	144531	599	1.0	645.6074263446708
+gbmr4	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	0	0.001	0.7908982438806096
+gbmr4	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	1	0.001	2.3314338547562765
+gbmr4	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	1	0.001	2.2810604750184424
+gbmr4	yeast_shuffled	ecoli	chain100	old	801+	142	144531	1	0.001	0.6456074263446708
+gbmr4	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	4983	10.0	7908.982438806096
+gbmr4	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	17728	10.0	23314.338547562766
+gbmr4	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	17782	10.0	22810.604750184426
+gbmr4	yeast_shuffled	ecoli	chain100	new	801+	142	144531	5649	10.0	6456.074263446708
+gbmr4	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	466	1.0	790.8982438806096
+gbmr4	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	1729	1.0	2331.4338547562766
+gbmr4	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	1634	1.0	2281.0604750184425
+gbmr4	yeast_shuffled	ecoli	chain100	new	801+	142	144531	599	1.0	645.6074263446708
+gbmr4	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	0	0.001	0.7908982438806096
+gbmr4	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	1	0.001	2.3314338547562765
+gbmr4	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	1	0.001	2.2810604750184424
+gbmr4	yeast_shuffled	ecoli	chain100	new	801+	142	144531	1	0.001	0.6456074263446708
+hp_lehninger2	ecoli	yeast	nochain	old	1-200	1286	160734	1149	10.0	
+hp_lehninger2	ecoli	yeast	nochain	old	201-400	1775	531287	5587	10.0	
+hp_lehninger2	ecoli	yeast	nochain	old	401-800	2089	1170005	13474	10.0	
+hp_lehninger2	ecoli	yeast	nochain	old	801+	899	1074337	12416	10.0	
+hp_lehninger2	ecoli	yeast	nochain	old	1-200	1286	160734	115	1.0	
+hp_lehninger2	ecoli	yeast	nochain	old	201-400	1775	531287	553	1.0	
+hp_lehninger2	ecoli	yeast	nochain	old	401-800	2089	1170005	1599	1.0	
+hp_lehninger2	ecoli	yeast	nochain	old	801+	899	1074337	1206	1.0	
+hp_lehninger2	ecoli	yeast	nochain	old	1-200	1286	160734	11	0.001	
+hp_lehninger2	ecoli	yeast	nochain	old	201-400	1775	531287	57	0.001	
+hp_lehninger2	ecoli	yeast	nochain	old	401-800	2089	1170005	204	0.001	
+hp_lehninger2	ecoli	yeast	nochain	old	801+	899	1074337	46	0.001	
+hp_lehninger2	ecoli	yeast	nochain	new	1-200	1286	160734	1149	10.0	
+hp_lehninger2	ecoli	yeast	nochain	new	201-400	1775	531287	5587	10.0	
+hp_lehninger2	ecoli	yeast	nochain	new	401-800	2089	1170005	13474	10.0	
+hp_lehninger2	ecoli	yeast	nochain	new	801+	899	1074337	12416	10.0	
+hp_lehninger2	ecoli	yeast	nochain	new	1-200	1286	160734	115	1.0	
+hp_lehninger2	ecoli	yeast	nochain	new	201-400	1775	531287	553	1.0	
+hp_lehninger2	ecoli	yeast	nochain	new	401-800	2089	1170005	1599	1.0	
+hp_lehninger2	ecoli	yeast	nochain	new	801+	899	1074337	1206	1.0	
+hp_lehninger2	ecoli	yeast	nochain	new	1-200	1286	160734	11	0.001	
+hp_lehninger2	ecoli	yeast	nochain	new	201-400	1775	531287	57	0.001	
+hp_lehninger2	ecoli	yeast	nochain	new	401-800	2089	1170005	204	0.001	
+hp_lehninger2	ecoli	yeast	nochain	new	801+	899	1074337	46	0.001	
+hp_lehninger2	ecoli	yeast	chain30	old	1-200	1286	160734	1198	10.0	
+hp_lehninger2	ecoli	yeast	chain30	old	201-400	1775	531287	5623	10.0	
+hp_lehninger2	ecoli	yeast	chain30	old	401-800	2089	1170005	13499	10.0	
+hp_lehninger2	ecoli	yeast	chain30	old	801+	899	1074337	12419	10.0	
+hp_lehninger2	ecoli	yeast	chain30	old	1-200	1286	160734	122	1.0	
+hp_lehninger2	ecoli	yeast	chain30	old	201-400	1775	531287	561	1.0	
+hp_lehninger2	ecoli	yeast	chain30	old	401-800	2089	1170005	1603	1.0	
+hp_lehninger2	ecoli	yeast	chain30	old	801+	899	1074337	1206	1.0	
+hp_lehninger2	ecoli	yeast	chain30	old	1-200	1286	160734	11	0.001	
+hp_lehninger2	ecoli	yeast	chain30	old	201-400	1775	531287	60	0.001	
+hp_lehninger2	ecoli	yeast	chain30	old	401-800	2089	1170005	209	0.001	
+hp_lehninger2	ecoli	yeast	chain30	old	801+	899	1074337	46	0.001	
+hp_lehninger2	ecoli	yeast	chain30	new	1-200	1286	160734	1160	10.0	
+hp_lehninger2	ecoli	yeast	chain30	new	201-400	1775	531287	5607	10.0	
+hp_lehninger2	ecoli	yeast	chain30	new	401-800	2089	1170005	13500	10.0	
+hp_lehninger2	ecoli	yeast	chain30	new	801+	899	1074337	12435	10.0	
+hp_lehninger2	ecoli	yeast	chain30	new	1-200	1286	160734	116	1.0	
+hp_lehninger2	ecoli	yeast	chain30	new	201-400	1775	531287	559	1.0	
+hp_lehninger2	ecoli	yeast	chain30	new	401-800	2089	1170005	1603	1.0	
+hp_lehninger2	ecoli	yeast	chain30	new	801+	899	1074337	1207	1.0	
+hp_lehninger2	ecoli	yeast	chain30	new	1-200	1286	160734	11	0.001	
+hp_lehninger2	ecoli	yeast	chain30	new	201-400	1775	531287	60	0.001	
+hp_lehninger2	ecoli	yeast	chain30	new	401-800	2089	1170005	209	0.001	
+hp_lehninger2	ecoli	yeast	chain30	new	801+	899	1074337	46	0.001	
+hp_lehninger2	ecoli	yeast	chain100	old	1-200	1286	160734	1364	10.0	
+hp_lehninger2	ecoli	yeast	chain100	old	201-400	1775	531287	5943	10.0	
+hp_lehninger2	ecoli	yeast	chain100	old	401-800	2089	1170005	13639	10.0	
+hp_lehninger2	ecoli	yeast	chain100	old	801+	899	1074337	12431	10.0	
+hp_lehninger2	ecoli	yeast	chain100	old	1-200	1286	160734	144	1.0	
+hp_lehninger2	ecoli	yeast	chain100	old	201-400	1775	531287	594	1.0	
+hp_lehninger2	ecoli	yeast	chain100	old	401-800	2089	1170005	1623	1.0	
+hp_lehninger2	ecoli	yeast	chain100	old	801+	899	1074337	1207	1.0	
+hp_lehninger2	ecoli	yeast	chain100	old	1-200	1286	160734	11	0.001	
+hp_lehninger2	ecoli	yeast	chain100	old	201-400	1775	531287	64	0.001	
+hp_lehninger2	ecoli	yeast	chain100	old	401-800	2089	1170005	217	0.001	
+hp_lehninger2	ecoli	yeast	chain100	old	801+	899	1074337	46	0.001	
+hp_lehninger2	ecoli	yeast	chain100	new	1-200	1286	160734	1204	10.0	
+hp_lehninger2	ecoli	yeast	chain100	new	201-400	1775	531287	5764	10.0	
+hp_lehninger2	ecoli	yeast	chain100	new	401-800	2089	1170005	13659	10.0	
+hp_lehninger2	ecoli	yeast	chain100	new	801+	899	1074337	12468	10.0	
+hp_lehninger2	ecoli	yeast	chain100	new	1-200	1286	160734	118	1.0	
+hp_lehninger2	ecoli	yeast	chain100	new	201-400	1775	531287	571	1.0	
+hp_lehninger2	ecoli	yeast	chain100	new	401-800	2089	1170005	1628	1.0	
+hp_lehninger2	ecoli	yeast	chain100	new	801+	899	1074337	1210	1.0	
+hp_lehninger2	ecoli	yeast	chain100	new	1-200	1286	160734	11	0.001	
+hp_lehninger2	ecoli	yeast	chain100	new	201-400	1775	531287	64	0.001	
+hp_lehninger2	ecoli	yeast	chain100	new	401-800	2089	1170005	217	0.001	
+hp_lehninger2	ecoli	yeast	chain100	new	801+	899	1074337	46	0.001	
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	1087	10.0	2403.595856506842
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	5091	10.0	7944.798436024428
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	11995	10.0	17496.106424852784
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	11334	10.0	16065.499282615943
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	74	1.0	240.3595856506842
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	466	1.0	794.4798436024428
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	1016	1.0	1749.6106424852785
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	942	1.0	1606.5499282615942
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	0	0.001	0.24035958565068422
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	1	0.001	0.7944798436024428
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	1	0.001	1.7496106424852786
+hp_lehninger2	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	0	0.001	1.6065499282615943
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	1087	10.0	2403.595856506842
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	5091	10.0	7944.798436024428
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	11995	10.0	17496.106424852784
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	11334	10.0	16065.499282615943
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	74	1.0	240.3595856506842
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	466	1.0	794.4798436024428
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	1016	1.0	1749.6106424852785
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	942	1.0	1606.5499282615942
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	0	0.001	0.24035958565068422
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	1	0.001	0.7944798436024428
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	1	0.001	1.7496106424852786
+hp_lehninger2	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	0	0.001	1.6065499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	1129	10.0	2403.595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	5136	10.0	7944.798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	12016	10.0	17496.106424852784
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	11336	10.0	16065.499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	75	1.0	240.3595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	467	1.0	794.4798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	1017	1.0	1749.6106424852785
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	942	1.0	1606.5499282615942
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	0	0.001	0.24035958565068422
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	1	0.001	0.7944798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	1	0.001	1.7496106424852786
+hp_lehninger2	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	0	0.001	1.6065499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	1093	10.0	2403.595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	5109	10.0	7944.798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	12016	10.0	17496.106424852784
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	11338	10.0	16065.499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	74	1.0	240.3595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	467	1.0	794.4798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	1017	1.0	1749.6106424852785
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	942	1.0	1606.5499282615942
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	0	0.001	0.24035958565068422
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	1	0.001	0.7944798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	1	0.001	1.7496106424852786
+hp_lehninger2	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	0	0.001	1.6065499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	1282	10.0	2403.595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	5416	10.0	7944.798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	12132	10.0	17496.106424852784
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	11349	10.0	16065.499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	85	1.0	240.3595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	495	1.0	794.4798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	1029	1.0	1749.6106424852785
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	943	1.0	1606.5499282615942
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	0	0.001	0.24035958565068422
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	1	0.001	0.7944798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	1	0.001	1.7496106424852786
+hp_lehninger2	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	0	0.001	1.6065499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	1114	10.0	2403.595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	5262	10.0	7944.798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	12141	10.0	17496.106424852784
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	11375	10.0	16065.499282615943
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	75	1.0	240.3595856506842
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	484	1.0	794.4798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	1032	1.0	1749.6106424852785
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	950	1.0	1606.5499282615942
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	0	0.001	0.24035958565068422
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	1	0.001	0.7944798436024428
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	1	0.001	1.7496106424852786
+hp_lehninger2	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	0	0.001	1.6065499282615943
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	3790	10.0	7908.982438806096
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	14715	10.0	23314.338547562766
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	15264	10.0	22810.604750184426
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	801+	142	144531	5394	10.0	6456.074263446708
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	284	1.0	790.8982438806096
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	1147	1.0	2331.4338547562766
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	1178	1.0	2281.0604750184425
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	801+	142	144531	469	1.0	645.6074263446708
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	0	0.001	0.7908982438806096
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	1	0.001	2.3314338547562765
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	0	0.001	2.2810604750184424
+hp_lehninger2	yeast_shuffled	ecoli	nochain	old	801+	142	144531	0	0.001	0.6456074263446708
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	3790	10.0	7908.982438806096
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	14715	10.0	23314.338547562766
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	15264	10.0	22810.604750184426
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	801+	142	144531	5394	10.0	6456.074263446708
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	284	1.0	790.8982438806096
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	1147	1.0	2331.4338547562766
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	1178	1.0	2281.0604750184425
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	801+	142	144531	469	1.0	645.6074263446708
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	0	0.001	0.7908982438806096
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	1	0.001	2.3314338547562765
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	0	0.001	2.2810604750184424
+hp_lehninger2	yeast_shuffled	ecoli	nochain	new	801+	142	144531	0	0.001	0.6456074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	3873	10.0	7908.982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	14789	10.0	23314.338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	15280	10.0	22810.604750184426
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	801+	142	144531	5394	10.0	6456.074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	289	1.0	790.8982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	1150	1.0	2331.4338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	1180	1.0	2281.0604750184425
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	801+	142	144531	469	1.0	645.6074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	0	0.001	0.7908982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	1	0.001	2.3314338547562765
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	0	0.001	2.2810604750184424
+hp_lehninger2	yeast_shuffled	ecoli	chain30	old	801+	142	144531	0	0.001	0.6456074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	3815	10.0	7908.982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	14783	10.0	23314.338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	15295	10.0	22810.604750184426
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	801+	142	144531	5400	10.0	6456.074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	287	1.0	790.8982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	1150	1.0	2331.4338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	1181	1.0	2281.0604750184425
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	801+	142	144531	469	1.0	645.6074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	0	0.001	0.7908982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	1	0.001	2.3314338547562765
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	0	0.001	2.2810604750184424
+hp_lehninger2	yeast_shuffled	ecoli	chain30	new	801+	142	144531	0	0.001	0.6456074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	4212	10.0	7908.982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	15280	10.0	23314.338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	15396	10.0	22810.604750184426
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	801+	142	144531	5402	10.0	6456.074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	305	1.0	790.8982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	1187	1.0	2331.4338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	1187	1.0	2281.0604750184425
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	801+	142	144531	470	1.0	645.6074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	0	0.001	0.7908982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	1	0.001	2.3314338547562765
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	1	0.001	2.2810604750184424
+hp_lehninger2	yeast_shuffled	ecoli	chain100	old	801+	142	144531	0	0.001	0.6456074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	3939	10.0	7908.982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	15207	10.0	23314.338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	15532	10.0	22810.604750184426
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	801+	142	144531	5429	10.0	6456.074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	292	1.0	790.8982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	1184	1.0	2331.4338547562766
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	1202	1.0	2281.0604750184425
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	801+	142	144531	472	1.0	645.6074263446708
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	0	0.001	0.7908982438806096
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	1	0.001	2.3314338547562765
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	1	0.001	2.2810604750184424
+hp_lehninger2	yeast_shuffled	ecoli	chain100	new	801+	142	144531	0	0.001	0.6456074263446708
+protein20	ecoli	yeast	nochain	old	1-200	1286	160734	554	10.0	
+protein20	ecoli	yeast	nochain	old	201-400	1775	531287	2116	10.0	
+protein20	ecoli	yeast	nochain	old	401-800	2089	1170005	4740	10.0	
+protein20	ecoli	yeast	nochain	old	801+	899	1074337	4176	10.0	
+protein20	ecoli	yeast	nochain	old	1-200	1286	160734	36	1.0	
+protein20	ecoli	yeast	nochain	old	201-400	1775	531287	207	1.0	
+protein20	ecoli	yeast	nochain	old	401-800	2089	1170005	521	1.0	
+protein20	ecoli	yeast	nochain	old	801+	899	1074337	366	1.0	
+protein20	ecoli	yeast	nochain	old	1-200	1286	160734	7	0.001	
+protein20	ecoli	yeast	nochain	old	201-400	1775	531287	48	0.001	
+protein20	ecoli	yeast	nochain	old	401-800	2089	1170005	120	0.001	
+protein20	ecoli	yeast	nochain	old	801+	899	1074337	38	0.001	
+protein20	ecoli	yeast	nochain	new	1-200	1286	160734	554	10.0	
+protein20	ecoli	yeast	nochain	new	201-400	1775	531287	2116	10.0	
+protein20	ecoli	yeast	nochain	new	401-800	2089	1170005	4740	10.0	
+protein20	ecoli	yeast	nochain	new	801+	899	1074337	4176	10.0	
+protein20	ecoli	yeast	nochain	new	1-200	1286	160734	36	1.0	
+protein20	ecoli	yeast	nochain	new	201-400	1775	531287	207	1.0	
+protein20	ecoli	yeast	nochain	new	401-800	2089	1170005	521	1.0	
+protein20	ecoli	yeast	nochain	new	801+	899	1074337	366	1.0	
+protein20	ecoli	yeast	nochain	new	1-200	1286	160734	7	0.001	
+protein20	ecoli	yeast	nochain	new	201-400	1775	531287	48	0.001	
+protein20	ecoli	yeast	nochain	new	401-800	2089	1170005	120	0.001	
+protein20	ecoli	yeast	nochain	new	801+	899	1074337	38	0.001	
+protein20	ecoli	yeast	chain30	old	1-200	1286	160734	586	10.0	
+protein20	ecoli	yeast	chain30	old	201-400	1775	531287	2201	10.0	
+protein20	ecoli	yeast	chain30	old	401-800	2089	1170005	4819	10.0	
+protein20	ecoli	yeast	chain30	old	801+	899	1074337	4184	10.0	
+protein20	ecoli	yeast	chain30	old	1-200	1286	160734	51	1.0	
+protein20	ecoli	yeast	chain30	old	201-400	1775	531287	233	1.0	
+protein20	ecoli	yeast	chain30	old	401-800	2089	1170005	577	1.0	
+protein20	ecoli	yeast	chain30	old	801+	899	1074337	380	1.0	
+protein20	ecoli	yeast	chain30	old	1-200	1286	160734	12	0.001	
+protein20	ecoli	yeast	chain30	old	201-400	1775	531287	69	0.001	
+protein20	ecoli	yeast	chain30	old	401-800	2089	1170005	189	0.001	
+protein20	ecoli	yeast	chain30	old	801+	899	1074337	41	0.001	
+protein20	ecoli	yeast	chain30	new	1-200	1286	160734	568	10.0	
+protein20	ecoli	yeast	chain30	new	201-400	1775	531287	2176	10.0	
+protein20	ecoli	yeast	chain30	new	401-800	2089	1170005	4828	10.0	
+protein20	ecoli	yeast	chain30	new	801+	899	1074337	4206	10.0	
+protein20	ecoli	yeast	chain30	new	1-200	1286	160734	43	1.0	
+protein20	ecoli	yeast	chain30	new	201-400	1775	531287	231	1.0	
+protein20	ecoli	yeast	chain30	new	401-800	2089	1170005	579	1.0	
+protein20	ecoli	yeast	chain30	new	801+	899	1074337	384	1.0	
+protein20	ecoli	yeast	chain30	new	1-200	1286	160734	12	0.001	
+protein20	ecoli	yeast	chain30	new	201-400	1775	531287	65	0.001	
+protein20	ecoli	yeast	chain30	new	401-800	2089	1170005	193	0.001	
+protein20	ecoli	yeast	chain30	new	801+	899	1074337	41	0.001	
+protein20	ecoli	yeast	chain100	old	1-200	1286	160734	888	10.0	
+protein20	ecoli	yeast	chain100	old	201-400	1775	531287	2865	10.0	
+protein20	ecoli	yeast	chain100	old	401-800	2089	1170005	5317	10.0	
+protein20	ecoli	yeast	chain100	old	801+	899	1074337	4257	10.0	
+protein20	ecoli	yeast	chain100	old	1-200	1286	160734	107	1.0	
+protein20	ecoli	yeast	chain100	old	201-400	1775	531287	314	1.0	
+protein20	ecoli	yeast	chain100	old	401-800	2089	1170005	671	1.0	
+protein20	ecoli	yeast	chain100	old	801+	899	1074337	395	1.0	
+protein20	ecoli	yeast	chain100	old	1-200	1286	160734	16	0.001	
+protein20	ecoli	yeast	chain100	old	201-400	1775	531287	101	0.001	
+protein20	ecoli	yeast	chain100	old	401-800	2089	1170005	257	0.001	
+protein20	ecoli	yeast	chain100	old	801+	899	1074337	58	0.001	
+protein20	ecoli	yeast	chain100	new	1-200	1286	160734	719	10.0	
+protein20	ecoli	yeast	chain100	new	201-400	1775	531287	2576	10.0	
+protein20	ecoli	yeast	chain100	new	401-800	2089	1170005	5406	10.0	
+protein20	ecoli	yeast	chain100	new	801+	899	1074337	4456	10.0	
+protein20	ecoli	yeast	chain100	new	1-200	1286	160734	64	1.0	
+protein20	ecoli	yeast	chain100	new	201-400	1775	531287	289	1.0	
+protein20	ecoli	yeast	chain100	new	401-800	2089	1170005	676	1.0	
+protein20	ecoli	yeast	chain100	new	801+	899	1074337	409	1.0	
+protein20	ecoli	yeast	chain100	new	1-200	1286	160734	16	0.001	
+protein20	ecoli	yeast	chain100	new	201-400	1775	531287	96	0.001	
+protein20	ecoli	yeast	chain100	new	401-800	2089	1170005	260	0.001	
+protein20	ecoli	yeast	chain100	new	801+	899	1074337	61	0.001	
+protein20	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	445	10.0	2403.595856506842
+protein20	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	1659	10.0	7944.798436024428
+protein20	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	3505	10.0	17496.106424852784
+protein20	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	3340	10.0	16065.499282615943
+protein20	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	11	1.0	240.3595856506842
+protein20	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	38	1.0	794.4798436024428
+protein20	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	103	1.0	1749.6106424852785
+protein20	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	92	1.0	1606.5499282615942
+protein20	ecoli_shuffled	yeast	nochain	old	1-200	1286	160734	0	0.001	0.24035958565068422
+protein20	ecoli_shuffled	yeast	nochain	old	201-400	1775	531287	0	0.001	0.7944798436024428
+protein20	ecoli_shuffled	yeast	nochain	old	401-800	2089	1170005	0	0.001	1.7496106424852786
+protein20	ecoli_shuffled	yeast	nochain	old	801+	899	1074337	0	0.001	1.6065499282615943
+protein20	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	445	10.0	2403.595856506842
+protein20	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	1659	10.0	7944.798436024428
+protein20	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	3505	10.0	17496.106424852784
+protein20	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	3340	10.0	16065.499282615943
+protein20	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	11	1.0	240.3595856506842
+protein20	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	38	1.0	794.4798436024428
+protein20	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	103	1.0	1749.6106424852785
+protein20	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	92	1.0	1606.5499282615942
+protein20	ecoli_shuffled	yeast	nochain	new	1-200	1286	160734	0	0.001	0.24035958565068422
+protein20	ecoli_shuffled	yeast	nochain	new	201-400	1775	531287	0	0.001	0.7944798436024428
+protein20	ecoli_shuffled	yeast	nochain	new	401-800	2089	1170005	0	0.001	1.7496106424852786
+protein20	ecoli_shuffled	yeast	nochain	new	801+	899	1074337	0	0.001	1.6065499282615943
+protein20	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	486	10.0	2403.595856506842
+protein20	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	1724	10.0	7944.798436024428
+protein20	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	3539	10.0	17496.106424852784
+protein20	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	3347	10.0	16065.499282615943
+protein20	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	20	1.0	240.3595856506842
+protein20	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	40	1.0	794.4798436024428
+protein20	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	106	1.0	1749.6106424852785
+protein20	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	92	1.0	1606.5499282615942
+protein20	ecoli_shuffled	yeast	chain30	old	1-200	1286	160734	0	0.001	0.24035958565068422
+protein20	ecoli_shuffled	yeast	chain30	old	201-400	1775	531287	0	0.001	0.7944798436024428
+protein20	ecoli_shuffled	yeast	chain30	old	401-800	2089	1170005	0	0.001	1.7496106424852786
+protein20	ecoli_shuffled	yeast	chain30	old	801+	899	1074337	0	0.001	1.6065499282615943
+protein20	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	466	10.0	2403.595856506842
+protein20	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	1701	10.0	7944.798436024428
+protein20	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	3544	10.0	17496.106424852784
+protein20	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	3361	10.0	16065.499282615943
+protein20	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	12	1.0	240.3595856506842
+protein20	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	39	1.0	794.4798436024428
+protein20	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	107	1.0	1749.6106424852785
+protein20	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	92	1.0	1606.5499282615942
+protein20	ecoli_shuffled	yeast	chain30	new	1-200	1286	160734	0	0.001	0.24035958565068422
+protein20	ecoli_shuffled	yeast	chain30	new	201-400	1775	531287	0	0.001	0.7944798436024428
+protein20	ecoli_shuffled	yeast	chain30	new	401-800	2089	1170005	0	0.001	1.7496106424852786
+protein20	ecoli_shuffled	yeast	chain30	new	801+	899	1074337	0	0.001	1.6065499282615943
+protein20	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	726	10.0	2403.595856506842
+protein20	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	2271	10.0	7944.798436024428
+protein20	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	3928	10.0	17496.106424852784
+protein20	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	3405	10.0	16065.499282615943
+protein20	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	59	1.0	240.3595856506842
+protein20	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	63	1.0	794.4798436024428
+protein20	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	125	1.0	1749.6106424852785
+protein20	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	92	1.0	1606.5499282615942
+protein20	ecoli_shuffled	yeast	chain100	old	1-200	1286	160734	0	0.001	0.24035958565068422
+protein20	ecoli_shuffled	yeast	chain100	old	201-400	1775	531287	0	0.001	0.7944798436024428
+protein20	ecoli_shuffled	yeast	chain100	old	401-800	2089	1170005	0	0.001	1.7496106424852786
+protein20	ecoli_shuffled	yeast	chain100	old	801+	899	1074337	0	0.001	1.6065499282615943
+protein20	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	581	10.0	2403.595856506842
+protein20	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	2028	10.0	7944.798436024428
+protein20	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	3986	10.0	17496.106424852784
+protein20	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	3585	10.0	16065.499282615943
+protein20	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	20	1.0	240.3595856506842
+protein20	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	51	1.0	794.4798436024428
+protein20	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	126	1.0	1749.6106424852785
+protein20	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	100	1.0	1606.5499282615942
+protein20	ecoli_shuffled	yeast	chain100	new	1-200	1286	160734	0	0.001	0.24035958565068422
+protein20	ecoli_shuffled	yeast	chain100	new	201-400	1775	531287	0	0.001	0.7944798436024428
+protein20	ecoli_shuffled	yeast	chain100	new	401-800	2089	1170005	0	0.001	1.7496106424852786
+protein20	ecoli_shuffled	yeast	chain100	new	801+	899	1074337	0	0.001	1.6065499282615943
+protein20	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	2226	10.0	7908.982438806096
+protein20	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	6910	10.0	23314.338547562766
+protein20	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	6702	10.0	22810.604750184426
+protein20	yeast_shuffled	ecoli	nochain	old	801+	142	144531	1866	10.0	6456.074263446708
+protein20	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	7	1.0	790.8982438806096
+protein20	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	20	1.0	2331.4338547562766
+protein20	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	14	1.0	2281.0604750184425
+protein20	yeast_shuffled	ecoli	nochain	old	801+	142	144531	10	1.0	645.6074263446708
+protein20	yeast_shuffled	ecoli	nochain	old	1-200	1490	177057	0	0.001	0.7908982438806096
+protein20	yeast_shuffled	ecoli	nochain	old	201-400	1779	521934	0	0.001	2.3314338547562765
+protein20	yeast_shuffled	ecoli	nochain	old	401-800	980	510657	0	0.001	2.2810604750184424
+protein20	yeast_shuffled	ecoli	nochain	old	801+	142	144531	0	0.001	0.6456074263446708
+protein20	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	2226	10.0	7908.982438806096
+protein20	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	6910	10.0	23314.338547562766
+protein20	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	6702	10.0	22810.604750184426
+protein20	yeast_shuffled	ecoli	nochain	new	801+	142	144531	1866	10.0	6456.074263446708
+protein20	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	7	1.0	790.8982438806096
+protein20	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	20	1.0	2331.4338547562766
+protein20	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	14	1.0	2281.0604750184425
+protein20	yeast_shuffled	ecoli	nochain	new	801+	142	144531	10	1.0	645.6074263446708
+protein20	yeast_shuffled	ecoli	nochain	new	1-200	1490	177057	0	0.001	0.7908982438806096
+protein20	yeast_shuffled	ecoli	nochain	new	201-400	1779	521934	0	0.001	2.3314338547562765
+protein20	yeast_shuffled	ecoli	nochain	new	401-800	980	510657	0	0.001	2.2810604750184424
+protein20	yeast_shuffled	ecoli	nochain	new	801+	142	144531	0	0.001	0.6456074263446708
+protein20	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	2303	10.0	7908.982438806096
+protein20	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	7160	10.0	23314.338547562766
+protein20	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	6893	10.0	22810.604750184426
+protein20	yeast_shuffled	ecoli	chain30	old	801+	142	144531	1878	10.0	6456.074263446708
+protein20	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	43	1.0	790.8982438806096
+protein20	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	64	1.0	2331.4338547562766
+protein20	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	30	1.0	2281.0604750184425
+protein20	yeast_shuffled	ecoli	chain30	old	801+	142	144531	11	1.0	645.6074263446708
+protein20	yeast_shuffled	ecoli	chain30	old	1-200	1490	177057	0	0.001	0.7908982438806096
+protein20	yeast_shuffled	ecoli	chain30	old	201-400	1779	521934	0	0.001	2.3314338547562765
+protein20	yeast_shuffled	ecoli	chain30	old	401-800	980	510657	0	0.001	2.2810604750184424
+protein20	yeast_shuffled	ecoli	chain30	old	801+	142	144531	0	0.001	0.6456074263446708
+protein20	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	2299	10.0	7908.982438806096
+protein20	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	7157	10.0	23314.338547562766
+protein20	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	6946	10.0	22810.604750184426
+protein20	yeast_shuffled	ecoli	chain30	new	801+	142	144531	1913	10.0	6456.074263446708
+protein20	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	25	1.0	790.8982438806096
+protein20	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	63	1.0	2331.4338547562766
+protein20	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	45	1.0	2281.0604750184425
+protein20	yeast_shuffled	ecoli	chain30	new	801+	142	144531	13	1.0	645.6074263446708
+protein20	yeast_shuffled	ecoli	chain30	new	1-200	1490	177057	0	0.001	0.7908982438806096
+protein20	yeast_shuffled	ecoli	chain30	new	201-400	1779	521934	0	0.001	2.3314338547562765
+protein20	yeast_shuffled	ecoli	chain30	new	401-800	980	510657	0	0.001	2.2810604750184424
+protein20	yeast_shuffled	ecoli	chain30	new	801+	142	144531	0	0.001	0.6456074263446708
+protein20	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	3056	10.0	7908.982438806096
+protein20	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	9919	10.0	23314.338547562766
+protein20	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	8684	10.0	22810.604750184426
+protein20	yeast_shuffled	ecoli	chain100	old	801+	142	144531	2019	10.0	6456.074263446708
+protein20	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	365	1.0	790.8982438806096
+protein20	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	500	1.0	2331.4338547562766
+protein20	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	151	1.0	2281.0604750184425
+protein20	yeast_shuffled	ecoli	chain100	old	801+	142	144531	14	1.0	645.6074263446708
+protein20	yeast_shuffled	ecoli	chain100	old	1-200	1490	177057	1	0.001	0.7908982438806096
+protein20	yeast_shuffled	ecoli	chain100	old	201-400	1779	521934	0	0.001	2.3314338547562765
+protein20	yeast_shuffled	ecoli	chain100	old	401-800	980	510657	0	0.001	2.2810604750184424
+protein20	yeast_shuffled	ecoli	chain100	old	801+	142	144531	0	0.001	0.6456074263446708
+protein20	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	2987	10.0	7908.982438806096
+protein20	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	9898	10.0	23314.338547562766
+protein20	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	9516	10.0	22810.604750184426
+protein20	yeast_shuffled	ecoli	chain100	new	801+	142	144531	2444	10.0	6456.074263446708
+protein20	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	169	1.0	790.8982438806096
+protein20	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	452	1.0	2331.4338547562766
+protein20	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	266	1.0	2281.0604750184425
+protein20	yeast_shuffled	ecoli	chain100	new	801+	142	144531	44	1.0	645.6074263446708
+protein20	yeast_shuffled	ecoli	chain100	new	1-200	1490	177057	0	0.001	0.7908982438806096
+protein20	yeast_shuffled	ecoli	chain100	new	201-400	1779	521934	0	0.001	2.3314338547562765
+protein20	yeast_shuffled	ecoli	chain100	new	401-800	980	510657	0	0.001	2.2810604750184424
+protein20	yeast_shuffled	ecoli	chain100	new	801+	142	144531	0	0.001	0.6456074263446708
