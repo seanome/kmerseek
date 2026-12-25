@@ -1851,9 +1851,9 @@ fn test_cli_chaining_never_drops_a_pair() -> Result<(), Box<dyn std::error::Erro
     // test_chain_regions_lets_the_closing_region_join_after_a_weak_end_is_dropped cover that.
     let expected_members = std::collections::BTreeMap::from([(1, 112), (2, 1)]);
     assert_eq!(by_members, expected_members);
-    // That chain's E-value uses the database's 9,288 residues over BCL-2's 239. With the number
-    // of targets, 25, it was 0.0928. The value is chain_chance.py's `exact_p` for the two
-    // regions' E-values in a search without chaining, 2.15 and 0.843, times 9,288 / 239.
+    // That chain's E-value uses the database's 9,288 residues over BCL-2's 239. The value is
+    // chain_chance.py's `exact_p` for the two regions' E-values in a search without chaining,
+    // 2.15 and 0.843, times 9,288 / 239.
     let chain_row = csv::Reader::from_path(temp_dir.path().join("chain.csv"))?
         .deserialize::<SearchResultCsv>()
         .collect::<Result<Vec<_>, _>>()?

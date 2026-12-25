@@ -5,9 +5,10 @@ after chains use the database's residues for their E-value.
 A pair counts at a cutoff c when its lowest region_evalue is at most c. In a search with
 shuffled queries every pair is chance. If E-values are right, a query finds c of them, spread
 over the targets by length: a target of n_t residues gets c n_t / n (n: the database's
-residues), because E = K m n e^(-lambda S) is n / n_t times what the target alone would get. The old build's
-chains were expected at c / (number of targets) for every target, whatever its length. A row with
-no Karlin-Altschul E-value (region_evalue_source run_step) follows this only closely.
+residues), because E = K m n e^(-lambda S) is n / n_t times what the target alone would get. The
+old build's chains were expected at c / (number of targets) for every target, whatever its
+length. A row with no Karlin-Altschul E-value (region_evalue_source run_step) follows this only
+closely.
 
 Reads <folder>/<alphabet>.k<k>.<query>.<target>.<old|new>.<mode>.csv and writes
   counts.tsv   pairs at E <= 10, 1 and 0.001 by target length, with the number expected
