@@ -7,6 +7,7 @@ scripts/null_check_proteomes.sbatch from OUT_NULL. A pair counts at a cutoff whe
 region_evalue is at most the cutoff. Writes into OUT_NULL:
   null_check.tsv   pairs found and expected by alphabet (and the three added together, "all"),
                    cutoff and target length (and the four added together, "all")
+  null_check_by_search.tsv   the same for each search and alphabet, all target lengths together
   fits.tsv         K and r_database of each fit, as the search logs print them, or "not found"
 Prints found / expected for all pairs at E <= 10 under the shuffled fit, and the verdict by the
 limits set before the run, 0.8 to 1.25.
@@ -63,9 +64,29 @@ def count_pairs(out, out_null, targets):
                     on=["target_length", "cutoff"],
                     validate="1:1",
                 )
-                .with_columns(pl.lit(alphabet).alias("alphabet"))
+                .with_columns(
+                    pl.lit(alphabet).alias("alphabet"),
+                    pl.lit(query).alias("query"),
+                    pl.lit(target).alias("target"),
+                )
             )
     return pl.concat(tables).filter(pl.col("cutoff").is_in(CUTOFFS))
+
+
+def over_expected():
+    return [
+        (pl.col(name) / pl.col("expected")).alias(f"{name}_over_expected")
+        for name in FOUND
+    ]
+
+
+def by_search(pairs):
+    return (
+        pairs.group_by("alphabet", "query", "target", "cutoff")
+        .agg(pl.col("expected", *FOUND).sum())
+        .with_columns(over_expected())
+        .sort("alphabet", "query", "cutoff", descending=[False, False, True])
+    )
 
 
 def add_up(pairs):
@@ -76,10 +97,7 @@ def add_up(pairs):
     return (
         pairs.group_by(KEYS)
         .agg(pl.col("expected", *FOUND).sum())
-        .with_columns(
-            (pl.col(name) / pl.col("expected")).alias(f"{name}_over_expected")
-            for name in FOUND
-        )
+        .with_columns(over_expected())
         .sort(
             pl.col("alphabet") == "all",
             "alphabet",
@@ -130,12 +148,15 @@ def fits_table(out_null):
 def main(out, out_null, ecoli, yeast):
     out, out_null = Path(out), Path(out_null)
     targets = {"ecoli": read_targets(ecoli), "yeast": read_targets(yeast)}
-    table = add_up(count_pairs(out, out_null, targets))
+    pairs = count_pairs(out, out_null, targets)
+    searches = by_search(pairs)
+    searches.write_csv(out_null / "null_check_by_search.tsv", separator="\t")
+    table = add_up(pairs)
     table.write_csv(out_null / "null_check.tsv", separator="\t")
     fits = fits_table(out_null)
     fits.write_csv(out_null / "fits.tsv", separator="\t")
     with pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_width_chars=200):
-        print(table, fits, sep="\n")
+        print(table, searches, fits, sep="\n")
     ratio = table.filter(
         pl.col("alphabet") == "all",
         pl.col("target_length") == "all",
