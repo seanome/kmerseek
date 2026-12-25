@@ -72,8 +72,8 @@ such pairs, spread over the targets by their residues.
 | 57032355 | count, `scripts/score_proteome_chains.py` | 26 s | 9.0 GiB |
 
 Before is commit 4d0e487 (PR 185), now is commit 3eb942c. Later commits on this branch change only
-comments in `src/rust/`. Without chaining the two builds wrote the same files, and chaining raised
-no pair's lowest E-value.
+comments in `src/rust/`. Without chaining the two builds wrote the same files. No pair with an
+E-value of 10 or less without chaining got a higher one with it; the searches write nothing above 10.
 
 ![Chance pairs by target length](../images/chance_pairs_by_target_length_ecoli_yeast.png)
 
@@ -143,6 +143,19 @@ opposite directions. At gap 100:
 
 The distance falls under each alphabet, also when divided by the number of added pairs.
 
+Adding the two searches together overstates how few added pairs fall on long targets. Yeast has more
+of its residues in long proteins than E. coli, and most added pairs are in E. coli targets, so the
+expected share above, and the grey band in panel b, do not fit either search. Each search with its
+own expected share, at gap 100:
+
+| Search | Added before | Added now | 801+: expected share | 801+: before | 801+: now | Distance before | Distance now |
+|---|---|---|---|---|---|---|---|
+| shuffled E. coli against yeast | 2,621 | 1,815 | 36.6% | 3.1% | 16.0% | 4,830 | 636 |
+| shuffled yeast against E. coli | 7,865 | 8,519 | 10.7% | 2.0% | 7.2% | 1,417 | 162 |
+
+In each search the new build is closer to the expected spread, and too few pairs still fall on long
+targets.
+
 In the `801+` class the expected share is 21.6%, and the new build's added pairs give it 8.8% at gap
 100 (2.3% before).
 
@@ -164,8 +177,10 @@ gains 35 at E = 1, and loses 8 and gains 10 at E = 0.001, over the three alphabe
 
 At gap 100 the real queries lose 1.5% of their pairs at E = 10 (1,229 of 80,674) and 1.6% at E = 1
 (162 of 10,188). The shuffled E. coli queries, which have no relatives, lose about the same share:
-1.6% (1,113 of 68,120) and 1.8% (96 of 5,271). At E = 0.001 the shuffled queries have 7 pairs and
-none changes, too few to compare with. This search does not say which of the real-query pairs are
+1.6% (1,113 of 68,120) and 1.8% (96 of 5,271). At E = 10 the shares are close under each alphabet. At
+E = 1 they differ under two: protein20 loses 4.8% of the real pairs and 16.2% of the shuffled ones, and
+hp_lehninger2 1.4% and 0.8%. At E = 0.001 the shuffled E. coli queries have 7 pairs and none changes,
+too few to compare with. This search does not say which of the real-query pairs are
 relatives.
 
 Under protein20 at gap 100, chaining itself adds chance pairs, in both builds. At E = 1, shuffled
