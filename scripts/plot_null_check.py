@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draws the chance pairs that shuffled E. coli and yeast queries find at E <= 10 without
 chaining, over the number expected, with E-values fitted on real and on dipeptide-shuffled
-sequences. The band is the range set before the run, 0.8 to 1.25.
+sequences. The grey box is the range set before the run, 0.8 to 1.25, which applies to the three
+alphabets together.
 
     python scripts/plot_null_check.py <null_check.tsv of score_null_check.py> <out>
 """
@@ -13,6 +14,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import polars as pl
+from matplotlib.patches import Rectangle
 
 import pubfig as pf
 
@@ -35,14 +37,10 @@ def main(path, out):
     at = {row["alphabet"]: row for row in table.iter_rows(named=True)}
     pf.use_style()
     fig, ax = pf.figure(pf.ONE_COLUMN_MM, 55)
-    ax.axvspan(
-        0.8,
-        1.25,
-        color="#d9d9d9",
-        lw=0,
-        zorder=0,
-        label="Set before the run: 0.8 to 1.25",
-    )
+    limits = Rectangle((0.8, -0.35), 0.45, 0.7, color="#d9d9d9", lw=0, zorder=0)
+    limits.set_label("Limits set before the run: 0.8 to 1.25")
+    ax.add_patch(limits)
+    ax.axvline(1, color="black", lw=0.5, zorder=1, label="As many as expected")
     for fit, colour, marker, label in FITS:
         values = [at[a][f"pairs_{fit}_fit_over_expected"] for a, _ in ROWS]
         ax.plot(

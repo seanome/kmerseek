@@ -10,7 +10,8 @@ is a chance match, and right E-values would give the expected number.
 `kmerseek index` fits the two E-value constants, K and r_database, on the database's real sequences
 (`--ka-null database`, the default). On Swiss-Prot, [such a fit gives larger E-values than one on
 shuffled sequences](../evalue.md#why-the-e-values-are-fitted-on-real-sequences): 1,310 against 660
-at a region score of 15, for a 200-residue query. The queries here are shuffled so that each protein
+at a region score of 15, for a 200-residue query. That was measured under another alphabet,
+hp_thomas_dill2 k12, and the gap grows with the score (2.7 times at a score of 20). The queries here are shuffled so that each protein
 keeps its counts of neighbouring residue pairs. `--ka-null shuffled-dipeptide` shuffles the same way,
 but takes 200 proteins of the database, not the queries. So the default may find too few pairs by
 design.
@@ -33,12 +34,14 @@ expected.**
 Most of those pairs, 460,291, come from gbmr4 and protein20, where the shuffled fits are poor and
 kmerseek warns about them (see [The fits](#the-fits)). hp_lehninger2 is the only alphabet whose
 shuffled fits have no warning. There the shuffled fit moves found / expected from 0.66 to 0.77, about
-a third of the way to 1.
+a third of the way to 1. It moves no further because the two fits are close: for a query of average
+length, near E = 10, the shuffled fit gives E-values 1.27 times smaller for E. coli and 1.09 times
+smaller for yeast.
 
 ![Chance pairs by the sequences the E-values are fitted on](../images/chance_pairs_by_fit_ecoli_yeast.png)
 
-E-value of 10 or less, no chaining, both shuffled searches and all target lengths added together. 1
-is right.
+E-value of 10 or less, no chaining, both shuffled searches and all target lengths added together. The
+limits were set for the three alphabets together, so the grey box is on that row only.
 
 The three alphabets added together:
 
@@ -64,7 +67,7 @@ The combined number adds up unlike results. By alphabet, at E = 10 and all targe
 | protein20 k5 | 104,400 | 26,653 | 298,677 | 0.26 | 2.86 |
 
 The shuffled fit brings hp_lehninger2 closer to the expected number, but not inside the limits. It
-takes gbmr4 and protein20 from too few pairs to too many.
+takes gbmr4 and protein20 from too few pairs to too many, with both searches added together.
 
 By search, at E = 10 and all target lengths:
 
@@ -91,6 +94,8 @@ the default fit on E. coli targets.
 | protein20 k5 | E. coli | 0.0000 | 45048491.4144 | 0.370 | 2.415 |
 | protein20 k5 | yeast | 0.0019 | 615886950.1007 | 0.642 | 2.575 |
 
+The logs print K to 4 decimals. The 0.0000 is a K below 0.00005, not zero.
+
 A fit is a line through counts of regions in score bins half a unit wide. kmerseek uses 8 bins when
 it can, and accepts no fewer than 4. Both hp_lehninger2 shuffled fits have 8. All four shuffled fits
 of gbmr4 and protein20 have 4, and the index and search logs warn about each: "the fit has only 4
@@ -102,16 +107,20 @@ scores it was fitted on, so a small error in its slope changes the E-value a lot
 in opposite directions: 0.688 for E. coli and 0.888 for yeast, where shuffled sequences give 0.819
 and 0.769 over the higher scores of the default fit. This fits with the two searches moving apart.
 
-Under protein20 the shuffled K is 45 million for E. coli and 616 million for yeast, and 292,121 of the
+K should be [well under 1](../evalue.md). Under protein20 the shuffled K is 45 million for E. coli
+and 616 million for yeast, and 292,121 of the
 298,677 pairs found at E = 10 are also at or below E = 1, where 10,440 are expected. The points lie
 further from the fitted line than those of the other two alphabets (rms 1.121 and 0.973, against
-0.157 or less). The default protein20 fit is poor too (rms 0.925 and 0.644).
+0.157 or less). The fitted slopes, 2.415 and 2.575, are 3 to 5 times those of shuffled sequences over
+the scores of the default fit, 0.507 and 0.855. The default protein20 fit is poor too (rms 0.925 and 0.644).
 
 Every pair counted here, under both fits, has an E-value computed from K and r_database
-(`region_evalue_source` is `ka` in all 12 search CSVs).
+(`region_evalue_source` is `ka` in all 12 search CSVs, [counted
+here](null_check_57033278_evalue_source.txt)).
 
 So this run does not show what a good fit on shuffled sequences would give for gbmr4 and protein20.
-Each protein was shuffled once, with one seed.
+Each query was shuffled once, with one seed, and each fit used one sample of 200 proteins. How much
+the results change with another seed was not measured.
 
 ## Where it ran
 

@@ -101,7 +101,8 @@ expected at every target length, with or without chaining. By alphabet, the new 
 finds 0.61 to 0.72 of them under gbmr4, 0.49 to 0.75 under hp_lehninger2 and 0.27 to 0.38 under
 protein20. All are below 1, so the build that finds more pairs is always the closer one.
 [Fitting the E-values on shuffled sequences](shuffled-queries-and-the-fit.md) does not explain the
-shortfall.
+shortfall: it gives 1.73 times the expected pairs, mostly from gbmr4 and protein20, whose shuffled fits
+are poor. Under hp_lehninger2 it closes about a third of the gap.
 
 Rule 1: the test set before the run fails, because the new build is closer to the expected number
 for targets of 801 residues or more but not for targets of 1 to 200.
