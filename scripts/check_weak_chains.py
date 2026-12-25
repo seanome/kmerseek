@@ -34,8 +34,9 @@ members:
 With `exact`, the script exits non-zero if any E-value above 0.01 is more than 5 standard
 errors of the draws from the true chance's, or if no chain is common enough to compare. With
 `residues` it does so when a chain's E-value is above the lowest one its regions have alone,
-at the chain's own database size (`e_best_region`). With either chance it does so when a search holds no chain, or when a chained row's region_ka_evalue
-or region_ka_bits does not follow from its region_evalue.
+at the chain's own database size (`e_best_region`). With either chance it does so when a search
+holds no chain, or when a chained row's region_ka_evalue or region_ka_bits does not follow from
+its region_evalue.
 
 It does this for every chain in the searches at gap 30 and gap 100, and writes one row per
 chain, sorted by alphabet, setting, t, query, target and start: summed score, written E-value,
