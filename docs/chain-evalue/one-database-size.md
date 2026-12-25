@@ -96,8 +96,10 @@ This is the test that was set before the run.
 | gap 100, shift 50 | 401-800 | 120,920 | 66,089 | 68,853 | 69,913 | 0.569 | 0.578 | yes |
 | gap 100, shift 50 | 801+ | 67,565 | 37,714 | 37,956 | 38,619 | 0.562 | 0.572 | yes |
 
-Both builds find about half the chance pairs expected at every target length, with or without
-chaining, so the build that finds more of them is always the closer one.
+With the three kmerseek settings added together, both builds find about half the chance pairs
+expected at every target length, with or without chaining. By alphabet, the new build at gap 100
+finds 0.61 to 0.72 of them under gbmr4, 0.49 to 0.75 under hp_lehninger2 and 0.27 to 0.38 under
+protein20. All are below 1, so the build that finds more pairs is always the closer one.
 
 Rule 1: the test set before the run fails, because the new build is closer to the expected number
 for targets of 801 residues or more but not for targets of 1 to 200.
@@ -105,6 +107,8 @@ for targets of 801 residues or more but not for targets of 1 to 200.
 ### Chance pairs that chaining added
 
 The second comparison was chosen after seeing the 100-query pilot, so it does not replace the first.
+The pilot was the same searches with 100 queries from each proteome (`N_QUERIES=100`, Sherlock job
+56940035).
 
 | Chaining | Target length | Expected share | Added before | Added now | Share before | Share now |
 |---|---|---|---|---|---|---|
@@ -128,6 +132,17 @@ the build's own added pairs split by the expected share. It also grows with the 
 pairs, which is close in the two builds (10,486 before, 10,334 now). It is not a test statistic,
 because one query can be in many pairs.
 
+Most of the added pairs are protein20's, and the totals are close because the alphabets move in
+opposite directions. At gap 100:
+
+| Alphabet | Added before | Added now | Distance before | Distance now |
+|---|---|---|---|---|
+| gbmr4 k10 | 1,332 | 633 | 3,510 | 517 |
+| hp_lehninger2 k15 | 1,799 | 1,329 | 1,919 | 366 |
+| protein20 k5 | 7,355 | 8,372 | 2,365 | 831 |
+
+The distance falls under each alphabet, also when divided by the number of added pairs.
+
 In the `801+` class the expected share is 21.6%, and the new build's added pairs give it 8.8% at gap
 100 (2.3% before).
 
@@ -147,12 +162,16 @@ Pairs at or under each cutoff in one build and not in the other, lost / gained:
 Rule 3: at gap 100 the new build loses 1,229 real-query pairs and gains 410 at E = 10, loses 162 and
 gains 35 at E = 1, and loses 8 and gains 10 at E = 0.001, over the three alphabets.
 
-The shuffled E. coli queries, which have no relatives, change about as much: at gap 100 and E = 10
-they lose 1,113 and gain 307. This search does not say which of the real-query pairs are relatives.
+At gap 100 the real queries lose 1.5% of their pairs at E = 10 (1,229 of 80,674) and 1.6% at E = 1
+(162 of 10,188). The shuffled E. coli queries, which have no relatives, lose about the same share:
+1.6% (1,113 of 68,120) and 1.8% (96 of 5,271). At E = 0.001 the shuffled queries have 7 pairs and
+none changes, too few to compare with. This search does not say which of the real-query pairs are
+relatives.
 
-Under protein20 at gap 100, chaining itself adds many chance pairs, in both builds. Shuffled yeast
-queries find 51 pairs in E. coli at E = 1 without chaining, 1,030 with it before and 931 now, where
-6,049 are expected.
+Under protein20 at gap 100, chaining itself adds chance pairs, in both builds. At E = 1, shuffled
+yeast queries find 51 pairs in E. coli without chaining, 1,030 with it before and 931 now, where
+6,049 are expected. Shuffled E. coli queries find 244, 339 and 297 in yeast, where 4,391 are
+expected.
 
 Tables: [all chance pairs](proteomes_56941518_table1_total_pairs.tsv),
 [pairs chaining added](proteomes_56941518_table2_added_pairs.tsv), each also by alphabet and at

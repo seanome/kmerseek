@@ -15,11 +15,12 @@
 # the other species, so it never meets the protein it was made from.
 # Run from the repository root:
 #   OUT=<folder> QFO=<folder> sbatch scripts/chain_evalue_proteomes.sbatch build
-#   OUT=<folder> QFO=<folder> sbatch --array=0-6 scripts/chain_evalue_proteomes.sbatch search
+#   OUT=<folder> QFO=<folder> sbatch --time=03:00:00 --array=0-6 scripts/chain_evalue_proteomes.sbatch search
 # Array tasks: 0-2 hp_lehninger2 k15 and 3-5 gbmr4 k10, one for each search above in that order;
 # 6 protein20 k5, all three.
 # Each CSV keeps the columns the scoring reads. The searches without chaining are compared whole,
-# byte for byte, before that, and the job stops if the two builds differ.
+# byte for byte, before that, and the job stops if the two builds differ. With all queries the
+# longest task ran 1 h 35 min, so the search needs more than the one hour set above.
 # N_QUERIES=100 takes that many queries, spread evenly over each proteome (default: all).
 # Then score the CSVs, with the same N_QUERIES (0 for all):
 #   python scripts/score_proteome_chains.py $OUT <E. coli FASTA> <yeast FASTA> <N_QUERIES>

@@ -21,10 +21,16 @@ import polars as pl
 import pubfig as pf
 
 LENGTHS = ["1-200", "201-400", "401-800", "801+"]
-OLD = dict(color=pf.OKABE_ITO["vermillion"], marker="s", label="Old chain E-values")
-NEW = dict(color=pf.OKABE_ITO["blue"], marker="o", label="New chain E-values")
-PLAIN = dict(color=pf.GREY, marker="^", label="Without chaining")
-EXPECTED = dict(color="#d9d9d9", lw=5, zorder=0, label="Expected by chance")
+OLD = dict(color=pf.OKABE_ITO["vermillion"], marker="s", label="Chained, before")
+NEW = dict(color=pf.OKABE_ITO["blue"], marker="o", label="Chained, now")
+PLAIN = dict(color=pf.GREY, marker="^", label="Unchained")
+EXPECTED = dict(
+    color="#d9d9d9",
+    lw=5,
+    solid_capstyle="butt",
+    zorder=0,
+    label="Expected by chance",
+)
 
 
 def read(path):
