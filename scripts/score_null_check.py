@@ -83,7 +83,7 @@ def over_expected():
 def by_search(pairs):
     return (
         pairs.group_by("alphabet", "query", "target", "cutoff")
-        .agg(pl.col("expected", *FOUND).sum())
+        .agg(pl.col("expected").sum().round(6), pl.col(*FOUND).sum())
         .with_columns(over_expected())
         .sort("alphabet", "query", "cutoff", descending=[False, False, True])
     )
@@ -96,7 +96,7 @@ def add_up(pairs):
     order = pl.Enum([*LABELS, "all"])
     return (
         pairs.group_by(KEYS)
-        .agg(pl.col("expected", *FOUND).sum())
+        .agg(pl.col("expected").sum().round(6), pl.col(*FOUND).sum())
         .with_columns(over_expected())
         .sort(
             pl.col("alphabet") == "all",
