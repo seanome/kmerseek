@@ -4,13 +4,17 @@ in random draws, and the large-t formula used up to 0.6.1 (panels a and b), and 
 changed each chain that both versions make at gap 100, shift 50 (panel c).
 
 The summed score adds each region's lambda S - ln(K m n_t): its score in nats (natural-log
-units) less the size of the search. The chains come from the table that
-scripts/check_weak_chains.py writes for the new build. Panel c's horizontal axis is broken
-at a summed score of 14; the chains beyond it have their summed score written beside them. Chains that only the new version makes are not
-drawn, since they have no old E-value. The script stops if a chain lies outside panel c, or if a chain's E-value is not the one chain_chance.py gives. A chain whose
-summed score could not be rebuilt is not in the table; check_weak_chains.py then exits non-zero.
+units) less the size of the search. The chains come from the table of
+PR 185's check, docs/chain-evalue/check_56889584_chains.tsv, whose E-values are the chance
+times the number of targets, 525. Later tables use the database's residues over the target's
+length instead, and the script stops on them. Panel c's horizontal axis is broken at a summed
+score of 14; the chains beyond it have their summed score written beside them. Chains that
+only the new version makes are not drawn, since they have no old E-value. The script stops if
+a chain lies outside panel c, or if a chain's E-value is not the one chain_chance.py gives. A
+chain whose summed score could not be rebuilt is not in the table; check_weak_chains.py then
+exits non-zero.
 
-    python scripts/plot_weak_chains.py docs/chain-evalue/check_<job>_chains.tsv \\
+    python scripts/plot_weak_chains.py docs/chain-evalue/check_56889584_chains.tsv \\
         docs/images/chain_evalue_exact_25_bcl2
 """
 
