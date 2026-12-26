@@ -14,13 +14,13 @@ LINE = "  Fit on two halves of the calibration proteins: "
 APART = (
     LINE
     + "half A K 1.000e-2, r_database 0.8400; half B K 1.000e-2, r_database 0.4000; "
-    "E-value of A over B 0.0123 at x 10.00, r_database gap 0.4400; halves_disagree yes\n"
+    "E-value of A over B 1.228e-2 at x 10.00, r_database gap 0.4400; halves_disagree yes\n"
     "  WARNING: the two half-fits disagree (limits: ...)\n"
 )
 EQUAL = (
     LINE
     + "half A K 1.000e-2, r_database 0.8400; half B K 1.000e-2, r_database 0.8400; "
-    "E-value of A over B 1.0000 at x 10.00, r_database gap 0.0000; halves_disagree no\n"
+    "E-value of A over B 1.000e0 at x 10.00, r_database gap 0.0000; halves_disagree no\n"
 )
 FAILED = (
     LINE + "half A K 1.000e-2, r_database 0.8400; half B no fit; "
@@ -60,7 +60,13 @@ def test_a_verdict_without_its_warning_is_refused(tmp_path):
 
 @pytest.mark.parametrize(
     "before, after, verdict",
-    [(0.66, 0.66, "same"), (0.66, 0.8, "yes"), (0.9, 1.2, "no"), (1.3, 1.1, "yes")],
+    [
+        (0.66, 0.66, "same"),
+        (0.66, 0.8, "yes"),
+        (0.9, 1.2, "no"),
+        (1.3, 1.1, "yes"),
+        (float("nan"), float("nan"), ""),
+    ],
 )
 def test_closer_to_1(before, after, verdict):
     assert fst.closer_to_1(before, after) == verdict

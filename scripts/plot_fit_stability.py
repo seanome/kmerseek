@@ -7,7 +7,8 @@
 Reads the table of `scripts/evalue_check/fit_stability_table.py fits`. One point is one
 index: a kmerseek setting, a database and a --ka-seed. Left: r_database of half B against
 half A; on the diagonal the halves agree. Right: the two differences the warning tests, with
-its limits as dashed lines. An index inside both limits does not warn.
+its limits as dashed lines. An index inside both limits does not warn. Settings must be named
+HP, gbmr4 or protein20, and databases as fit_stability_table.py names them.
 """
 
 import argparse
@@ -34,6 +35,9 @@ def read_fits(path):
     """The rows with both half-fits, their numbers as floats, and the count left out."""
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
+    for row in rows:
+        if row["setting"] not in SETTINGS or row["database"] not in MARKERS:
+            raise ValueError(f"no mark for {row['setting']} on {row['database']}")
     fitted = [r for r in rows if r["ratio"]]
     for row in fitted:
         for column in ("r_A", "r_B", "ratio", "slope gap"):

@@ -1741,7 +1741,8 @@ impl ProteomeIndex {
 
     /// The fits on two halves of the calibration proteins behind the stored fit for this
     /// mismatch penalty and give-up margin. None when the index holds none, or only those of
-    /// an earlier fit: kmerseek 0.6.1 replaces a fit and leaves its half-fits in place.
+    /// an earlier fit with another K or r_database: kmerseek 0.6.1 replaces a fit and leaves
+    /// its half-fits in place.
     pub fn ka_halves(&self, scoring: ExtensionScoring) -> IndexResult<Option<KaHalves>> {
         let Some(fit) = self.ka_calibration(scoring)? else { return Ok(None) };
         let all = self.all_ka_halves()?;

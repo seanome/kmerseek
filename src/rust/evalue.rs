@@ -275,14 +275,16 @@ impl KaHalves {
             HalvesDisagree::Yes => Some(format!(
                 "WARNING: the two half-fits disagree (limits: E-values {HALVES_MAX_FOLD}-fold \
                  apart, r_database {HALVES_MAX_SLOPE_GAP:.2} apart). K and r_database depend on \
-                 which proteins were drawn, so the E-values of this index are uncertain. More \
-                 --ka-queries gives each half more regions to fit."
+                 which proteins were drawn, so the E-values of this index are uncertain. If the \
+                 database has more proteins, more --ka-queries gives each half more regions to \
+                 fit."
             )),
             HalvesDisagree::NotComputed => Some(
                 "WARNING: half-fit failed: a half has too few score bins with enough regions, \
                  or counts that do not fall as the score rises, so the stability of the fit was \
-                 not checked. More --ka-queries, or more --ka-reference-shuffles, gives each \
-                 half more regions to fit."
+                 not checked. If the database has more proteins, more --ka-queries gives each half \
+                 more regions to fit; under --ka-null database, more --ka-reference-shuffles \
+                 adds chance regions."
                     .to_string(),
             ),
         }
@@ -306,7 +308,7 @@ impl std::fmt::Display for KaHalves {
         if let Some((ratio, gap)) = self.ratio.zip(self.slope_gap()) {
             write!(
                 f,
-                "; E-value of A over B {ratio:.4} at x {:.2}, r_database gap {gap:.4}",
+                "; E-value of A over B {ratio:.3e} at x {:.2}, r_database gap {gap:.4}",
                 self.x
             )?;
         }
@@ -1941,7 +1943,7 @@ mod tests {
         assert_eq!(
             apart.to_string(),
             "Fit on two halves of the calibration proteins: half A K 1.000e-2, r_database \
-             0.8400; half B K 1.000e-2, r_database 0.4000; E-value of A over B 0.0123 at x \
+             0.8400; half B K 1.000e-2, r_database 0.4000; E-value of A over B 1.228e-2 at x \
              10.00, r_database gap 0.4400; halves_disagree yes"
         );
 

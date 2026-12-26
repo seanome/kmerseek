@@ -2082,6 +2082,17 @@ fn test_cli_index_stores_half_fits_that_change_no_evalue() -> Result<(), Box<dyn
     assert!(from_index.iter().filter(|&&b| b == b'\n').count() > 100);
     assert_eq!(from_index, by_hand);
 
+    // Ten proteins, five to a half: the slopes are 0.118 apart, over the limit of 0.10. Three
+    // proteins fit a line together, and half B's single protein does not.
+    index("ten.db", hp, &["--ka-queries", "10"])
+        .stderr(predicate::str::contains("r_database gap 0.1178; halves_disagree yes"))
+        .stderr(predicate::str::contains("WARNING: the two half-fits disagree"));
+    assert_eq!(verdict("ten.db")?, HalvesDisagree::Yes);
+    index("three.db", hp, &["--ka-queries", "3"])
+        .stderr(predicate::str::contains("half B no fit; halves_disagree not_computed"))
+        .stderr(predicate::str::contains("WARNING: half-fit failed"));
+    assert_eq!(verdict("three.db")?, HalvesDisagree::NotComputed);
+
     index("none.db", hp, &["--ka-queries", "0"]);
     assert_eq!(verdict("none.db")?, HalvesDisagree::NotComputed);
     index("few.db", ["--ksize", "5", "--alphabet", "protein20"], &["--ka-queries", "25"]).stderr(

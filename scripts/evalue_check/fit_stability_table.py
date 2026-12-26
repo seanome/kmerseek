@@ -7,13 +7,16 @@
     python fit_stability_table.py compare --setting NAME=BEFORE_DIR --after AFTER_DIR > compare.tsv
 
 fits: one row per kmerseek setting, database and --ka-seed, from the index logs and fit CSVs
-that fit_stability.sbatch writes. warned: how many of those seeds warned. checks and compare
+that fit_stability.sbatch writes. warned: how many of those seeds warned that the halves
+disagree, and for how many there was no verdict. checks and compare
 read the .tsv files of run_checks.sbatch: pairs found over pairs expected for each kind of
-query, for one binary or for two side by side. --markdown writes a Markdown table.
+query, for one binary or for two side by side. checks marks every row as the option in use,
+because the warning is the only option. --markdown writes a Markdown table.
 """
 
 import argparse
 import csv
+import math
 import re
 import sys
 from pathlib import Path
@@ -147,6 +150,8 @@ def checks(settings):
 
 
 def closer_to_1(before, after):
+    if math.isnan(before) or math.isnan(after):
+        return ""
     if before == after:
         return "same"
     return "yes" if abs(after - 1) < abs(before - 1) else "no"
@@ -214,6 +219,8 @@ def main():
     parser.add_argument("--markdown", action="store_true")
     args = parser.parse_args()
     settings = [s.split("=", 1) for s in args.setting]
+    if args.after and args.table != "compare":
+        parser.error("--after goes with compare")
     if args.table == "fits":
         write(FIT_COLUMNS, fits(settings), args.markdown)
     elif args.table == "warned":
