@@ -27,6 +27,8 @@ Part B and also needs pytest.
     (`new_calibrations.csv`).
   - Results: `part_b_found_over_expected.csv`. Fitted constants: `part_b_fitted_constants.csv`. What
     was not measured and why: `part_b_not_run.csv`. Logs of the index builds: `part_b_logs/`.
+  - Every calibration for the other alphabets: `part_b_by_calibration.csv` (figure S1c), and
+    `part_b_by_calibration_not_run.csv`.
 - `alphabets.csv`: the 24 alphabets of `kmerseek index --help`, with the k used and the date measured.
 
 ## Measuring Part B again

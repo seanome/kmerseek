@@ -148,11 +148,15 @@ def main():
     hp_base = values[(values.fit == "default fit") & (values.query_length_group == "all")
                      & (values.alphabet == "hp_lehninger2") & (values.run == "base")
                      & (values.cutoff == 10)].found_over_expected.item()
-    a, b = Drawn("S1a"), Drawn("S1b")
+    a, b, c = Drawn("S1a"), Drawn("S1b"), Drawn("S1c")
+    every = read("part_b_by_calibration.csv")
+    every = every[(every.cutoff == 10) & (every.query_length_group == "all")].pivot(
+        index="alphabet", columns="calibration", values="found_over_expected").dropna()
+    near = ((every >= 0.8) & (every <= 1.25)).sum()
     low = base[base < 0.8]
     figures = [section(
         1, "Found over expected for every alphabet under every calibration tried.",
-        ("evalue", "ratio", "HP", "constants", "rules", "closed", "draws", "shuffled"), (a, b),
+        ("evalue", "ratio", "HP", "constants", "rules", "closed", "draws", "shuffled"), (a, b, c),
         [f"HP with the default calibration finds {a.r('HP, 1. default, E ≤ 10')} of the pairs its "
          f"E-values promise at E ≤ 10 and {a.r('HP, 1. default, E ≤ 1')} at E ≤ 1.",
          f"The rule `pair` brings HP to {a.r('HP, 4. the rule `pair`, E ≤ 10', 'pair')}, but "
@@ -162,17 +166,28 @@ def main():
          + f", and the default on the same new shuffled queries reads {hp_base:.2f}.",
          f"Of the {len(base)} other alphabets that could be measured, {len(low)} are below 0.8 at "
          f"E ≤ 10; the lowest are "
-         + ", ".join(f"`{n}` ({v:.2f})" for n, v in base.nsmallest(3).items()) + "."],
+         + ", ".join(f"`{n}` ({v:.2f})" for n, v in base.nsmallest(3).items()) + ".",
+         f"S1c: at E ≤ 10, the fit on shuffled sequences puts {near['shuffled']} of {len(every)} "
+         f"alphabets between 0.8 and 1.25, and the default puts {near['default']}. The queries "
+         "here are shuffled proteins too, so this comparison favours that fit. With it, "
+         "`hp_lehninger_hpc3` and `hp_pbotc_1st_ed_hpc3` go above 1.25 at E ≤ 1: "
+         + c.r("hp_lehninger_hpc3, shuffled, E ≤ 1", "shuffled fit") + " and "
+         + c.r("hp_pbotc_1st_ed_hpc3, shuffled, E ≤ 1", "shuffled fit") + "."],
         [main_table,
          "Calibration 7: computed by scoring the measured rows again with the fits of seeds 2, 3 "
          "and 4, `experiment-critic/found_over_expected_under_other_draws.csv`.",
          "Open circles: computed, `comparisons/overview_by_setting_query_kind_rule_fit.csv`, column "
          "`model_step_factor`. Calibration 8 has the same *K* (0.93) and *r*<sub>database</sub> (1) "
          "for `protein20`, so the same circle is drawn there.",
-         ranges, row_b, part_b, *calibrations],
+         ranges, row_b, "S1c: measured, `part_b_by_calibration.csv`, column `found_over_expected`; the "
+         "columns `rule`, `fit`, `min_shared_kmers` and `kmerseek_commit` say what was run.",
+         part_b, *calibrations],
         ["S1a: calibrations 2 and 3 for the entries marked so, and calibration 7 for `gbmr4`: no "
          "search was run on 25 December 2026.",
-         "S1b: calibrations 2 to 10 were not run for the 21 other alphabets.", *why("base")],
+         "S1c: `cys2` was run with the default only. Calibration 3 (closed form) belongs to "
+         "`protein20`, and calibration 7 (draws) was not run. The six alphabets with no fit have "
+         "numbers only under calibration 8, which fits no line for them. Reasons: "
+         "`tables/part_b_by_calibration_not_run.csv`.", *why("base")],
         ["The upper mark of each strip is E ≤ 10 and the lower mark is E ≤ 1.",
          "`protein20` with the closed form: right E-values would read "
          f"{a.r('protein20, 3. closed form, E ≤ 10', 'formula')}, not 1, because its raw "

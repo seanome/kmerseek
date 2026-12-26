@@ -134,7 +134,7 @@ def part_b_strips():
             sheet.text(left + width + x, middle, value.text(), va="center")
     sheet.use("dagger")
     sheet.text(0.08, 0.86, "In each strip the upper mark is $E$ ≤ 10 and the lower mark is "
-               "$E$ ≤ 1. Calibrations 2 to 10 were not measured for these alphabets.")
+               "$E$ ≤ 1. S1c shows the other calibrations of these alphabets.")
     sheet.key(0.3, 2)
     sheet.save()
 
