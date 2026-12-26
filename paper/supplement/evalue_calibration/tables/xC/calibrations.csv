@@ -1,0 +1,19 @@
+setting,database,name,what_changes,flags,state,K,r_database,fitted_over_x
+HP,E. coli,`seed1`,"random seed 1, the default: repeats the index's own fit",`--ka-seed 1`,done,0.0131,0.946,10.5 to 14.5
+HP,E. coli,`seed2`,another 200 calibration proteins,`--ka-seed 2`,done,0.0092,0.921,13.0 to 17.0
+HP,E. coli,`seed3`,another 200 calibration proteins,`--ka-seed 3`,done,0.0171,0.966,12.5 to 16.5
+HP,E. coli,`seed4`,another 200 calibration proteins,`--ka-seed 4`,done,0.0066,0.896,13.5 to 17.5
+HP,E. coli,`shufnull1`,fit on dipeptide-shuffled sequences,`--ka-seed 1 --ka-null shuffled-dipeptide`,done,0.0123,0.952,13.0 to 17.0
+HP,E. coli,`shufnull2`,fit on dipeptide-shuffled sequences,`--ka-seed 2 --ka-null shuffled-dipeptide`,done,0.0250,1.003,13.5 to 17.5
+HP,yeast,`seed1`,"random seed 1, the default: repeats the index's own fit",`--ka-seed 1`,done,0.0086,0.912,13.0 to 17.0
+HP,yeast,`seed3`,another 200 calibration proteins,`--ka-seed 3`,done,0.0108,0.927,10.0 to 14.0
+HP,yeast,`seed4`,another 200 calibration proteins,`--ka-seed 4`,done,0.0137,0.948,11.5 to 15.5
+gbmr4,E. coli,`seed1`,"random seed 1, the default: repeats the index's own fit",`--ka-seed 1`,done,0.0049,0.721,16.5 to 20.5
+gbmr4,E. coli,`seed3`,another 200 calibration proteins,`--ka-seed 3`,done,0.0158,0.796,10.5 to 14.5
+gbmr4,E. coli,`seed4`,another 200 calibration proteins,`--ka-seed 4`,done,0.0032,0.695,16.0 to 20.0
+protein20,E. coli,`seed1`,"random seed 1, the default: repeats the index's own fit",`--ka-seed 1`,done,0.0002,0.550,15.0 to 19.5
+protein20,E. coli,`seed3`,another 200 calibration proteins,`--ka-seed 3`,done,0.0146,0.835,14.0 to 18.5
+protein20,E. coli,`seed4`,another 200 calibration proteins,`--ka-seed 4`,done,below 0.00005,0.404,15.0 to 20.0
+protein20,yeast,`seed1`,"random seed 1, the default: repeats the index's own fit",`--ka-seed 1`,done,0.0015,0.664,14.0 to 18.0
+protein20,yeast,`seed3`,another 200 calibration proteins,`--ka-seed 3`,done,0.0026,0.700,14.0 to 18.0
+protein20,yeast,`seed4`,another 200 calibration proteins,`--ka-seed 4`,done,0.0042,0.735,14.0 to 18.0

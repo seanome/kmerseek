@@ -1,0 +1,19 @@
+queries	rule	rule_in_file	evalue_cutoff	pairs_found	pairs_expected	found_over_expected	both_membrane_found	both_membrane_expected	both_membrane_found_over_expected	both_membrane_low95	both_membrane_high95	other_found	other_expected	other_found_over_expected	both_membrane_pairs_with_half_of_region_in_segments_of_both	share_of_those_pairs	mean_share_of_region_in_segments_query	mean_share_of_region_in_segments_target	share_of_residues_in_segments_membrane_queries	share_of_residues_in_segments_membrane_targets
+real, no shared annotation	default rule	default rule	10.0000	5788	7534.6043	0.7682	453	429.2019	1.0554	0.9605	1.1573	5335	7105.4024	0.7508	97	0.2141	0.3920	0.3665	0.2002	0.3613
+real, no shared annotation	default rule	default rule	1.0000	557	753.4604	0.7393	51	42.9202	1.1883	0.8847	1.5623	506	710.5402	0.7121	9	0.1765	0.3739	0.3523	0.2002	0.3613
+real, no shared annotation	default rule	default rule	0.1000	41	75.3460	0.5442	2	4.2920	0.4660	0.0564	1.6833	39	71.0540	0.5489	0	0.0000	0.4996	0.3689	0.2002	0.3613
+real, no shared annotation	rule pair	rule pair	10.0000	10506	7534.6043	1.3944	1925	429.2019	4.4851	4.2869	4.6900	8581	7105.4024	1.2077	1036	0.5382	0.5471	0.5610	0.2002	0.3613
+real, no shared annotation	rule pair	rule pair	1.0000	1252	753.4604	1.6617	269	42.9202	6.2674	5.5408	7.0629	983	710.5402	1.3835	148	0.5502	0.5688	0.5781	0.2002	0.3613
+real, no shared annotation	rule pair	rule pair	0.1000	154	75.3460	2.0439	40	4.2920	9.3196	6.6581	12.6907	114	71.0540	1.6044	24	0.6000	0.5746	0.6235	0.2002	0.3613
+real, no shared annotation	rule region-scaled	rule region-scaled	10.0000	7427	7534.6043	0.9857	816	429.2019	1.9012	1.7730	2.0363	6611	7105.4024	0.9304	239	0.2929	0.4221	0.4412	0.2002	0.3613
+real, no shared annotation	rule region-scaled	rule region-scaled	1.0000	771	753.4604	1.0233	102	42.9202	2.3765	1.9378	2.8849	669	710.5402	0.9415	28	0.2745	0.4265	0.4719	0.2002	0.3613
+real, no shared annotation	rule region-scaled	rule region-scaled	0.1000	65	75.3460	0.8627	8	4.2920	1.8639	0.8047	3.6727	57	71.0540	0.8022	1	0.1250	0.3983	0.4027	0.2002	0.3613
+reversed	default rule	region-length-scaled	10.0000	5844	7590.0000	0.7700	493	432.5581	1.1397	1.0413	1.2449	5351	7157.4419	0.7476	119	0.2414	0.3814	0.3872	0.2002	0.3613
+reversed	default rule	region-length-scaled	1.0000	518	759.0000	0.6825	47	43.2558	1.0866	0.7984	1.4449	471	715.7442	0.6581	11	0.2340	0.3852	0.4248	0.2002	0.3613
+reversed	default rule	region-length-scaled	0.1000	56	75.9000	0.7378	6	4.3256	1.3871	0.5090	3.0191	50	71.5744	0.6986	0	0.0000	0.2963	0.4119	0.2002	0.3613
+reversed	rule pair	pair	10.0000	10646	7590.0000	1.4026	2029	432.5581	4.6907	4.4888	4.8993	8617	7157.4419	1.2039	1071	0.5278	0.5360	0.5637	0.2002	0.3613
+reversed	rule pair	pair	1.0000	1229	759.0000	1.6192	320	43.2558	7.3978	6.6094	8.2545	909	715.7442	1.2700	171	0.5344	0.5496	0.5719	0.2002	0.3613
+reversed	rule pair	pair	0.1000	168	75.9000	2.2134	46	4.3256	10.6344	7.7857	14.1848	122	71.5744	1.7045	24	0.5217	0.5778	0.5822	0.2002	0.3613
+reversed	rule region-scaled	region-scaled	10.0000	7624	7590.0000	1.0045	894	432.5581	2.0668	1.9335	2.2068	6730	7157.4419	0.9403	269	0.3009	0.4189	0.4554	0.2002	0.3613
+reversed	rule region-scaled	region-scaled	1.0000	745	759.0000	0.9816	109	43.2558	2.5199	2.0691	3.0397	636	715.7442	0.8886	30	0.2752	0.4137	0.4760	0.2002	0.3613
+reversed	rule region-scaled	region-scaled	0.1000	75	75.9000	0.9881	14	4.3256	3.2366	1.7695	5.4304	61	71.5744	0.8523	4	0.2857	0.4353	0.4964	0.2002	0.3613

@@ -1,0 +1,17 @@
+alphabet,k,mode,run,reason,diagnostic
+protein20,5,auto,base,"not measured (computed constants, no fitted now line)","computed now: closed form 2.786 at the database's match probability 0.061; 200 database queries, 81347 regions"
+protein20,5,auto,known,not measured (stopped after first index),
+cys2,15,default,base,not measured (no fit),"200 queries gave 504326726 regions and 200 shuffled queries gave 503198566 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+cys2,15,default,known,not measured (stopped after first index),
+sdm12,10,default,base,not measured (no fit),"200 queries gave 683 regions and 200 shuffled queries gave 325 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+sdm12,10,default,known,not measured (stopped after first index),
+mmseqs12,10,default,base,not measured (no fit),"200 queries gave 248 regions and 200 shuffled queries gave 51 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+mmseqs12,10,default,known,not measured (stopped after first index),
+wass14,10,default,base,not measured (no fit),"200 queries gave 108 regions and 200 shuffled queries gave 2 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+wass14,10,default,known,not measured (stopped after first index),
+hsdm17,10,default,base,not measured (no fit),"200 queries gave 160 regions and 200 shuffled queries gave 20 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+hsdm17,10,default,known,not measured (stopped after first index),
+uniprot18,10,default,base,not measured (no fit),"200 queries gave 93 regions and 200 shuffled queries gave 0 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+uniprot18,10,default,known,not measured (stopped after first index),
+massspec18,10,default,base,not measured (no fit),"200 queries gave 103 regions and 200 shuffled queries gave 0 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k."
+massspec18,10,default,known,not measured (stopped after first index),

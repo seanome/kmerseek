@@ -1,0 +1,19 @@
+queries	rule_and_fit	n_queries	pooled_E10	pooled_E1	under_150	from_150_to_299	from_300_to_499	from_500	search_output
+shuffled E. coli (same species)	default	551	0.79	0.71	0.42	0.84	0.90	1.09	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli
+shuffled yeast (other species)	default	759	0.69	0.66	0.43	0.66	0.76	0.76	base.hp_lehninger2.yeast_shuffled.sub8.ecoli
+shuffled E. coli (same species)	pair	551	0.78	0.74	0.43	0.79	0.91	1.12	pairrule.hp_lehninger2.ecoli_shuffled.sub8.ecoli
+shuffled yeast (other species)	pair	759	0.98	0.96	0.50	0.84	0.99	1.23	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli
+shuffled E. coli (same species)	region-scaled	551	0.80	0.79	0.44	0.81	0.97	1.09	regionscaled.hp_lehninger2.ecoli_shuffled.sub8.ecoli
+shuffled yeast (other species)	region-scaled	759	0.84	0.86	0.47	0.75	0.88	1.00	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli
+shuffled E. coli (same species)	default rule, fit on shuffled sequences	551	0.92	0.82	0.50	0.96	1.07	1.27	shuffledfit.hp_lehninger2.ecoli_shuffled.sub8.ecoli
+shuffled yeast (other species)	default rule, fit on shuffled sequences	759	0.80	0.76	0.49	0.74	0.88	0.90	shuffledfit.hp_lehninger2.yeast_shuffled.sub8.ecoli
+random, E. coli composition, random database	default	551	0.83	0.73	0.51	0.86	0.96	1.09	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid
+random, yeast composition, random database	default	759	0.65	0.58	0.46	0.59	0.69	0.72	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid
+random, E. coli composition, real database	default	551	0.82	0.80	0.49	0.85	0.97	1.09	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli
+random, yeast composition, real database	default	759	0.72	0.69	0.46	0.70	0.76	0.80	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli
+random, E. coli composition, real database	pair	551	0.77	0.75	0.42	0.79	0.94	1.06	iidrealpair.hp_lehninger2.ecoli_iidq.sub8.ecoli
+random, yeast composition, real database	pair	759	1.00	1.03	0.54	0.89	1.05	1.19	iidrealpair.hp_lehninger2.yeast_iidq.sub8.ecoli
+reversed real yeast	default	759	0.77	0.68	0.49	0.71	0.85	0.85	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli
+reversed real yeast	pair	759	1.40	1.62	0.75	0.94	1.48	1.86	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli
+reversed real yeast	region-scaled	759	1.00	0.98	0.58	0.83	1.07	1.21	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli
+real yeast, relatives included	default	759	0.79	0.87	0.50	0.74	0.87	0.88	real.hp_lehninger2.yeast.sub8.ecoli
