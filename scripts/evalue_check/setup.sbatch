@@ -14,6 +14,10 @@ set -euo pipefail
 
 : "${SHARED:?}" "${REPO:?}" "${COMMIT:?}" "${NAME:?}"
 module load system git/2.45.1 python/3.12.1 rust/1.90.0 llvm/17.0.6 cmake/3.31.4 gcc/14.2.0
+# The llvm module puts its own C++ headers on CPATH, and gcc cannot compile RocksDB with them.
+llvm=$(dirname "$(dirname "$(command -v clang)")")
+CPATH=$(printf '%s' "${CPATH:-}" | tr ':' '\n' | { grep -v "^$llvm" || true; } | paste -sd: -)
+export CPATH LIBCLANG_PATH=$llvm/lib CC=gcc CXX=g++ CARGO_HOME=$SCRATCH/.cargo
 mkdir -p "$SHARED/bin"
 if [[ ! -d $SHARED/queries ]]; then
     python3 "$SHARED/scripts/make_queries.py" --out "$SHARED/queries.part" \
