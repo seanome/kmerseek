@@ -10,6 +10,9 @@ low, so a chance hit looks better than it is.
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
+| `cut_pieces.py`, `cut_pieces.sbatch` | the same shuffled proteins searched whole and in 100-residue pieces |
+| `area_tables.py` | tables of `run_checks.sbatch` runs for each `--ka-area`, and which one the rule picks |
+| `plot_area_tables.py` | the two figures of `docs/evalue.md` drawn from those tables |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

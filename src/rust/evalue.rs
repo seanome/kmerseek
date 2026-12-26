@@ -65,9 +65,10 @@ pub enum KaArea {
     /// m n: every pair of a query position and a database position, whatever the region's
     /// length. The only count kmerseek 0.6.1 and earlier had.
     Residues,
-    /// `search_area` at the mean length of chance regions with the region's score
-    /// (`EllTable`): the pairs of positions where a region that long still fits in both
-    /// sequences.
+    /// The pairs of positions where a region still fits in both sequences, for a region as long
+    /// as chance regions with the same score are on average; at least one in the query and one
+    /// in the database.
+    // Counted by `search_area`, with the mean length from `EllTable`.
     ScoreLength,
 }
 
@@ -1428,6 +1429,25 @@ mod tests {
         assert_eq!(search_area(120.0, &lengths, 110.0), 11.0);
         // Two sequences of one length count twice.
         assert_eq!(search_area(120.0, &[(100, 2)], 20.0), 101.0 * 162.0);
+    }
+
+    /// A real chance region: 43 residues at x = 16.319 between a random 51-residue query and the
+    /// random E. coli database, `hp_lehninger2`, k = 15. Chance regions with that score are
+    /// 62.636 residues long on average, longer than the query, which counts one place. The
+    /// 4,178 sequences of 62 and more residues hold 1,346,222 (written here as two lengths with
+    /// the same totals), so the database counts 1,346,222 - 4,178 x 61.636 = 1,088,709. With
+    /// the K and r_database of that index E is 0.00488. One floor under the product counted one
+    /// place in all, and gave 4.5e-9.
+    #[test]
+    fn query_shorter_than_the_mean_region_keeps_the_database() {
+        let (ell, x) = (62.635_593_220_338_98, 16.319_116_5);
+        let lengths = [(322, 3_272), (323, 906)];
+        assert_eq!(lengths.iter().map(|&(n, c)| u64::from(n) * c).sum::<u64>(), 1_346_222);
+        let places = search_area(51.0, &lengths, ell);
+        assert_relative_eq!(places, 1_088_708.5, epsilon = 0.1);
+        let ka = KaParams { k: 0.009_554_823_167_871_516, r_database: 0.892_957_176_784_297_4 };
+        let evalue = ka.evalue_in_places(ka.r_database, x, places);
+        assert_relative_eq!(evalue, 0.004_880_5, max_relative = 1e-4);
     }
 
     /// Bins 20 to 27 with mean lengths 30, 32, ... 44 and 100 regions each, except bin 24,

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Put the counts of run_checks.sbatch side by side for each count of places (--ka-area).
 
-    python area_tables.py [--before DIR] --residues DIR --one-floor DIR --after DIR --out DIR \
+    python area_tables.py --residues DIR [--one-floor DIR] --score-length DIR --out DIR \
         --alphabets hp_lehninger2 protein20 --chosen residues score-length
 
---before holds ALPHABET/, the others ALPHABET.AREA.DATABASE/ (one run_checks.sbatch folder each):
---residues the runs with --ka-area residues, --after those with score-length, --one-floor those
-with score-length as it was first tried, with one floor under the product of the query's and the
-database's places instead of one under each. Writes before_after.csv, options.csv, choice.csv,
-fits.csv and region_lengths.csv into --out. The last leaves out score bins that hold no region.
+Each DIR holds ALPHABET.AREA.DATABASE/, one run_checks.sbatch folder each: --residues the runs
+with --ka-area residues, --score-length those with score-length. --one-floor holds score-length
+runs of a kmerseek built before commit fa50cd1, which put one floor of one place under the
+product of the query's and the database's places instead of one under each. The fits do not say
+which of the two made them; settings.txt in each folder has the binary's sha256.
+
+Writes into --out: options.csv (every count), choice.csv (the rule of `choose` on E. coli),
+fits.csv and region_lengths.csv, which leaves out score bins that hold no region.
 """
 
 import argparse
@@ -22,7 +25,7 @@ LIMIT = Fraction("1.25")  # found over expected above this fails: E-values are t
 OPTIONS = (
     ("residues", "residues", "residues"),
     ("score-length, one floor", "one_floor", "score-length"),
-    ("score-length", "after", "score-length"),
+    ("score-length", "score_length", "score-length"),
 )
 KINDS = {
     "ecoli": (
@@ -66,23 +69,8 @@ def table(args, alphabet, option, file):
     return folder(args, alphabet, option, database) / file
 
 
-def before_after(args, alphabet):
-    for database in args.databases:
-        for kind, file, label in KINDS[database]:
-            old = counts(args.before / alphabet / file, label)
-            area = args.chosen[alphabet]
-            new = counts(table(args, alphabet, area, file), label)
-            for key, was in old.items():
-                now = new[key]
-                ratios = was["found_over_expected"], now["found_over_expected"]
-                yield (
-                    alphabet, database, kind, *key, was["queries"], was["pairs"], ratios[0],
-                    now["pairs"], ratios[1], closer(*ratios),
-                )  # fmt: skip
-
-
 def options(args, alphabet):
-    for option, _, _ in OPTIONS:
+    for option, _, _ in args.options:
         for database in args.databases:
             for kind, file, label in KINDS[database]:
                 for key, row in counts(table(args, alphabet, option, file), label).items():
@@ -110,20 +98,27 @@ def choose(old, new):
     return AREAS[take_new], moves.count("yes"), moves.count("no"), lifted
 
 
-def choice(args, alphabet):
-    """The rule of `choose` on random and shuffled queries with E. coli as the database."""
-    kinds = [k for k in KINDS["ecoli"] if k[0].startswith(("random", "shuffled"))]
-    ratios = [
-        [
-            row["found_over_expected"]
-            for _, file, label in kinds
-            for row in counts(table(args, alphabet, area, file), label).values()
-        ]
-        for area in AREAS
+def choice_row(rows):
+    """The rule of `choose` on one alphabet's rows of options.csv: random and shuffled queries
+    with E. coli as the database, every cutoff, all queries together and by length. The groups
+    overlap (all queries hold each length group, E <= 10 holds E <= 1), so they are not
+    independent votes."""
+    rows = [
+        r
+        for r in rows
+        if r["database"] == "ecoli" and r["query_kind"].startswith(("random", "shuffled"))
     ]
+    ratios = [[r["found_over_expected"] for r in rows if r["option"] == area] for area in AREAS]
     above = [sum(Fraction(x) > LIMIT for x in option) for option in ratios]
     picked, *moves = choose(*ratios)
-    yield alphabet, len(ratios[0]), *above, *moves, picked, args.chosen[alphabet]
+    default = next(r["option"] for r in rows if r["chosen"] == "yes")
+    return rows[0]["alphabet"], len(ratios[0]), *above, *moves, picked, default
+
+
+def choice(args, alphabet):
+    if "ecoli" in args.databases:
+        header = TABLES["options"][1].split(",")
+        yield choice_row([dict(zip(header, row)) for row in options(args, alphabet)])
 
 
 def fit_rows(args, alphabet, option):
@@ -135,7 +130,7 @@ def fit_rows(args, alphabet, option):
 
 
 def fits(args, alphabet):
-    for option, _, area in OPTIONS:
+    for option, _, area in args.options:
         for database, rows in fit_rows(args, alphabet, option):
             if rows[0]["ka_area"] != area:
                 raise SystemExit(f"{alphabet} on {database} is not a {area} fit")
@@ -154,11 +149,6 @@ def region_lengths(args, alphabet):
 
 
 TABLES = {
-    "before_after": (
-        before_after,
-        "setting,database,query_kind,cutoff,group,queries,pairs_before,"
-        "found_over_expected_before,pairs_after,found_over_expected_after,closer_to_1",
-    ),
     "options": (
         options,
         "alphabet,option,database,query_kind,cutoff,group,queries,pairs,found_over_expected,chosen",
@@ -179,8 +169,8 @@ TABLES = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--before", type=Path, help="left out: no before_after.csv")
-    for name in ("--residues", "--one-floor", "--after", "--out"):
+    parser.add_argument("--one-floor", type=Path)
+    for name in ("--residues", "--score-length", "--out"):
         parser.add_argument(name, required=True, type=Path)
     parser.add_argument("--alphabets", nargs="+", required=True)
     parser.add_argument("--databases", nargs="+", default=["ecoli", "yeast"], choices=KINDS)
@@ -189,10 +179,9 @@ def main():
     if len(args.chosen) != len(args.alphabets):
         parser.error("--chosen needs one count for each of --alphabets, in the same order")
     args.chosen = dict(zip(args.alphabets, args.chosen))
+    args.options = [o for o in OPTIONS if getattr(args, o[1])]
     args.out.mkdir(parents=True, exist_ok=True)
     for name, (make, header) in TABLES.items():
-        if name == "before_after" and not args.before:
-            continue
         rows = [row for alphabet in args.alphabets for row in make(args, alphabet)]
         with open(args.out / f"{name}.csv", "w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")

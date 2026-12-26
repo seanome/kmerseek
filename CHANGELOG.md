@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `kmerseek index` and `kmerseek calibrate` take `--ka-area residues|score-length`: whether K, r_database and the Karlin-Altschul E-value count every pair of a query and a database position, as before, or only the places where a chance region of the same score fits. `score-length` is the default for new indexes except in the two-class `hp_` alphabets and `gbmr4`, which keep `residues` because `score-length` made the E-values of queries under 60 residues far too low there ([measured](docs/evalue.md#what-it-does-to-short-queries)). An index made by 0.6.1 or earlier reads as `residues`. Do not search a `score-length` index with 0.6.1: it opens the index but uses its K with the old count.
+- `kmerseek index` and `kmerseek calibrate` take `--ka-area residues|score-length`: whether K, r_database and the Karlin-Altschul E-value count every pair of a query and a database position, as before, or only the places where a chance region of the same score fits. `score-length` is the default for new indexes except in `hp_lehninger2`, `hp_lehninger_c_nonpolar2`, `hp_pbotc_1st_ed2` and `gbmr4`, which keep `residues` because `score-length` made some of their E-values too low ([measured](docs/evalue.md#how-close-the-two-counts-come-to-1)). An index made by 0.6.1 or earlier reads as `residues`. Do not search a `score-length` index with 0.6.1: it opens the index but uses its K with the old count.
 
 ## 0.6.1
 

@@ -1,6 +1,7 @@
 """Known answers for the scripts that count chance pairs. Sequences are cut from the
 ribonuclease test proteins of tests/testdata/fasta."""
 
+import csv
 import gzip
 import subprocess
 import sys
@@ -163,3 +164,16 @@ def test_choose_takes_the_count_nearer_1_that_lifts_no_group_above_the_limit():
     # Both above 1.25: never lift another group above it.
     assert at.choose(["1.5", "0.1", "0.5"], ["1.4", "1.3", "1"]) == ("residues", 3, 0, 1)
     assert at.choose(["1.5", "0.1", "0.5"], ["1.4", "1.25", "1"]) == ("score-length", 3, 0, 0)
+
+
+def test_choice_csv_follows_from_options_csv():
+    tables = Path(__file__).resolve().parents[2] / "docs" / "ka_area"
+    options, expected = (
+        list(csv.DictReader((tables / name).open(newline="")))
+        for name in ("options.csv", "choice.csv")
+    )
+    assert len(expected) == 8
+    for want in expected:
+        rows = [r for r in options if r["alphabet"] == want["alphabet"]]
+        assert [str(x) for x in at.choice_row(rows)] == list(want.values())
+        assert want["rule_picks"] == want["default"]
