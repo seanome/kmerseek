@@ -1,0 +1,121 @@
+setting	database	query kind	cutoff	group	queries	pairs before	found over expected before	pairs after	found over expected after	closer to 1
+HP	E. coli	shuffled	10	pooled	759	5251	0.69	5251	0.69	same
+HP	E. coli	shuffled	10	under 150	119	542	0.46	542	0.46	same
+HP	E. coli	shuffled	10	150 to 299	152	964	0.63	964	0.63	same
+HP	E. coli	shuffled	10	300 to 499	195	1480	0.76	1480	0.76	same
+HP	E. coli	shuffled	10	500 and more	293	2265	0.77	2265	0.77	same
+HP	E. coli	shuffled	1	pooled	759	429	0.57	429	0.57	same
+HP	E. coli	shuffled	1	under 150	119	37	0.31	37	0.31	same
+HP	E. coli	shuffled	1	150 to 299	152	78	0.51	78	0.51	same
+HP	E. coli	shuffled	1	300 to 499	195	126	0.65	126	0.65	same
+HP	E. coli	shuffled	1	500 and more	293	188	0.64	188	0.64	same
+HP	E. coli	shuffled	0.1	pooled	759	35	0.46	35	0.46	same
+HP	E. coli	shuffled	0.1	under 150	119	4	0.34	4	0.34	same
+HP	E. coli	shuffled	0.1	150 to 299	152	4	0.26	4	0.26	same
+HP	E. coli	shuffled	0.1	300 to 499	195	11	0.56	11	0.56	same
+HP	E. coli	shuffled	0.1	500 and more	293	16	0.55	16	0.55	same
+HP	E. coli	random on random database	10	pooled	551	4838	0.88	4838	0.88	same
+HP	E. coli	random on random database	10	under 150	119	623	0.52	623	0.52	same
+HP	E. coli	random on random database	10	150 to 299	199	1825	0.92	1825	0.92	same
+HP	E. coli	random on random database	10	300 to 499	168	1649	0.98	1649	0.98	same
+HP	E. coli	random on random database	10	500 and more	65	741	1.14	741	1.14	same
+HP	E. coli	random on random database	1	pooled	551	477	0.87	477	0.87	same
+HP	E. coli	random on random database	1	under 150	119	56	0.47	56	0.47	same
+HP	E. coli	random on random database	1	150 to 299	199	182	0.91	182	0.91	same
+HP	E. coli	random on random database	1	300 to 499	168	167	0.99	167	0.99	same
+HP	E. coli	random on random database	1	500 and more	65	72	1.11	72	1.11	same
+HP	E. coli	random on random database	0.1	pooled	551	56	1.02	56	1.02	same
+HP	E. coli	random on random database	0.1	under 150	119	4	0.34	4	0.34	same
+HP	E. coli	random on random database	0.1	150 to 299	199	21	1.06	21	1.06	same
+HP	E. coli	random on random database	0.1	300 to 499	168	24	1.43	24	1.43	same
+HP	E. coli	random on random database	0.1	500 and more	65	7	1.08	7	1.08	same
+HP	E. coli	reversed real	10	pooled	759	5761	0.76	5761	0.76	same
+HP	E. coli	reversed real	10	under 150	119	528	0.44	528	0.44	same
+HP	E. coli	reversed real	10	150 to 299	152	1092	0.72	1092	0.72	same
+HP	E. coli	reversed real	10	300 to 499	195	1673	0.86	1673	0.86	same
+HP	E. coli	reversed real	10	500 and more	293	2468	0.84	2468	0.84	same
+HP	E. coli	reversed real	1	pooled	759	520	0.69	520	0.69	same
+HP	E. coli	reversed real	1	under 150	119	37	0.31	37	0.31	same
+HP	E. coli	reversed real	1	150 to 299	152	103	0.68	103	0.68	same
+HP	E. coli	reversed real	1	300 to 499	195	151	0.77	151	0.77	same
+HP	E. coli	reversed real	1	500 and more	293	229	0.78	229	0.78	same
+HP	E. coli	reversed real	0.1	pooled	759	46	0.61	46	0.61	same
+HP	E. coli	reversed real	0.1	under 150	119	5	0.42	5	0.42	same
+HP	E. coli	reversed real	0.1	150 to 299	152	7	0.46	7	0.46	same
+HP	E. coli	reversed real	0.1	300 to 499	195	15	0.77	15	0.77	same
+HP	E. coli	reversed real	0.1	500 and more	293	19	0.65	19	0.65	same
+HP	E. coli	real unannotated	10	pooled	759	5572	0.74	5572	0.74	same
+HP	E. coli	real unannotated	10	under 150	119	520	0.44	520	0.44	same
+HP	E. coli	real unannotated	10	150 to 299	152	1106	0.73	1106	0.73	same
+HP	E. coli	real unannotated	10	300 to 499	195	1547	0.80	1547	0.80	same
+HP	E. coli	real unannotated	10	500 and more	293	2399	0.83	2399	0.83	same
+HP	E. coli	real unannotated	1	pooled	759	514	0.68	514	0.68	same
+HP	E. coli	real unannotated	1	under 150	119	48	0.40	48	0.40	same
+HP	E. coli	real unannotated	1	150 to 299	152	114	0.75	114	0.75	same
+HP	E. coli	real unannotated	1	300 to 499	195	131	0.68	131	0.68	same
+HP	E. coli	real unannotated	1	500 and more	293	221	0.76	221	0.76	same
+HP	E. coli	real unannotated	0.1	pooled	759	37	0.49	37	0.49	same
+HP	E. coli	real unannotated	0.1	under 150	119	3	0.25	3	0.25	same
+HP	E. coli	real unannotated	0.1	150 to 299	152	7	0.46	7	0.46	same
+HP	E. coli	real unannotated	0.1	300 to 499	195	10	0.52	10	0.52	same
+HP	E. coli	real unannotated	0.1	500 and more	293	17	0.59	17	0.59	same
+HP	yeast	shuffled	10	pooled	551	3462	0.63	3462	0.63	same
+HP	yeast	shuffled	10	under 150	119	520	0.44	520	0.44	same
+HP	yeast	shuffled	10	150 to 299	199	1355	0.68	1355	0.68	same
+HP	yeast	shuffled	10	300 to 499	168	1129	0.67	1129	0.67	same
+HP	yeast	shuffled	10	500 and more	65	458	0.70	458	0.70	same
+HP	yeast	shuffled	1	pooled	551	265	0.48	265	0.48	same
+HP	yeast	shuffled	1	under 150	119	43	0.36	43	0.36	same
+HP	yeast	shuffled	1	150 to 299	199	85	0.43	85	0.43	same
+HP	yeast	shuffled	1	300 to 499	168	110	0.65	110	0.65	same
+HP	yeast	shuffled	1	500 and more	65	27	0.42	27	0.42	same
+HP	yeast	shuffled	0.1	pooled	551	35	0.64	35	0.64	same
+HP	yeast	shuffled	0.1	under 150	119	17	1.43	17	1.43	same
+HP	yeast	shuffled	0.1	150 to 299	199	7	0.35	7	0.35	same
+HP	yeast	shuffled	0.1	300 to 499	168	7	0.42	7	0.42	same
+HP	yeast	shuffled	0.1	500 and more	65	4	0.62	4	0.62	same
+HP	yeast	random on random database	10	pooled	551	3777	0.69	3777	0.69	same
+HP	yeast	random on random database	10	under 150	119	470	0.40	470	0.40	same
+HP	yeast	random on random database	10	150 to 299	199	1441	0.72	1441	0.72	same
+HP	yeast	random on random database	10	300 to 499	168	1319	0.79	1319	0.79	same
+HP	yeast	random on random database	10	500 and more	65	547	0.84	547	0.84	same
+HP	yeast	random on random database	1	pooled	551	289	0.52	289	0.52	same
+HP	yeast	random on random database	1	under 150	119	32	0.27	32	0.27	same
+HP	yeast	random on random database	1	150 to 299	199	119	0.60	119	0.60	same
+HP	yeast	random on random database	1	300 to 499	168	93	0.55	93	0.55	same
+HP	yeast	random on random database	1	500 and more	65	45	0.69	45	0.69	same
+HP	yeast	random on random database	0.1	pooled	551	24	0.44	24	0.44	same
+HP	yeast	random on random database	0.1	under 150	119	0	0.00	0	0.00	same
+HP	yeast	random on random database	0.1	150 to 299	199	9	0.45	9	0.45	same
+HP	yeast	random on random database	0.1	300 to 499	168	9	0.54	9	0.54	same
+HP	yeast	random on random database	0.1	500 and more	65	6	0.92	6	0.92	same
+HP	yeast	reversed real	10	pooled	551	3691	0.67	3691	0.67	same
+HP	yeast	reversed real	10	under 150	119	551	0.46	551	0.46	same
+HP	yeast	reversed real	10	150 to 299	199	1447	0.73	1447	0.73	same
+HP	yeast	reversed real	10	300 to 499	168	1185	0.71	1185	0.71	same
+HP	yeast	reversed real	10	500 and more	65	508	0.78	508	0.78	same
+HP	yeast	reversed real	1	pooled	551	300	0.54	300	0.54	same
+HP	yeast	reversed real	1	under 150	119	26	0.22	26	0.22	same
+HP	yeast	reversed real	1	150 to 299	199	124	0.62	124	0.62	same
+HP	yeast	reversed real	1	300 to 499	168	105	0.62	105	0.62	same
+HP	yeast	reversed real	1	500 and more	65	45	0.69	45	0.69	same
+HP	yeast	reversed real	0.1	pooled	551	23	0.42	23	0.42	same
+HP	yeast	reversed real	0.1	under 150	119	2	0.17	2	0.17	same
+HP	yeast	reversed real	0.1	150 to 299	199	9	0.45	9	0.45	same
+HP	yeast	reversed real	0.1	300 to 499	168	8	0.48	8	0.48	same
+HP	yeast	reversed real	0.1	500 and more	65	4	0.62	4	0.62	same
+HP	yeast	real unannotated	10	pooled	551	3596	0.66	3596	0.66	same
+HP	yeast	real unannotated	10	under 150	119	487	0.41	487	0.41	same
+HP	yeast	real unannotated	10	150 to 299	199	1465	0.74	1465	0.74	same
+HP	yeast	real unannotated	10	300 to 499	168	1129	0.68	1129	0.68	same
+HP	yeast	real unannotated	10	500 and more	65	515	0.80	515	0.80	same
+HP	yeast	real unannotated	1	pooled	551	280	0.51	280	0.51	same
+HP	yeast	real unannotated	1	under 150	119	40	0.34	40	0.34	same
+HP	yeast	real unannotated	1	150 to 299	199	93	0.47	93	0.47	same
+HP	yeast	real unannotated	1	300 to 499	168	98	0.59	98	0.59	same
+HP	yeast	real unannotated	1	500 and more	65	49	0.76	49	0.76	same
+HP	yeast	real unannotated	0.1	pooled	551	30	0.55	30	0.55	same
+HP	yeast	real unannotated	0.1	under 150	119	5	0.42	5	0.42	same
+HP	yeast	real unannotated	0.1	150 to 299	199	10	0.51	10	0.51	same
+HP	yeast	real unannotated	0.1	300 to 499	168	11	0.66	11	0.66	same
+HP	yeast	real unannotated	0.1	500 and more	65	4	0.62	4	0.62	same

@@ -158,6 +158,15 @@ the two r_database more than 0.10 apart. It prints another `WARNING` when a half
 fit. Both limits are starting values, the same for every alphabet. The half-fits are stored
 in the index. No E-value uses them, and `kmerseek search` does not print them.
 
+An index without a warning can still have an uncertain fit. In 24 indexes of E. coli and yeast
+(three alphabets, four `--ka-seed` values), 11 warned, 8 of them protein20. gbmr4 on E. coli
+never warned, while the E-values of its four fits are up to 1.75 times apart at E = 1. To see
+the uncertainty of one index, fit it again with another `--ka-seed` and compare K and
+r_database. The [tables of all fits](validation/evalue-fit-stability/README.md) are in the
+repo.
+
+![Slope of each fit beside the slopes of its two halves, and how far apart the halves' E-values are](images/evalue_fit_halves_ecoli_yeast.png)
+
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
 flatten the slope there too. And it fits x rather than the raw score S because Swiss-Prot

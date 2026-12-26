@@ -70,3 +70,15 @@ def test_a_verdict_without_its_warning_is_refused(tmp_path):
 )
 def test_closer_to_1(before, after, verdict):
     assert fst.closer_to_1(before, after) == verdict
+
+
+def test_seeds_apart_by_hand(tmp_path, monkeypatch):
+    """Slopes 0.8, 0.8, 0.8 and 0.7 with one K: e^(0.1 * 10) = 2.72 times apart at x = 10,
+    and at x = 10 + ln(1000) / 0.775 = 18.91, e^1.891 = 6.63 times."""
+    monkeypatch.setattr(fst, "DATABASES", {"ecoli": "E. coli"})
+    for seed, slope in enumerate((0.8, 0.8, 0.8, 0.7), start=1):
+        write_seed(tmp_path, seed, APART if seed == 4 else EQUAL)
+        path = tmp_path / f"ecoli.seed{seed}.fit.csv"
+        path.write_text(f"x,r_database,k\n0.0,{slope},0.01\n")
+    row = ("HP", "E. coli", "0.700", "0.800", "2.72", "6.63", 1)
+    assert fst.seeds([("HP", tmp_path)]) == [row]

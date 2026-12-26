@@ -3,12 +3,14 @@
 
     python fit_stability_table.py fits    --setting NAME=DIR [--setting ...] > fits.tsv
     python fit_stability_table.py warned  --setting NAME=DIR [--setting ...] > warned.tsv
+    python fit_stability_table.py seeds   --setting NAME=DIR [--setting ...] > seeds.tsv
     python fit_stability_table.py checks  --setting NAME=DIR [--setting ...] > checks.tsv
     python fit_stability_table.py compare --setting NAME=BEFORE_DIR --after AFTER_DIR > compare.tsv
 
 fits: one row per kmerseek setting, database and --ka-seed, from the index logs and fit CSVs
 that fit_stability.sbatch writes. warned: how many of those seeds warned that the halves
-disagree, and for how many there was no verdict. checks and compare
+disagree, and for how many there was no verdict. seeds: how far apart the E-values of the four
+full fits are, which is what the warning should tell a user about. checks and compare
 read the .tsv files of run_checks.sbatch: pairs found over pairs expected for each kind of
 query, for one binary or for two side by side. checks marks every row as the option in use,
 because the warning is the only option. --markdown writes a Markdown table.
@@ -122,6 +124,41 @@ def warned(rows):
     ]
 
 
+def times_apart(fits, x):
+    """Highest over lowest E-value that `fits`, (K, r_database) pairs, give to a score x."""
+    values = [k * math.exp(-r * x) for k, r in fits]
+    return max(values) / min(values)
+
+
+def seeds(settings):
+    """How far the E-values of the four seeds' full fits are apart, by setting and database.
+
+    Read at the score where the four fits give E = 1 on average, and ln(1000) / mean
+    r_database higher, where they give about E = 0.001.
+    """
+    rows = []
+    for name, folder in settings:
+        for database, label in DATABASES.items():
+            fits, scores, warnings = [], [], 0
+            for seed in SEEDS:
+                base = Path(folder) / f"{database}.seed{seed}"
+                with open(f"{base}.fit.csv", newline="") as f:
+                    fit = next(csv.DictReader(f))
+                fits.append((float(fit["k"]), float(fit["r_database"])))
+                halves = parse_halves(Path(f"{base}.index.log").read_text())
+                scores.append(float(halves["x"]))
+                warnings += halves["verdict"] == "yes"
+            slopes = [r for _, r in fits]
+            x = sum(scores) / len(scores)
+            further = x + math.log(1000) * len(slopes) / sum(slopes)
+            rows.append(
+                (name, label, f"{min(slopes):.3f}", f"{max(slopes):.3f}")
+                + tuple(f"{times_apart(fits, at):.3g}" for at in (x, further))
+                + (warnings,)
+            )
+    return rows
+
+
 def check_rows(folder, database):
     """(kind, cutoff, group, queries, pairs, found over expected) of one run_checks folder."""
     for kind, name in KINDS[database].items():
@@ -187,6 +224,15 @@ COMPARE_COLUMNS = (
     "found over expected after",
     "closer to 1",
 )
+SEED_COLUMNS = (
+    "setting",
+    "database",
+    "lowest r_database",
+    "highest r_database",
+    "times apart at E = 1",
+    "times apart at E = 0.001",
+    "seeds that warned",
+)
 CHECK_COLUMNS = (
     "alphabet",
     "option",
@@ -213,7 +259,8 @@ def write(columns, rows, markdown):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("table", choices=("fits", "warned", "checks", "compare"))
+    tables = ("fits", "warned", "seeds", "checks", "compare")
+    parser.add_argument("table", choices=tables)
     parser.add_argument("--setting", action="append", required=True, metavar="NAME=DIR")
     parser.add_argument("--after", metavar="DIR")
     parser.add_argument("--markdown", action="store_true")
@@ -226,6 +273,8 @@ def main():
     elif args.table == "warned":
         columns = ("setting", "database", "warning", "seeds not computed")
         write(columns, warned(fits(settings)), args.markdown)
+    elif args.table == "seeds":
+        write(SEED_COLUMNS, seeds(settings), args.markdown)
     elif args.table == "checks":
         write(CHECK_COLUMNS, checks(settings), args.markdown)
     elif not args.after or len(settings) != 1:
