@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
+import at_each_score  # noqa: E402
 import step_average  # noqa: E402
 
 FASTA = (
@@ -148,3 +149,48 @@ def test_step_of_reads_both_kinds_of_log():
     assert step_average.step_of(fitted) == pytest.approx(0.914 * 0.460)
     closed = "K 0.9282, r_database 1.000 (stored in the index: closed-form lambda 2.786 at the"
     assert step_average.step_of(closed) == pytest.approx(2.786)
+
+
+def test_at_each_score_reads_1_for_correct_evalues_of_mixed_steps():
+    """Two kinds of region, a third and two thirds of the queries' pairs, steps 0.4 and 2.8."""
+    regions, n_queries = [], 30_000
+    for step, offset, share in ((0.4, 0.13, 1 / 3), (2.8, 1.9, 2 / 3)):
+        for i in range(-8 if step == 2.8 else -40, 60):
+            evalue = math.exp(-step * i - offset)
+            n = share * n_queries * evalue * -math.expm1(-step)
+            regions += [(evalue, step)] * round(n) if evalue <= 17 else []
+    wide = at_each_score.width(2.8)
+    assert wide == pytest.approx(2.8)
+    for low, high in ((1, math.exp(wide)), (math.exp(-wide), 1)):
+        _, value, error = at_each_score.reading(regions, n_queries, low, high)
+        assert value == pytest.approx(1, abs=0.01)
+        assert error < 0.02
+    halved = [(e / 2, s) for e, s in regions]
+    assert at_each_score.reading(halved, n_queries, math.exp(-wide), 1)[1] == pytest.approx(2, rel=0.02)
+
+
+def test_region_step_is_x_over_the_raw_score():
+    """MNPNEL on MNPNEL in protein20: 6 matches, 25.32 bits, K 0.9282, match chance 0.0542."""
+    row = {"region_evalue_source": "ka", "region_pr_same": "0.05417100329761506"}
+    x = 25.321237252260026 * math.log(2) + math.log(0.9282)
+    assert at_each_score.region_step(row, 1.0) == pytest.approx(x / 6, abs=1e-4)
+    assert at_each_score.region_step(row, 0.9) == pytest.approx(0.9 * x / 6, abs=1e-4)
+    row["region_evalue_source"] = "run_step"
+    assert at_each_score.region_step(row, 0.9) == pytest.approx(2.9156, abs=1e-4)
+
+
+def test_other_tools_reading_is_one_for_right_evalues():
+    """Per query, right E-values are spread evenly: e pairs at or below any e."""
+    import other_tools
+
+    queries = [(f"q{i}", "A" * 100) for i in range(200)]
+    # ln E in steps of STEP, with the expected number of pairs at each value.
+    step, lowest = other_tools.STEP, {}
+    for level in range(-12, 13):
+        e = math.exp(level * step)
+        n = round(200 * e * -math.expm1(-step))
+        lowest.update({(f"q{i % 200}", f"{level}.{i}"): e for i in range(n)})
+    pooled = next(iter(other_tools.rows(lowest, queries)))
+    assert pooled[:2] == ("pooled", 200)
+    assert pooled[6] == pytest.approx(1.0, abs=0.06)  # above E = 1
+    assert pooled[8] == pytest.approx(1.0, abs=0.06)  # below E = 1
