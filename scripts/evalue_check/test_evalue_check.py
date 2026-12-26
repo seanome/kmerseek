@@ -1,6 +1,7 @@
 """Known answers for the scripts that count chance pairs. Sequences are cut from the
 ribonuclease test proteins of tests/testdata/fasta."""
 
+import csv
 import gzip
 import math
 import subprocess
@@ -13,7 +14,9 @@ import pytest
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 
+import area_tables as at  # noqa: E402
 import closed_form_control as cfc  # noqa: E402
+import cut_pieces as cp  # noqa: E402
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
 
@@ -119,6 +122,28 @@ def test_accession_from_uniprot_header():
     assert foe.accession("sp|A6QQJ8|ZC12A_BOVIN Ribonuclease ZC3H12A") == "A6QQJ8"
 
 
+def test_pieces_are_the_long_queries_cut(proteins):
+    """Two of the 125 ribonucleases, one long and one short; only the long one is cut."""
+    long = next(p for p in proteins if len(p[1]) >= 500)
+    short = next(p for p in proteins if len(p[1]) < 500)
+    sources = [long, short]
+    files = cp.query_files(mq.reverse(sources), sources)
+    assert [h for h, _ in files["whole.fasta"]] == [long[0]]
+    cut, full = files["pieces.fasta"], len(long[1]) // 100
+    assert [len(s) for _, s in cut] == [100] * full
+    assert "".join(s for _, s in cut) == long[1][::-1][: 100 * full]
+    assert len({h for h, _ in cut}) == full
+    assert files["pieces.source.fasta"] == [(h, long[1]) for h, _ in cut]
+
+
+def test_closer_to_one():
+    assert at.closer("0.42", "0.90") == "yes"
+    assert at.closer("0.90", "1.20") == "no"
+    assert at.closer("0.90", "0.90") == "same"
+    # 0.90 and 1.10 are equally far from 1, whatever the last bit of the subtraction says.
+    assert at.closer("0.9000", "1.1000") == "same"
+
+
 def test_command_line(proteins, tmp_path):
     fasta, hits = tmp_path / "q.fasta", tmp_path / "hits.csv"
     mq.write_fasta(fasta, proteins[:4])
@@ -149,3 +174,28 @@ def test_closed_form_control_counts_pairs_by_their_best_raw_score():
     assert table[2][3] == pytest.approx(20 / 195.3125)
     with pytest.raises(ValueError, match="fewer than 30 pairs"):
         cfc.control([6] * 29, [100], 0.5, math.log(2), 1000, 5)
+
+
+def test_choose_takes_the_count_nearer_1_that_lifts_no_group_above_the_limit():
+    # Neither above 1.25: the nearer one.
+    assert at.choose(["0.5", "0.9"], ["0.9", "0.95"]) == ("score-length", 2, 0, 0)
+    assert at.choose(["0.9", "0.9"], ["0.5", "0.5"]) == ("residues", 0, 2, 0)
+    # One above 1.25: the other, though it is further from 1.
+    assert at.choose(["0.3", "0.9"], ["1.26", "1"]) == ("residues", 2, 0, 1)
+    assert at.choose(["1.3", "0.9"], ["0.6", "0.8"]) == ("score-length", 0, 2, 0)
+    # Both above 1.25: never lift another group above it.
+    assert at.choose(["1.5", "0.1", "0.5"], ["1.4", "1.3", "1"]) == ("residues", 3, 0, 1)
+    assert at.choose(["1.5", "0.1", "0.5"], ["1.4", "1.25", "1"]) == ("score-length", 3, 0, 0)
+
+
+def test_choice_csv_follows_from_options_csv():
+    tables = Path(__file__).resolve().parents[2] / "docs" / "ka_area"
+    options, expected = (
+        list(csv.DictReader((tables / name).open(newline="")))
+        for name in ("options.csv", "choice.csv")
+    )
+    assert len(expected) == 8
+    for want in expected:
+        rows = [r for r in options if r["alphabet"] == want["alphabet"]]
+        assert [str(x) for x in at.choice_row(rows)] == list(want.values())
+        assert want["rule_picks"] == want["default"]

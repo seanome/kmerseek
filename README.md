@@ -205,13 +205,19 @@ statistics (Karlin & Altschul 1990, the statistics behind BLAST):
 
 ```
 S    = matches - C × mismatches
-E    = K × m × n × e^(-λS)
+E    = K × places × e^(-λS)
 bits = (λS - ln K) / ln 2
 ```
 
-`m` is the query's length in the encoded alphabet. `n` is the number of residues in the
-database, counted when the index is built: the same `n` as the run E-value below. `K` is
-fitted with that same `n`, and takes up the scaled factor, so a `K` measured at one
+`places` counts the pairs of a query position and a database position where a chance region
+with this score could start. A region cannot start where it would run off the end of either
+protein, so there are fewer than m × n ([how they are
+counted](docs/evalue.md#where-a-chance-region-can-start---ka-area)). Only an index
+fitted with `--ka-area score-length` counts this way. One built by kmerseek 0.6.1 or earlier,
+with `--ka-area residues`, or by default with `hp_lehninger2`, `hp_lehninger_c_nonpolar2`,
+`hp_pbotc_1st_ed2` or `gbmr4`, counts m × n: `m` is the query's
+length and `n` the number of residues in the database. `K` is
+fitted with the same count, and takes up the scaled factor, so a `K` measured at one
 `--scaled` does not carry over to another. `λ` is solved
 per region from class compositions (after Schäffer et al. 2001): the chance `u` that a
 query and a target position fall in the same class, `region_pr_same`, follows the index's
@@ -225,7 +231,7 @@ what two hydrophobic runs look like, and the region gets 0 bits and an empty
 ln(1 / Pr(same)), which corrects for run lengths being whole numbers (see [One cutoff
 across alphabets](#one-cutoff-across-alphabets)). The same happens on every row when the
 index has no fit for the penalty and none can be made: the regions are still extended,
-and the log says why there is no K. `K` is the fraction of the m × n cells that can start
+and the log says why there is no K. `K` is the fraction of the counted places that start
 a region. It depends on the alphabet, the seed length, the penalty, the give-up margin
 and the database, so `kmerseek index` fits it on the index itself (`--ka-queries`, 200 by
 default): it searches that many of the index's own sequences against it, and reads K and
@@ -237,8 +243,8 @@ them, keep it ([which and why](docs/evalue.md#which-alphabets-keep-the-line)). `
 chooses by hand, and the log says which one an index has.
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
-`--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`
-in that fit's `--ka-survival-out` CSV, since K depends on it). To search one index at several
+`--ka-r-database`, to use a fit made on another index with `--ka-area residues`; search with
+the `--pr-same-from` in that fit's `--ka-survival-out` CSV, since K depends on it). To search one index at several
 penalties without fitting on every search, store a fit for each with `kmerseek calibrate
 --target proteome.db --extend-mismatch-penalty 1.5 --extend-xdrop 6`. It takes the same
 fit options as `kmerseek index` and opens the index read-write, so run it while no search
@@ -266,7 +272,8 @@ row and the rest is chained again (see "E-values in the CSV" below for BCL-xL ag
 ranking little (chains form in 2% of regions at 30/10); its purpose is region-level
 transfer, where a call has to cover a domain to carry its label. A chained row's
 `region_ka_evalue` takes the database size as the number of targets times the target's
-length; an unchained row's takes it as the database's residues. The two are close, not identical,
+length; an unchained row's takes it as the database's residues. The two are close for a fit made with
+`--ka-area residues`, not identical,
 so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a single region.
 
 ## E-values in the CSV

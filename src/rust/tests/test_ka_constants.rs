@@ -3,7 +3,7 @@
 
 use crate::evalue::{
     calibration_defaults, karlin_altschul_k_theory, raw_scores_in_fit, short_fit_warning,
-    ConstantsSource, DecoyNull, KaCalibration, KaConstants, KaConstantsRecord,
+    ConstantsSource, DecoyNull, KaArea, KaCalibration, KaConstants, KaConstantsRecord,
     MIN_RAW_SCORES_IN_FIT,
 };
 use crate::index::ProteomeIndex;
@@ -45,6 +45,7 @@ fn index_settings(constants: KaConstants) -> KaCalibrationSettings {
         n_queries: 200,
         seed: 1,
         constants,
+        area: KaArea::Residues,
     }
 }
 
@@ -274,5 +275,29 @@ fn closed_form_at_a_fractional_penalty_keeps_the_fit() -> Result<()> {
             "WARNING: K has no closed form at mismatch penalty 1.5 and match probability 0.500",
         ))
         .stderr(predicate::str::contains("K and r_database: fitted ("));
+    Ok(())
+}
+
+/// Counting only the places where a region fits changes the fitted line's K, but not the closed
+/// form's: its K comes from the composition and r_database stays 1. The mean region lengths are
+/// stored either way, since the search counts places with them.
+#[test]
+fn closed_form_k_does_not_depend_on_the_count_of_places() -> Result<()> {
+    let dir = tempdir()?;
+    let fit_of = |constants: &str, area: &str| -> Result<(KaCalibration, bool)> {
+        let out = dir.path().join(format!("{constants}.{area}.rocksdb"));
+        let flags = ["--ka-constants", constants, "--ka-area", area];
+        index(TEST_FASTA_GZ, &out, "hp_lehninger2", "10", &flags).assert().success();
+        let (fit, _) = stored_fit(&out)?;
+        let has_lengths = ProteomeIndex::open_for_search(&out)?.ka_ell_table(&fit)?.is_some();
+        Ok((fit, has_lengths))
+    };
+    let (closed, closed_lengths) = fit_of("closed-form", "residues")?;
+    let (closed_by_length, by_length_lengths) = fit_of("closed-form", "score-length")?;
+    assert_eq!((closed_lengths, by_length_lengths), (false, true));
+    assert_eq!((closed_by_length.k, closed_by_length.r_database), (closed.k, 1.0));
+    let (fitted, _) = fit_of("fitted", "residues")?;
+    let (fitted_by_length, _) = fit_of("fitted", "score-length")?;
+    assert_ne!(fitted_by_length.k, fitted.k);
     Ok(())
 }

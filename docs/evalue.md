@@ -18,6 +18,9 @@ E    = K × m × n × e^(-λ_pair × r_database × S)
 bits = (λ_pair × r_database × S - ln K) / ln 2
 ```
 
+m × n counts every pair of a query and a database position. An index fitted with `--ka-area
+score-length` has a smaller count in its place ([below](#where-a-chance-region-can-start---ka-area)).
+
 ## Why regions are extended at all
 
 An exact run in the encoded alphabet is a seed, not the match. Between remote homologs
@@ -95,7 +98,8 @@ would, and the E-value needs two corrections that the closed form cannot give:
   worth 5% fewer nats than the equation says: the BCL2/CED9 region above is worth
   0.481 × 0.947 × 40 = 18.2 nats and its E-value is e^(19.2 − 18.2) = 2.8× larger than
   under independence. 0.85 (Swiss-Prot) makes it 16.3 nats and the E-value 19× larger.
-- `K`: the fraction of the m × n cells of the comparison that can start a region. Cells
+- `K`: the fraction of the counted places that start a region (see `--ka-area` below for
+  which places; the K values here were fitted with all m × n). Places
   next to each other on one diagonal belong to the same run of agreement, and a region only
   exists where an exact seed matched, so K is well under 1: 0.020 on SCOPe40, 0.014 to
   0.018 on Swiss-Prot, 0.011 on UniRef50, all at `hp_thomas_dill2` k = 12, C = 2.
@@ -117,7 +121,7 @@ from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for t
 mismatch penalty C, give-up margin X and `--pr-same-from` value it was made with, which
 the CSV's `mismatch_penalty`, `xdrop` and `pr_same_from` columns give, so search with the
 same `--extend-mismatch-penalty`, `--extend-xdrop` and `--pr-same-from`; nothing checks
-this. If two indexes
+this. Its `ka_area` column must be `residues`, since `--ka-k` always counts m × n. If two indexes
 have the same class composition and length distribution, then searched with one fit they
 differ only in their size n, and their E-values differ by the factor n₁ / n₂ for the same
 score. If their compositions differ, the closed-form λ differs per pair and the ratio is
@@ -135,9 +139,11 @@ How the fit works:
    model were right the points would fall on a straight line of slope −1, and the line's
    height would give K.
 4. Fit a straight line. Minus its slope is r_database. K comes from the height:
-   count in the bin at x = K × L × N × (1 − e^(−w)) × e^(−r_database × x), with L the
-   residues in the 200 queries, N the residues in the database and w = 0.5 nat the bin
-   width (Altschul & Gish 1996; Pearson 1998).
+   count in the bin at x = K × A × (1 − e^(−w)) × e^(−r_database × x), with w = 0.5 nat the
+   bin width (Altschul & Gish 1996; Pearson 1998) and A the number of places counted. With
+   `--ka-area residues` A is L × N, L the residues in the 200 queries and N the residues in
+   the database. With `--ka-area score-length` A is a different number in each bin, so the
+   line goes through ln(count / A) in the same eight bins.
 5. Decide which bins to fit. Some of the 200 sequences have relatives in the database,
    and related pairs produce regions with high x that unrelated pairs never would. Those
    bins must not be fitted. To find where they begin, the same 200 sequences are shuffled
@@ -284,6 +290,115 @@ What the numbers mean for a hit, for a 200-residue query:
 |---|---|---|---|
 | SCOPe40 (n = 2.8 M) | 7.8 | 0.068 | 6.0e-4 |
 | Swiss-Prot, full (n = 209 M, 60,000-sample fit) | 1.7e3 | 25 | 0.36 |
+
+## Where a chance region can start: `--ka-area`
+
+The E-value is K times the number of places a region could start times how rare its score
+is. Counting every pair of a query position and a database position gives m × n. That is too
+many: a region of 45 residues cannot start at position 100 of a protein of 120 residues,
+because it would run off the end. It has 120 − 45 + 1 = 76 places to start, not 120. One K
+has to serve all queries, so counting m × n makes the E-values of short queries too high.
+
+`--ka-area score-length` counts only the places that fit. It is the default for a new index in
+every alphabet but `hp_lehninger2`, `hp_lehninger_c_nonpolar2`, `hp_pbotc_1st_ed2` and `gbmr4`
+(see below):
+
+```
+E = K × places × e^(−r_database × x)
+places = max(1, m − ℓ(x) + 1) × max(1, Σ over database sequences t of (n_t − ℓ(x) + 1)⁺)
+```
+
+- `x`: the region's score in nats, λ_region × S, before r_database.
+- `ℓ(x)`: the mean length of the chance regions that score x. It is measured on the regions
+  the fit counted, and is never the length of the region being scored. Two regions with the
+  same x, query and database get the same E-value, whatever their lengths.
+- `m`, `n_t`: the lengths of the query and of database sequence t. The index stores how many
+  sequences it has of each length.
+- `(a)⁺`: a, or 0 when a is negative.
+- `max(1, …)`: at least one place in the query and one in the database. ℓ(x) is a mean, so
+  shorter regions with the same score exist, and one can turn up in a query shorter than ℓ(x).
+
+ℓ(x) has one value for each half-nat bin. A bin with 30 or more regions, no higher than the
+top bin of the fit, has its own mean. A bin between two of those takes the straight line
+between them, and a bin below all of them takes the lowest one's mean. A bin above them
+follows the least-squares line of ℓ against the bin through the fitted bins, each weighted
+by its number of regions; a falling line counts as flat. `kmerseek index --ka-survival-out`
+writes the values as `mean_region_length`, and `mean_region_length_from` says which of these
+gave each one (`own`, `between`, `below`, `above`).
+
+K and r_database are fitted with the same count, so a K from one count is wrong with the
+other. The index stores which count its fit used and the search follows it: there is no
+option on `kmerseek search`. `kmerseek calibrate --ka-area` replaces the fit and its count
+together. These cases count m × n, as `--ka-area residues` does:
+
+- an index whose fit stores no count, as kmerseek 0.6.1 and earlier made them;
+- a K given by hand with `--ka-k`;
+- a fit whose counts per place do not fall along a line, as with a database of sequences
+  little longer than its chance regions; the log says so.
+
+The search log says which count was used and why. Chains and the run E-value do not use this
+count, but a chain's E-value reads K and r_database from the same fit. With a `score-length`
+fit it is therefore too high: at x = 15 on E. coli, 1.5 to 1.6 times in the two-class `hp_`
+alphabets, 1.2 times in `gbmr4` and 1.04 times in `protein20`. A chain is only made when its E-value is not above its strongest member's, so
+fewer chains are made.
+
+### How close the two counts come to 1
+
+Chance pairs found, divided by the number the E-values promise: 1 is right, and above 1 means
+E-values are too low, which is the worse mistake. The limit is 1.25. Each entry is `residues`,
+then `score-length`. The first four columns are shuffled E. coli proteins under 150 residues;
+the last two count the readings above 1.25 over every kind of query, cutoff and query length (75
+readings on E. coli, 60 on yeast). k is 15 for the `hp_` alphabets, 10 for `gbmr4` and 5 for
+`protein20`.
+
+| alphabet | default | E. coli, E ≤ 10 | E. coli, E ≤ 0.1 | yeast, E ≤ 10 | yeast, E ≤ 0.1 | above 1.25, E. coli | above 1.25, yeast |
+|---|---|---|---|---|---|---|---|
+| hp_lehninger2 | `residues` | 0.46, 0.89 | 0.08, 0.84 | 0.44, 0.91 | 1.43, 2.10 | 1, 5 | 1, 4 |
+| hp_lehninger_c_nonpolar2 | `residues` | 0.43, 0.87 | 0.08, 1.26 | 0.43, 1.06 | 1.51, 2.10 | 2, 6 | 1, 4 |
+| hp_pbotc_1st_ed2 | `residues` | 0.48, 0.77 | 0.17, 1.09 | 0.34, 0.88 | 0.25, 0.92 | 4, 4 | 1, 4 |
+| gbmr4 | `residues` | 0.58, 0.73 | 0.42, 0.67 | 0.48, 0.74 | 0.67, 0.84 | 5, 5 | 2, 3 |
+| hp_thomas_dill2 | `score-length` | 0.40, 0.75 | 0.25, 0.92 | 0.28, 0.95 | 0.00, 1.43 | 0, 1 | 0, 7 |
+| hp_kyte_doolittle2 | `score-length` | 0.44, 0.90 | 0.08, 1.18 | 0.25, 1.45 | 0.00, 2.52 | 0, 3 | 0, 10 |
+| hp_thomas_dill_no_c2 | `score-length` | 0.39, 0.71 | 0.25, 0.50 | 0.28, 0.97 | 0.00, 2.27 | 0, 1 | 1, 8 |
+| protein20 | `score-length` | 0.55, 0.56 | 0.00, 0.00 | 0.78, 0.79 | 0.00, 0.00 | 8, 8 | 0, 0 |
+
+`residues` gives short queries E-values that are too high: in the
+reduced alphabets they find 0.25 to 0.58 of the chance pairs promised at E ≤ 10. `score-length` brings them near 1 at E ≤ 10, and at strict
+cutoffs overshoots in some alphabets, by up to 3.2 times.
+
+The defaults were chosen on E. coli alone: `score-length` where it is closer to 1 in more groups
+of random and shuffled queries and lifts none above 1.25 that `residues` kept below it
+([choice.csv](ka_area/choice.csv)). **For `hp_thomas_dill2`, `hp_kyte_doolittle2` and
+`hp_thomas_dill_no_c2` that choice did not hold on yeast**, where `score-length` has 7 to 10 readings
+above 1.25 and `residues` has 0 or 1. Use `--ka-area residues` with them when an E-value that is too
+low costs more than one that is too high. `protein20` reads the same with both counts to within
+0.16, since its chance regions are 5 to 10 residues long. The other alphabets have not been
+measured.
+
+![Chance pairs found over expected for queries under 150 residues, every alphabet and count](images/ka_area_short_queries.png)
+
+Orange counts every position; blue is `score-length`. Green is `score-length` with one floor
+under the product, `max(1, query places × database places)`, tried first and not in kmerseek. ℓ(x)
+grows with the score and passes 51 residues at x = 13.5 in `hp_lehninger2`. There a query of 51
+residues has no place left, and one floor also throws away the database's million places. One
+random query of that length has a 43-residue chance region that got E = 4.5e-9 that way and gets
+0.0049 with a floor on each side. A group with no pair found has no point.
+
+![Chance pairs found over expected by query length](images/ka_area_found_over_expected.png)
+
+The same by query length, E. coli database.
+
+![Mean length of chance regions against their score](images/ka_area_region_lengths.png)
+
+E. coli database. A gap is a score no calibration region had.
+
+**A higher score can get a higher E-value.** Each bin's ℓ(x) is a mean over as few as 30 regions, so
+it can drop from one bin to the next, and the places then go up. It matters for a query about as
+long as ℓ(x): in `hp_thomas_dill2` on E. coli, ℓ falls from 60.9 to 59.7 residues at x = 16, and
+for a query of 61 residues E is 2.1 times higher just above that score than just below it.
+
+`scripts/evalue_check/` has the searches, the counts and the figures' script;
+[docs/ka_area/](ka_area/) has every number, for E. coli and yeast.
 
 ## What the calibration queries are: `--ka-null`
 

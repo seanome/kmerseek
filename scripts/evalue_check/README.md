@@ -19,6 +19,9 @@ low, so a chance hit looks better than it is.
 The k-mer sizes in `alphabets.tsv`: 15 for the hydrophobic-polar alphabets, 10 for gbmr4 and 5 for
 protein20. For an alphabet that `--ka-constants auto` puts on the closed form, it is the largest k
 whose k-mer matches by chance at least as often as a 5-mer of protein20.
+| `cut_pieces.py`, `cut_pieces.sbatch` | the same shuffled proteins searched whole and in 100-residue pieces |
+| `area_tables.py` | tables of `run_checks.sbatch` runs for each `--ka-area`, and which one the rule picks |
+| `plot_area_tables.py` | the two figures of `docs/evalue.md` drawn from those tables |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 
