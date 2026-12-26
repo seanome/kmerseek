@@ -10,6 +10,9 @@ copy of E. coli, each with `--ka-seed` 1 to 4, and once more on two halves of ea
 | `warned.tsv` | one setting and database: how many of the four seeds warned |
 | `seeds.tsv` | one setting and database: how far apart the four fits' E-values are |
 | `checks.tsv` | chance pairs found over pairs expected, `--ka-seed` 1, with this change |
+| `windows.tsv` | one setting and database: the scores each seed's fit was read at, and how far apart the four are when all are read at the same scores |
+| `split_halves.tsv` | one index: how often it would warn if its halves differed by counting noise alone (1,000 random splits) |
+| `bins.tsv` | regions per score bin up to x = 30, from the proteins and from their shuffled copies: what `windows.tsv` and `split_halves.tsv` are made from |
 | `before_after_hp.tsv` | the same for HP, kmerseek 0.6.1 beside this change |
 
 ![Slope of each fit beside the slopes of its two halves, and how far apart the halves' E-values are](../../images/evalue_fit_halves_ecoli_yeast.png)
@@ -18,11 +21,48 @@ An index that does not warn can still have an uncertain fit. On E. coli with gbm
 four seeds warned, while their E-values are up to 1.75 times apart at E = 1 and 5.8 times at
 E = 0.001.
 
+## Why gbmr4 on E. coli gets no warning
+
+![Slope of the gbmr4 fit on E. coli by the scores it is read at, and how far apart four seeds are when read at the same scores](../../images/evalue_fit_window_ecoli_gbmr4.png)
+
+**a**, the slope read from eight score bins at a time, by their middle score. **b**, how far
+apart the E-values of the four seeds are, lower is better.
+
+- **The four fits were read at different scores.** Seeds 1, 2 and 4 were read near x = 16 to 20
+  and gave slopes of 0.670 to 0.721. Seed 3 was read at 10.5 to 14 and gave 0.796. Read at the
+  same scores, 12 to 15.5, all four give 0.789 to 0.799. Their E-values are then 1.06 times
+  apart instead of 1.75 at E = 1, and 1.16 instead of 5.83 at E = 0.001.
+- **The line bends at the higher scores.** From x = 16 to 19.5 real proteins give 1.27 times the
+  regions of their shuffled copies; on the random database it is 1.02 times. The extra regions are
+  probably related proteins. The fit should stop where they begin, but it tests one bin at a
+  time, and with fewer than 200 regions in each bin above x = 18 this slow rise mostly stays
+  within the noise.
+- **Both halves bend the same way, so they agree.** In random splits of seeds 1, 2 and 4 a half's
+  slope is 0.706 to 0.746 on average, also below 0.789 to 0.799. The check sees how far the halves are from
+  each other, not how far both are from the right slope.
+- **Few regions add noise.** A fit reads up to the last bin with 30 regions, so its top bins are
+  always noisy. The random database has no relatives, and its four gbmr4 fits are still 1.45
+  times apart at E = 1 (1.08 at x = 12 to 15.5).
+- **The check is also weak.** From counting noise alone, the four gbmr4 E. coli indexes would warn
+  20% to 47% of the time each, so all four stay silent about 1 time in 5.
+
+Counting noise also explains most of the full slopes that lie outside both halves: 12.8 of the 24
+E. coli and yeast indexes are expected to, and 15 do.
+
+Reading every fit at x = 12 to 15.5 is a test, not a proposed fix. It brings the seeds closer in
+five of the six HP and gbmr4 rows, but on yeast HP gets worse (1.20 to 1.28 at E = 1). The window
+was picked by looking at these same counts, and whether its E-values are closer to the chance
+pairs found was not tested. protein20 was left out: its bins do not fall on a line.
+
 `scripts/evalue_check/README.md` says how the jobs run. The kmerseek build is commit 9b4b231,
 the "before" build is commit 84cda78 (0.6.1).
 
 ```bash
 T=scripts/evalue_check/fit_stability_table.py
 python $T fits --setting HP=fits_hp_lehninger2 --setting gbmr4=fits_gbmr4 --setting protein20=fits_protein20 > fits.tsv
+W=scripts/evalue_check/fit_window.py
+python $W table docs/validation/evalue-fit-stability/bins.tsv > windows.tsv
+python $W halves docs/validation/evalue-fit-stability/bins.tsv > split_halves.tsv
+python $W plot docs/validation/evalue-fit-stability/bins.tsv -o docs/images/evalue_fit_window_ecoli_gbmr4
 python scripts/plot_fit_stability.py docs/validation/evalue-fit-stability/fits.tsv -o docs/images/evalue_fit_halves_ecoli_yeast
 ```

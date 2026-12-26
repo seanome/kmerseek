@@ -160,10 +160,13 @@ in the index. No E-value uses them, and `kmerseek search` does not print them.
 
 An index without a warning can still have an uncertain fit. In 24 indexes of E. coli and yeast
 (three alphabets, four `--ka-seed` values), 11 warned, 8 of them protein20. gbmr4 on E. coli
-never warned, while the E-values of its four fits are up to 1.75 times apart at E = 1. To see
-the uncertainty of one index, fit it again with another `--ka-seed` and compare K and
-r_database. The [tables of all fits](validation/evalue-fit-stability/README.md) are in the
-repo.
+never warned, while the E-values of its four fits are up to 1.75 times apart at E = 1. The
+four fits were read at different scores, three of them where real sequences give 1.27 times
+the regions of their shuffled copies, probably from relatives. Those extra regions lower the
+slope of both halves alike, so the halves agree with each other. To see the uncertainty of one
+index, fit it again with another `--ka-seed` and compare K, r_database and the `fit on x`
+range in the log. The [tables of all fits](validation/evalue-fit-stability/README.md) are in
+the repo.
 
 ![Slope of each fit beside the slopes of its two halves, and how far apart the halves' E-values are](images/evalue_fit_halves_ecoli_yeast.png)
 
