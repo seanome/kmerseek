@@ -6,9 +6,9 @@
     python mask_tables.py options ROOT      one row per group, one column per option
     python mask_tables.py readings ROOT --chosen hp=A gbmr4=A > READINGS.tsv
 
-ROOT is a table that `readings` wrote, or the folder of the searches. That folder holds one folder per alphabet (hp, gbmr4), each with the folders A, B, C and D. An option
-passes when every group of every query kind and cutoff reads at most 1.25, on every database
-given.
+ROOT is the table that `readings` wrote, or the folder of the searches: one folder per alphabet
+(hp, gbmr4), each with the folders A, B, C and D. An option passes when every group of every query
+kind and cutoff reads at most 1.25, on every database given.
 """
 
 import argparse
@@ -130,6 +130,13 @@ def markdown(header, rows):
         yield "| " + " | ".join(str(cell) for cell in row) + " |"
 
 
+def gap(plain, masked):
+    """How far the masked reading is from the plain one, as a share of the plain one."""
+    if plain == masked:
+        return 0.0
+    return abs(masked / plain - 1) if plain else math.inf
+
+
 def control(table):
     """C must agree with B, and D with A, within 5% in every row of the random proteins."""
     rows, worst = [], 0.0
@@ -137,18 +144,15 @@ def control(table):
         if key[2] != "random":
             continue
         r = {o: table[key][o] for o in OPTIONS}
-        gaps = [
-            abs(r[m][3] / r[p][3] - 1) if r[p][3] else abs(r[m][3])
-            for p, m in ("BC", "AD")
-        ]
-        worst = max(worst, *gaps)
+        gaps = [gap(r[plain][3], r[masked][3]) for plain, masked in ("BC", "AD")]
+        worst = max(worst, *(g for g in gaps if g < math.inf))
         verdict = "yes" if max(gaps) <= AGREE else "NO"
         rows.append((*key[:2], f"{key[3]:g}", key[4], *(r[o][1] for o in OPTIONS),
                      *(f"{r[o][3]:.3f}" for o in OPTIONS), verdict))  # fmt: skip
     header = ["alphabet", "database", "E ≤", "group", *(f"pairs {o}" for o in OPTIONS),
               *OPTIONS, "within 5%"]  # fmt: skip
     yield from markdown(header, rows)
-    yield f"\nLargest gap {worst:.3f}."
+    yield f"\nLargest gap where both searches found pairs: {worst:.3f}."
 
 
 def verdict(table, databases):

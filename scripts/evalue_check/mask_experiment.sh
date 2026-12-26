@@ -41,7 +41,7 @@ for log in "$out"/*.index.log; do
 done
 for log in "$out"/*.on.*.log; do
     grep -qF "Pr(same class) from: ${rules[i]}; SEG mask: ${states[i]}" "$log" \
-        && grep -q "Karlin-Altschul: K " "$log" \
+        && grep -q "Karlin-Altschul: K .*fitted now" "$log" \
         || { echo "$log: wrong rule or mask, or no fit" >&2; exit 1; }
 done
 echo "option ${options[i]}: every index stores no fit, every search made its own"

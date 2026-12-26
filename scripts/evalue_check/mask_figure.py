@@ -48,14 +48,23 @@ def draw(ax, table, alphabet, database):
             }
             groups = [ratio for group, ratio in cells.items() if group != "pooled"]
             face = colour if masked else "white"
-            ax.plot(
-                groups, [y] * len(groups), "o", ms=2.2, mfc=face, mec=colour, mew=0.4
-            )
             first = block == 0 and alphabet == "hp" and database == "ecoli"
             ax.plot(
-                cells["pooled"], y, "D", ms=4.5, mfc=face, mec=colour, mew=0.9,
+                cells["pooled"], y, "D", ms=4.8, mfc=face, mec=colour, mew=0.9, zorder=2,
                 label=label if first else None,
             )  # fmt: skip
+            # On top of the large mark, with a white rim where the fill is the same colour.
+            rim = "white" if masked else colour
+            ax.plot(
+                groups,
+                [y] * len(groups),
+                "o",
+                ms=2.6,
+                mfc=face,
+                mec=rim,
+                mew=0.4,
+                zorder=3,
+            )
         ticks.append(block * 5.5 + 1.5)
     ax.axvline(1, color="black", lw=0.6, zorder=0)
     ax.axvline(LIMIT, color="black", lw=0.6, ls="--", zorder=0)

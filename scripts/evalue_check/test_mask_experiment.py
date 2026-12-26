@@ -99,3 +99,24 @@ def test_readings_come_back(tmp_path):
     path.write_text("\n".join(mt.readings(table, {"hp": "A"})) + "\n")
     assert mt.read(path) == table
     assert [line[-3:] for line in path.read_text().splitlines()[1:3]] == ["yes", "\tno"]
+
+
+def test_chance_above_limit_by_hand():
+    # 2 pairs expected: above 1.25 means 3 or more, 1 - 5/e^2.
+    assert mt.chance_above_limit(2.0) == pytest.approx(1 - 5 / 2.718281828459045**2)
+
+
+def test_gap_between_plain_and_masked():
+    assert mt.gap(0.8, 0.84) == pytest.approx(0.05)
+    assert mt.gap(0.0, 0.0) == 0.0
+    assert mt.gap(0.0, 0.01) == float("inf")
+
+
+def test_expected_by_residues_counts_long_targets_more():
+    # One membrane query; one membrane target of 300 of the 400 residues in two proteins.
+    queries, targets = [("Q", "A" * 100)], [("T1", "A" * 300), ("T2", "A" * 100)]
+    labels = {"Q": (set(), True)}, {"T1": (set(), True), "T2": (set(), False)}
+    expected = mr.weighted_expected(queries, targets, *labels)
+    assert expected["pooled"] == [0.5, 0.75]
+    assert expected["under 150"] == [0.5, 0.75]
+    assert expected["500 and more"] == [0.0, 0.0]

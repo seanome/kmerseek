@@ -12,7 +12,7 @@ low, so a chance hit looks better than it is.
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
 | `mask_experiment.sh` | the same searches for two `--pr-same-from` rules, with and without `--seg-mask` |
 | `mask_tables.py`, `mask_figure.py` | the tables and the figure of [the mask experiment](../../docs/evalue_check/mask_before_rule_results.md) |
-| `membrane_and_related.py` | transmembrane residues that SEG hides, and related pairs a search finds |
+| `membrane_and_related.py` | transmembrane residues that SEG hides, related pairs a search finds, and membrane pairs expected when targets count by length |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

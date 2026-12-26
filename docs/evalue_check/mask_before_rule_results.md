@@ -1,11 +1,13 @@
 # Does masking low-complexity segments let `region-scaled` pass?
 
-No. Under HP, two unrelated membrane proteins still get E-values that are too low. No default
+No. Under HP, two membrane proteins with no shared annotation still get E-values that are too low. No default
 changes. The readings are for `main` at 84cda78 (kmerseek 0.6.1), 26 December 2026, and must be
 measured again after the pull requests on the closed-form K, the search area and the shared k-mer
 filter merge.
 
 ![Pairs found over pairs expected at E ≤ 10](../images/mask_before_rule_ecoli_yeast.png)
+
+The figure shows E ≤ 10 only. The rows where gbmr4 fails under C are all at E ≤ 0.1.
 
 A search with E-values that are right finds as many chance pairs as they promise, and reads 1
 ("found over expected"). Above 1 the E-values are too low. An option passes when no group reads
@@ -24,7 +26,8 @@ one has no transmembrane feature.
 
 ## Verdict
 
-The choice was made on E. coli and committed (0038b41) before yeast was searched.
+The choice was made on E. coli and committed (0038b41) before B, C and D were searched on yeast.
+The shared default run had already searched yeast with A.
 
 **HP (hp_lehninger2, k = 15): C fails, A stays.** Membrane pairs, all queries together:
 
@@ -39,8 +42,26 @@ The mask removes about half of the excess under `region-scaled`, not all of it. 
 reversed E. coli proteins of 500 and more residues searched against yeast (855 pairs, 650
 expected), where B reads 1.10. D lowers the membrane pairs below A, and still has rows above 1.25.
 
-**gbmr4 (k = 10): C fails the rule as written, A stays.** gbmr4 has no membrane problem to repair: B
-reads 0.86 on E. coli and 0.66 on yeast at E ≤ 10. Every row of C above 1.25 is at E ≤ 0.1. The
+*Length changes these numbers, not the verdict.* The table counts each target protein once. A long
+protein collects more chance pairs, and E. coli membrane proteins are longer than its other
+proteins: 21.9% of the proteins, 25.0% of the residues. In the random database, where a protein
+keeps its length but has no membrane, their stand-ins take 25.9% (HP) and 26.2% (gbmr4) of the
+pairs. In yeast they are 20.3% of the proteins and 19.0% of the residues, and take 18.3% (HP) and
+20.3% (gbmr4). With targets counted by their residues, HP reads:
+
+| Database | E ≤ | A | B | C | D |
+|---|---|---|---|---|---|
+| E. coli | 10 | 0.97 | 1.84 | 1.30 | 0.77 |
+| E. coli | 1 | 1.12 | 2.51 | 1.42 | 0.89 |
+| yeast | 10 | 0.91 | 2.12 | 1.64 | 0.78 |
+| yeast | 1 | 0.71 | 1.80 | 1.50 | 0.67 |
+
+B and C still fail. A's two readings above 1.25 at E ≤ 10 (1.28 and 1.31, E. coli) become 1.12 and
+1.15.
+
+**gbmr4 (k = 10): C fails the rule as written, A stays.** gbmr4 shows no membrane excess
+to repair at E ≤ 10 (B reads 0.86 on E. coli and 0.66 on yeast) or at E ≤ 1 (0.73 and 0.82). At
+E ≤ 0.1 there are too few pairs to say (6 and 5). Every row of C above 1.25 is at E ≤ 0.1. The
 clearest of them has 13 pairs where 6.5 are expected.
 
 | alphabet | option | rows | above 1.25 | above 1.25 by luck if all E-values were right | of those, chance < 0.01 | highest | mean distance from 1, pooled rows | passes |
@@ -71,8 +92,8 @@ whether C is right for gbmr4.
 | E. coli | 122,366 | 21,970 | 0.18 | 0.04 |
 | yeast | 120,993 | 15,060 | 0.12 | 0.09 |
 
-A membrane mask would have to cover the other 82% (E. coli) and 88% (yeast) of transmembrane
-residues. SEG looks for few kinds of amino acid. A transmembrane helix mixes L, I, V, F, A and G,
+SEG leaves 82% (E. coli) and 88% (yeast) of transmembrane residues in view. Hiding those is what a
+membrane mask would add. SEG looks for few kinds of amino acid. A transmembrane helix mixes L, I, V, F, A and G,
 which SEG sees as varied and HP writes as one letter.
 
 ## Related pairs found
@@ -93,9 +114,11 @@ the totals differ from the earlier 51 of 170.
 
 - **Known-answer control: failed in some rows.** On random proteins C should agree with B, and D
   with A, within 5% in every row. Of 60 rows, 13 do not. All 13 are at E ≤ 1 or 0.1, most with few
-  pairs. The largest gap is 0.29, 5 pairs against 7. One is a pooled row: 289 pairs under A and 308
-  under D (HP, yeast, E ≤ 1). The table is below. SEG is not idle on random proteins: it hides 2.4% of their
-  residues, and 10% of the HP regions the fit counts are gone.
+  pairs. Where both
+  searches found pairs, the largest gap is 0.29, 5 pairs against 7. One is a pooled row: 289 pairs under A and 308
+  under D (HP, yeast, E ≤ 1). The table is below. SEG is not idle on random proteins: it hides 2.4% of the
+  residues of the random E. coli database. The HP fits count 10% (E. coli) and 8% (yeast) fewer
+  regions with the mask.
 - **Reproduction: passed.** B on HP membrane pairs, yeast on E. coli, reads 2.10 (E ≤ 10) and 2.87
   (E ≤ 1), 11% and 21% above the earlier 1.90 and 2.38 and inside the 25% allowed.
 - A, fitted during each search, gives the same 22 tables as the shared default run, fitted at
@@ -109,19 +132,27 @@ the totals differ from the earlier 51 of 170.
 The searches run on Sherlock, one array task per option, after `setup.sbatch`:
 
 ```bash
+export SHARED=<folder made by setup.sbatch> RUNS=<new folder>
 export BIN=$SHARED/bin/kmerseek.before DATABASES="ecoli ecoli.random_db"
 OUT=$RUNS/hp ALPHABET=hp_lehninger2 KSIZE=15 sbatch scripts/evalue_check/mask_experiment.sh
 OUT=$RUNS/gbmr4 ALPHABET=gbmr4 KSIZE=10 sbatch scripts/evalue_check/mask_experiment.sh
+# after the choice
+export DATABASES="yeast yeast.random_db"
+OUT=$RUNS/yeast/hp ALPHABET=hp_lehninger2 KSIZE=15 sbatch --mem=8G scripts/evalue_check/mask_experiment.sh
+OUT=$RUNS/yeast/gbmr4 ALPHABET=gbmr4 KSIZE=10 sbatch --mem=8G --time=02:00:00 scripts/evalue_check/mask_experiment.sh
+# when all have ended: one folder per alphabet and option for mask_tables.py
+rsync -a --exclude settings.txt $RUNS/yeast/hp $RUNS/yeast/gbmr4 $RUNS/
 ```
 
-After the choice, the same two lines with `DATABASES="yeast yeast.random_db"` and a new `OUT`. An
-index built with `--ka-queries 0` stores no fit, and a search of it extends no region unless told
+An index built with `--ka-queries 0` stores no fit, and a search of it extends no region unless told
 to. The script therefore gives `--extend-mismatch-penalty 2 --extend-xdrop 8`, the default values.
 
 [mask_before_rule_readings.tsv](mask_before_rule_readings.tsv) holds every reading: alphabet,
 option, database, query kind, cutoff and group, 1,320 rows. The tables here and the figure come
-from it (`mask_tables.py`, `mask_figure.py`). `membrane_and_related.py` counts the hidden residues
-and the related pairs.
+from it (`mask_tables.py`, `mask_figure.py`). `membrane_and_related.py` counts the hidden
+residues, the related pairs, and the membrane pairs expected by length. One yeast protein, P32897,
+has a transmembrane feature with an unknown end (`1..?`): it counts as a membrane protein, but its
+residues count as other residues.
 
 ## Every row above 1.25
 
@@ -303,7 +334,7 @@ and the related pairs.
 | gbmr4 | yeast | 0.1 | 300 to 499 | 13 | 15 | 13 | 11 | 0.774 | 0.893 | 0.774 | 0.655 | NO |
 | gbmr4 | yeast | 0.1 | 500 and more | 2 | 3 | 3 | 2 | 0.308 | 0.462 | 0.462 | 0.308 | yes |
 
-Largest gap 0.286.
+Largest gap where both searches found pairs: 0.286.
 
 ## Table 1: A is before; B, C and D are after
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Two counts for the mask experiment: transmembrane residues that SEG hides, and related
-pairs that a search finds.
+"""Counts for the mask experiment: transmembrane residues that SEG hides, related pairs that a
+search finds, and what the length of membrane proteins does to the pairs expected.
 
     python membrane_and_related.py masked --fasta ecoli.fasta --labels ecoli.labels.tsv
     python membrane_and_related.py related --queries yeast.sub8.fasta --database ecoli.fasta \
@@ -14,6 +14,18 @@ related: query-target pairs in one PANTHER family, and in one PANTHER subfamily,
 them each search finds at region_evalue <= 10. UniProt 2026_04 lists no KEGG Orthology, and the
 eggNOG and OrthoDB groups it lists are bacterial for E. coli and eukaryotic for yeast, so no
 yeast protein shares one with an E. coli protein. PANTHER subfamilies group orthologs.
+
+    python membrane_and_related.py weighted --queries yeast.sub8.fasta --database ecoli.fasta \
+        --query-labels yeast.labels.tsv --target-labels ecoli.labels.tsv
+    python membrane_and_related.py targets --database ecoli.fasta --labels ecoli.labels.tsv \
+        --hits ecoli.sub8.random.on.ecoli.random_db.hits.csv.gz
+
+weighted: the membrane pairs without a shared annotation expected at E <= 1, with each target
+counted once (found_over_expected.py does this) and counted by its residues.
+
+targets: of the pairs found in the random database at E <= 10, the share whose target stands in
+for a membrane protein. It has that protein's length and name, but no membrane. Compare with the
+membrane proteins' share of all proteins and of all residues.
 """
 
 import argparse
@@ -24,7 +36,14 @@ import re
 import sys
 from collections import Counter
 
-from found_over_expected import accession, lowest_evalues
+from found_over_expected import (
+    GROUPS,
+    Labels,
+    accession,
+    length_group,
+    lowest_evalues,
+    read_labels,
+)
 from make_queries import read_fasta
 
 # The settings of `seg_mask` in src/rust/seg.rs.
@@ -59,7 +78,9 @@ def seg_mask(sequence):
 
 
 def transmembrane(features, length):
-    """One flag per residue from UniProt's 'TRANSMEM 5..25; /note=...; TRANSMEM ...'."""
+    """One flag per residue from UniProt's 'TRANSMEM 5..25; /note=...; TRANSMEM ...'.
+
+    A feature with an unknown end ('1..?', one protein in yeast, P32897) is left out."""
     inside = [False] * length
     for start, end in re.findall(r"TRANSMEM <?(\d+)\.\.>?(\d+)", features):
         start, end = int(start) - 1, int(end)
@@ -115,6 +136,28 @@ def related_pairs(query_ids, target_ids):
     }
 
 
+def weighted_expected(queries, targets, query_labels, target_labels):
+    """Query-length group to membrane pairs expected at E <= 1, by proteins and by residues."""
+    length = {name: len(sequence) for name, sequence in targets}
+    labels = Labels(query_labels, target_labels, list(length))
+    expected = {group: [0.0, 0.0] for group in GROUPS}
+    for name, sequence in queries:
+        ids, membrane = query_labels[accession(name)]
+        if not membrane:
+            continue
+        far = [t for t in labels.membrane if not ids & labels.targets[t][0]]
+        for group in ("pooled", length_group(len(sequence))):
+            expected[group][0] += len(far) / len(length)
+            expected[group][1] += sum(length[t] for t in far) / sum(length.values())
+    return expected
+
+
+def read_hits(path):
+    with gzip.open(path, "rt", newline="") as f:
+        lowest = lowest_evalues(csv.DictReader(f))
+    return {pair for pair, evalue in lowest.items() if evalue <= CUTOFF}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -125,6 +168,12 @@ def main():
     for flag in ("--queries", "--database", "--query-labels", "--target-labels"):
         related.add_argument(flag, required=True)
     related.add_argument("hits", nargs="+", metavar="OPTION=HITS.csv.gz")
+    weighted = commands.add_parser("weighted")
+    for flag in ("--queries", "--database", "--query-labels", "--target-labels"):
+        weighted.add_argument(flag, required=True)
+    on_targets = commands.add_parser("targets")
+    for flag in ("--database", "--labels", "--hits"):
+        on_targets.add_argument(flag, required=True)
     args = parser.parse_args()
     out = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
 
@@ -139,6 +188,26 @@ def main():
         return
 
     csv.field_size_limit(sys.maxsize)
+    if args.command == "weighted":
+        out.writerow(("group", "expected_by_proteins", "expected_by_residues"))
+        labels = read_labels(args.query_labels), read_labels(args.target_labels)
+        expected = weighted_expected(
+            read_fasta(args.queries), read_fasta(args.database), *labels
+        )
+        for group, values in expected.items():
+            out.writerow((group, *(f"{v:.3f}" for v in values)))
+        return
+    if args.command == "targets":
+        labels = read_labels(args.labels)
+        length = {name: len(s) for name, s in read_fasta(args.database)}
+        membrane = {name for name in length if labels[accession(name)][1]}
+        found = [target for _, target in read_hits(args.hits)]
+        out.writerow(("share_of", "share_on_membrane_proteins"))
+        out.writerow(("pairs", f"{sum(t in membrane for t in found) / len(found):.4f}"))
+        out.writerow(("proteins", f"{len(membrane) / len(length):.4f}"))
+        residues = sum(length[t] for t in membrane) / sum(length.values())
+        out.writerow(("residues", f"{residues:.4f}"))
+        return
     names = [h for h, _ in read_fasta(args.queries)]
     targets = [h for h, _ in read_fasta(args.database)]
     query_labels = read_column(args.query_labels, "PANTHER")
@@ -153,9 +222,7 @@ def main():
     out.writerow(("option", "panther", "related_pairs", "found"))
     for item in args.hits:
         option, _, path = item.partition("=")
-        with gzip.open(path, "rt", newline="") as f:
-            lowest = lowest_evalues(csv.DictReader(f))
-        found = {pair for pair, evalue in lowest.items() if evalue <= CUTOFF}
+        found = read_hits(path)
         for kind, wanted in pairs.items():
             out.writerow((option, kind, len(wanted), len(wanted & found)))
 
