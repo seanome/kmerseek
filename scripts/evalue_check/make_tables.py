@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Tables of found over expected for the PR, from the folders run_checks.sbatch wrote.
+
+    python make_tables.py --root ROOT --before BEFORE --chosen protein20=closed-form ... --out DIR
+
+ROOT/ecoli and ROOT/yeast hold one ALPHABET.OPTION folder each, BEFORE one folder per alphabet
+made with the binary the branch starts from. An alphabet with no folder there takes `fitted` as
+its "before", since that option is what the older binary always did.
+Writes table1.tsv (before and after) and why.tsv (every option), one row per group, and
+prints the count of rows that moved closer to 1 and every reading above 1.25.
+"""
+
+import argparse
+import csv
+from pathlib import Path
+
+GROUPS = ("pooled", "under 150", "150 to 299", "300 to 499", "500 and more")
+CUTOFFS = ("10.0", "1.0", "0.1")
+LIMIT = 1.25
+# database, query kind, file, class in the file
+KINDS = {
+    "ecoli": (
+        ("shuffled", "yeast.sub8.shuffled.on.ecoli.tsv", "all"),
+        ("shuffled, own species", "ecoli.sub8.shuffled.on.ecoli.tsv", "all"),
+        ("random on random", "ecoli.sub8.random.on.ecoli.random_db.tsv", "all"),
+        ("reversed real", "yeast.sub8.reversed.on.ecoli.tsv", "all"),
+        ("real unannotated", "yeast.sub8.on.ecoli.classes.tsv", "unannotated"),
+    ),
+    "yeast": (
+        ("shuffled", "ecoli.sub8.shuffled.on.yeast.tsv", "all"),
+        ("random on random", "ecoli.sub8.random.on.yeast.random_db.tsv", "all"),
+        ("reversed real", "ecoli.sub8.reversed.on.yeast.tsv", "all"),
+        ("real unannotated", "ecoli.sub8.on.yeast.classes.tsv", "unannotated"),
+    ),
+}
+CHANCE_KINDS = ("shuffled", "shuffled, own species", "random on random")
+
+
+def read(folder, name, wanted):
+    """(cutoff, group) to (queries, pairs, found over expected)."""
+    with open(folder / name, newline="") as f:
+        return {
+            (r["cutoff"], r["group"]): (
+                int(r["queries"]),
+                int(r["pairs"]),
+                float(r["found_over_expected"]),
+            )
+            for r in csv.DictReader(f, delimiter="\t")
+            if r["class"] == wanted
+        }
+
+
+def closer(before, after):
+    if before == after:
+        return "same"
+    return "yes" if abs(after - 1) < abs(before - 1) else "no"
+
+
+def write(path, header, rows):
+    with open(path, "w", newline="") as f:
+        writer = csv.writer(f, delimiter="\t", lineterminator="\n")
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--before", type=Path, required=True)
+    parser.add_argument("--chosen", nargs="+", required=True, metavar="ALPHABET=OPTION")
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    chosen = dict(c.split("=") for c in args.chosen)
+
+    table1, why = [], []
+    for alphabet, option in chosen.items():
+        for db, kinds in KINDS.items():
+            folders = {
+                o: args.root / db / f"{alphabet}.{o}" for o in ("fitted", "closed-form")
+            }
+            folders = {o: f for o, f in folders.items() if f.is_dir()}
+            if not folders:
+                continue
+            old = args.before / alphabet
+            old = old if old.is_dir() else folders["fitted"]
+            for kind, name, wanted in kinds:
+                read_all = {o: read(f, name, wanted) for o, f in folders.items()}
+                before, after = read(old, name, wanted), read_all[option]
+                for cutoff in CUTOFFS:
+                    for group in GROUPS:
+                        n, pairs, ratio = before[cutoff, group]
+                        _, pairs_after, ratio_after = after[cutoff, group]
+                        table1.append(
+                            (alphabet, db, kind, cutoff, group, n, pairs, ratio,
+                             pairs_after, ratio_after, closer(ratio, ratio_after))
+                        )  # fmt: skip
+                        if kind in CHANCE_KINDS:
+                            for o, got in read_all.items():
+                                mark = "yes" if o == option else "no"
+                                why.append(
+                                    (alphabet, o, db, kind, cutoff, group,
+                                     got[cutoff, group][2], mark)
+                                )  # fmt: skip
+    write(
+        args.out / "table1.tsv",
+        "setting database query_kind cutoff group queries pairs_before "
+        "found_over_expected_before pairs_after found_over_expected_after closer_to_1".split(),
+        table1,
+    )
+    write(
+        args.out / "why.tsv",
+        "alphabet option database query_kind cutoff group found_over_expected chosen".split(),
+        why,
+    )
+    yes = sum(r[-1] == "yes" for r in table1)
+    changed = [r for r in table1 if r[-1] != "same"]
+    top = max(table1, key=lambda r: r[9])
+    print(f"{yes} of {len(table1)} rows moved closer to 1 ({len(changed)} changed);")
+    print(f"the highest reading after is {top[9]} ({', '.join(map(str, top[:5]))})")
+    for row in table1:
+        if row[9] > LIMIT:
+            print("ABOVE", LIMIT, *row, sep="\t")
+    for row in why:
+        if row[6] > LIMIT:
+            print("OPTION ABOVE", LIMIT, *row, sep="\t")
+
+
+if __name__ == "__main__":
+    main()
