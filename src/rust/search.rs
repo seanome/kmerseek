@@ -80,6 +80,11 @@ impl Default for SearchFilters {
     }
 }
 
+/// Fewest k-mers a query and a target must share for `kmerseek search` to report the pair,
+/// unless `--min-shared-kmers` sets another. The Karlin-Altschul fit counts the regions of
+/// the same pairs unless `evalue::calibration_defaults` says otherwise for an alphabet.
+pub const DEFAULT_MIN_SHARED_KMERS: usize = 2;
+
 /// Score subtracted per encoded position where query and target disagree, unless
 /// `--extend-mismatch-penalty` sets another. Every benchmark and every fitted constant in
 /// `docs/evalue.md` uses 2.
@@ -235,6 +240,11 @@ pub struct KaCalibrationSettings {
     pub n_queries: usize,
     /// Seed of the sampler that picks them.
     pub seed: u64,
+    /// Fewest k-mers a calibration query and a target must share for the fit to count their
+    /// regions. A search that drops pairs the fit counted finds fewer chance regions than K
+    /// says, so its E-values are too high; one that keeps pairs the fit dropped gets
+    /// E-values that are too low.
+    pub min_shared_kmers: usize,
 }
 
 /// Where the r_database and K in use came from; see `ProteinSearcher::resolve_ka`.
@@ -1632,10 +1642,10 @@ impl ProteinSearcher {
     /// and reading the slope and intercept off ln(regions with score S) against S
     /// (`fit_scores`), the related pairs cut off.
     ///
-    /// Filters are wide open (one shared k-mer, no E-value cap) so the curve holds every
-    /// region the procedure can produce; a filter a search adds only removes regions and
-    /// makes its E-values conservative. A query's hits on its own database entry are left
-    /// out. The searcher's extension setting is restored afterwards.
+    /// A pair needs `settings.min_shared_kmers` shared k-mers to count, as it does in a
+    /// search; every other filter is off. A filter a search adds beyond that only removes
+    /// regions and makes its E-values conservative. A query's hits on its own database entry
+    /// are left out. The searcher's extension setting is restored afterwards.
     pub fn calibrate_ka(
         &mut self,
         settings: KaCalibrationSettings,
@@ -1654,16 +1664,23 @@ impl ProteinSearcher {
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
-            settings;
+        let KaCalibrationSettings {
+            scoring,
+            null,
+            reference,
+            reference_shuffles,
+            n_queries,
+            seed,
+            min_shared_kmers,
+        } = settings;
         let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
-        let bins = self.calibration_bins(&queries);
+        let bins = self.calibration_bins(&queries, min_shared_kmers);
         // For the database null the fit stops where the counts rise above the same queries
         // shuffled (`reference`), each of them `reference_shuffles` times.
         let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
             let (shuffled, _) =
                 self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
-            let reference_bins = self.calibration_bins(&shuffled);
+            let reference_bins = self.calibration_bins(&shuffled, min_shared_kmers);
             (
                 fit_bins_with_reference(&bins, &reference_bins),
                 shuffled.len(),
@@ -1760,24 +1777,25 @@ impl ProteinSearcher {
         Ok((queries, match_probability))
     }
 
-    /// The filters calibration searches with: every candidate target and every region is
-    /// kept, so the fit sees the whole score distribution.
-    fn calibration_filters() -> SearchFilters {
+    /// The filters calibration searches with: a target that shares at least `fit_min` k-mers
+    /// with the query is kept with all its regions, whatever their E-values.
+    fn calibration_filters(fit_min: usize) -> SearchFilters {
         SearchFilters {
             threshold: 0.0,
-            min_shared_kmers: 1,
+            min_shared_kmers: fit_min,
             max_evalue: f64::INFINITY,
             max_kmer_targets: None,
             max_shared_kmer_pvalue: None,
         }
     }
 
-    /// Normalised score x = lambda S of every region the calibration queries produce,
-    /// in units of `BIN_WIDTH`, a query's own database entry excluded. The searcher runs
+    /// Normalised score x = lambda S of every region the calibration queries produce with
+    /// targets they share at least `fit_min` k-mers with, in units of `BIN_WIDTH`, a query's
+    /// own database entry excluded. The searcher runs
     /// with K = 1 and r_database 1 during calibration, so a region's `ka_bits` x ln 2 is
     /// exactly lambda S with the closed-form lambda of the region's `pr_same`.
-    fn calibration_bins(&self, queries: &[(String, ProteinSketch)]) -> ScoreBins {
-        let filters = Self::calibration_filters();
+    fn calibration_bins(&self, queries: &[(String, ProteinSketch)], fit_min: usize) -> ScoreBins {
+        let filters = Self::calibration_filters(fit_min);
         // One result per stored sequence (`candidate_results` adds no repeated-name copies),
         // so a sequence held by several entries counts its regions once.
         // Queries and their candidate targets both run in parallel, and each target's regions
@@ -4320,7 +4338,7 @@ mod tests {
         assert_eq!(copy.db_n_targets, 1);
         assert_eq!(original.db_n_targets, 1);
         // The fit counts the stored sequence's regions once, not once per name.
-        let bins = searcher.calibration_bins(&[(String::new(), query.clone())]);
+        let bins = searcher.calibration_bins(&[(String::new(), query.clone())], 1);
         assert_eq!(bins.n_regions(), original.matched_regions.len() as u64);
         assert_eq!(copy.target_md5, original.target_md5);
         assert_eq!(copy.n_intersecting_hashes, original.n_intersecting_hashes);
@@ -5571,7 +5589,7 @@ mod tests {
         // An index that stores no rule, as kmerseek 0.5.1 wrote it.
         index.drop_pr_same_rule()?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         let mut searcher = ProteinSearcher::new(index)?;
         let settings = KaCalibrationSettings {
             scoring,
@@ -5580,6 +5598,7 @@ mod tests {
             reference_shuffles: 1,
             n_queries: 0,
             seed: 1,
+            min_shared_kmers: 2,
         };
         assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
         let (ka, _) = searcher.resolve_ka(None, settings)?;
@@ -8016,7 +8035,9 @@ mod tests {
 #[cfg(test)]
 mod ka_calibration_tests {
     use super::*;
-    use crate::tests::test_fixtures::{TEST_BLC2_FASTA, TEST_FASTA_GZ};
+    use crate::tests::test_fixtures::{
+        TEST_BLC2_FASTA, TEST_FASTA_GZ, TEST_RIBONUCLEASES_FASTA_GZ,
+    };
     use approx::assert_relative_eq;
     use needletail::parse_fastx_file;
     use tempfile::TempDir;
@@ -8029,6 +8050,7 @@ mod ka_calibration_tests {
             reference_shuffles: 1,
             n_queries,
             seed: 1,
+            min_shared_kmers: 1,
         }
     }
 
@@ -8071,7 +8093,7 @@ mod ka_calibration_tests {
         let (queries, _) =
             searcher.calibration_queries(DecoyNull::Shuffled, BINS_TEST_N_QUERIES, repeats, 1)?;
         assert_eq!(queries.len(), BINS_TEST_N_QUERIES * repeats);
-        let filters = ProteinSearcher::calibration_filters();
+        let filters = ProteinSearcher::calibration_filters(1);
         let mut scores = Vec::new();
         for (source_md5, query) in &queries {
             for result in searcher.search_one(query, &filters, queries.len()) {
@@ -8087,7 +8109,7 @@ mod ka_calibration_tests {
                 }
             }
         }
-        let bins = searcher.calibration_bins(&queries);
+        let bins = searcher.calibration_bins(&queries, 1);
         assert!(bins.n_regions() > BINS_TEST_MIN_REGIONS, "{}", bins.n_regions());
         assert_eq!(bins, scores.into_iter().collect::<ScoreBins>());
         Ok(())
@@ -8101,6 +8123,70 @@ mod ka_calibration_tests {
     #[test]
     fn test_calibration_bins_match_search_one_scores_with_repeated_decoys() -> Result<()> {
         check_calibration_bins_match_search_one(2)
+    }
+
+    /// With fit filter 2 the fit counts exactly the regions it counts with 1, less those of
+    /// the pairs that share a single k-mer. The queries are real proteins, 125 Swiss-Prot
+    /// entries annotated as ribonucleases, which come from many unrelated families.
+    #[test]
+    fn filter_two_is_subset_of_filter_one() -> Result<()> {
+        let dir = TempDir::new()?;
+        let index = ProteomeIndex::new(dir.path().join("index"), 15, 1, "hp_lehninger2", true)?;
+        index.process_fasta(TEST_RIBONUCLEASES_FASTA_GZ, 0, 1000)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        searcher.extension = Some(ExtensionParams {
+            scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: DEFAULT_XDROP },
+            ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+            chain_max_gap: 0,
+            chain_max_shift: 0,
+        });
+        let (queries, _) = searcher.calibration_queries(DecoyNull::Database, 125, 1, 1)?;
+
+        // Every region of every pair the fit compares: who, where, its score in bins, and how
+        // many k-mers the pair shares, counted here from the two sketches.
+        let regions = |fit_min: usize| -> Result<Vec<(String, String, u32, u32, f64, usize)>> {
+            let filters = ProteinSearcher::calibration_filters(fit_min);
+            let mut found = Vec::new();
+            for (source_md5, query) in &queries {
+                let prepared = searcher.prepare_query(query);
+                // Not `search_one`, which adds a copy of a hit for each further name of the
+                // same sequence; the fit counts a stored sequence once.
+                let pairs: Vec<SearchResult> =
+                    searcher.candidate_results(&prepared, &filters, queries.len()).collect();
+                for pair in pairs {
+                    if &pair.target_md5 == source_md5 {
+                        continue;
+                    }
+                    let target = searcher.target_sketch(&pair.target_md5)?.unwrap();
+                    let shared = prepared.mins.intersection(&target.mins_as_set()).count();
+                    for r in &pair.matched_regions {
+                        found.push((
+                            source_md5.clone(),
+                            pair.target_md5.clone(),
+                            r.start,
+                            r.target_start,
+                            r.ka_bits * std::f64::consts::LN_2 / BIN_WIDTH,
+                            shared,
+                        ));
+                    }
+                }
+            }
+            found.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            Ok(found)
+        };
+        let one = regions(1)?;
+        let mut expected = one.clone();
+        expected.retain(|region| region.5 >= 2);
+        let two = regions(2)?;
+        println!("fit filter 1: {} regions, fit filter 2: {}", one.len(), two.len());
+        assert_eq!((one.len(), two.len()), (25_204, 23_290));
+        assert_eq!(two, expected);
+
+        for (fit_min, regions) in [(1, one), (2, two)] {
+            let bins: ScoreBins = regions.iter().map(|region| region.4).collect();
+            assert_eq!(searcher.calibration_bins(&queries, fit_min), bins, "{fit_min}");
+        }
+        Ok(())
     }
 
     /// An index built without raw sequences has nothing to make calibration queries from,
@@ -8160,7 +8246,7 @@ mod ka_calibration_tests {
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Fitted(Box::new(fit.clone())));
 
-        searcher.index().put_ka_calibration(&fit)?;
+        searcher.index().put_ka_calibration(&fit, &[])?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Index(Box::new(fit.clone())));
@@ -8204,6 +8290,7 @@ mod ka_calibration_tests {
             reference_shuffles: shuffles,
             n_queries: 25,
             seed: 1,
+            min_shared_kmers: 1,
         };
         let one = searcher.calibrate_ka(settings(1))?;
         let four = searcher.calibrate_ka(settings(4))?;
@@ -8305,7 +8392,7 @@ mod ka_calibration_tests {
             chain_max_gap: 0,
             chain_max_shift: 0,
         });
-        let bins = searcher.calibration_bins(&queries);
+        let bins = searcher.calibration_bins(&queries, 1);
         // 64 regions from 25 shuffled queries at k = 5, in half-nat bins 6 to 18. Extension
         // walks the raw residues for protein20, so some regions score above their exact run.
         let expected: ScoreBins = [

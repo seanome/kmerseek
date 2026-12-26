@@ -3,16 +3,18 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, Value
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
 use kmerseek::evalue::{
-    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, KaCalibration,
+    calibrate_index, calibration_defaults, scoring_from_stored_fits, short_fit_warning, DecoyNull,
+    KaCalibration,
 };
 use kmerseek::index::{index_filename, FilenameSettings, StoredComposition};
 use kmerseek::profile::{self, Step, Timer};
 use kmerseek::search::{
     describe_index_rule, ExtensionParams, ExtensionScoring, KaCalibrationSettings, KaParams,
-    KaSource, PrSameScope, DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP,
+    KaSource, PrSameScope, DEFAULT_MIN_SHARED_KMERS, DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP,
 };
 use kmerseek::types::{MolType, Scaled};
 use kmerseek::{pair, search::ProteinSearcher, ProteomeIndex};
+use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
@@ -145,6 +147,14 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
+        /// Count a pair's regions in the fit only if the two proteins share at least this many
+        /// k-mers. It should equal the `--min-shared-kmers` the index will be searched with:
+        /// a higher one here makes E-values too low, a lower one too high. Default: 2, the
+        /// search's own default, unless the alphabet's calibration says otherwise; the log
+        /// prints the value used, and it is stored in the index.
+        #[arg(long, value_name = "N")]
+        ka_min_shared_kmers: Option<NonZeroUsize>,
+
         /// Write the survival curve the fit was read from (score, regions with score >= it,
         /// and the fit) to this CSV, for plotting with scripts/plot_ka_survival.py.
         #[arg(long, value_name = "PATH")]
@@ -175,7 +185,7 @@ enum Commands {
         /// composition and stores it if the index has none it can use, and changes nothing
         /// else. The flags that only set up a fit (--extend-mismatch-penalty,
         /// --extend-xdrop, --ka-seed, --ka-null, --ka-reference, --ka-reference-shuffles,
-        /// --ka-survival-out) are then refused.
+        /// --ka-min-shared-kmers, --ka-survival-out) are then refused.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -205,6 +215,14 @@ enum Commands {
         /// How many times each reference query is shuffled; see `kmerseek index --help`.
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
+
+        /// Count a pair's regions in the fit only if the two proteins share at least this many
+        /// k-mers. It should equal the `--min-shared-kmers` the index will be searched with:
+        /// a higher one here makes E-values too low, a lower one too high. Left out, the
+        /// value stored in the index is kept, or the `kmerseek index` default is used if it
+        /// stores none.
+        #[arg(long, value_name = "N")]
+        ka_min_shared_kmers: Option<NonZeroUsize>,
 
         /// Write the survival curve the fit was read from to this CSV, as
         /// `kmerseek index --ka-survival-out` does.
@@ -238,7 +256,7 @@ enum Commands {
         threshold: f64,
 
         /// Minimum number of shared k-mers required to report a match
-        #[arg(long, default_value = "2")]
+        #[arg(long, default_value_t = DEFAULT_MIN_SHARED_KMERS)]
         min_shared_kmers: usize,
 
         /// Call a k-mer common when more than this many targets contain it, and report a
@@ -674,13 +692,14 @@ fn refuse_existing_output(path: &Path) -> IndexResult<()> {
 
 /// The flags of `kmerseek calibrate` that only set up a fit, by argument id, as given on the
 /// command line.
-const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 7] = [
+const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 8] = [
     ("extend_mismatch_penalty", "--extend-mismatch-penalty"),
     ("extend_xdrop", "--extend-xdrop"),
     ("ka_seed", "--ka-seed"),
     ("ka_null", "--ka-null"),
     ("ka_reference", "--ka-reference"),
     ("ka_reference_shuffles", "--ka-reference-shuffles"),
+    ("ka_min_shared_kmers", "--ka-min-shared-kmers"),
     ("ka_survival_out", "--ka-survival-out"),
 ];
 
@@ -793,6 +812,53 @@ fn warn_on_rule_mismatch(searcher: &ProteinSearcher, stored_fits: &[KaCalibratio
     }
 }
 
+/// The shared k-mers a pair needed for the index's fit for `scoring` to count its regions,
+/// or None when the index stores no value for that fit.
+fn stored_fit_filter(
+    index: &ProteomeIndex,
+    scoring: ExtensionScoring,
+) -> IndexResult<Option<usize>> {
+    Ok(index.ka_min_shared_kmers()?.into_iter().find(|(s, _)| *s == scoring).map(|(_, n)| n))
+}
+
+/// The fit filter of `kmerseek calibrate` given no --ka-min-shared-kmers: the one stored for
+/// `scoring`, else the first one stored for any scoring, else the alphabet's default.
+fn stored_or_default_fit_filter(
+    index: &ProteomeIndex,
+    scoring: ExtensionScoring,
+) -> IndexResult<usize> {
+    if let Some(stored) = stored_fit_filter(index, scoring)? {
+        return Ok(stored);
+    }
+    let first = index.ka_min_shared_kmers()?.first().map(|(_, n)| *n);
+    Ok(first.unwrap_or_else(|| calibration_defaults(index.moltype()).min_shared_kmers))
+}
+
+/// What `kmerseek search` prints when it reports pairs sharing `search` k-mers and the
+/// index's fit counted pairs sharing another number: `stored`, or 1 for an index that stores
+/// none. A `search` of 0 reports the same pairs as 1, since a pair with no shared k-mer is
+/// never compared.
+fn fit_filter_message(search: usize, stored: Option<usize>) -> Option<String> {
+    let search = search.max(1);
+    let fit = stored.unwrap_or(1);
+    if search == fit {
+        return None;
+    }
+    if stored.is_none() && search == DEFAULT_MIN_SHARED_KMERS {
+        return Some(format!(
+            "Note: this index was fitted on pairs sharing 1 k-mer, the search needs {search}; \
+             E-values are slightly too high. Rebuild or run kmerseek calibrate."
+        ));
+    }
+    let direction = if search < fit { "too low" } else { "too high" };
+    Some(format!(
+        "WARNING: this index was fitted on pairs sharing at least {fit} k-mer{}, the search \
+         needs {search} (--min-shared-kmers); E-values are {direction}. Run `kmerseek calibrate \
+         --ka-min-shared-kmers {search}` to fit it for this search.",
+        if fit == 1 { "" } else { "s" }
+    ))
+}
+
 /// The mismatch penalty and give-up margin `kmerseek search` extends with, or None to keep
 /// regions exact. A penalty that is given decides on its own (0 is off); an omitted one
 /// follows the index's stored Karlin-Altschul fits (`scoring_from_stored_fits`), whatever
@@ -844,6 +910,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_min_shared_kmers,
             ka_survival_out,
         } => {
             eprintln!("Indexing FASTA file: {}", input.display());
@@ -968,6 +1035,10 @@ fn main() -> IndexResult<()> {
                         reference_shuffles: ka_reference_shuffles,
                         n_queries: ka_queries,
                         seed: ka_seed,
+                        min_shared_kmers: ka_min_shared_kmers.map_or_else(
+                            || calibration_defaults(effective_moltype).min_shared_kmers,
+                            NonZeroUsize::get,
+                        ),
                     };
                     calibrate_index(index, settings, ka_survival_out.as_deref())?;
                 } else {
@@ -1132,6 +1203,7 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
+                    min_shared_kmers,
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;
                 match ka {
@@ -1144,6 +1216,12 @@ fn main() -> IndexResult<()> {
                 if let KaSource::Index(fit) | KaSource::Fitted(fit) = &source {
                     if let Some(warning) = short_fit_warning(fit) {
                         eprintln!("  {warning}");
+                    }
+                }
+                if let KaSource::Index(_) = &source {
+                    let stored = stored_fit_filter(searcher.index(), scoring)?;
+                    if let Some(message) = fit_filter_message(min_shared_kmers, stored) {
+                        eprintln!("  {message}");
                     }
                 }
                 searcher.set_extension(Some(ExtensionParams {
@@ -1480,6 +1558,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_min_shared_kmers,
             ka_survival_out,
         } => {
             // --ka-queries 0 fits nothing: it only counts the class composition, so a flag
@@ -1503,6 +1582,10 @@ fn main() -> IndexResult<()> {
                 reference_shuffles: ka_reference_shuffles,
                 n_queries: ka_queries,
                 seed: ka_seed,
+                min_shared_kmers: match ka_min_shared_kmers {
+                    Some(given) => given.get(),
+                    None => stored_or_default_fit_filter(&index, scoring)?,
+                },
             };
             calibrate_index(index, settings, ka_survival_out.as_deref())?;
         }

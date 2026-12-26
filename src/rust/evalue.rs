@@ -43,8 +43,22 @@ use crate::errors::IndexResult;
 use crate::index::ProteomeIndex;
 use crate::search::{
     karlin_altschul_lambda, ExtensionScoring, KaCalibrationReport, KaCalibrationSettings, KaParams,
-    KaSource, ProteinSearcher, DEFAULT_MISMATCH_PENALTY,
+    KaSource, ProteinSearcher, DEFAULT_MIN_SHARED_KMERS, DEFAULT_MISMATCH_PENALTY,
 };
+
+/// How `kmerseek index` calibrates an index's E-values when no flag says otherwise.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CalibrationDefaults {
+    /// Fewest k-mers a calibration query and a target must share for the fit to count their
+    /// regions (`--ka-min-shared-kmers`).
+    pub min_shared_kmers: usize,
+}
+
+/// The calibration defaults of `alphabet`, a moltype name such as `hp_lehninger2`
+/// (`ProteomeIndex::moltype`).
+pub fn calibration_defaults(_alphabet: &str) -> CalibrationDefaults {
+    CalibrationDefaults { min_shared_kmers: DEFAULT_MIN_SHARED_KMERS }
+}
 
 /// One fitted (r_database, K), stored in the index under `ka_calibration` and looked up
 /// at search time by its `scoring`. The seed length and alphabet are the index's.
@@ -880,7 +894,8 @@ pub fn calibrate_index(
     settings: KaCalibrationSettings,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
-    let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
+    let KaCalibrationSettings { scoring, null, reference, n_queries, min_shared_kmers, .. } =
+        settings;
     let ExtensionScoring { mismatch_penalty, xdrop } = scoring;
     eprintln!(
         "Fitting r_database and K on {n_queries} {null} sequences (mismatch penalty {mismatch_penalty}, give-up margin {xdrop}){}...",
@@ -889,6 +904,10 @@ pub fn calibrate_index(
         } else {
             String::new()
         }
+    );
+    eprintln!(
+        "  Fitted on pairs sharing at least {min_shared_kmers} k-mer{} (--ka-min-shared-kmers)",
+        if min_shared_kmers == 1 { "" } else { "s" }
     );
     let mut searcher = ProteinSearcher::new(index)?;
     let Some(rule) = searcher.index_pr_same_rule() else {
@@ -918,7 +937,9 @@ pub fn calibrate_index(
                 eprintln!("  {warning}");
             }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
-            searcher.index().put_ka_calibration(fit)?;
+            let index = searcher.index();
+            let filter = index.ka_min_shared_kmers_entry(scoring, min_shared_kmers)?;
+            index.put_ka_calibration(fit, &[filter])?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"

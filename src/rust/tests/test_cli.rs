@@ -19,7 +19,7 @@ use crate::tests::test_fixtures::{TEST_BLC2_FASTA, TEST_CED9_FASTA, TEST_FASTA_G
 /// `NotFoundError`. When the guess does not exist this falls back to
 /// `target/<profile>/kmerseek` (or under `CARGO_TARGET_DIR` when that is set), which is
 /// where Cargo still puts the binary.
-fn kmerseek() -> Command {
+pub(crate) fn kmerseek() -> Command {
     let guess = assert_cmd::cargo::cargo_bin("kmerseek");
     if guess.exists() {
         return Command::new(guess);
@@ -1289,6 +1289,9 @@ fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error
                 index_path.to_str().unwrap(),
                 "--output",
                 temp_dir.path().join("out.csv").to_str().unwrap(),
+                // The fits below were measured on pairs sharing 1 k-mer.
+                "--min-shared-kmers",
+                "1",
             ]);
             cmd.args(extra);
             Ok(cmd.assert())
@@ -1394,6 +1397,8 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
             "hp",
             "--ka-queries",
             "25",
+            "--ka-min-shared-kmers",
+            "1",
         ])
         .assert()
         .success()
@@ -1463,7 +1468,9 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
     assert_eq!(extended, 71);
     assert!(rows.iter().all(|r| r[ka_evalue].is_empty()));
     assert!(rows.iter().all(|r| &r[source] == "run_step"));
-    search(&["--extend-mismatch-penalty", "3", "--ka-queries", "25"])?.success().stderr(
+    // This fit too was measured on pairs sharing 1 k-mer.
+    let fit_now = ["--extend-mismatch-penalty", "3", "--ka-queries", "25"];
+    search(&[&fit_now[..], &["--min-shared-kmers", "1"]].concat())?.success().stderr(
         predicate::str::contains(
             "Karlin-Altschul: K 0.0505, r_database 0.916 (fitted now: 25 database queries, 9854 regions; r_database 0.916",
         ),
