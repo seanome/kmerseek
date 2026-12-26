@@ -112,19 +112,18 @@ pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
 /// Places where a region of `ell` residues could start between a query of `m` residues and
 /// the database sequences:
 ///
-/// (m - ell + 1)+ x sum over sequences t of (n_t - ell + 1)+
+/// max(1, m - ell + 1) x max(1, sum over sequences t of (n_t - ell + 1)+)
 ///
 /// with (a)+ = max(a, 0). `length_counts` lists each sequence length n_t and how many
-/// database sequences have it (`ProteomeIndex::sequence_length_counts`). 0 when a region that
-/// long fits in no pair. At ell = 1 it is m n.
+/// database sequences have it (`ProteomeIndex::sequence_length_counts`). `ell` is a mean, so
+/// shorter regions with the same score exist and can start in a query shorter than `ell`:
+/// such a query counts as one place, and the database still counts all of its own. At
+/// ell = 1 it is m n.
 pub fn search_area(m: f64, length_counts: &[(u32, u64)], ell: f64) -> f64 {
     let starts = |length: f64| (length - ell + 1.0).max(0.0);
-    if starts(m) == 0.0 {
-        return 0.0;
-    }
     let database: f64 =
         length_counts.iter().map(|&(n_t, count)| count as f64 * starts(f64::from(n_t))).sum();
-    starts(m) * database
+    starts(m).max(1.0) * database.max(1.0)
 }
 
 /// The bin of normalised score x = lambda S, in nats: x / `BIN_WIDTH`, rounded down.
@@ -302,13 +301,13 @@ pub struct AreaFit {
 /// count_b = K A_b (1 - e^-a) e^(-a b), so r_database = a / `BIN_WIDTH`, K = e^h / (1 - e^-a)
 ///
 /// The places are already divided out, so K is not divided by the query and database
-/// residues. Every bin counts the same, as in `fit_bins`. Bins without a region or a place
-/// are left out. None when fewer than `MIN_FIT_POINTS` bins are left or the line does not
+/// residues. Every bin counts the same, as in `fit_bins`. Bins without a region are left
+/// out. None when fewer than `MIN_FIT_POINTS` bins are left or the line does not
 /// fall.
 pub fn fit_area(points: &[(i64, f64, f64)]) -> Option<AreaFit> {
     let points: Vec<(f64, f64)> = points
         .iter()
-        .filter(|&&(_, count, places)| count > 0.0 && places > 0.0)
+        .filter(|&&(_, count, _)| count > 0.0)
         .map(|&(bin, count, places)| (bin as f64, (count / places).ln()))
         .collect();
     if points.len() < MIN_FIT_POINTS {
@@ -1420,15 +1419,24 @@ mod tests {
         assert_eq!(area(Protein20), KaArea::ScoreLength);
     }
 
-    /// (m - ell + 1)+ x sum of (n_t - ell + 1)+ by hand, for a query of 120 residues against
-    /// sequences of 100, 50 and 10. At ell = 20 the 10-residue sequence holds no region:
-    /// 101 x (81 + 31 + 0). At ell = 1 it is m n. A region of 45 fits in no query of 30.
+    /// max(1, m - ell + 1) x max(1, sum of (n_t - ell + 1)+) by hand, for a query of 120
+    /// residues against sequences of 100, 50 and 10. At ell = 20 the 10-residue sequence holds
+    /// no region: 101 x (81 + 31 + 0). At ell = 1 it is m n.
+    ///
+    /// A query shorter than ell counts one place, and the database keeps its own: 51 residues
+    /// at ell = 60 give 1 x (41 + 0 + 0). The query's places reach 1 at ell = 51 and stay
+    /// there. At ell = 200 no sequence holds the region either: 1 x 1. A database too short
+    /// for the region leaves the query's places alone: (120 - 110 + 1) x 1.
     #[test]
     fn search_area_by_hand() {
         let lengths = [(10, 1), (50, 1), (100, 1)];
         assert_eq!(search_area(120.0, &lengths, 20.0), 11_312.0);
         assert_eq!(search_area(120.0, &lengths, 1.0), 19_200.0);
-        assert_eq!(search_area(30.0, &lengths, 45.0), 0.0);
+        assert_eq!(search_area(51.0, &lengths, 50.0), 2.0 * 52.0);
+        assert_eq!(search_area(51.0, &lengths, 51.0), 50.0);
+        assert_eq!(search_area(51.0, &lengths, 60.0), 41.0);
+        assert_eq!(search_area(51.0, &lengths, 200.0), 1.0);
+        assert_eq!(search_area(120.0, &lengths, 110.0), 11.0);
         // Two sequences of one length count twice.
         assert_eq!(search_area(120.0, &[(100, 2)], 20.0), 101.0 * 162.0);
     }
@@ -1491,9 +1499,9 @@ mod tests {
         assert_relative_eq!(fit.r_database, 0.9, epsilon = 1e-6);
         assert_relative_eq!(fit.k, 0.02, epsilon = 1e-6);
         assert!(fit.rms_residual < 1e-9, "{}", fit.rms_residual);
-        // Bins where no region of that length fits are left out; three bins are too few.
-        let nowhere: Vec<_> = points.iter().map(|&(b, c, _)| (b, c, 0.0)).collect();
-        assert_eq!(fit_area(&nowhere), None);
+        // Bins without a region are left out; three bins are too few.
+        let empty: Vec<_> = points.iter().map(|&(b, _, a)| (b, 0.0, a)).collect();
+        assert_eq!(fit_area(&empty), None);
         assert_eq!(fit_area(&points[..3]), None);
         // Counts that rise with the score are no tail.
         let rising: Vec<_> = points.iter().map(|&(b, _, a)| (b, (b as f64).exp(), a)).collect();

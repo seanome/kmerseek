@@ -189,10 +189,9 @@ impl KaParams {
     }
 
     /// E-value of raw score `score` at this pair's `lambda` when a region could start in
-    /// `places` places (`evalue::search_area`): K places e^(-lambda S). At least 1 place is
-    /// counted, so a region found where the count is 0 still gets an E-value above 0.
+    /// `places` places (`evalue::search_area`): K places e^(-lambda S).
     pub fn evalue_in_places(&self, lambda: f64, score: f64, places: f64) -> f64 {
-        self.k * places.max(1.0) * (-lambda * score).exp()
+        self.k * places * (-lambda * score).exp()
     }
 }
 
@@ -8469,44 +8468,51 @@ mod ka_calibration_tests {
     }
 
     /// The E-value depends on a region's score, not on its length: 18 matches and 2 mismatches
-    /// over 20 positions, and 138 and 62 over 200, both score 14 and get one E-value. A region
-    /// whose score is reached by chance only in regions longer than the query fits nowhere;
-    /// it is given one place, so its E-value is above 0.
+    /// over 20 positions, and 138 and 62 over 200, both score 14 and get one E-value.
+    ///
+    /// The same score in the first 51 of BCL-2's 239 residues, a query as short as the random
+    /// one whose chance region got E = 4.5e-9 on E. coli: 14 is scored by chance regions
+    /// shorter than that, and 40 by longer ones. At 40 the query counts one place and the
+    /// database keeps all the places it has at that length.
     #[test]
     fn same_x_same_evalue() -> Result<()> {
         let (_dir, searcher, ka) = searcher_with_score_length_fit()?;
         let mut reader = parse_fastx_file(TEST_BLC2_FASTA)?;
         let record = reader.next().expect("one record")?;
         let sequence = String::from_utf8(record.seq().to_vec())?;
-        let query =
-            ProteinSketch::from_protein_sequence("BCL2", &sequence, 12, 1, "hp_lehninger2")?;
-        let hits = searcher.search(std::slice::from_ref(&query), &SearchFilters::default())?;
+        let sketch =
+            |seq: &str| ProteinSketch::from_protein_sequence("BCL2", seq, 12, 1, "hp_lehninger2");
+        let (whole, short) = (sketch(&sequence)?, sketch(&sequence[..51])?);
+        let hits = searcher.search(std::slice::from_ref(&whole), &SearchFilters::default())?;
         let region = |length: u32, n_mismatches: u32| {
             let pr_same = Some(0.5);
             MatchedRegion { length, n_mismatches, pr_same, ..hits[0].matched_regions[0].clone() }
         };
-        let mut regions = [region(20, 2), region(200, 62), region(1000, 0)];
-        let prepared = searcher.prepare_query(&query);
-        let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: DEFAULT_XDROP };
-        searcher.score_extended(&mut regions, &prepared, scoring, ka);
-
-        let evalues = regions.each_ref().map(|r| r.ka_evalue.unwrap());
-        assert_eq!(evalues[0], evalues[1]);
+        let evalues = |query: &ProteinSketch| {
+            let mut regions = [region(20, 2), region(200, 62), region(40, 0)];
+            let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: DEFAULT_XDROP };
+            searcher.score_extended(&mut regions, &searcher.prepare_query(query), scoring, ka);
+            regions.map(|r| r.ka_evalue.unwrap())
+        };
         // ln of the golden ratio is lambda at pr_same 0.5 and penalty 2.
         let lambda = ((1.0 + 5f64.sqrt()) / 2.0).ln();
-        let ell = searcher.ell_table.as_ref().unwrap().ell(score_bin(lambda * 14.0));
+        let ell = |score: f64| searcher.ell_table.as_ref().unwrap().ell(score_bin(lambda * score));
         let lengths = searcher.length_counts.as_ref().unwrap();
-        let by_hand = ka.k
-            * (239.0 - ell + 1.0)
-            * lengths.iter().map(|&(n, c)| c as f64 * (n as f64 - ell + 1.0)).sum::<f64>()
-            * (-ka.r_database * lambda * 14.0).exp();
-        assert_relative_eq!(evalues[0], by_hand, max_relative = 1e-9);
+        let by_hand = |query_places: f64, score: f64| {
+            let starts = |n: u32| (f64::from(n) - ell(score) + 1.0).max(0.0);
+            let database: f64 = lengths.iter().map(|&(n, c)| c as f64 * starts(n)).sum();
+            assert!(database > 1.0, "{database}");
+            ka.k * query_places * database * (-ka.r_database * lambda * score).exp()
+        };
 
-        let ell = searcher.ell_table.as_ref().unwrap().ell(score_bin(lambda * 1000.0));
-        assert!(ell > 239.0, "{ell}");
-        let one_place = ka.k * (-ka.r_database * lambda * 1000.0).exp();
-        assert!(evalues[2] > 0.0);
-        assert_relative_eq!(evalues[2], one_place, max_relative = 1e-9);
+        assert!(ell(14.0) < 51.0 && 51.0 < ell(40.0), "{} {}", ell(14.0), ell(40.0));
+        let whole = evalues(&whole);
+        assert_eq!(whole[0], whole[1]);
+        assert_relative_eq!(whole[0], by_hand(240.0 - ell(14.0), 14.0), max_relative = 1e-9);
+        assert_relative_eq!(whole[2], by_hand(240.0 - ell(40.0), 40.0), max_relative = 1e-9);
+        let short = evalues(&short);
+        assert_relative_eq!(short[0], by_hand(52.0 - ell(14.0), 14.0), max_relative = 1e-9);
+        assert_relative_eq!(short[2], by_hand(1.0, 40.0), max_relative = 1e-9);
         Ok(())
     }
 
