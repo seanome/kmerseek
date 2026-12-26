@@ -2064,8 +2064,8 @@ fn search_ced9(
         .assert()
 }
 
-const RESIDUES_LINE: &str = "Search area: residues (index stores no score-length fit); rebuild \
-                             or run kmerseek calibrate for the new count";
+const RESIDUES_LINE: &str = "Search area: residues (index stores no score-length fit); run \
+                             kmerseek calibrate --ka-area score-length for the new count";
 
 /// How places are counted is chosen when a fit is made, so `kmerseek search` has no
 /// `--ka-area`. On `calibrate` it is kept when left out and replaced when given.

@@ -1482,6 +1482,29 @@ mod tests {
         assert_eq!(EllTable::new(&RegionBins::default(), 20, 27), None);
     }
 
+    /// A bin of 30 regions has its own mean length, one of 29 does not.
+    #[test]
+    fn ell_table_needs_30_regions_in_a_bin() {
+        let mut bins = RegionBins::default();
+        for (bin, count, length) in [(20, 30, 30), (21, 29, 90), (22, 30, 40)] {
+            (0..count).for_each(|_| bins.add(bin as f64 + 0.5, length));
+        }
+        let table = EllTable::new(&bins, 20, 22).unwrap();
+        let sources = [20, 21, 22].map(|bin| table.source(bin));
+        assert_eq!(sources, [EllSource::Own, EllSource::Between, EllSource::Own]);
+        assert_relative_eq!(table.ell(21), 35.0, epsilon = 1e-9);
+    }
+
+    /// Bins 0, 1, 2 with 1000, 100, 100 regions of mean length 30, 31, 40. Weighted mean bin
+    /// 0.25 and mean length 30.9167; slope 1825 / 425 = 73 / 17. Unweighted it would be 5.
+    #[test]
+    fn rising_line_weighs_bins_by_their_regions() {
+        let (slope, intercept) =
+            rising_line(&[(0, 1000, 30.0), (1, 100, 31.0), (2, 100, 40.0)]).unwrap();
+        assert_relative_eq!(slope, 73.0 / 17.0, epsilon = 1e-9);
+        assert_relative_eq!(intercept, 371.0 / 12.0 - 73.0 / 68.0, epsilon = 1e-9);
+    }
+
     /// Lengths that fall as the score rises give a flat line, at the mean over the regions.
     #[test]
     fn ell_table_never_falls_above_the_fit() {

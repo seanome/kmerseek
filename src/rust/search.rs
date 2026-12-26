@@ -2030,8 +2030,8 @@ impl ProteinSearcher {
                 "Search area: residues (the index's fit counts m x n places)"
             }
             KaSource::Index(_) => {
-                "Search area: residues (index stores no score-length fit); rebuild or run \
-                 kmerseek calibrate for the new count"
+                "Search area: residues (index stores no score-length fit); run kmerseek \
+                 calibrate --ka-area score-length for the new count"
             }
         };
         Some(line.to_string())
@@ -8513,6 +8513,37 @@ mod ka_calibration_tests {
         let short = evalues(&short);
         assert_relative_eq!(short[0], by_hand(52.0 - ell(14.0), 14.0), max_relative = 1e-9);
         assert_relative_eq!(short[2], by_hand(1.0, 40.0), max_relative = 1e-9);
+        Ok(())
+    }
+
+    /// Places are kept per query for the score bins below `CACHED_PLACES_BINS` (256 nats) and
+    /// counted each time above them. With one mean length for every score, 36, both ways give
+    /// the places at 36 residues. A calibration in between leaves the table as it was.
+    #[test]
+    fn places_above_the_kept_bins_and_after_a_calibration() -> Result<()> {
+        let (_dir, mut searcher, _) = searcher_with_score_length_fit()?;
+        let before = searcher.ell_table.clone();
+        assert!(before.is_some());
+        searcher.calibrate_ka(shuffled_settings(2.0, 25))?;
+        assert_eq!(searcher.ell_table, before);
+
+        let mut bins = RegionBins::default();
+        (0..30).for_each(|_| bins.add(20.5, 36));
+        let flat = EllTable::new(&bins, 20, 20).unwrap();
+        let mut reader = parse_fastx_file(TEST_BLC2_FASTA)?;
+        let record = reader.next().expect("one record")?;
+        let sequence = String::from_utf8(record.seq().to_vec())?;
+        let query =
+            ProteinSketch::from_protein_sequence("BCL2", &sequence, 12, 1, "hp_lehninger2")?;
+        let prepared = searcher.prepare_query(&query);
+        let lengths = searcher.length_counts.as_ref().unwrap();
+        let starts = |n: f64| (n - 35.0).max(0.0);
+        let database: f64 = lengths.iter().map(|&(n, c)| c as f64 * starts(f64::from(n))).sum();
+        let by_hand = starts(239.0) * database;
+        assert!(database > 1.0 && by_hand > database, "{by_hand}");
+        for x in [10.0, 255.9, 256.0, 300.0] {
+            assert_eq!(searcher.places(&prepared, &flat, x), by_hand, "x = {x}");
+        }
         Ok(())
     }
 

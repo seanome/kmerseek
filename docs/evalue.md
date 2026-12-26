@@ -138,7 +138,7 @@ How the fit works:
    model were right the points would fall on a straight line of slope −1, and the line's
    height would give K.
 4. Fit a straight line. Minus its slope is r_database. K comes from the height:
-   count in the bin at x = K × A × (1 − e^(−w)) × e^(−r_database × x), with w = 0.5 nat the
+   count in the bin at x = K × A × (1 − e^(−r_database × w)) × e^(−r_database × x), with w = 0.5 nat the
    bin width (Altschul & Gish 1996; Pearson 1998) and A the number of places counted. With
    `--ka-area residues` A is L × N, L the residues in the 200 queries and N the residues in
    the database. With `--ka-area score-length` A is a different number in each bin, so the
@@ -247,6 +247,8 @@ together. These cases count m × n, as `--ka-area residues` does:
 
 - an index whose fit stores no count, as kmerseek 0.6.1 and earlier made them;
 - a K given by hand with `--ka-k`;
+- a fit made by a search or by `kmerseek calibrate` without `--ka-area`, for an index that has no
+  fit yet (`--ka-queries 0`);
 - a fit whose counts per place do not fall along a line, as with a database of sequences
   little longer than its chance regions; the log says so.
 
@@ -277,8 +279,10 @@ readings on E. coli, 60 on yeast). k is 15 for the `hp_` alphabets, 10 for `gbmr
 | protein20 | `score-length` | 0.55, 0.56 | 0.00, 0.00 | 0.78, 0.79 | 0.00, 0.00 | 8, 8 | 0, 0 |
 
 `residues` gives short queries E-values that are too high: in the
-reduced alphabets they find 0.25 to 0.58 of the chance pairs promised at E ≤ 10. `score-length` brings them near 1 at E ≤ 10, and at strict
-cutoffs overshoots in some alphabets, by up to 3.2 times.
+reduced alphabets shuffled ones find 0.25 to 0.58 of the chance pairs promised at E ≤ 10.
+`score-length` brings them nearer 1 at E ≤ 10, and at strict cutoffs overshoots in some
+alphabets. The highest reading is 3.19: reversed E. coli queries under 150 residues on yeast at
+E ≤ 0.1, in `hp_thomas_dill2` and `hp_thomas_dill_no_c2`.
 
 The defaults were chosen on E. coli alone: `score-length` where it is closer to 1 in more groups
 of random and shuffled queries and lifts none above 1.25 that `residues` kept below it
@@ -286,7 +290,7 @@ of random and shuffled queries and lifts none above 1.25 that `residues` kept be
 `hp_thomas_dill_no_c2` that choice did not hold on yeast**, where `score-length` has 7 to 10 readings
 above 1.25 and `residues` has 0 or 1. Use `--ka-area residues` with them when an E-value that is too
 low costs more than one that is too high. `protein20` reads the same with both counts to within
-0.16, since its chance regions are 5 to 10 residues long. The other alphabets have not been
+0.16, since its measured chance regions are 5 to 8 residues long. The other alphabets have not been
 measured.
 
 ![Chance pairs found over expected for queries under 150 residues, every alphabet and count](images/ka_area_short_queries.png)
