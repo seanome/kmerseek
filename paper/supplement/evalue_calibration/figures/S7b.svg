@@ -1597,7 +1597,7 @@ L 159.84 216
    </g>
    <g id="text_13">
     <text style="font-size: 7px; font-family: 'Arial'; fill: #6b6b6b" transform="translate(109.820234 201.0555)">not measured</text>
-    <text style="font-size: 7px; font-family: 'Arial'; fill: #6b6b6b" transform="translate(112.549141 208.561688)">(out of time)</text>
+    <text style="font-size: 7px; font-family: 'Arial'; fill: #6b6b6b" transform="translate(117.993828 208.561688)">(not run)</text>
    </g>
   </g>
   <g id="axes_10">
@@ -5022,7 +5022,7 @@ L 159.84 475.2
    </g>
    <g id="text_66">
     <text style="font-size: 7px; font-family: 'Arial'; fill: #6b6b6b" transform="translate(109.820234 460.2555)">not measured</text>
-    <text style="font-size: 7px; font-family: 'Arial'; fill: #6b6b6b" transform="translate(112.549141 467.761687)">(out of time)</text>
+    <text style="font-size: 7px; font-family: 'Arial'; fill: #6b6b6b" transform="translate(117.993828 467.761687)">(not run)</text>
    </g>
   </g>
   <g id="axes_31">

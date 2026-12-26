@@ -87,6 +87,10 @@ def reason(folder, run, words):
         if step == "index" and code == 0 and constants(words) is None:
             return "not measured (no fit)", "no fit", (
                 first(r"(\d+ queries gave .*)", words) or " ".join(words.split()))
+        if code is None and run != "base" and constants(fit_lines(
+                (folder / "base.index.log").read_text())) is None:
+            return "not measured (not run)", "not run", (
+                "not started, because the first index gave no fit")
         if code is None:
             return "not measured (out of time)", "out of time", f"{step} did not end"
         if code:

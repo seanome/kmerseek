@@ -121,10 +121,11 @@ def main():
         out = []
         for words, group in d.groupby("written_in_figure", sort=False):
             meaning = {"not measured (no fit)":
-                       "the index log says the 200 calibration proteins gave too few regions to fit "
-                       "a line, so there is no default calibration to test",
-                       "not measured (out of time)":
-                       "building the index and fitting the line did not end within 60 minutes"
+                       "the index log says the chance regions of the 200 calibration proteins were too "
+                       "few, or fell in too few score steps, to fit a line, so there is no default "
+                       "calibration to test",
+                       "not measured (not run)":
+                       "no search was started, because the first index gave no fit"
                        }.get(words, words)
             out.append(f"{listed(group.alphabet)}, \"{words}\": {meaning}. The log's own words are "
                        "in `tables/part_b_not_run.csv`.")
@@ -185,8 +186,8 @@ def main():
         ["S1a: calibrations 2 and 3 for the entries marked so, and calibration 7 for `gbmr4`: no "
          "search was run on 25 December 2026.",
          "S1c: `cys2` was run with the default only. Calibration 3 (closed form) belongs to "
-         "`protein20`, and calibration 7 (draws) was not run. The six alphabets with no fit have "
-         "numbers only under calibration 8, which fits no line for them. Reasons: "
+         "`protein20`, and calibration 7 (draws) was not run. The other six alphabets with no fit "
+         "have numbers only under calibration 8, which fits no line for them. Reasons: "
          "`tables/part_b_by_calibration_not_run.csv`.", *why("base")],
         ["The upper mark of each strip is E ≤ 10 and the lower mark is E ≤ 1.",
          "`protein20` with the closed form: right E-values would read "

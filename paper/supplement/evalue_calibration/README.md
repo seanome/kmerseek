@@ -10,8 +10,8 @@ E-values say they should. S1 and S7 take two pages each (a and b).
 make PYTHON=python3
 ```
 
-It needs Python 3.10 or newer with matplotlib, pandas and numpy. It uses no network and no kmerseek
-binary. It writes `figures/` (PDF, SVG with editable text, 300-dpi PNG), `legends.md` and `tables/drawn_values/`, which
+`make` needs Python 3.10 or newer with matplotlib, pandas and numpy, but no network and no kmerseek
+binary. `make` writes `figures/` (PDF, SVG with editable text, 300-dpi PNG), `legends.md` and `tables/drawn_values/`, which
 lists every drawn value with its counts and source row. `make test` checks the counting script of
 Part B and also needs pytest.
 

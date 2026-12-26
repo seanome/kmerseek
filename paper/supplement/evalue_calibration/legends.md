@@ -414,9 +414,8 @@ Every drawn value, printed or not, with its counts and its source row: `tables/d
 **Not measured**
 
 - S1a: calibrations 2 and 3 for the entries marked so, and calibration 7 for `gbmr4`: no search was run on 25 December 2026.
-- S1c: `cys2` was run with the default only. Calibration 3 (closed form) belongs to `protein20`, and calibration 7 (draws) was not run. The six alphabets with no fit have numbers only under calibration 8, which fits no line for them. Reasons: `tables/part_b_by_calibration_not_run.csv`.
-- `cys2`, "not measured (out of time)": building the index and fitting the line did not end within 60 minutes. The log's own words are in `tables/part_b_not_run.csv`.
-- `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the 200 calibration proteins gave too few regions to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
+- S1c: `cys2` was run with the default only. Calibration 3 (closed form) belongs to `protein20`, and calibration 7 (draws) was not run. The other six alphabets with no fit have numbers only under calibration 8, which fits no line for them. Reasons: `tables/part_b_by_calibration_not_run.csv`.
+- `cys2`, `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the chance regions of the 200 calibration proteins were too few, or fell in too few score steps, to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
 
 ## Figure S2. Found over expected against the E-value cutoff.
 
@@ -511,8 +510,7 @@ Every drawn value, printed or not, with its counts and its source row: `tables/d
 **Not measured**
 
 - Panels a to c: calibrations 2 and 3 where a panel has no such mark, and calibration 7 for `gbmr4`.
-- `cys2`, "not measured (out of time)": building the index and fitting the line did not end within 60 minutes. The log's own words are in `tables/part_b_not_run.csv`.
-- `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the 200 calibration proteins gave too few regions to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
+- `cys2`, `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the chance regions of the 200 calibration proteins were too few, or fell in too few score steps, to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
 
 ## Figure S3. Found over expected by query length, at E ≤ 10.
 
@@ -597,8 +595,7 @@ Every drawn value, printed or not, with its counts and its source row: `tables/d
 
 - Panels a to c: calibrations 2 and 3 where a panel has no such mark.
 - Panel d: only HP with the default calibration was cut into pieces.
-- `cys2`, "not measured (out of time)": building the index and fitting the line did not end within 60 minutes. The log's own words are in `tables/part_b_not_run.csv`.
-- `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the 200 calibration proteins gave too few regions to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
+- `cys2`, `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the chance regions of the 200 calibration proteins were too few, or fell in too few score steps, to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
 
 ## Figure S4. Kinds of query under the three rules for the chance match rate.
 
@@ -791,5 +788,5 @@ Every drawn value, printed or not, with its counts and its source row: `tables/d
 
 - `gbmr4` was searched only in the first pairing.
 - The other alphabets were searched only in the first pairing.
-- `cys2`, "not measured (out of time)": building the index and fitting the line did not end within 60 minutes. The log's own words are in `tables/part_b_not_run.csv`.
-- `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the 200 calibration proteins gave too few regions to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.
+- `cys2`, "not measured (not run)": no search was started, because the first index gave no fit. The log's own words are in `tables/part_b_not_run.csv`.
+- `sdm12`, `mmseqs12`, `wass14`, `hsdm17`, `uniprot18` and `massspec18`, "not measured (no fit)": the index log says the chance regions of the 200 calibration proteins were too few, or fell in too few score steps, to fit a line, so there is no default calibration to test. The log's own words are in `tables/part_b_not_run.csv`.

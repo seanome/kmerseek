@@ -1,3 +1,2 @@
 # Keep every table byte for byte as it was delivered.
 tables/** -text
-fonts/** -text
