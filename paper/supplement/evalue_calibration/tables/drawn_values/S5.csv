@@ -1,0 +1,84 @@
+place,mark,drawn,pairs_found,pairs_expected,queries,printed,read_from
+"HP on E. coli, seed 1, K",default,0.0131,,,,,xC/calibrations.csv (0.0131)
+"HP on E. coli, seed 1, r_database",default,0.946,,,,,xC/calibrations.csv
+"HP on E. coli, seed 2, K",default,0.0092,,,,,xC/calibrations.csv (0.0092)
+"HP on E. coli, seed 2, r_database",default,0.921,,,,,xC/calibrations.csv
+"HP on E. coli, seed 3, K",default,0.0171,,,,,xC/calibrations.csv (0.0171)
+"HP on E. coli, seed 3, r_database",default,0.966,,,,,xC/calibrations.csv
+"HP on E. coli, seed 4, K",default,0.0066,,,,,xC/calibrations.csv (0.0066)
+"HP on E. coli, seed 4, r_database",default,0.896,,,,,xC/calibrations.csv
+"HP on E. coli, shuffled seed 1, K",shuffled fit,0.0123,,,,,xC/calibrations.csv (0.0123)
+"HP on E. coli, shuffled seed 1, r_database",shuffled fit,0.952,,,,,xC/calibrations.csv
+"HP on E. coli, shuffled seed 2, K",shuffled fit,0.025,,,,,xC/calibrations.csv (0.0250)
+"HP on E. coli, shuffled seed 2, r_database",shuffled fit,1.003,,,,,xC/calibrations.csv
+"HP on E. coli, closed-form K",formula,0.1517,,,,,fitted_constants_per_index.csv
+"HP on yeast, seed 1, K",default,0.0086,,,,,xC/calibrations.csv (0.0086)
+"HP on yeast, seed 1, r_database",default,0.912,,,,,xC/calibrations.csv
+"HP on yeast, seed 3, K",default,0.0108,,,,,xC/calibrations.csv (0.0108)
+"HP on yeast, seed 3, r_database",default,0.927,,,,,xC/calibrations.csv
+"HP on yeast, seed 4, K",default,0.0137,,,,,xC/calibrations.csv (0.0137)
+"HP on yeast, seed 4, r_database",default,0.948,,,,,xC/calibrations.csv
+"HP on yeast, closed-form K",formula,0.1607,,,,,fitted_constants_per_index.csv
+"gbmr4 on E. coli, seed 1, K",default,0.0049,,,,,xC/calibrations.csv (0.0049)
+"gbmr4 on E. coli, seed 1, r_database",default,0.721,,,,,xC/calibrations.csv
+"gbmr4 on E. coli, seed 3, K",default,0.0158,,,,,xC/calibrations.csv (0.0158)
+"gbmr4 on E. coli, seed 3, r_database",default,0.796,,,,,xC/calibrations.csv
+"gbmr4 on E. coli, seed 4, K",default,0.0032,,,,,xC/calibrations.csv (0.0032)
+"gbmr4 on E. coli, seed 4, r_database",default,0.695,,,,,xC/calibrations.csv
+"gbmr4 on E. coli, closed-form K",formula,0.3315,,,,,fitted_constants_per_index.csv
+"protein20 on E. coli, seed 1, K",default,0.0002,,,,,xC/calibrations.csv (0.0002)
+"protein20 on E. coli, seed 1, r_database",default,0.55,,,,,xC/calibrations.csv
+"protein20 on E. coli, seed 3, K",default,0.0146,,,,,xC/calibrations.csv (0.0146)
+"protein20 on E. coli, seed 3, r_database",default,0.835,,,,,xC/calibrations.csv
+"protein20 on E. coli, seed 4, K",default,5e-05,,,,,xC/calibrations.csv (below 0.00005)
+"protein20 on E. coli, seed 4, r_database",default,0.404,,,,,xC/calibrations.csv
+"protein20 on E. coli, closed-form K",formula,0.9282,,,,,fitted_constants_per_index.csv
+"protein20 on yeast, seed 1, K",default,0.0015,,,,,xC/calibrations.csv (0.0015)
+"protein20 on yeast, seed 1, r_database",default,0.664,,,,,xC/calibrations.csv
+"protein20 on yeast, seed 3, K",default,0.0026,,,,,xC/calibrations.csv (0.0026)
+"protein20 on yeast, seed 3, r_database",default,0.7,,,,,xC/calibrations.csv
+"protein20 on yeast, seed 4, K",default,0.0042,,,,,xC/calibrations.csv (0.0042)
+"protein20 on yeast, seed 4, r_database",default,0.735,,,,,xC/calibrations.csv
+"protein20 on yeast, closed-form K",formula,0.9299,,,,,fitted_constants_per_index.csv
+"dayhoff6, K",default,0.0594,,,,,part_b_fitted_constants.csv (0.0594)
+"dayhoff6, r_database",default,0.916,,,,,part_b_fitted_constants.csv
+"dayhoff6, closed-form K",formula,0.6534,,,,,part_b_fitted_constants.csv
+"hp_thomas_dill2, K",default,0.009,,,,,part_b_fitted_constants.csv (0.009)
+"hp_thomas_dill2, r_database",default,0.906,,,,,part_b_fitted_constants.csv
+"hp_thomas_dill2, closed-form K",formula,0.157,,,,,part_b_fitted_constants.csv
+"hp_kyte_doolittle2, K",default,0.0107,,,,,part_b_fitted_constants.csv (0.0107)
+"hp_kyte_doolittle2, r_database",default,0.918,,,,,part_b_fitted_constants.csv
+"hp_kyte_doolittle2, closed-form K",formula,0.1385,,,,,part_b_fitted_constants.csv
+"hp_thomas_dill_no_c2, K",default,0.0104,,,,,part_b_fitted_constants.csv (0.0104)
+"hp_thomas_dill_no_c2, r_database",default,0.916,,,,,part_b_fitted_constants.csv
+"hp_thomas_dill_no_c2, closed-form K",formula,0.1531,,,,,part_b_fitted_constants.csv
+"hp_lehninger_c_nonpolar2, K",default,0.0082,,,,,part_b_fitted_constants.csv (0.0082)
+"hp_lehninger_c_nonpolar2, r_database",default,0.901,,,,,part_b_fitted_constants.csv
+"hp_lehninger_c_nonpolar2, closed-form K",formula,0.1466,,,,,part_b_fitted_constants.csv
+"hp_lehninger_hpc3, K",default,0.0006,,,,,part_b_fitted_constants.csv (0.0006)
+"hp_lehninger_hpc3, r_database",default,0.707,,,,,part_b_fitted_constants.csv
+"hp_lehninger_hpc3, closed-form K",formula,0.1685,,,,,part_b_fitted_constants.csv
+"hp_pbotc_1st_ed2, K",default,0.0312,,,,,part_b_fitted_constants.csv (0.0312)
+"hp_pbotc_1st_ed2, r_database",default,1.014,,,,,part_b_fitted_constants.csv
+"hp_pbotc_1st_ed2, closed-form K",formula,0.1631,,,,,part_b_fitted_constants.csv
+"hp_pbotc_1st_ed_hpc3, K",default,0.0005,,,,,part_b_fitted_constants.csv (0.0005)
+"hp_pbotc_1st_ed_hpc3, r_database",default,0.692,,,,,part_b_fitted_constants.csv
+"hp_pbotc_1st_ed_hpc3, closed-form K",formula,0.1827,,,,,part_b_fitted_constants.csv
+"polarity4, K",default,0.0002,,,,,part_b_fitted_constants.csv (0.0002)
+"polarity4, r_database",default,0.254,,,,,part_b_fitted_constants.csv
+"polarity4, closed-form K",formula,0.4057,,,,,part_b_fitted_constants.csv
+"aro_hyd_chg_pol4, K",default,0.0272,,,,,part_b_fitted_constants.csv (0.0272)
+"aro_hyd_chg_pol4, r_database",default,0.869,,,,,part_b_fitted_constants.csv
+"aro_hyd_chg_pol4, closed-form K",formula,0.5304,,,,,part_b_fitted_constants.csv
+"aro_hyd_arg_chg_pol5, K",default,0.0228,,,,,part_b_fitted_constants.csv (0.0228)
+"aro_hyd_arg_chg_pol5, r_database",default,0.862,,,,,part_b_fitted_constants.csv
+"aro_hyd_arg_chg_pol5, closed-form K",formula,0.5634,,,,,part_b_fitted_constants.csv
+"wwmj5, K",default,0.0728,,,,,part_b_fitted_constants.csv (0.0728)
+"wwmj5, r_database",default,0.929,,,,,part_b_fitted_constants.csv
+"wwmj5, closed-form K",formula,0.632,,,,,part_b_fitted_constants.csv
+"gbmr7, K",default,0.0003,,,,,part_b_fitted_constants.csv (0.0003)
+"gbmr7, r_database",default,0.147,,,,,part_b_fitted_constants.csv
+"gbmr7, closed-form K",formula,0.2614,,,,,part_b_fitted_constants.csv
+"funcgroups8, K",default,0.0002,,,,,part_b_fitted_constants.csv (0.0002)
+"funcgroups8, r_database",default,0.524,,,,,part_b_fitted_constants.csv
+"funcgroups8, closed-form K",formula,0.6838,,,,,part_b_fitted_constants.csv

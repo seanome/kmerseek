@@ -1,0 +1,4 @@
+flag,exists,branch,commit
+--ka-constants,yes,claude/evalue-closed-form-k-562bfc,4cfd49b
+--ka-area,yes,claude/evalue-search-area-7b091c,9bb0c9c
+--ka-min-shared-kmers,yes,claude/evalue-fit-kmer-filter-a58e5f,58d7f32

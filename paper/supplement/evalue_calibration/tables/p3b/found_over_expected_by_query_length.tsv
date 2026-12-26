@@ -1,0 +1,281 @@
+series	search	query_length_group	queries	evalue_cutoff	pairs_found	pairs_expected	found_over_expected	low95	high95	ratio_printed_by_quick_table
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	all	551	100.0000	47247	55100.0000	0.8575	0.8498	0.8652	0.8600
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	all	551	10.0000	4592	5510.0000	0.8334	0.8095	0.8579	0.8300
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	all	551	1.0000	404	551.0000	0.7332	0.6634	0.8083	0.7300
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	all	551	0.1000	32	55.1000	0.5808	0.3972	0.8199	0.5800
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	under 150	134	100.0000	7655	13400.0000	0.5713	0.5585	0.5842	0.5700
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	under 150	134	10.0000	686	1340.0000	0.5119	0.4743	0.5517	0.5100
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	under 150	134	1.0000	51	134.0000	0.3806	0.2834	0.5004	0.3800
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	under 150	134	0.1000	3	13.4000	0.2239	0.0462	0.6543	0.2200
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	150-299	194	100.0000	16974	19400.0000	0.8749	0.8618	0.8882	0.8700
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	150-299	194	10.0000	1675	1940.0000	0.8634	0.8225	0.9058	0.8600
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	150-299	194	1.0000	149	194.0000	0.7680	0.6497	0.9017	0.7700
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	150-299	194	0.1000	12	19.4000	0.6186	0.3196	1.0805	0.6200
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	300-499	156	100.0000	15389	15600.0000	0.9865	0.9709	1.0022	0.9900
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	300-499	156	10.0000	1504	1560.0000	0.9641	0.9160	1.0141	0.9600
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	300-499	156	1.0000	146	156.0000	0.9359	0.7902	1.1006	0.9400
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	300-499	156	0.1000	10	15.6000	0.6410	0.3074	1.1789	0.6400
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	500+	67	100.0000	7229	6700.0000	1.0790	1.0542	1.1041	1.0800
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	500+	67	10.0000	727	670.0000	1.0851	1.0076	1.1669	1.0900
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	500+	67	1.0000	58	67.0000	0.8657	0.6573	1.1191	0.8700
+random_ecoli	known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid	500+	67	0.1000	7	6.7000	1.0448	0.4201	2.1526	1.0400
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	all	759	100.0000	55464	75900.0000	0.7308	0.7247	0.7369	0.7300
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	all	759	10.0000	4929	7590.0000	0.6494	0.6314	0.6678	0.6500
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	all	759	1.0000	442	759.0000	0.5823	0.5293	0.6393	0.5800
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	all	759	0.1000	27	75.9000	0.3557	0.2344	0.5176	0.3600
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	under 150	105	100.0000	5532	10500.0000	0.5269	0.5131	0.5409	0.5300
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	under 150	105	10.0000	487	1050.0000	0.4638	0.4235	0.5069	0.4600
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	under 150	105	1.0000	37	105.0000	0.3524	0.2481	0.4857	0.3500
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	under 150	105	0.1000	0	10.5000	0.0000	0.0000	0.3513	0.0000
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	150-299	170	100.0000	11825	17000.0000	0.6956	0.6831	0.7082	0.7000
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	150-299	170	10.0000	1006	1700.0000	0.5918	0.5558	0.6295	0.5900
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	150-299	170	1.0000	87	170.0000	0.5118	0.4099	0.6313	0.5100
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	150-299	170	0.1000	4	17.0000	0.2353	0.0641	0.6024	0.2400
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	300-499	193	100.0000	14567	19300.0000	0.7548	0.7426	0.7671	0.7500
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	300-499	193	10.0000	1335	1930.0000	0.6917	0.6551	0.7298	0.6900
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	300-499	193	1.0000	119	193.0000	0.6166	0.5108	0.7378	0.6200
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	300-499	193	0.1000	11	19.3000	0.5699	0.2845	1.0198	0.5700
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	500+	291	100.0000	23540	29100.0000	0.8089	0.7986	0.8193	0.8100
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	500+	291	10.0000	2101	2910.0000	0.7220	0.6914	0.7535	0.7200
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	500+	291	1.0000	199	291.0000	0.6838	0.5921	0.7857	0.6800
+random_yeast	known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid	500+	291	0.1000	12	29.1000	0.4124	0.2131	0.7203	0.4100
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	all	551	100.0000	45581	55100.0000	0.8272	0.8197	0.8349	0.8300
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	all	551	10.0000	4543	5510.0000	0.8245	0.8007	0.8488	0.8200
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	all	551	1.0000	439	551.0000	0.7967	0.7239	0.8749	0.8000
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	all	551	0.1000	42	55.1000	0.7623	0.5494	1.0303	0.7600
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	under 150	134	100.0000	7312	13400.0000	0.5457	0.5332	0.5583	0.5500
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	under 150	134	10.0000	651	1340.0000	0.4858	0.4492	0.5246	0.4900
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	under 150	134	1.0000	55	134.0000	0.4104	0.3092	0.5343	0.4100
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	under 150	134	0.1000	4	13.4000	0.2985	0.0813	0.7643	0.3000
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	150-299	194	100.0000	16580	19400.0000	0.8546	0.8417	0.8677	0.8500
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	150-299	194	10.0000	1643	1940.0000	0.8469	0.8064	0.8889	0.8500
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	150-299	194	1.0000	148	194.0000	0.7629	0.6449	0.8962	0.7600
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	150-299	194	0.1000	14	19.4000	0.7216	0.3945	1.2108	0.7200
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	300-499	156	100.0000	14776	15600.0000	0.9472	0.9320	0.9626	0.9500
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	300-499	156	10.0000	1517	1560.0000	0.9724	0.9241	1.0226	0.9700
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	300-499	156	1.0000	160	156.0000	1.0256	0.8729	1.1975	1.0300
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	300-499	156	0.1000	15	15.6000	0.9615	0.5382	1.5859	0.9600
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	500+	67	100.0000	6913	6700.0000	1.0318	1.0076	1.0564	1.0300
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	500+	67	10.0000	732	670.0000	1.0925	1.0148	1.1746	1.0900
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	500+	67	1.0000	76	67.0000	1.1343	0.8937	1.4198	1.1300
+random_ecoli_realdb	iidreal.hp_lehninger2.ecoli_iidq.sub8.ecoli	500+	67	0.1000	9	6.7000	1.3433	0.6142	2.5500	1.3400
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	all	759	100.0000	58243	75900.0000	0.7674	0.7611	0.7736	0.7700
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	all	759	10.0000	5479	7590.0000	0.7219	0.7029	0.7412	0.7200
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	all	759	1.0000	523	759.0000	0.6891	0.6313	0.7507	0.6900
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	all	759	0.1000	34	75.9000	0.4480	0.3102	0.6260	0.4500
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	under 150	105	100.0000	5356	10500.0000	0.5101	0.4965	0.5239	0.5100
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	under 150	105	10.0000	478	1050.0000	0.4552	0.4153	0.4979	0.4600
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	under 150	105	1.0000	45	105.0000	0.4286	0.3126	0.5735	0.4300
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	under 150	105	0.1000	4	10.5000	0.3810	0.1038	0.9754	0.3800
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	150-299	170	100.0000	12400	17000.0000	0.7294	0.7166	0.7424	0.7300
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	150-299	170	10.0000	1193	1700.0000	0.7018	0.6625	0.7427	0.7000
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	150-299	170	1.0000	102	170.0000	0.6000	0.4892	0.7284	0.6000
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	150-299	170	0.1000	6	17.0000	0.3529	0.1295	0.7682	0.3500
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	300-499	193	100.0000	15529	19300.0000	0.8046	0.7920	0.8174	0.8000
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	300-499	193	10.0000	1473	1930.0000	0.7632	0.7247	0.8032	0.7600
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	300-499	193	1.0000	150	193.0000	0.7772	0.6578	0.9120	0.7800
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	300-499	193	0.1000	10	19.3000	0.5181	0.2485	0.9529	0.5200
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	500+	291	100.0000	24958	29100.0000	0.8577	0.8471	0.8684	0.8600
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	500+	291	10.0000	2335	2910.0000	0.8024	0.7702	0.8356	0.8000
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	500+	291	1.0000	226	291.0000	0.7766	0.6787	0.8848	0.7800
+random_yeast_realdb	iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli	500+	291	0.1000	14	29.1000	0.4811	0.2630	0.8072	0.4800
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	all	551	100.0000	43284	55100.0000	0.7856	0.7782	0.7930	0.7900
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	all	551	10.0000	4334	5510.0000	0.7866	0.7633	0.8103	0.7900
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	all	551	1.0000	390	551.0000	0.7078	0.6393	0.7817	0.7100
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	all	551	0.1000	32	55.1000	0.5808	0.3972	0.8199	0.5800
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	under 150	134	100.0000	6691	13400.0000	0.4993	0.4874	0.5114	0.5000
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	under 150	134	10.0000	564	1340.0000	0.4209	0.3869	0.4571	0.4200
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	under 150	134	1.0000	45	134.0000	0.3358	0.2450	0.4494	0.3400
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	under 150	134	0.1000	4	13.4000	0.2985	0.0813	0.7643	0.3000
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	150-299	194	100.0000	15906	19400.0000	0.8199	0.8072	0.8327	0.8200
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	150-299	194	10.0000	1638	1940.0000	0.8443	0.8039	0.8862	0.8400
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	150-299	194	1.0000	141	194.0000	0.7268	0.6118	0.8572	0.7300
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	150-299	194	0.1000	10	19.4000	0.5155	0.2472	0.9480	0.5200
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	300-499	156	100.0000	13966	15600.0000	0.8953	0.8805	0.9102	0.9000
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	300-499	156	10.0000	1405	1560.0000	0.9006	0.8542	0.9490	0.9000
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	300-499	156	1.0000	135	156.0000	0.8654	0.7256	1.0243	0.8700
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	300-499	156	0.1000	10	15.6000	0.6410	0.3074	1.1789	0.6400
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	500+	67	100.0000	6721	6700.0000	1.0031	0.9793	1.0274	1.0000
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	500+	67	10.0000	727	670.0000	1.0851	1.0076	1.1669	1.0900
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	500+	67	1.0000	69	67.0000	1.0299	0.8013	1.3033	1.0300
+shuffled_ecoli	base.hp_lehninger2.ecoli_shuffled.sub8.ecoli	500+	67	0.1000	8	6.7000	1.1940	0.5155	2.3527	1.1900
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	100.0000	55955	75900.0000	0.7372	0.7311	0.7434	0.7400
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	10.0000	5236	7590.0000	0.6899	0.6713	0.7088	0.6900
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	1.0000	498	759.0000	0.6561	0.5998	0.7164	0.6600
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	0.1000	43	75.9000	0.5665	0.4100	0.7631	0.5700
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	100.0000	5160	10500.0000	0.4914	0.4781	0.5050	0.4900
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	10.0000	448	1050.0000	0.4267	0.3881	0.4681	0.4300
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	1.0000	31	105.0000	0.2952	0.2006	0.4191	0.3000
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	0.1000	4	10.5000	0.3810	0.1038	0.9754	0.3800
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	100.0000	11908	17000.0000	0.7005	0.6879	0.7132	0.7000
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	10.0000	1119	1700.0000	0.6582	0.6202	0.6980	0.6600
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	1.0000	101	170.0000	0.5941	0.4839	0.7219	0.5900
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	0.1000	9	17.0000	0.5294	0.2421	1.0050	0.5300
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	100.0000	15587	19300.0000	0.8076	0.7950	0.8204	0.8100
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	10.0000	1459	1930.0000	0.7560	0.7177	0.7958	0.7600
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	1.0000	134	193.0000	0.6943	0.5817	0.8223	0.6900
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	0.1000	11	19.3000	0.5699	0.2845	1.0198	0.5700
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	100.0000	23300	29100.0000	0.8007	0.7904	0.8110	0.8000
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	10.0000	2210	2910.0000	0.7595	0.7281	0.7918	0.7600
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	1.0000	232	291.0000	0.7973	0.6980	0.9067	0.8000
+shuffled_yeast	base.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	0.1000	19	29.1000	0.6529	0.3931	1.0196	0.6500
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	100.0000	70002	75900.0000	0.9223	0.9155	0.9292	0.9200
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	10.0000	7437	7590.0000	0.9798	0.9577	1.0024	0.9800
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	1.0000	732	759.0000	0.9644	0.8958	1.0369	0.9600
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	0.1000	73	75.9000	0.9618	0.7539	1.2093	0.9600
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	100.0000	5684	10500.0000	0.5413	0.5274	0.5556	0.5400
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	10.0000	529	1050.0000	0.5038	0.4618	0.5486	0.5000
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	1.0000	57	105.0000	0.5429	0.4112	0.7033	0.5400
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	0.1000	6	10.5000	0.5714	0.2097	1.2438	0.5700
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	100.0000	13833	17000.0000	0.8137	0.8002	0.8274	0.8100
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	10.0000	1431	1700.0000	0.8418	0.7987	0.8865	0.8400
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	1.0000	133	170.0000	0.7824	0.6550	0.9272	0.7800
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	0.1000	16	17.0000	0.9412	0.5380	1.5284	0.9400
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	100.0000	18317	19300.0000	0.9491	0.9354	0.9629	0.9500
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	10.0000	1903	1930.0000	0.9860	0.9422	1.0313	0.9900
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	1.0000	185	193.0000	0.9585	0.8254	1.1071	0.9600
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	0.1000	16	19.3000	0.8290	0.4739	1.3463	0.8300
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	100.0000	32168	29100.0000	1.1054	1.0934	1.1176	1.1100
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	10.0000	3574	2910.0000	1.2282	1.1882	1.2691	1.2300
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	1.0000	357	291.0000	1.2268	1.1028	1.3609	1.2300
+shuffled_yeast_pair	pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	0.1000	35	29.1000	1.2027	0.8378	1.6727	1.2000
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	100.0000	61689	75900.0000	0.8128	0.8064	0.8192	0.8100
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	10.0000	6374	7590.0000	0.8398	0.8193	0.8607	0.8400
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	1.0000	651	759.0000	0.8577	0.7931	0.9262	0.8600
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	all	759	0.1000	58	75.9000	0.7642	0.5803	0.9879	0.7600
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	100.0000	5351	10500.0000	0.5096	0.4961	0.5235	0.5100
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	10.0000	491	1050.0000	0.4676	0.4272	0.5109	0.4700
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	1.0000	51	105.0000	0.4857	0.3616	0.6386	0.4900
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	under 150	105	0.1000	5	10.5000	0.4762	0.1546	1.1113	0.4800
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	100.0000	12499	17000.0000	0.7352	0.7224	0.7482	0.7400
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	10.0000	1269	1700.0000	0.7465	0.7060	0.7887	0.7500
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	1.0000	126	170.0000	0.7412	0.6174	0.8825	0.7400
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	150-299	170	0.1000	14	17.0000	0.8235	0.4502	1.3817	0.8200
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	100.0000	16456	19300.0000	0.8526	0.8397	0.8658	0.8500
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	10.0000	1706	1930.0000	0.8839	0.8425	0.9269	0.8800
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	1.0000	171	193.0000	0.8860	0.7582	1.0292	0.8900
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	300-499	193	0.1000	11	19.3000	0.5699	0.2845	1.0198	0.5700
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	100.0000	27383	29100.0000	0.9410	0.9299	0.9522	0.9400
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	10.0000	2908	2910.0000	0.9993	0.9633	1.0363	1.0000
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	1.0000	303	291.0000	1.0412	0.9273	1.1653	1.0400
+shuffled_yeast_scaled	regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli	500+	291	0.1000	28	29.1000	0.9622	0.6394	1.3906	0.9600
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	100.0000	59281	75900.0000	0.7810	0.7748	0.7874	0.7800
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	10.0000	5844	7590.0000	0.7700	0.7503	0.7900	0.7700
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	1.0000	518	759.0000	0.6825	0.6250	0.7439	0.6800
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	0.1000	56	75.9000	0.7378	0.5573	0.9581	0.7400
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	100.0000	5579	10500.0000	0.5313	0.5175	0.5455	0.5300
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	10.0000	511	1050.0000	0.4867	0.4454	0.5308	0.4900
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	1.0000	35	105.0000	0.3333	0.2322	0.4636	0.3300
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	0.1000	3	10.5000	0.2857	0.0589	0.8350	0.2900
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	100.0000	12546	17000.0000	0.7380	0.7251	0.7510	0.7400
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	10.0000	1211	1700.0000	0.7124	0.6728	0.7536	0.7100
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	1.0000	104	170.0000	0.6118	0.4999	0.7413	0.6100
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	0.1000	11	17.0000	0.6471	0.3230	1.1578	0.6500
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	100.0000	16429	19300.0000	0.8512	0.8383	0.8644	0.8500
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	10.0000	1650	1930.0000	0.8549	0.8142	0.8972	0.8500
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	1.0000	154	193.0000	0.7979	0.6769	0.9344	0.8000
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	0.1000	17	19.3000	0.8808	0.5131	1.4103	0.8800
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	100.0000	24727	29100.0000	0.8497	0.8392	0.8604	0.8500
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	10.0000	2472	2910.0000	0.8495	0.8163	0.8836	0.8500
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	1.0000	225	291.0000	0.7732	0.6755	0.8811	0.7700
+reversed_default	reversed.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	0.1000	25	29.1000	0.8591	0.5560	1.2682	0.8600
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	100.0000	85308	75900.0000	1.1240	1.1164	1.1315	1.1200
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	10.0000	10646	7590.0000	1.4026	1.3761	1.4295	1.4000
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	1.0000	1229	759.0000	1.6192	1.5300	1.7124	1.6200
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	0.1000	168	75.9000	2.2134	1.8914	2.5746	2.2100
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	100.0000	7044	10500.0000	0.6709	0.6553	0.6867	0.6700
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	10.0000	792	1050.0000	0.7543	0.7027	0.8087	0.7500
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	1.0000	55	105.0000	0.5238	0.3946	0.6818	0.5200
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	0.1000	3	10.5000	0.2857	0.0589	0.8350	0.2900
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	100.0000	14971	17000.0000	0.8806	0.8666	0.8949	0.8800
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	10.0000	1596	1700.0000	0.9388	0.8933	0.9860	0.9400
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	1.0000	159	170.0000	0.9353	0.7956	1.0925	0.9400
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	0.1000	17	17.0000	1.0000	0.5825	1.6011	1.0000
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	100.0000	22415	19300.0000	1.1614	1.1462	1.1767	1.1600
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	10.0000	2856	1930.0000	1.4798	1.4260	1.5351	1.4800
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	1.0000	348	193.0000	1.8031	1.6186	2.0029	1.8000
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	0.1000	46	19.3000	2.3834	1.7450	3.1791	2.3800
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	100.0000	40878	29100.0000	1.4047	1.3912	1.4184	1.4000
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	10.0000	5402	2910.0000	1.8564	1.8072	1.9065	1.8600
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	1.0000	667	291.0000	2.2921	2.1214	2.4728	2.2900
+reversed_pair	pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	0.1000	102	29.1000	3.5052	2.8580	4.2550	3.5100
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	100.0000	67695	75900.0000	0.8919	0.8852	0.8986	0.8900
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	10.0000	7624	7590.0000	1.0045	0.9821	1.0273	1.0000
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	1.0000	745	759.0000	0.9816	0.9123	1.0546	0.9800
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	all	759	0.1000	75	75.9000	0.9881	0.7772	1.2386	0.9900
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	100.0000	5933	10500.0000	0.5650	0.5508	0.5796	0.5700
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	10.0000	606	1050.0000	0.5771	0.5321	0.6250	0.5800
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	1.0000	43	105.0000	0.4095	0.2964	0.5516	0.4100
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	under 150	105	0.1000	4	10.5000	0.3810	0.1038	0.9754	0.3800
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	100.0000	13221	17000.0000	0.7777	0.7645	0.7911	0.7800
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	10.0000	1412	1700.0000	0.8306	0.7878	0.8751	0.8300
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	1.0000	133	170.0000	0.7824	0.6550	0.9272	0.7800
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	150-299	170	0.1000	15	17.0000	0.8824	0.4938	1.4553	0.8800
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	100.0000	18030	19300.0000	0.9342	0.9206	0.9479	0.9300
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	10.0000	2074	1930.0000	1.0746	1.0289	1.1219	1.0700
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	1.0000	214	193.0000	1.1088	0.9652	1.2677	1.1100
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	300-499	193	0.1000	22	19.3000	1.1399	0.7144	1.7258	1.1400
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	100.0000	30511	29100.0000	1.0485	1.0368	1.0603	1.0500
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	10.0000	3532	2910.0000	1.2137	1.1740	1.2544	1.2100
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	1.0000	355	291.0000	1.2199	1.0963	1.3537	1.2200
+reversed_scaled	regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli	500+	291	0.1000	34	29.1000	1.1684	0.8091	1.6327	1.1700
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	all	759	100.0000	59634	75900.0000	0.7857	0.7794	0.7920	0.7900
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	all	759	10.0000	6003	7590.0000	0.7909	0.7710	0.8112	0.7900
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	all	759	1.0000	663	759.0000	0.8735	0.8083	0.9426	0.8700
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	all	759	0.1000	106	75.9000	1.3966	1.1434	1.6891	1.4000
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	under 150	105	100.0000	5485	10500.0000	0.5224	0.5086	0.5364	0.5200
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	under 150	105	10.0000	523	1050.0000	0.4981	0.4563	0.5427	0.5000
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	under 150	105	1.0000	48	105.0000	0.4571	0.3371	0.6061	0.4600
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	under 150	105	0.1000	0	10.5000	0.0000	0.0000	0.3513	0.0000
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	150-299	170	100.0000	12555	17000.0000	0.7385	0.7257	0.7516	0.7400
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	150-299	170	10.0000	1252	1700.0000	0.7365	0.6962	0.7784	0.7400
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	150-299	170	1.0000	121	170.0000	0.7118	0.5906	0.8505	0.7100
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	150-299	170	0.1000	13	17.0000	0.7647	0.4072	1.3077	0.7600
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	300-499	193	100.0000	16523	19300.0000	0.8561	0.8431	0.8693	0.8600
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	300-499	193	10.0000	1670	1930.0000	0.8653	0.8243	0.9078	0.8700
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	300-499	193	1.0000	203	193.0000	1.0518	0.9121	1.2069	1.0500
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	300-499	193	0.1000	32	19.3000	1.6580	1.1341	2.3406	1.6600
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	500+	291	100.0000	25071	29100.0000	0.8615	0.8509	0.8723	0.8600
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	500+	291	10.0000	2558	2910.0000	0.8790	0.8453	0.9138	0.8800
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	500+	291	1.0000	291	291.0000	1.0000	0.8884	1.1217	1.0000
+real_default	real.hp_lehninger2.yeast.sub8.ecoli	500+	291	0.1000	61	29.1000	2.0962	1.6034	2.6927	2.1000
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	all	759	100.0000	85688	75900.0000	1.1290	1.1214	1.1365	1.1300
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	all	759	10.0000	10742	7590.0000	1.4153	1.3886	1.4423	1.4200
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	all	759	1.0000	1360	759.0000	1.7918	1.6979	1.8897	1.7900
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	all	759	0.1000	230	75.9000	3.0303	2.6513	3.4483	3.0300
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	under 150	105	100.0000	6980	10500.0000	0.6648	0.6493	0.6805	0.6600
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	under 150	105	10.0000	782	1050.0000	0.7448	0.6935	0.7988	0.7400
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	under 150	105	1.0000	66	105.0000	0.6286	0.4861	0.7997	0.6300
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	under 150	105	0.1000	1	10.5000	0.0952	0.0024	0.5306	0.1000
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	150-299	170	100.0000	14847	17000.0000	0.8734	0.8594	0.8875	0.8700
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	150-299	170	10.0000	1663	1700.0000	0.9782	0.9318	1.0264	0.9800
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	150-299	170	1.0000	172	170.0000	1.0118	0.8662	1.1748	1.0100
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	150-299	170	0.1000	18	17.0000	1.0588	0.6275	1.6734	1.0600
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	300-499	193	100.0000	22614	19300.0000	1.1717	1.1565	1.1871	1.1700
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	300-499	193	10.0000	2938	1930.0000	1.5223	1.4677	1.5783	1.5200
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	300-499	193	1.0000	383	193.0000	1.9845	1.7907	2.1935	1.9800
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	300-499	193	0.1000	73	19.3000	3.7824	2.9648	4.7558	3.7800
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	500+	291	100.0000	41247	29100.0000	1.4174	1.4038	1.4312	1.4200
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	500+	291	10.0000	5359	2910.0000	1.8416	1.7926	1.8916	1.8400
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	500+	291	1.0000	739	291.0000	2.5395	2.3597	2.7294	2.5400
+real_pair	realpair.hp_lehninger2.yeast.sub8.ecoli	500+	291	0.1000	138	29.1000	4.7423	3.9841	5.6027	4.7400
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	all	759	100.0000	67766	75900.0000	0.8928	0.8861	0.8996	0.8900
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	all	759	10.0000	7646	7590.0000	1.0074	0.9849	1.0302	1.0100
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	all	759	1.0000	878	759.0000	1.1568	1.0815	1.2359	1.1600
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	all	759	0.1000	130	75.9000	1.7128	1.4310	2.0338	1.7100
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	under 150	105	100.0000	5832	10500.0000	0.5554	0.5413	0.5699	0.5600
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	under 150	105	10.0000	585	1050.0000	0.5571	0.5129	0.6042	0.5600
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	under 150	105	1.0000	49	105.0000	0.4667	0.3452	0.6170	0.4700
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	under 150	105	0.1000	1	10.5000	0.0952	0.0024	0.5306	0.1000
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	150-299	170	100.0000	13154	17000.0000	0.7738	0.7606	0.7871	0.7700
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	150-299	170	10.0000	1472	1700.0000	0.8659	0.8222	0.9113	0.8700
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	150-299	170	1.0000	143	170.0000	0.8412	0.7090	0.9909	0.8400
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	150-299	170	0.1000	15	17.0000	0.8824	0.4938	1.4553	0.8800
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	300-499	193	100.0000	18110	19300.0000	0.9383	0.9247	0.9521	0.9400
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	300-499	193	10.0000	2079	1930.0000	1.0772	1.0314	1.1245	1.0800
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	300-499	193	1.0000	247	193.0000	1.2798	1.1252	1.4497	1.2800
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	300-499	193	0.1000	40	19.3000	2.0725	1.4807	2.8222	2.0700
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	500+	291	100.0000	30670	29100.0000	1.0540	1.0422	1.0658	1.0500
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	500+	291	10.0000	3510	2910.0000	1.2062	1.1666	1.2468	1.2100
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	500+	291	1.0000	439	291.0000	1.5086	1.3708	1.6565	1.5100
+real_scaled	realscaled.hp_lehninger2.yeast.sub8.ecoli	500+	291	0.1000	74	29.1000	2.5430	1.9968	3.1924	2.5400

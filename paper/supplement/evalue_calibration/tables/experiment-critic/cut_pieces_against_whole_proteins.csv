@@ -1,0 +1,17 @@
+queries_are,queries,resampled_units,unit,cutoff,expected_pairs,found_pairs,found_over_expected,poisson95_low,poisson95_high,resampling95_low,resampling95_high
+whole shuffled proteins of 85 to 115 residues (the pieces' length),45,45,query protein,10,450,225,0.5,0.4368,0.5698,0.4089,0.5933
+whole shuffled proteins of 85 to 115 residues (the pieces' length),45,45,query protein,1,45,16,0.3556,0.2032,0.5774,0.1778,0.5556
+whole shuffled proteins under 150 residues,134,134,query protein,10,1340,564,0.4209,0.3869,0.4571,0.3657,0.4754
+whole shuffled proteins under 150 residues,134,134,query protein,1,134,45,0.3358,0.245,0.4494,0.2313,0.4478
+whole shuffled proteins of 150 to 299 residues,194,194,query protein,10,1940,1638,0.8443,0.8039,0.8862,0.8,0.8902
+whole shuffled proteins of 150 to 299 residues,194,194,query protein,1,194,141,0.7268,0.6118,0.8572,0.5773,0.9227
+whole shuffled proteins of 300 to 499 residues,156,156,query protein,10,1560,1405,0.9006,0.8542,0.949,0.8417,0.9641
+whole shuffled proteins of 300 to 499 residues,156,156,query protein,1,156,135,0.8654,0.7256,1.0243,0.7179,1.0256
+whole shuffled proteins of 500 or more residues (uncut),67,67,query protein,10,670,727,1.0851,1.0076,1.1669,0.9985,1.1761
+whole shuffled proteins of 500 or more residues (uncut),67,67,query protein,1,67,69,1.0299,0.8013,1.3033,0.7761,1.2985
+100-residue pieces of the shuffled proteins of 500 or more residues,448,67,parent protein,10,4480,2591,0.5783,0.5563,0.6011,0.5506,0.6049
+100-residue pieces of the shuffled proteins of 500 or more residues,448,67,parent protein,1,448,232,0.5179,0.4534,0.589,0.4552,0.58
+200-residue pieces of the shuffled proteins of 500 or more residues,203,67,parent protein,10,2030,1567,0.7719,0.7342,0.8111,0.7308,0.8123
+200-residue pieces of the shuffled proteins of 500 or more residues,203,67,parent protein,1,203,174,0.8571,0.7345,0.9944,0.7129,1.0046
+300-residue pieces of the shuffled proteins of 500 or more residues,119,67,parent protein,10,1190,1071,0.9,0.8469,0.9556,0.8488,0.9517
+300-residue pieces of the shuffled proteins of 500 or more residues,119,67,parent protein,1,119,105,0.8824,0.7217,1.0681,0.708,1.0565
