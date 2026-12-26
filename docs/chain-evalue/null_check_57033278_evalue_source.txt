@@ -1,0 +1,21 @@
+# Pairs with E <= 10 by region_evalue_source of their lowest E-value. Sherlock job 57035329, this script:
+#   import sys, glob, polars as pl
+#   files = sorted(glob.glob("null_check/*.nochain.csv") + [f for f in glob.glob("full/*_shuffled.*nochain*.csv") if ".new." in f])
+#   print(len(files), "files")
+#   for f in files:
+#       d = pl.scan_csv(f, infer_schema_length=0).select("query_name", "target_name", pl.col("region_evalue").cast(pl.Float64, strict=False).alias("e"), "region_evalue_source").filter(pl.col("e") <= 10).collect()
+#       best = d.sort("e").unique(["query_name", "target_name"], keep="first", maintain_order=True)
+#       print(f, best.height, dict(best.group_by("region_evalue_source").len().iter_rows()), flush=True)
+12 files
+full/gbmr4.k10.ecoli_shuffled.yeast.new.nochain.csv 27043 {'ka': 27043}
+full/gbmr4.k10.yeast_shuffled.ecoli.new.nochain.csv 45708 {'ka': 45708}
+full/hp_lehninger2.k15.ecoli_shuffled.yeast.new.nochain.csv 29507 {'ka': 29507}
+full/hp_lehninger2.k15.yeast_shuffled.ecoli.new.nochain.csv 39163 {'ka': 39163}
+full/protein20.k5.ecoli_shuffled.yeast.new.nochain.csv 8949 {'ka': 8949}
+full/protein20.k5.yeast_shuffled.ecoli.new.nochain.csv 17704 {'ka': 17704}
+null_check/gbmr4.k10.ecoli_shuffled.yeast.shuffled_dipeptide.nochain.csv 134402 {'ka': 134402}
+null_check/gbmr4.k10.yeast_shuffled.ecoli.shuffled_dipeptide.nochain.csv 27212 {'ka': 27212}
+null_check/hp_lehninger2.k15.ecoli_shuffled.yeast.shuffled_dipeptide.nochain.csv 32244 {'ka': 32244}
+null_check/hp_lehninger2.k15.yeast_shuffled.ecoli.shuffled_dipeptide.nochain.csv 48654 {'ka': 48654}
+null_check/protein20.k5.ecoli_shuffled.yeast.shuffled_dipeptide.nochain.csv 149915 {'ka': 149915}
+null_check/protein20.k5.yeast_shuffled.ecoli.shuffled_dipeptide.nochain.csv 148762 {'ka': 148762}

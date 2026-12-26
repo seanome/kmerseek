@@ -1,0 +1,13 @@
+alphabet	k	target	fit	K	r_database
+hp_lehninger2	15	ecoli	database	0.0085	0.910
+hp_lehninger2	15	ecoli	shuffled_dipeptide	0.0177	0.977
+hp_lehninger2	15	yeast	database	0.0135	0.947
+hp_lehninger2	15	yeast	shuffled_dipeptide	0.0084	0.921
+gbmr4	10	ecoli	database	0.0148	0.790
+gbmr4	10	ecoli	shuffled_dipeptide	0.0041	0.688
+gbmr4	10	yeast	database	0.0103	0.762
+gbmr4	10	yeast	shuffled_dipeptide	0.0166	0.888
+protein20	5	ecoli	database	0.0000	0.370
+protein20	5	ecoli	shuffled_dipeptide	45048491.4144	2.415
+protein20	5	yeast	database	0.0019	0.642
+protein20	5	yeast	shuffled_dipeptide	615886950.1007	2.575
