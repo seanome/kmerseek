@@ -10,7 +10,7 @@ COLUMNS = (  # name in the table, heading, mark
     ("default", "1. default", "default"),
     ("shuffled", "2. fit on\nshuffled", "shuffled fit"),
     ("pair", "4. rule\n`pair`", "pair"),
-    ("scaled", "5. rule `region-`\n`scaled`", "scaled"),
+    ("scaled", "5. rule\n`region-`\n`scaled`", "scaled"),
     ("mink1", "6. one shared\nk-mer", "one k-mer"),
     ("auto", "8. automatic\nclosed form", "auto"),
     ("area", "9. search area\nby length", "area"),

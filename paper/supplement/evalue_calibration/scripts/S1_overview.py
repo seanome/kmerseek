@@ -107,14 +107,14 @@ def part_b_strips():
     sheet = Sheet("S1b", top + len(alphabets) * row_height + 0.45)
     sheet.title("Found over expected for the other alphabets, default calibration only")
     sheet.text(0.08, top - 0.05, "alphabet", va="bottom")
-    sheet.text(1.72, top - 0.05, "$k$", va="bottom", ha="right")
+    sheet.text(1.84, top - 0.05, "$k$", va="bottom", ha="right")
     sheet.text(left + width + 0.12, top - 0.05, "$E$ ≤ 10", va="bottom")
     sheet.text(left + width + 0.72, top - 0.05, "$E$ ≤ 1", va="bottom")
     for row, (alphabet, k) in enumerate(alphabets):
         y = top + row * row_height
         middle = y + row_height / 2 - 0.02
         sheet.text(0.08, middle, f"{alphabet} {style.DAGGER}", va="center", font=style.MONO)
-        sheet.text(1.72, middle, str(k), va="center", ha="right")
+        sheet.text(1.84, middle, str(k), va="center", ha="right")
         ax = sheet.axes(left, y, width, row_height - 0.04)
         strip(sheet, ax)
         last = row == len(alphabets) - 1

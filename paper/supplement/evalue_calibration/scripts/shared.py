@@ -390,8 +390,8 @@ class Sheet:
 
     def save(self):
         FIGURES.mkdir(exist_ok=True)
-        for ending in ("pdf", "png"):
-            options = {"metadata": {"CreationDate": None}} if ending == "pdf" else {}
+        for ending, date in (("pdf", "CreationDate"), ("svg", "Date"), ("png", None)):
+            options = {"metadata": {date: None}} if date else {}
             self.fig.savefig(FIGURES / f"{self.name}.{ending}", **options)
         plt.close(self.fig)
         out = TABLES / "drawn_values"

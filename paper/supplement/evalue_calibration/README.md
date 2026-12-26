@@ -11,7 +11,7 @@ make PYTHON=python3
 ```
 
 It needs Python 3.10 or newer with matplotlib, pandas and numpy. It uses no network and no kmerseek
-binary. It writes `figures/` (PDF and 300-dpi PNG), `legends.md` and `tables/drawn_values/`, which
+binary. It writes `figures/` (PDF, SVG with editable text, 300-dpi PNG), `legends.md` and `tables/drawn_values/`, which
 lists every drawn value with its counts and source row. `make test` checks the counting script of
 Part B and also needs pytest.
 
@@ -40,5 +40,5 @@ for each index and each search. In order: `build.sbatch` (one kmerseek commit), 
 
 ## Fonts
 
-Source Sans 3 (text), Fraunces (titles) and Fantasque Sans Mono (code names) are in `fonts/` with
-their licences. No font fell back to another one.
+Arial for text and titles, Courier New for code names. On Linux the Liberation fonts, which have the
+same letter widths, take their place. The scripts stop with an error when neither is installed.

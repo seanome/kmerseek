@@ -91,7 +91,7 @@ def panel(sheet, x, width, top, letter, title, rows, labels):
                 y = i + first + j * 0.125
                 if value is None:
                     if cutoff == 10:
-                        ax.text(1.02, i + 0.5, code("the rule\n`region-scaled`:\nnot measured"),
+                        ax.text(1.02, i + 0.5, code("the rule\n`region-`\n`scaled`:\nnot measured"),
                                 transform=ax.get_yaxis_transform(), va="center",
                                 color=style.GREY)
                         sheet.use("not measured")

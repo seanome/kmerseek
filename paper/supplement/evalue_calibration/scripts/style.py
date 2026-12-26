@@ -4,14 +4,25 @@ Shape says which rule for the chance match rate. Colour says where K and r_datab
 Filled means measured; open or dashed means computed.
 """
 
-from pathlib import Path
-
 import matplotlib
 
 matplotlib.use("Agg")
 from matplotlib import font_manager
 
-FONT_FOLDER = Path(__file__).resolve().parent.parent / "fonts"
+
+
+def _installed(*names):
+    """The first of these fonts that is on the computer; an error when none is."""
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    for name in names:
+        if name in have:
+            return name
+    raise RuntimeError("none of these fonts is installed: " + ", ".join(names))
+
+
+# The Liberation fonts have the same letter widths as Arial and Courier New (Linux).
+SANS = _installed("Arial", "Liberation Sans")
+CODE = _installed("Courier New", "Liberation Mono")
 WIDTH = 7.0  # inches, the widest a figure may be
 MAX_HEIGHT = 9.0
 SIZE = 7  # points, the smallest type
@@ -74,9 +85,8 @@ DOTTED = (dict(fc="none", ec=PALE, hatch=DOTS, lw=0), "count incomplete here")
 DAGGER = "†"
 NOT_MEASURED = "not measured"
 
-HEADING = font_manager.FontProperties(fname=FONT_FOLDER / "Fraunces-SemiBold.ttf")
-MONO = font_manager.FontProperties(
-    fname=FONT_FOLDER / "FantasqueSansMono-Regular.ttf", size=SIZE)
+HEADING = font_manager.FontProperties(family=SANS, weight="bold")
+MONO = font_manager.FontProperties(family=CODE, size=SIZE)
 
 
 def heading(size=PANEL_SIZE):
@@ -86,21 +96,17 @@ def heading(size=PANEL_SIZE):
 
 
 def use():
-    """Set fonts and line widths. The fonts are read from fonts/, not from the computer."""
-    manager = font_manager.fontManager
-    files = ["SourceSans3-Regular.ttf", "SourceSans3-It.ttf", "FantasqueSansMono-Regular.ttf"]
-    ours = ("Source Sans 3", "Fantasque Sans Mono")
-    manager.ttflist = [f for f in manager.ttflist if f.name not in ours]
-    for name in files:
-        manager.addfont(FONT_FOLDER / name)
+    """Set fonts and line widths."""
     matplotlib.rcParams.update({
-        "font.family": "Source Sans 3",
+        "font.family": SANS,
         "font.size": SIZE,
         "mathtext.fontset": "custom",
-        "mathtext.rm": "Source Sans 3",
-        "mathtext.it": "Source Sans 3:italic",
-        "mathtext.tt": "Fantasque Sans Mono",
+        "mathtext.rm": SANS,
+        "mathtext.it": f"{SANS}:italic",
+        "mathtext.tt": CODE,
         "pdf.fonttype": 42,
+        "svg.fonttype": "none",  # text stays text, for editing
+        "svg.hashsalt": "S",  # the same file at every run
         "axes.linewidth": AXIS_LINE,
         "axes.edgecolor": BLACK,
         "axes.labelcolor": BLACK,
