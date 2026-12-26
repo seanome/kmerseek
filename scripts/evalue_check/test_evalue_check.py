@@ -151,3 +151,15 @@ def test_command_line(proteins, tmp_path):
         capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
     assert "all\t1.0\tpooled\t4\t3\t4.0000\t0.7500" in out.splitlines()
+
+
+def test_choose_takes_the_count_nearer_1_that_lifts_no_group_above_the_limit():
+    # Neither above 1.25: the nearer one.
+    assert at.choose(["0.5", "0.9"], ["0.9", "0.95"]) == ("score-length", 2, 0, 0)
+    assert at.choose(["0.9", "0.9"], ["0.5", "0.5"]) == ("residues", 0, 2, 0)
+    # One above 1.25: the other, though it is further from 1.
+    assert at.choose(["0.3", "0.9"], ["1.26", "1"]) == ("residues", 2, 0, 1)
+    assert at.choose(["1.3", "0.9"], ["0.6", "0.8"]) == ("score-length", 0, 2, 0)
+    # Both above 1.25: never lift another group above it.
+    assert at.choose(["1.5", "0.1", "0.5"], ["1.4", "1.3", "1"]) == ("residues", 3, 0, 1)
+    assert at.choose(["1.5", "0.1", "0.5"], ["1.4", "1.25", "1"]) == ("score-length", 3, 0, 0)

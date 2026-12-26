@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw found over expected by query length for the two counts of places, and l(x).
+"""Draw found over expected by query length for each count of places, and l(x).
 
     python plot_area_tables.py --tables DIR --database ecoli -o STEM
 
@@ -24,6 +24,7 @@ SETTINGS = {
 }
 AREAS = {
     "residues": ("every position (residues)", pf.OKABE_ITO["orange"]),
+    "score-length, one floor": ("where the region fits, first version", pf.OKABE_ITO["bluish_green"]),
     "score-length": ("where the region fits (score-length)", pf.OKABE_ITO["blue"]),
 }
 KINDS = {
@@ -50,7 +51,7 @@ def plot_ratios(rows, database, stem):
         for ax, cutoff in zip(axs[i], cutoffs):
             ax.axhline(1, color="black", lw=0.5)
             ax.axhline(1.25, color=pf.GREY, lw=0.5, ls="--", label="1.25, the limit")
-            for shift, (area, (name, colour)) in zip((-0.12, 0.12), AREAS.items()):
+            for shift, (area, (name, colour)) in zip((-0.22, 0, 0.22), AREAS.items()):
                 for kind, (label, marker) in KINDS.items():
                     y = {
                         r["group"]: float(r["found_over_expected"])
@@ -103,7 +104,7 @@ def plot_lengths(rows, database, query_length, stem):
                 )  # fmt: skip
     ax.axhline(
         query_length, color=pf.GREY, ls="--",
-        label=f"query of {query_length} aa: no place counted above this line",
+        label=f"query of {query_length} aa: counted as one place above this line",
     )  # fmt: skip
     ax.set_xlabel("Region score x (nats)")
     ax.set_ylabel("Mean length of chance regions (aa)")
