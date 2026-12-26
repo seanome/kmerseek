@@ -18,6 +18,7 @@ set -euo pipefail
 
 : "${BIN:?}" "${SHARED:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}"
 DATABASES=${DATABASES:-ecoli ecoli.random_db yeast yeast.random_db}
+# Sherlock has bash 4.2, where set -u refuses a plain "${list[@]}" of an empty list.
 read -ra index_args <<< "${INDEX_ARGS:-}"
 read -ra search_args <<< "${SEARCH_ARGS:-}"
 setting=(--alphabet "$ALPHABET" --ksize "$KSIZE")
@@ -38,7 +39,7 @@ search() {
     local queries=$1 db=$2 base=$OUT/$1.on.$2
     shift 2
     "$BIN" search --query "$Q/$queries.fasta" --target "$WORK/$db.db" "${setting[@]}" \
-        --max-evalue 100 --chain-max-gap 0 --chain-max-shift 0 "${search_args[@]}" \
+        --max-evalue 100 --chain-max-gap 0 --chain-max-shift 0 ${search_args[@]+"${search_args[@]}"} \
         --output "$WORK/hits.csv" 2> "$base.log"
     score --hits "$WORK/hits.csv" --queries "$Q/$queries.fasta" "$@" > "$base.tsv"
     if [[ $queries == *.sub8 ]]; then
@@ -53,7 +54,7 @@ search() {
 own=(--own-species "$Q/ecoli.fasta" --source-queries "$Q/ecoli.sub8.fasta")
 for db in $DATABASES; do
     "$BIN" index --input "$Q/$db.fasta" --output "$WORK/$db.db" "${setting[@]}" \
-        --ka-survival-out "$OUT/$db.fit.csv" "${index_args[@]}" 2> "$OUT/$db.index.log"
+        --ka-survival-out "$OUT/$db.fit.csv" ${index_args[@]+"${index_args[@]}"} 2> "$OUT/$db.index.log"
     case $db in
         ecoli)
             search ecoli.sub8.shuffled ecoli "${own[@]}"
