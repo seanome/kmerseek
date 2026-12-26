@@ -13,6 +13,7 @@ def read(name):
 main = read("found_over_expected_all_runs.csv")
 assert len(main) == 1304 and main.stem.nunique() == 67
 new = read("part_b_found_over_expected.csv")
+auto_control = new[new.stem == "auto.protein20.known"]
 alph = read("alphabets.csv")
 A = ["hp_lehninger2", "gbmr4", "protein20"]
 B = [a for a in alph.alphabet if a not in A]

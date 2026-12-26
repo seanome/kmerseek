@@ -77,6 +77,8 @@ The 25 December 2026 searches used kmerseek 0.6.1 at `3eb942c`. In `found_over_e
 | regionscaled093.protein20.yeast_shuffled.ecoli | 1 | 6067 | 1756 | 6067 | 0.29 |
 | mink1.protein20.yeast_shuffled.ecoli | 10 | 6067 | 65822 | 60670 | 1.08 |
 | mink1.protein20.yeast_shuffled.ecoli | 1 | 6067 | 908 | 6067 | 0.15 |
+| auto.protein20.base | 10 | 759 | 1788 | 7590 | 0.24 |
+| auto.protein20.base | 1 | 759 | 228 | 759 | 0.30 |
 | area.protein20.base | 10 | 759 | 5805 | 7590 | 0.76 |
 | area.protein20.base | 1 | 759 | 152 | 759 | 0.20 |
 | filter.protein20.base | 10 | 759 | 5934 | 7590 | 0.78 |
@@ -227,6 +229,10 @@ The 25 December 2026 searches used kmerseek 0.6.1 at `3eb942c`. In `found_over_e
 | mink1.protein20.yeast_shuffled.ecoli | 10 | 6067 | 65822 | 60670 | 1.08 |
 | mink1.protein20.yeast_shuffled.ecoli | 1 | 6067 | 908 | 6067 | 0.15 |
 | mink1.protein20.yeast_shuffled.ecoli | 0.1 | 6067 | 12 | 606.7 | 0.02 |
+| auto.protein20.base | 100 | 759 | 16900 | 75900 | 0.22 |
+| auto.protein20.base | 10 | 759 | 1788 | 7590 | 0.24 |
+| auto.protein20.base | 1 | 759 | 228 | 759 | 0.30 |
+| auto.protein20.base | 0.1 | 759 | 15 | 75.9 | 0.20 |
 | area.protein20.base | 100 | 759 | 32312 | 75900 | 0.43 |
 | area.protein20.base | 10 | 759 | 5805 | 7590 | 0.76 |
 | area.protein20.base | 1 | 759 | 152 | 759 | 0.20 |
@@ -590,7 +596,7 @@ The files retain only pairs with E ≤ 100 and at least two shared k-mers. Score
 
 **What the marks are**
 
-Black circles show measured counts divided by computed expectations. Open circles give agreement with the computed exact-run count in d. Lines join the same search. Thin lines show a computed approximate 95% range from counting noise, (found ± 1.96 √found) / expected. The grey band covers 0.80 to 1.25. The grey line marks 1.00. A red dashed line marks 1.25. Red rings flag larger values. Arrows mark values below 0.10. A count in parentheses identifies fewer than ten pairs. Daggers mark later controls. The lower plots show cutoff on the left and length on the right.
+Black circles show measured counts divided by computed expectations. In c, black-edged grey circles show the new automatic protein20 control. It used 551 queries, compared with 4,403 for the original default. The random seeds also differ, so these measurements cannot isolate the effect of calibration. Open circles give agreement with the computed exact-run count in d. Lines join the same search. Thin lines show a computed approximate 95% range from counting noise, (found ± 1.96 √found) / expected. The grey band covers 0.80 to 1.25. The grey line marks 1.00. A red dashed line marks 1.25. Red rings flag larger values. Arrows mark values below 0.10. A count in parentheses identifies fewer than ten pairs. Daggers mark later controls. The lower plots show cutoff on the left and length on the right.
 
 **What to see**
 
@@ -754,6 +760,14 @@ The 25 December 2026 searches used kmerseek 0.6.1 at `3eb942c`. In `found_over_e
 | default.funcgroups8.known 150-299 | 10 | 199 | 1169 | 1990 | 0.59 |
 | default.funcgroups8.known 300-499 | 10 | 168 | 1303 | 1680 | 0.78 |
 | default.funcgroups8.known 500+ | 10 | 65 | 604 | 650 | 0.93 |
+| auto.protein20.known | 100 | 551 | 10662 | 55100 | 0.19 |
+| auto.protein20.known | 10 | 551 | 1102 | 5510 | 0.20 |
+| auto.protein20.known | 1 | 551 | 121 | 551 | 0.22 |
+| auto.protein20.known | 0.1 | 551 | 17 | 55.1 | 0.31 |
+| auto.protein20.known under 150 | 10 | 119 | 417 | 1190 | 0.35 |
+| auto.protein20.known 150-299 | 10 | 199 | 258 | 1990 | 0.13 |
+| auto.protein20.known 300-499 | 10 | 168 | 263 | 1680 | 0.16 |
+| auto.protein20.known 500+ | 10 | 65 | 164 | 650 | 0.25 |
 | known.protein20.ecoli_iidq.ecoli_iid.parquet | 6 | 4403 | 87548 | 89302.1 | 0.98 |
 | known.protein20.ecoli_iidq.ecoli_iid.parquet | 7 | 4403 | 5357 | 5469.02 | 0.98 |
 | known.protein20.ecoli_iidq.ecoli_iid.parquet | 8 | 4403 | 321 | 335.322 | 0.96 |
@@ -777,21 +791,20 @@ The baseline used every eighth yeast protein (759 queries) shuffled with `shuffl
 The control used every eighth E. coli length (551 queries) with independently drawn residues, seed 1 for queries and seed 2 for the database.
 The two columns give found over expected at E ≤ 10 with counts in parentheses.
 All cutoffs and lengths are in `part_b_found_over_expected.csv` with the same count columns as the December 25 table.
-The fitted constants come from `part_b_fitted_constants.csv`, columns `K` and `r_database`.
+The constants used for each search come from `part_b_fitted_constants.csv`, columns `K` and `r_database`.
 The diagnostic column of `part_b_not_run.csv` records index messages.
-A missing fit ends that alphabet under the requested rule, including when the automatic method computes constants directly.
+Both fitted and computed constants support a search. A missing calibration stops that setting.
 
 The search area by score length used `c6474b67` with `--ka-area score-length`.
 It counts starting positions where the expected length of a chance match fits.
 The fit with the search's k-mer filter used `f5a60cec` with `--ka-min-shared-kmers 2`.
 It requires two shared k-mers during calibration as well as during the search.
-For automatic protein20 the index reported computed constants instead of a fitted line.
-This stops the search under the specified measurement rule.
+For computed constants the fit range and residual columns are empty. The pair counts are measured.
 
 | Alphabet | k | Search | Shuffled yeast | Random E. coli |
 |---|---:|---|---|---|
 | hp_lehninger2 | 15 | check | 0.69 (5215/7590) | 0.94 (5173/5510) |
-| protein20 | 5 | auto | not measured (computed constants, no fitted now line) | not measured (stopped after first index) |
+| protein20 | 5 | auto | 0.24 (1788/7590) | 0.20 (1102/5510) |
 | hp_lehninger2 | 15 | auto | 0.69 (5215/7590) | 0.94 (5173/5510) |
 | gbmr4 | 10 | auto | 0.68 (5196/7590) | 0.94 (5167/5510) |
 | protein20 | 5 | area | 0.76 (5805/7590) | 1.12 (6165/5510) |
@@ -822,6 +835,17 @@ This stops the search under the specified measurement rule.
 | uniprot18 | 10 | default | not measured (no fit) | not measured (stopped after first index) |
 | massspec18 | 10 | default | not measured (no fit) | not measured (stopped after first index) |
 
+### Constants chosen by the automatic method
+
+| Alphabet | Database | Method | K | r |
+|---|---|---|---:|---:|
+| protein20 | E. coli | closed form | 0.9282 | 1 |
+| protein20 | random, E. coli composition | closed form | 0.9288 | 1 |
+| hp_lehninger2 | E. coli | fitted | 0.0131 | 0.946 |
+| hp_lehninger2 | random, E. coli composition | fitted | 0.0172 | 0.966 |
+| gbmr4 | E. coli | fitted | 0.0049 | 0.721 |
+| gbmr4 | random, E. coli composition | fitted | 0.0171 | 0.811 |
+
 ### Random controls at all four cutoffs
 
 The first four columns of numbers pool all 551 queries. The maximum covers four cutoffs and four length groups, using the unrounded ratios.
@@ -832,6 +856,7 @@ The reference is 1 for these pair counts. For protein20, see S6 and S7 for the s
 | Alphabet | Calibration | 100 | 10 | 1 | 0.1 | Maximum | Length | Cutoff | Found | Expected | Above 1.25 |
 |---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|
 | hp_lehninger2 | check | 0.87 | 0.94 | 0.90 | 1.05 | 2.62 | 500+ | 0.1 | 17 | 6.5 | yes |
+| protein20 | auto | 0.19 | 0.20 | 0.22 | 0.31 | 0.43 | 500+ | 100 | 2823 | 6500 | no |
 | hp_lehninger2 | auto | 0.87 | 0.94 | 0.90 | 1.05 | 2.62 | 500+ | 0.1 | 17 | 6.5 | yes |
 | gbmr4 | auto | 0.93 | 0.94 | 0.92 | 0.96 | 1.08 | 500+ | 1 | 70 | 65 | no |
 | protein20 | area | 0.30 | 1.12 | 0.50 | 0.22 | 1.44 | 150-299 | 10 | 2867 | 1990 | yes |

@@ -23,7 +23,7 @@ run(){
         opts="--ka-area score-length"
         if [[ $mode == filter ]]; then opts="--ka-min-shared-kmers 2"; fi
     elif [[ $mode == auto ]]; then
-        bin=$root/auto/target/release/kmerseek
+        bin=$CARGO_TARGET_DIR/release/kmerseek
         opts="--ka-constants auto"
     fi
     for run in base known; do
@@ -33,7 +33,10 @@ run(){
         log=$out/$stem.index.log
         echo "$(date -Iseconds) $stem"
         timeout 3600 "$bin" index --input "$root/$db.fasta" --output "$stem.db" --alphabet "$a" --ksize "$k" $opts >"$log" 2>&1 || return $?
-        grep -q 'fitted now:' "$log" || return 3
+        if ! grep -q 'fitted now:' "$log"; then
+            [[ $mode == auto ]] && grep -q 'computed now: closed form' "$log" &&
+                grep -q 'K and r_database: closed form .*: K .*r_database 1$' "$log" || return 3
+        fi
         timeout 3600 "$bin" search --query "$root/$q.fasta" --target "$stem.db" --alphabet "$a" --ksize "$k" --max-evalue 100 --chain-max-gap 0 --chain-max-shift 0 --output "$stem.csv" >"$out/$stem.search.log" 2>&1 || return $?
         python3 "$root/found_over_expected.py" "$root/$q.fasta" "$stem.csv" >"$out/$stem.tmp" || return $?
         mv "$out/$stem.tmp" "$out/$stem.counts"
@@ -54,8 +57,17 @@ if [[ ${1:-} == later || ${1:-} == filter ]]; then
     done
     exit 0
 fi
-run hp_lehninger2 15 check || echo "check failed $?"
-cargo build --manifest-path "$root/auto/Cargo.toml" --release --locked --bin kmerseek >"$out/build.log" 2>&1 || echo "auto build failed"
+if [[ ${1:-} != auto-protein20 ]]; then
+    run hp_lehninger2 15 check || echo "check failed $?"
+fi
+export CARGO_TARGET_DIR=$root/auto/target-auto
+cargo build --manifest-path "$root/auto/Cargo.toml" --release --locked --bin kmerseek >"$out/build.log" 2>&1
+"$CARGO_TARGET_DIR/release/kmerseek" index --help >"$out/auto.help"
+grep -q -- ' --ka-constants <' "$out/auto.help"
+if [[ ${1:-} == auto-protein20 ]]; then
+    run protein20 5 auto
+    exit 0
+fi
 for spec in hp_lehninger2:15 gbmr4:10 protein20:5; do
     run "${spec%:*}" "${spec#*:}" auto || echo "$spec failed $?"
 done

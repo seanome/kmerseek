@@ -6,21 +6,20 @@ The baseline used every eighth yeast protein (759 queries) shuffled with `shuffl
 The control used every eighth E. coli length (551 queries) with independently drawn residues, seed 1 for queries and seed 2 for the database.
 The two columns give found over expected at E ≤ 10 with counts in parentheses.
 All cutoffs and lengths are in `part_b_found_over_expected.csv` with the same count columns as the December 25 table.
-The fitted constants come from `part_b_fitted_constants.csv`, columns `K` and `r_database`.
+The constants used for each search come from `part_b_fitted_constants.csv`, columns `K` and `r_database`.
 The diagnostic column of `part_b_not_run.csv` records index messages.
-A missing fit ends that alphabet under the requested rule, including when the automatic method computes constants directly.
+Both fitted and computed constants support a search. A missing calibration stops that setting.
 
 The search area by score length used `c6474b67` with `--ka-area score-length`.
 It counts starting positions where the expected length of a chance match fits.
 The fit with the search's k-mer filter used `f5a60cec` with `--ka-min-shared-kmers 2`.
 It requires two shared k-mers during calibration as well as during the search.
-For automatic protein20 the index reported computed constants instead of a fitted line.
-This stops the search under the specified measurement rule.
+For computed constants the fit range and residual columns are empty. The pair counts are measured.
 
 | Alphabet | k | Search | Shuffled yeast | Random E. coli |
 |---|---:|---|---|---|
 | hp_lehninger2 | 15 | check | 0.69 (5215/7590) | 0.94 (5173/5510) |
-| protein20 | 5 | auto | not measured (computed constants, no fitted now line) | not measured (stopped after first index) |
+| protein20 | 5 | auto | 0.24 (1788/7590) | 0.20 (1102/5510) |
 | hp_lehninger2 | 15 | auto | 0.69 (5215/7590) | 0.94 (5173/5510) |
 | gbmr4 | 10 | auto | 0.68 (5196/7590) | 0.94 (5167/5510) |
 | protein20 | 5 | area | 0.76 (5805/7590) | 1.12 (6165/5510) |
@@ -51,6 +50,17 @@ This stops the search under the specified measurement rule.
 | uniprot18 | 10 | default | not measured (no fit) | not measured (stopped after first index) |
 | massspec18 | 10 | default | not measured (no fit) | not measured (stopped after first index) |
 
+### Constants chosen by the automatic method
+
+| Alphabet | Database | Method | K | r |
+|---|---|---|---:|---:|
+| protein20 | E. coli | closed form | 0.9282 | 1 |
+| protein20 | random, E. coli composition | closed form | 0.9288 | 1 |
+| hp_lehninger2 | E. coli | fitted | 0.0131 | 0.946 |
+| hp_lehninger2 | random, E. coli composition | fitted | 0.0172 | 0.966 |
+| gbmr4 | E. coli | fitted | 0.0049 | 0.721 |
+| gbmr4 | random, E. coli composition | fitted | 0.0171 | 0.811 |
+
 ### Random controls at all four cutoffs
 
 The first four columns of numbers pool all 551 queries. The maximum covers four cutoffs and four length groups, using the unrounded ratios.
@@ -61,6 +71,7 @@ The reference is 1 for these pair counts. For protein20, see S6 and S7 for the s
 | Alphabet | Calibration | 100 | 10 | 1 | 0.1 | Maximum | Length | Cutoff | Found | Expected | Above 1.25 |
 |---|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|
 | hp_lehninger2 | check | 0.87 | 0.94 | 0.90 | 1.05 | 2.62 | 500+ | 0.1 | 17 | 6.5 | yes |
+| protein20 | auto | 0.19 | 0.20 | 0.22 | 0.31 | 0.43 | 500+ | 100 | 2823 | 6500 | no |
 | hp_lehninger2 | auto | 0.87 | 0.94 | 0.90 | 1.05 | 2.62 | 500+ | 0.1 | 17 | 6.5 | yes |
 | gbmr4 | auto | 0.93 | 0.94 | 0.92 | 0.96 | 1.08 | 500+ | 1 | 70 | 65 | no |
 | protein20 | area | 0.30 | 1.12 | 0.50 | 0.22 | 1.44 | 150-299 | 10 | 2867 | 1990 | yes |

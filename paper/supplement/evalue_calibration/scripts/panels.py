@@ -59,7 +59,8 @@ def curves(ax, allruns, length=False, a=None):
     more = not length and a in A
     below = []
     count = len(allruns) + (3 if more else 0)
-    offsets = np.linspace(-0.32, 0.32, count) if count > 1 else [0]
+    spread = 0.10 if count == 2 else 0.32
+    offsets = np.linspace(-spread, spread, count) if count > 1 else [0]
 
     def xval(i, j):
         return j + offsets[i] if length else cuts[j] * 10 ** (-offsets[i])

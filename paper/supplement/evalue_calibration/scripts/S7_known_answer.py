@@ -1,5 +1,5 @@
 import style as s
-from data import A, known, names, read
+from data import auto_control, A, known, names, read
 from panels import axis, curves, extra
 
 f = s.page("S7   Random proteins against random databases", 9)
@@ -12,7 +12,11 @@ s.legend(
             s.noise,
             s.join,
         ],
-        [*s.refs, "ring"],
+        [
+            *s.refs,
+            "ring",
+            s.label("auto", "automatic protein20 † (551 queries)"),
+        ],
     ],
 )
 d = read("protein20/kmerseek_files_by_raw_score.tsv")
@@ -58,7 +62,10 @@ for i, a in enumerate(A):
             ax.tick_params(labelbottom=False)
         for t in ax.get_xticklabels():
             t.set_linespacing(1.6)
-        curves(ax, {"base": q}, j == 3)
+        searches = {"base": q}
+        if a == "protein20" and j in (0, 3):
+            searches["auto"] = auto_control
+        curves(ax, searches, j == 3)
 f.text(0.41, 0.479, "E-value cutoff (expected chance regions)", ha="center")
 f.text(0.878, 0.479, "Query length (residues)", ha="center")
 f.text(0.645, 0.924, s.ratio)

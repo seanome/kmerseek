@@ -38,7 +38,7 @@ Each command has one hour and the allocation has 12 hours.
 
 Two further branches appeared while the initial job ran. The same batch script with the argument `later` builds the area and filter worktrees in sequence after the first job.
 Each branch now uses its own Cargo target directory. The script checks the requested flag in the compiled index help before starting a search.
-Collect the count files and index logs together. Use the filter retry logs in place of the failed attempt. [The branch list](tables/new_calibrations.csv) pins the three commits.
+Collect the count files, index logs and search logs together. The collector checks that each search with computed constants read the same values from the index. Use the filter retry logs in place of the failed attempt. [The branch list](tables/new_calibrations.csv) pins the three commits.
 
 ## Input checksums
 
@@ -65,3 +65,14 @@ That ratio of 13.28 exceeds the 1.25 limit.
 The December 25 gbmr4 searches used different query subsets from December 26.
 A comparison across dates cannot isolate a calibration change.
 The new searches test one pair of proteomes. They do not establish a general default.
+
+## Automatic protein20 calibration
+
+The automatic method uses the closed form when the fitted range spans fewer than four raw scores and the formula is available.
+A valid index can therefore report either `fitted now` or `computed now`.
+The `auto-protein20` argument to `scripts/part_b/run.sbatch` repeats the shuffled yeast search and the random E. coli control at k = 5.
+Each search reads the constants stored in its own index. [The constants table](tables/part_b_status.md#constants-chosen-by-the-automatic-method) records the choice for each database.
+
+Sherlock job 57130858 used K = 0.9282 for E. coli and K = 0.9288 for the random database. Both indexes used r = 1.
+At E ≤ 10 the shuffled yeast queries gave 1,788 pairs against 7,590 expected (0.236).
+The random E. coli queries gave 1,102 against 5,510 expected (0.200).

@@ -1,6 +1,8 @@
 alphabet,k,database,index_name,rule,null,seed,calibration_proteins,regions_in_fit,K,r_database,fit_x_low_nats,fit_x_high_nats,relatives_from_x_nats,rms_of_fit,database_chance_match_rate,closed_form_K_computed,closed_form_lambda_nats_per_score_point_computed,log_file
 hp_lehninger2,15,E. coli,check,region-length-scaled,database,1,200,1812826,0.0131,0.946,10.5,14.5,14.5,0.026,0.507,0.1517,0.460,check.hp_lehninger2.base.index.log
 hp_lehninger2,15,"random, E. coli composition",check,region-length-scaled,database,1,200,1257338,0.0172,0.966,13.5,17.5,,0.067,0.508,0.1503,0.458,check.hp_lehninger2.known.index.log
+protein20,5,E. coli,auto,region-length-scaled,database,1,200,81347,0.9282,1,,,,,0.061,0.9282,2.786,auto.protein20.base.index.log
+protein20,5,"random, E. coli composition",auto,region-length-scaled,database,1,200,62096,0.9288,1,,,,,0.061,0.9288,2.792,auto.protein20.known.index.log
 hp_lehninger2,15,E. coli,auto,region-length-scaled,database,1,200,1812826,0.0131,0.946,10.5,14.5,14.5,0.026,0.507,0.1517,0.460,auto.hp_lehninger2.base.index.log
 hp_lehninger2,15,"random, E. coli composition",auto,region-length-scaled,database,1,200,1257338,0.0172,0.966,13.5,17.5,,0.067,0.508,0.1503,0.458,auto.hp_lehninger2.known.index.log
 gbmr4,10,E. coli,auto,region-length-scaled,database,1,200,5817455,0.0049,0.721,16.5,20.5,,0.051,0.404,0.3315,0.771,auto.gbmr4.base.index.log

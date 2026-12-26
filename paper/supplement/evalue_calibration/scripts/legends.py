@@ -1,7 +1,20 @@
 """Write the legends and the denominator tables from the same selections as the figures."""
 
 from pathlib import Path
-from data import A, B, cuts, draws, fmt, known, names, new, read, runs, series
+from data import (
+    auto_control,
+    A,
+    B,
+    cuts,
+    draws,
+    fmt,
+    known,
+    names,
+    new,
+    read,
+    runs,
+    series,
+)
 from S4_controls import fetch, rows, rules
 from style import key
 
@@ -193,7 +206,7 @@ end(
 start(
     7,
     "Random proteins show how calibration depends on length and whole score steps.",
-    f"Black circles show measured counts divided by computed expectations. Open circles give agreement with the computed exact-run count in d. Lines join the same search. {range_text} {common} Arrows mark values below 0.10. A count in parentheses identifies fewer than ten pairs. Daggers mark later controls. The lower plots show cutoff on the left and length on the right.",
+    f"Black circles show measured counts divided by computed expectations. In c, black-edged grey circles show the new automatic protein20 control. It used 551 queries, compared with 4,403 for the original default. The random seeds also differ, so these measurements cannot isolate the effect of calibration. Open circles give agreement with the computed exact-run count in d. Lines join the same search. {range_text} {common} Arrows mark values below 0.10. A count in parentheses identifies fewer than ten pairs. Daggers mark later controls. The lower plots show cutoff on the left and length on the right.",
     "For random E. coli composition on both sides, HP gives 0.83 at E ≤ 10. The ratio ranges from 0.51 to 1.09 by query length. For protein20, the whole-score ratios at 6, 7 and 8 points are 0.98, 0.98 and 0.96. An earlier summary reported 0.99, 1.00 and 0.99 from a table outside the archive.",
     counts
     + "The first three columns follow the query and database compositions in their headings. The fourth uses the first pairing. Panel d divides measured regions by the computed number of exact runs, stretches without mismatches. It uses `protein20/kmerseek_files_by_raw_score.tsv`, columns `in_file_regions`, `exact_runs_without_mismatch_ends_counted` and `regions_over_exact_runs`. The final six rows count regions at the minimum score shown. A positive ratio below 0.005 rounds to 0.00. The lower panels use the four length groups from shortest to longest.",
@@ -209,6 +222,10 @@ for a in A + B:
         if j == 0:
             for g, r in series(q, True).iterrows():
                 add(r, 10, " " + g)
+for c, r in series(auto_control).iterrows():
+    add(r, c)
+for g, r in series(auto_control, True).iterrows():
+    add(r, 10, " " + g)
 for r in read("protein20/kmerseek_files_by_raw_score.tsv").itertuples():
     if r.kmerseek_output_file.startswith(
         "known.protein20"

@@ -65,6 +65,29 @@ if __name__ == "__main__":
             }
 
         assert len(counts("check")) == 20 and counts("check") == counts("auto")
+    automatic = [
+        r
+        for r in read("part_b_fitted_constants.csv")
+        if r["index_name"] == "auto" and r["alphabet"] == "protein20"
+    ]
+    assert {r["database"] for r in automatic} == {
+        "E. coli",
+        "random, E. coli composition",
+    }
+    for r in automatic:
+        assert float(r["K"]) == float(r["closed_form_K_computed"]) > 0
+        assert float(r["r_database"]) == 1
+        assert not any(
+            r[c] for c in ("fit_x_low_nats", "fit_x_high_nats", "rms_of_fit")
+        )
+    for run, n in [("base", 759), ("known", 551)]:
+        rows = [
+            r
+            for r in b
+            if r["stem"] == f"auto.protein20.{run}" and r["query_length_group"] == "all"
+        ]
+        assert {float(r["cutoff"]) for r in rows} == {100, 10, 1, 0.1}
+        assert all(int(r["n_queries"]) == n for r in rows)
     print(len(table), len(b), "rows checked")
     for r in read("p3b/membrane_pairs_real_and_reversed.tsv"):
         assert int(r["pairs_found"]) == int(r["both_membrane_found"]) + int(

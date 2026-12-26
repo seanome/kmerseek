@@ -29,6 +29,7 @@ fail = []
 metrics = []
 fits = []
 status = []
+auto_choices = []
 flags = dict(zip(["auto", "area", "filter"], rows("new_calibrations")))
 for mode in ["check", *flags, "default"]:
     for record in alph:
@@ -53,6 +54,17 @@ for mode in ["check", *flags, "default"]:
             line = next(
                 (l.strip() for l in text.splitlines() if "fitted now:" in l), ""
             )
+            computed = mode == "auto" and "computed now: closed form" in text
+            if computed:
+                assert not line, stem
+                line = next(
+                    l for l in text.splitlines() if "computed now: closed form" in l
+                )
+                choice = re.search(
+                    r"K and r_database: closed form .*: K ([0-9.]+), r_database (\S+)",
+                    text,
+                )
+                assert choice and float(choice[2]) == 1, stem
             db = "E. coli" if run == "base" else "random, E. coli composition"
             if line:
                 fit = dict(
@@ -81,9 +93,19 @@ for mode in ["check", *flags, "default"]:
                     "closed_form_lambda_nats_per_score_point_computed": r"closed form ([\d.]+) at",
                 }.items():
                     fit[name] = value(pattern, line)
-                for col in ["K", "r_database", "fit_x_low_nats", "fit_x_high_nats"]:
+                if computed:
+                    fit["K"], fit["r_database"] = choice.groups()
+                    assert fit["K"] == fit["closed_form_K_computed"], stem
+                else:
+                    assert fit["fit_x_low_nats"] and fit["fit_x_high_nats"], line
+                for col in ["K", "r_database"]:
                     assert fit[col], line
                 fits.append(fit)
+                if mode == "auto":
+                    method = "closed form" if computed else "fitted"
+                    auto_choices.append(
+                        f"| {a} | {db} | {method} | {fit['K']} | {fit['r_database']} |"
+                    )
             if not counts.exists():
                 reason = "not measured (not started)"
                 if text:
@@ -92,8 +114,6 @@ for mode in ["check", *flags, "default"]:
                         if not line
                         else "not measured (search incomplete)"
                     )
-                    if "computed now:" in text:
-                        reason = "not measured (computed constants, no fitted now line)"
                 elif desc:
                     reason = "not measured (stopped after first index)"
                 detail = next(
@@ -131,6 +151,10 @@ for mode in ["check", *flags, "default"]:
                 desc.append(reason)
                 continue
             assert line
+            if computed:
+                search = (root / f"{stem}.search.log").read_text()
+                assert "stored in the index: closed form" in search, stem
+                assert choice[0] in search, stem
             tab = list(csv.reader(counts.open()))
             assert len(tab) == 20 and len({(r[0], r[1]) for r in tab}) == 20
             for cutoff, g, n, f, e, v in tab:
@@ -191,22 +215,24 @@ The baseline used every eighth yeast protein (759 queries) shuffled with `shuffl
 The control used every eighth E. coli length (551 queries) with independently drawn residues, seed 1 for queries and seed 2 for the database.
 The two columns give found over expected at E ≤ 10 with counts in parentheses.
 All cutoffs and lengths are in `part_b_found_over_expected.csv` with the same count columns as the December 25 table.
-The fitted constants come from `part_b_fitted_constants.csv`, columns `K` and `r_database`.
+The constants used for each search come from `part_b_fitted_constants.csv`, columns `K` and `r_database`.
 The diagnostic column of `part_b_not_run.csv` records index messages.
-A missing fit ends that alphabet under the requested rule, including when the automatic method computes constants directly.
+Both fitted and computed constants support a search. A missing calibration stops that setting.
 
 The search area by score length used `{flags['area']['commit'][:8]}` with `--ka-area score-length`.
 It counts starting positions where the expected length of a chance match fits.
 The fit with the search's k-mer filter used `{flags['filter']['commit'][:8]}` with `--ka-min-shared-kmers 2`.
 It requires two shared k-mers during calibration as well as during the search.
-For automatic protein20 the index reported computed constants instead of a fitted line.
-This stops the search under the specified measurement rule.
+For computed constants the fit range and residual columns are empty. The pair counts are measured.
 
 | Alphabet | k | Search | Shuffled yeast | Random E. coli |
 |---|---:|---|---|---|""",
         file=out,
     )
     print(*status, sep="\n", file=out)
+    print("\n### Constants chosen by the automatic method\n", file=out)
+    print("| Alphabet | Database | Method | K | r |\n|---|---|---|---:|---:|", file=out)
+    print(*auto_choices, sep="\n", file=out)
 with open("tables/part_b_status.md", "a") as out:
     print(
         """
