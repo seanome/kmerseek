@@ -8125,6 +8125,17 @@ mod ka_calibration_tests {
         check_calibration_bins_match_search_one(2)
     }
 
+    /// One region the fit counts, and how many k-mers its pair shares.
+    #[derive(Debug, Clone, PartialEq, PartialOrd)]
+    struct CountedRegion {
+        query_md5: String,
+        target_md5: String,
+        query_start: u32,
+        target_start: u32,
+        score_in_bins: f64,
+        shared_kmers: usize,
+    }
+
     /// With fit filter 2 the fit counts exactly the regions it counts with 1, less those of
     /// the pairs that share a single k-mer. The queries are real proteins, 125 Swiss-Prot
     /// entries annotated as ribonucleases, which come from many unrelated families.
@@ -8142,9 +8153,9 @@ mod ka_calibration_tests {
         });
         let (queries, _) = searcher.calibration_queries(DecoyNull::Database, 125, 1, 1)?;
 
-        // Every region of every pair the fit compares: who, where, its score in bins, and how
-        // many k-mers the pair shares, counted here from the two sketches.
-        let regions = |fit_min: usize| -> Result<Vec<(String, String, u32, u32, f64, usize)>> {
+        // Every region of every pair the fit compares. The pair's shared k-mers are counted
+        // here from the two sketches.
+        let regions = |fit_min: usize| -> Result<Vec<CountedRegion>> {
             let filters = ProteinSearcher::calibration_filters(fit_min);
             let mut found = Vec::new();
             for (source_md5, query) in &queries {
@@ -8160,14 +8171,14 @@ mod ka_calibration_tests {
                     let target = searcher.target_sketch(&pair.target_md5)?.unwrap();
                     let shared = prepared.mins.intersection(&target.mins_as_set()).count();
                     for r in &pair.matched_regions {
-                        found.push((
-                            source_md5.clone(),
-                            pair.target_md5.clone(),
-                            r.start,
-                            r.target_start,
-                            r.ka_bits * std::f64::consts::LN_2 / BIN_WIDTH,
-                            shared,
-                        ));
+                        found.push(CountedRegion {
+                            query_md5: source_md5.clone(),
+                            target_md5: pair.target_md5.clone(),
+                            query_start: r.start,
+                            target_start: r.target_start,
+                            score_in_bins: r.ka_bits * std::f64::consts::LN_2 / BIN_WIDTH,
+                            shared_kmers: shared,
+                        });
                     }
                 }
             }
@@ -8176,14 +8187,14 @@ mod ka_calibration_tests {
         };
         let one = regions(1)?;
         let mut expected = one.clone();
-        expected.retain(|region| region.5 >= 2);
+        expected.retain(|region| region.shared_kmers >= 2);
         let two = regions(2)?;
         println!("fit filter 1: {} regions, fit filter 2: {}", one.len(), two.len());
         assert_eq!((one.len(), two.len()), (25_204, 23_290));
         assert_eq!(two, expected);
 
         for (fit_min, regions) in [(1, one), (2, two)] {
-            let bins: ScoreBins = regions.iter().map(|region| region.4).collect();
+            let bins: ScoreBins = regions.iter().map(|region| region.score_in_bins).collect();
             assert_eq!(searcher.calibration_bins(&queries, fit_min), bins, "{fit_min}");
         }
         Ok(())

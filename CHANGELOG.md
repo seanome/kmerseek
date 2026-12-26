@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The fit of K and r_database counts only pairs that share as many k-mers as a search needs, 2 by default (`--ka-min-shared-kmers` on `kmerseek index` and `kmerseek calibrate`; stored in the index). It counted pairs sharing 1, which a search drops, so E-values came out slightly too high. New indexes give slightly lower E-values; `kmerseek search` says so when its `--min-shared-kmers` is not the number the index was fitted with.
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

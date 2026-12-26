@@ -125,8 +125,10 @@ not n₁ / n₂.
 How the fit works:
 
 1. Take 200 sequences from the database itself (`--ka-queries`, `--ka-seed`) and search
-   each against the whole index exactly as a user's query would be searched (C = 2, X = 8,
-   every filter off). Hits of a sequence on its own database entry are dropped.
+   each against the whole index exactly as a user's query would be searched (C = 2, X = 8).
+   A pair counts only if it shares at least 2 k-mers, the number a search needs to report
+   it (`--ka-min-shared-kmers`; see "Which pairs the fit counts" below); every other filter
+   is off. Hits of a sequence on its own database entry are dropped.
 2. For every region of every pair, compute x = λ_pair × S: the region's raw score in the
    pair's own units, in nats, so a region at x = 15 is as rare as e^(−15) under the
    independent-positions model.
@@ -148,6 +150,27 @@ How the fit works:
    that difference is flat. Counts have noise of about the square root of the count. The
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
+
+### Which pairs the fit counts: `--ka-min-shared-kmers`
+
+A search reports a pair of proteins only if they share at least `--min-shared-kmers` k-mers,
+2 by default. K says how many chance regions to expect, so the fit has to count the same
+pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer, and E-values came out
+slightly too high.
+
+`kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
+the stored number unless it is given another. A search that makes its own fit uses its own
+`--min-shared-kmers`. When a search uses a stored fit made with another number, its log says
+which way the E-values are off:
+
+| the search needs | the fit counted pairs sharing | E-values are |
+|---|---|---|
+| fewer k-mers | more | too low: chance hits look better than they are |
+| the same number | the same number | as fitted |
+| more k-mers | fewer | too high |
+
+An index made by kmerseek 0.6.1 or earlier stores no number and reads as 1. The curves and
+constants on this page were fitted on pairs sharing 1 k-mer.
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
