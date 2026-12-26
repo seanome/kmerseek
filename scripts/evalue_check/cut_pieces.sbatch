@@ -22,7 +22,7 @@ cd "$L_SCRATCH_JOB"
 python3 "$SCRIPTS/cut_pieces.py" --queries "$Q/ecoli.sub8.shuffled.fasta" \
     --source-queries "$Q/ecoli.sub8.fasta" --out . | tee "$OUT/queries.txt"
 "$BIN" index --input "$Q/ecoli.fasta" --output ecoli.db "${setting[@]}" \
-    "${index_args[@]}" 2> "$OUT/index.log"
+    ${index_args[@]+"${index_args[@]}"} 2> "$OUT/index.log"
 for kind in whole pieces; do
     "$BIN" search --query $kind.fasta --target ecoli.db "${setting[@]}" --max-evalue 100 \
         --chain-max-gap 0 --chain-max-shift 0 --output $kind.csv 2> "$OUT/$kind.log"
