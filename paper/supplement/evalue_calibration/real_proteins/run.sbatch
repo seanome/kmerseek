@@ -26,13 +26,15 @@ search() {
     local q=$1 db=$2 labels=()
     "$BIN" search --query "queries/$q.fasta" --target "$tmp/$db.db" --alphabet "$A" --ksize "$K" \
         --min-shared-kmers 2 --max-evalue 100 --chain-max-gap 0 --chain-max-shift 0 \
-        --output "$tmp/hits.csv" 2> "$out/search.$q.on.$db.log"
+        --output "$tmp/hits.csv" 2> "$out/search.$q.on.$db.log" ||
+        { echo "search $q on $db" >> "$out/failed"; return 0; }
     if [ "${3:-}" = real ]; then
         labels=(--query-labels "labels/${q%%.*}.labels.tsv" --target-labels "labels/$db.labels.tsv"
                 --database "queries/$db.fasta")
     fi
     python3 scripts/found_over_expected.py --hits "$tmp/hits.csv" --queries "queries/$q.fasta" \
-        ${labels[@]+"${labels[@]}"} > "$out/$q.on.$db.tsv"
+        ${labels[@]+"${labels[@]}"} > "$out/$q.on.$db.tsv" 2> "$out/count.$q.on.$db.log" ||
+        { echo "count $q on $db" >> "$out/failed"; rm -f "$out/$q.on.$db.tsv"; }
 }
 search yeast.sub8 ecoli real
 search ecoli.sub8 yeast real
