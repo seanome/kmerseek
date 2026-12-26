@@ -9,6 +9,7 @@ copy of E. coli, each with `--ka-seed` 1 to 4, and once more on two halves of ea
 | `fits.tsv` | one index: the fit on all proteins, on each half, and whether it warned |
 | `warned.tsv` | one setting and database: how many of the four seeds warned |
 | `seeds.tsv` | one setting and database: how far apart the four fits' E-values are |
+| `fits_uniref50_k.tsv`, `warned_uniref50_k.tsv` | the first two tables at each alphabet's UniRef50 k-mer size (last section) |
 | `checks.tsv` | chance pairs found over pairs expected, `--ka-seed` 1, with this change |
 | `windows.tsv` | one setting and database: the scores each seed's fit was read at, and how far apart the four are when all are read at the same scores |
 | `split_halves.tsv` | one index: how often it would warn if its halves differed by counting noise alone (1,000 random splits) |
@@ -53,6 +54,28 @@ Reading every fit at x = 12 to 15.5 is a test, not a proposed fix. It brings the
 five of the six HP and gbmr4 rows, but on yeast HP gets worse (1.20 to 1.28 at E = 1). The window
 was picked by looking at these same counts, and whether its E-values are closer to the chance
 pairs found was not tested. protein20 was left out: its bins do not fall on a line.
+
+## At the UniRef50 k-mer sizes
+
+E-value tests now use, for each alphabet, the smallest k at which at least one possible k-mer is
+absent from UniRef50: 29 for HP (`hp_lehninger2`), 10 for gbmr4, 6 for protein20. Everything
+above and the other tables use k = 15, 10 and 5.
+
+| Setting | E. coli | yeast | random E. coli |
+|---|---|---|---|
+| HP, k = 29 | no fit in 4 of 4 | no fit in 4 of 4 | no fit in 4 of 4 |
+| gbmr4, k = 10 | warned in 0 of 4 | warned in 1 of 4 | warned in 0 of 4 |
+| protein20, k = 6 | half-fit failed, with a warning, in 4 of 4 | warned in 4 of 4 | no fit in 4 of 4 |
+
+- **gbmr4 is unchanged**, and so is the section above: its size was already 10.
+- **HP cannot be fitted here.** 200 E. coli proteins give 358 to 417 matched regions at k = 29,
+  against 1.8 to 1.9 million at k = 15. The fit needs four score bins with 30 regions each. The
+  index log says so and stores nothing, so there are no halves to compare. These sizes suit a
+  database as large as UniRef50; E. coli has 4,403 proteins.
+- **protein20 still warns on every index it fits.** Its yeast slopes run from 0.008 to 0.461.
+
+kmerseek 0.6.1 and this change agree at these sizes too: the same 16 fits refused, and the
+other 8 fit CSVs of HP and protein20 identical byte for byte.
 
 `scripts/evalue_check/README.md` says how the jobs run. The kmerseek build is commit 9b4b231,
 the "before" build is commit 84cda78 (0.6.1).

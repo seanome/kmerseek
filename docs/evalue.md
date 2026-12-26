@@ -159,7 +159,9 @@ fit. Both limits are starting values, the same for every alphabet. The half-fits
 in the index. No E-value uses them, and `kmerseek search` does not print them.
 
 An index without a warning can still have an uncertain fit. In 24 indexes of E. coli and yeast
-(three alphabets, four `--ka-seed` values), 11 warned, 8 of them protein20. gbmr4 on E. coli
+(HP k = 15, gbmr4 k = 10 and protein20 k = 5, four `--ka-seed` values each), 11 warned, 8 of
+them protein20. At HP k = 29 neither proteome has enough matched regions for a fit, so there is
+nothing to check. gbmr4 on E. coli
 never warned, while the E-values of its four fits are up to 1.75 times apart at E = 1. The
 four fits were read at different scores, three of them where real sequences give 1.27 times
 the regions of their shuffled copies, probably from relatives. Those extra regions lower the
