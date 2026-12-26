@@ -157,7 +157,7 @@ def main():
          f"E-values promise at E ≤ 10 and {a.r('HP, 1. default, E ≤ 1')} at E ≤ 1.",
          f"The rule `pair` brings HP to {a.r('HP, 4. the rule `pair`, E ≤ 10', 'pair')}, but "
          "Figure S4 shows why it cannot be used.",
-         "None of the three new calibrations brings HP nearer to 1 at E ≤ 10: they read "
+         "The three new calibrations hardly move HP at E ≤ 10: they read "
          + ", ".join(a.r(f"HP, {n}. {name}, E ≤ 10", mark) for n, name, mark in NEW.values())
          + f", and the default on the same new shuffled queries reads {hp_base:.2f}.",
          f"Of the {len(base)} other alphabets that could be measured, {len(low)} are below 0.8 at "

@@ -40,7 +40,7 @@
 
 **What to see**
 
-HP with the default calibration finds 0.69 of the pairs its E-values promise at E ≤ 10 and 0.66 at E ≤ 1. The rule `pair` brings HP to 0.98, but Figure S4 shows why it cannot be used. None of the three new calibrations brings HP nearer to 1 at E ≤ 10: they read 0.67, 0.66, 0.68, and the default on the same new shuffled queries reads 0.67. Of the 14 other alphabets that could be measured, 12 are below 0.8 at E ≤ 10; the lowest are `polarity4` (0.00), `gbmr7` (0.00), `funcgroups8` (0.11).
+HP with the default calibration finds 0.69 of the pairs its E-values promise at E ≤ 10 and 0.66 at E ≤ 1. The rule `pair` brings HP to 0.98, but Figure S4 shows why it cannot be used. The three new calibrations hardly move HP at E ≤ 10: they read 0.67, 0.66, 0.68, and the default on the same new shuffled queries reads 0.67. Of the 14 other alphabets that could be measured, 12 are below 0.8 at E ≤ 10; the lowest are `polarity4` (0.00), `gbmr7` (0.00), `funcgroups8` (0.11).
 
 **Measured or computed, and from which table**
 
