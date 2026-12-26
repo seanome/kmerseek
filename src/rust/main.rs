@@ -151,7 +151,8 @@ enum Commands {
         /// which is too many for a short query, since a region cannot start where it no longer
         /// fits, and makes its E-values too high. `score-length`: only the pairs where a region
         /// of the mean length of chance regions with the same score fits. Default: the
-        /// alphabet's own, `score-length` unless its calibration says otherwise. Stored in the
+        /// alphabet's own: `residues` for `hp_lehninger2` and `gbmr4`, where `score-length` made
+        /// the E-values of queries under 150 residues too low, else `score-length`. Stored in the
         /// index with the fit and printed; a search uses the count of the fit it uses. Not
         /// stored with --ka-queries 0, which makes no fit.
         #[arg(long, value_enum)]

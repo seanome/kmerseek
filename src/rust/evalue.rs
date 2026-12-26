@@ -90,8 +90,17 @@ pub struct CalibrationDefaults {
 
 /// The calibration defaults of `alphabet`, the index's moltype, e.g. `hp_lehninger2`. The
 /// only place that names an alphabet; one that is not named gets the general default.
-pub fn calibration_defaults(_alphabet: &str) -> CalibrationDefaults {
-    CalibrationDefaults { area: KaArea::ScoreLength }
+///
+/// `hp_lehninger2` (k = 15) and `gbmr4` (k = 10) count `residues`: on E. coli, `score-length`
+/// gave shuffled queries under 150 residues 31 and 5 times the pairs that E <= 0.1 promises.
+/// Its places run out when `EllTable::ell` is longer than the query. `docs/evalue.md`,
+/// "Where a chance region can start", has the counts.
+pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
+    let area = match alphabet {
+        "hp_lehninger2" | "gbmr4" => KaArea::Residues,
+        _ => KaArea::ScoreLength,
+    };
+    CalibrationDefaults { area }
 }
 
 /// Places where a region of `ell` residues could start between a query of `m` residues and
@@ -1385,6 +1394,14 @@ mod tests {
     /// (m - ell + 1)+ x sum of (n_t - ell + 1)+ by hand, for a query of 120 residues against
     /// sequences of 100, 50 and 10. At ell = 20 the 10-residue sequence holds no region:
     /// 101 x (81 + 31 + 0). At ell = 1 it is m n. A region of 45 fits in no query of 30.
+    #[test]
+    fn calibration_defaults_by_alphabet() {
+        let area = |alphabet| calibration_defaults(alphabet).area;
+        assert_eq!(area("hp_lehninger2"), KaArea::Residues);
+        assert_eq!(area("gbmr4"), KaArea::Residues);
+        assert_eq!(area("protein20"), KaArea::ScoreLength);
+    }
+
     #[test]
     fn search_area_by_hand() {
         let lengths = [(10, 1), (50, 1), (100, 1)];

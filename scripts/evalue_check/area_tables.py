@@ -12,7 +12,6 @@ import csv
 from fractions import Fraction
 from pathlib import Path
 
-DATABASES = ("ecoli", "yeast")
 AREAS = ("residues", "score-length")
 KINDS = {
     "ecoli": (
@@ -51,7 +50,7 @@ def folder(after, alphabet, area, file):
 
 
 def before_after(args, alphabet):
-    for database in DATABASES:
+    for database in args.databases:
         for kind, file, label in KINDS[database]:
             old = counts(args.before / alphabet / file, label)
             area = args.chosen[alphabet]
@@ -67,7 +66,7 @@ def before_after(args, alphabet):
 
 def options(args, alphabet):
     for area in AREAS:
-        for database in DATABASES:
+        for database in args.databases:
             for kind, file, label in KINDS[database]:
                 rows = counts(folder(args.after, alphabet, area, file) / file, label)
                 for key, row in rows.items():
@@ -78,7 +77,7 @@ def options(args, alphabet):
 
 def fit_rows(args, alphabet, area):
     """(database, rows of its fit CSV) for the real and the random databases."""
-    for database in (d + end for d in DATABASES for end in ("", ".random_db")):
+    for database in (d + end for d in args.databases for end in ("", ".random_db")):
         path = args.after / f"{alphabet}.{area}.{database}" / f"{database}.fit.csv"
         with open(path, newline="") as f:
             yield database, list(csv.DictReader(f))
@@ -124,6 +123,7 @@ def main():
     for name in ("--before", "--after", "--out"):
         parser.add_argument(name, required=True, type=Path)
     parser.add_argument("--alphabets", nargs="+", default=["hp_lehninger2", "gbmr4"])
+    parser.add_argument("--databases", nargs="+", default=["ecoli", "yeast"], choices=KINDS)
     parser.add_argument("--chosen", nargs="*", default=[], metavar="ALPHABET=AREA")
     args = parser.parse_args()
     given = dict(c.split("=") for c in args.chosen)

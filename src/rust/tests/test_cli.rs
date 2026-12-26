@@ -2074,8 +2074,11 @@ fn ka_area_flag_only_on_index_and_calibrate() -> Result<(), Box<dyn std::error::
     let temp_dir = tempdir()?;
     let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
     let index_path = index_path.to_str().unwrap();
-    // The default for a new index.
+    // The default of hp_lehninger2, then the count asked for.
     index_first25(index_path, &[])
+        .stderr(predicate::str::contains("  Search area: residues (E-values count"));
+    let by_length = temp_dir.path().join("score_length.db");
+    index_first25(by_length.to_str().unwrap(), &["--ka-area", "score-length"])
         .stderr(predicate::str::contains("  Search area: score-length (E-values count the"));
     search_ced9(index_path, &out, &["--ka-area", "score-length"])
         .failure()
@@ -2088,6 +2091,7 @@ fn ka_area_flag_only_on_index_and_calibrate() -> Result<(), Box<dyn std::error::
             .success()
     };
     let (by_length, residues) = ("  Search area: score-length (", "  Search area: residues (");
+    calibrate(&["--ka-area", "score-length"]).stderr(predicate::str::contains(by_length));
     calibrate(&[]).stderr(predicate::str::contains(by_length));
     calibrate(&["--ka-area", "residues"]).stderr(predicate::str::contains(residues));
     calibrate(&[]).stderr(predicate::str::contains(residues));
@@ -2146,7 +2150,10 @@ fn survival_csv_of_a_score_length_fit() -> Result<(), Box<dyn std::error::Error>
     let temp_dir = tempdir()?;
     let (index_path, csv_path) = (temp_dir.path().join("t.db"), temp_dir.path().join("fit.csv"));
     let extra = ["--ka-null", "shuffled", "--ka-survival-out", csv_path.to_str().unwrap()];
-    index_first25(index_path.to_str().unwrap(), &extra);
+    index_first25(
+        index_path.to_str().unwrap(),
+        &[&extra[..], &["--ka-area", "score-length"]].concat(),
+    );
     let mut reader = csv::Reader::from_path(&csv_path)?;
     let header = reader.headers()?.clone();
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
