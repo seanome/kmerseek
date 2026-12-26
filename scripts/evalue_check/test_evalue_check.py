@@ -2,6 +2,7 @@
 ribonuclease test proteins of tests/testdata/fasta."""
 
 import gzip
+import math
 import subprocess
 import sys
 from collections import Counter
@@ -14,6 +15,7 @@ sys.path.insert(0, str(HERE))
 
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
+import step_average  # noqa: E402
 
 FASTA = (
     HERE.parents[1]
@@ -127,3 +129,22 @@ def test_command_line(proteins, tmp_path):
         capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
     assert "all\t1.0\tpooled\t4\t3\t4.0000\t0.7500" in out.splitlines()
+
+
+@pytest.mark.parametrize("step", [0.4, 2.1, 2.8])
+@pytest.mark.parametrize("offset", [0.0, 0.3, 0.8])
+def test_step_reading_of_correct_evalues_is_what_the_formula_gives(step, offset):
+    """Scores a step apart with exactly E x 20,000 pairs at or below each possible E-value."""
+    evalues = []
+    for i in reversed(range(60)):
+        evalue = math.exp(-step * (i + offset))
+        evalues += [evalue] * (round(evalue * 20_000) - len(evalues))
+    average, correct, _ = step_average.step_reading(evalues, 20_000, step)
+    assert average / correct == pytest.approx(1, abs=0.01)
+
+
+def test_step_of_reads_both_kinds_of_log():
+    fitted = "r_database 0.914 per nat of lambda S (1 = closed form holds; closed form 0.460 at the"
+    assert step_average.step_of(fitted) == pytest.approx(0.914 * 0.460)
+    closed = "K 0.9282, r_database 1.000 (stored in the index: closed-form lambda 2.786 at the"
+    assert step_average.step_of(closed) == pytest.approx(2.786)

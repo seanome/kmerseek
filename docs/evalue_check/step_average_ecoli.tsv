@@ -1,0 +1,100 @@
+setting	query_kind	step	pairs	average	correct	ratio
+mmseqs12.region-scaled.closed-form.plain	random on random	2.116	155	0.254	0.416	0.612
+mmseqs12.region-scaled.closed-form.plain	shuffled yeast	2.122	243	0.325	0.415	0.783
+mmseqs12.region-scaled.closed-form.plain	reversed yeast	2.122	290	0.428	0.415	1.033
+mmseqs12.region-scaled.closed-form.masked	random on random	2.116	135	0.220	0.416	0.529
+mmseqs12.region-scaled.closed-form.masked	shuffled yeast	2.122	215	0.295	0.415	0.710
+mmseqs12.region-scaled.closed-form.masked	reversed yeast	2.122	190	0.243	0.415	0.585
+mmseqs12.region-scaled.fitted.plain	random on random	1.511	371	0.477	0.516	0.925
+mmseqs12.region-scaled.fitted.plain	shuffled yeast	2.232	742	1.021	0.400	2.552
+mmseqs12.region-scaled.fitted.plain	reversed yeast	2.232	928	1.211	0.400	3.028
+mmseqs12.region-scaled.fitted.masked	random on random	1.494	380	0.476	0.519	0.918
+mmseqs12.region-scaled.fitted.masked	shuffled yeast	2.273	826	1.172	0.395	2.970
+mmseqs12.region-scaled.fitted.masked	reversed yeast	2.273	881	1.054	0.395	2.672
+hsdm17.region-scaled.closed-form.plain	random on random	2.258	182	0.328	0.397	0.828
+hsdm17.region-scaled.closed-form.plain	shuffled yeast	2.273	211	0.253	0.395	0.641
+hsdm17.region-scaled.closed-form.plain	reversed yeast	2.273	299	0.410	0.395	1.040
+hsdm17.region-scaled.closed-form.masked	random on random	2.258	151	0.279	0.397	0.702
+hsdm17.region-scaled.closed-form.masked	shuffled yeast	2.273	156	0.198	0.395	0.501
+hsdm17.region-scaled.closed-form.masked	reversed yeast	2.273	188	0.240	0.395	0.607
+hsdm17.region-scaled.fitted.plain	random on random	2.355	548	1.121	0.384	2.917
+hsdm17.region-scaled.fitted.plain	shuffled yeast	2.139	408	0.494	0.412	1.198
+hsdm17.region-scaled.fitted.plain	reversed yeast	2.139	534	0.734	0.412	1.779
+hsdm17.region-scaled.fitted.masked	random on random	2.292	503	0.965	0.392	2.459
+hsdm17.region-scaled.fitted.masked	shuffled yeast	2.148	435	0.515	0.411	1.253
+hsdm17.region-scaled.fitted.masked	reversed yeast	2.148	480	0.596	0.411	1.450
+wass14.region-scaled.closed-form.plain	random on random	2.355	138	0.250	0.384	0.651
+wass14.region-scaled.closed-form.plain	shuffled yeast	2.363	207	0.289	0.383	0.755
+wass14.region-scaled.closed-form.plain	reversed yeast	2.363	280	0.409	0.383	1.067
+wass14.region-scaled.closed-form.masked	random on random	2.355	127	0.236	0.384	0.614
+wass14.region-scaled.closed-form.masked	shuffled yeast	2.363	174	0.243	0.383	0.633
+wass14.region-scaled.closed-form.masked	reversed yeast	2.363	227	0.338	0.383	0.881
+wass14.region-scaled.fitted.plain	random on random	1.804	765	0.943	0.463	2.037
+wass14.region-scaled.fitted.plain	shuffled yeast	2.143	435	0.499	0.412	1.211
+wass14.region-scaled.fitted.plain	reversed yeast	2.143	543	0.684	0.412	1.660
+wass14.region-scaled.fitted.masked	random on random	2.079	778	1.071	0.421	2.546
+wass14.region-scaled.fitted.masked	shuffled yeast	1.576	208	0.186	0.503	0.370
+wass14.region-scaled.fitted.masked	reversed yeast	1.576	269	0.260	0.503	0.518
+massspec18.region-scaled.closed-form.plain	random on random	2.540	185	0.297	0.363	0.820
+massspec18.region-scaled.closed-form.plain	shuffled yeast	2.555	229	0.254	0.361	0.705
+massspec18.region-scaled.closed-form.plain	reversed yeast	2.555	296	0.372	0.361	1.029
+massspec18.region-scaled.closed-form.masked	random on random	2.540	161	0.257	0.363	0.709
+massspec18.region-scaled.closed-form.masked	shuffled yeast	2.555	201	0.214	0.361	0.593
+massspec18.region-scaled.closed-form.masked	reversed yeast	2.555	228	0.263	0.361	0.730
+massspec18.region-scaled.fitted.plain	random on random	1.869	346	0.448	0.452	0.990
+massspec18.region-scaled.fitted.plain	shuffled yeast	2.563	560	0.716	0.360	1.987
+massspec18.region-scaled.fitted.plain	reversed yeast	2.563	712	0.957	0.360	2.657
+massspec18.region-scaled.fitted.masked	random on random	1.864	358	0.461	0.453	1.018
+massspec18.region-scaled.fitted.masked	shuffled yeast	2.568	580	0.780	0.360	2.169
+massspec18.region-scaled.fitted.masked	reversed yeast	2.568	666	0.907	0.360	2.523
+uniprot18.region-scaled.closed-form.plain	random on random	2.634	156	0.288	0.352	0.816
+uniprot18.region-scaled.closed-form.plain	shuffled yeast	2.637	233	0.270	0.352	0.768
+uniprot18.region-scaled.closed-form.plain	reversed yeast	2.637	289	0.453	0.352	1.287
+uniprot18.region-scaled.closed-form.masked	random on random	2.634	139	0.248	0.352	0.703
+uniprot18.region-scaled.closed-form.masked	shuffled yeast	2.637	190	0.218	0.352	0.618
+uniprot18.region-scaled.closed-form.masked	reversed yeast	2.637	228	0.369	0.352	1.049
+uniprot18.region-scaled.fitted.plain	random on random	1.180	33	0.049	0.587	0.083
+uniprot18.region-scaled.fitted.plain	shuffled yeast	2.455	487	0.617	0.372	1.657
+uniprot18.region-scaled.fitted.plain	reversed yeast	2.455	552	0.849	0.372	2.280
+uniprot18.region-scaled.fitted.masked	random on random	1.185	35	0.048	0.586	0.083
+uniprot18.region-scaled.fitted.masked	shuffled yeast	2.437	520	0.630	0.375	1.682
+uniprot18.region-scaled.fitted.masked	reversed yeast	2.437	561	0.826	0.375	2.207
+protein20.region-scaled.closed-form.plain	random on random	2.785	176	0.343	0.337	1.018
+protein20.region-scaled.closed-form.plain	shuffled yeast	2.786	222	0.305	0.337	0.907
+protein20.region-scaled.closed-form.plain	reversed yeast	2.786	270	0.460	0.337	1.364
+protein20.region-scaled.closed-form.masked	random on random	2.785	161	0.322	0.337	0.955
+protein20.region-scaled.closed-form.masked	shuffled yeast	2.786	188	0.273	0.337	0.809
+protein20.region-scaled.closed-form.masked	reversed yeast	2.786	212	0.352	0.337	1.047
+protein20.region-scaled.fitted.plain	random on random	1.117	64	0.060	0.602	0.100
+protein20.region-scaled.fitted.plain	shuffled yeast	1.925	195	0.182	0.444	0.411
+protein20.region-scaled.fitted.plain	reversed yeast	1.925	253	0.282	0.444	0.635
+protein20.region-scaled.fitted.masked	random on random	1.103	77	0.069	0.606	0.115
+protein20.region-scaled.fitted.masked	shuffled yeast	1.000	17	0.009	0.632	0.015
+protein20.region-scaled.fitted.masked	reversed yeast	1.000	29	0.018	0.632	0.029
+hp_lehninger2.region-scaled.fitted.plain	random on random	0.410	567	1.059	0.820	1.291
+hp_lehninger2.region-scaled.fitted.plain	shuffled yeast	0.420	633	0.839	0.816	1.027
+hp_lehninger2.region-scaled.fitted.plain	reversed yeast	0.420	767	1.015	0.816	1.243
+sdm12.region-length-scaled.fitted.masked	random on random	1.971	534	0.940	0.437	2.152
+sdm12.region-length-scaled.fitted.masked	shuffled yeast	1.942	618	0.737	0.441	1.671
+sdm12.region-length-scaled.fitted.masked	reversed yeast	1.942	633	0.772	0.441	1.749
+dayhoff6.region-scaled.fitted.plain	random on random	1.352	521	0.924	0.548	1.685
+dayhoff6.region-scaled.fitted.plain	shuffled yeast	1.294	547	0.723	0.561	1.288
+dayhoff6.region-scaled.fitted.plain	reversed yeast	1.294	569	0.709	0.561	1.264
+wwmj5.region-scaled.fitted.plain	random on random	1.320	516	0.932	0.555	1.679
+wwmj5.region-scaled.fitted.plain	shuffled yeast	1.222	511	0.651	0.577	1.127
+wwmj5.region-scaled.fitted.plain	reversed yeast	1.222	566	0.738	0.577	1.278
+aro_hyd_arg_chg_pol5.region-scaled.fitted.masked	random on random	1.078	452	0.889	0.612	1.453
+aro_hyd_arg_chg_pol5.region-scaled.fitted.masked	shuffled yeast	1.067	593	0.786	0.615	1.278
+aro_hyd_arg_chg_pol5.region-scaled.fitted.masked	reversed yeast	1.067	586	0.765	0.615	1.244
+aro_hyd_chg_pol4.region-length-scaled.fitted.masked	random on random	1.034	492	0.884	0.623	1.417
+aro_hyd_chg_pol4.region-length-scaled.fitted.masked	shuffled yeast	1.042	596	0.786	0.621	1.266
+aro_hyd_chg_pol4.region-length-scaled.fitted.masked	reversed yeast	1.042	629	0.894	0.621	1.440
+funcgroups8.region-scaled.fitted.masked	random on random	1.393	452	0.860	0.540	1.593
+funcgroups8.region-scaled.fitted.masked	shuffled yeast	1.413	649	0.808	0.535	1.508
+funcgroups8.region-scaled.fitted.masked	reversed yeast	1.413	754	0.968	0.535	1.808
+gbmr4.region-scaled.fitted.masked	random on random	0.649	603	1.071	0.736	1.456
+gbmr4.region-scaled.fitted.masked	shuffled yeast	0.590	571	0.732	0.755	0.969
+gbmr4.region-scaled.fitted.masked	reversed yeast	0.590	593	0.777	0.755	1.028
+polarity4.region-scaled.closed-form.plain	random on random	0.889	556	1.056	0.662	1.595
+polarity4.region-scaled.closed-form.plain	shuffled yeast	0.899	576	0.838	0.660	1.270
+polarity4.region-scaled.closed-form.plain	reversed yeast	0.899	740	1.059	0.660	1.605
