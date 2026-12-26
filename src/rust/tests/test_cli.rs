@@ -2056,14 +2056,11 @@ fn test_cli_index_stores_half_fits_that_change_no_evalue() -> Result<(), Box<dyn
     let log = String::from_utf8(log.get_output().stderr.clone())?;
     println!("{log}");
     assert!(log.contains("Fit on two halves of the calibration proteins: half A K "), "{log}");
-    let stored = verdict("hp.db")?;
-    assert_ne!(stored, HalvesDisagree::NotComputed);
-    assert!(log.contains(&format!("halves_disagree {stored}")), "{log}");
-    assert_eq!(
-        log.contains("WARNING: the two half-fits disagree"),
-        stored == HalvesDisagree::Yes,
-        "{log}"
-    );
+    // Half A's E-value is 0.84 of half B's at x 12.04 and the slopes are 0.024 apart, both
+    // inside the limits (0.80 to 1.25, and 0.10).
+    assert!(log.contains("r_database gap 0.0241; halves_disagree no"), "{log}");
+    assert!(!log.contains("half-fits disagree"), "{log}");
+    assert_eq!(verdict("hp.db")?, HalvesDisagree::No);
 
     let mut reader = csv::Reader::from_path(&fit_csv)?;
     let header = reader.headers()?.clone();
@@ -2087,8 +2084,11 @@ fn test_cli_index_stores_half_fits_that_change_no_evalue() -> Result<(), Box<dyn
 
     index("none.db", hp, &["--ka-queries", "0"]);
     assert_eq!(verdict("none.db")?, HalvesDisagree::NotComputed);
-    index("few.db", ["--ksize", "5", "--alphabet", "protein20"], &["--ka-queries", "25"])
-        .stderr(predicate::str::contains("halves_disagree not_computed"));
+    index("few.db", ["--ksize", "5", "--alphabet", "protein20"], &["--ka-queries", "25"]).stderr(
+        predicate::str::contains(
+            "No fit on halves of the calibration proteins; halves_disagree not_computed",
+        ),
+    );
     assert_eq!(verdict("few.db")?, HalvesDisagree::NotComputed);
     Ok(())
 }

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `kmerseek index` and `kmerseek calibrate` fit K and r_database on two halves of the calibration proteins as well as on all of them, store the half-fits in the index (key `ka_halves`, or `ka_halves_<rule>`), and print a `WARNING` when the halves' E-values are more than 1.25-fold apart, their r_database more than 0.10 apart, or a half has too few regions to fit. No E-value changes, and the index format is still version 8.
+- `kmerseek index` and `kmerseek calibrate` fit K and r_database on two halves of the calibration proteins as well as on all of them, store the half-fits in the index (key `ka_halves`, or `ka_halves_<rule>`), and print a `WARNING` when the halves' E-values are more than 1.25-fold apart, their r_database more than 0.10 apart, or a half gives no fit. No E-value changes, and the index format is still version 8.
 
 ## 0.6.1
 

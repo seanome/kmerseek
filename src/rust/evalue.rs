@@ -200,9 +200,9 @@ pub struct KaHalves {
     pub full: KaParams,
     /// The score x = lambda S, in nats, the halves are compared at (`score_at_evalue_one`).
     pub x: f64,
-    /// K and r_database fitted on half A; None when half A had too few regions to fit.
+    /// K and r_database fitted on half A; None when its counts gave no fit (`fit_bins`).
     pub half_a: Option<KaParams>,
-    /// K and r_database fitted on half B; None when half B had too few regions to fit.
+    /// K and r_database fitted on half B; None when its counts gave no fit.
     pub half_b: Option<KaParams>,
     /// Half A's E-value over half B's at `x` (`halves_ratio`); None unless both were fitted.
     pub ratio: Option<f64>,
@@ -279,8 +279,9 @@ impl KaHalves {
                  --ka-queries gives each half more regions to fit."
             )),
             HalvesDisagree::NotComputed => Some(
-                "WARNING: half-fit failed: too few regions in a half to fit K and r_database, \
-                 so the stability of the fit was not checked. More --ka-queries gives each \
+                "WARNING: half-fit failed: a half has too few score bins with enough regions, \
+                 or counts that do not fall as the score rises, so the stability of the fit was \
+                 not checked. More --ka-queries, or more --ka-reference-shuffles, gives each \
                  half more regions to fit."
                     .to_string(),
             ),

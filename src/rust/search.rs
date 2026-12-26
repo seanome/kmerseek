@@ -163,6 +163,9 @@ pub struct ExtensionParams {
 
 /// The two constants of the E-value a search runs with: E = K m n e^(-lambda
 /// r_database S), lambda the closed form at the region's `pr_same`.
+///
+/// Stored in the index inside `evalue::KaHalves` with bincode, so a changed field reads an
+/// older index's half-fits as wrong numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct KaParams {
     /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
@@ -1903,7 +1906,8 @@ impl ProteinSearcher {
     /// `settings.n_queries` calibration queries if that is nonzero. Otherwise no K, with the
     /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
     /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
-    /// printed.
+    /// printed. The half-fits of a fresh fit (`KaCalibrationReport::halves`) are not returned:
+    /// only `kmerseek index` and `kmerseek calibrate` report and store them.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -8572,36 +8576,59 @@ mod ka_calibration_tests {
         Ok(())
     }
 
-    /// Half A's 13 and half B's 12 proteins each get the line and the K of their own counts
-    /// and their own residues, which add up to the 9,288 of the whole fixture.
+    /// Half A's 13 and half B's 12 proteins each get the line and the K of their own counts,
+    /// their own shuffled copies and their own residues, which add up to the 9,288 of the
+    /// whole fixture.
     #[test]
     fn half_fits_use_their_own_counts_and_residues() -> Result<()> {
-        let (_dir, mut searcher) = searcher_on_first25()?;
-        let report = searcher.calibrate_ka(shuffled_settings(2.0, 25))?;
-        let halves = report.halves.expect("a full fit has half-fits");
-        assert_eq!(halves.full, report.fitted.unwrap().ka_params());
+        for null in [DecoyNull::Database, DecoyNull::Shuffled] {
+            let (_dir, mut searcher) = searcher_on_first25()?;
+            let settings = KaCalibrationSettings {
+                null,
+                reference: DecoyNull::ShuffledDipeptide,
+                reference_shuffles: 2,
+                ..shuffled_settings(2.0, 25)
+            };
+            let report = searcher.calibrate_ka(settings)?;
+            let halves = report.halves.expect("a full fit has half-fits");
+            assert_eq!(halves.full, report.fitted.unwrap().ka_params());
 
-        searcher.extension = Some(ExtensionParams {
-            scoring: halves.scoring,
-            ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
-            chain_max_gap: 0,
-            chain_max_shift: 0,
-        });
-        let (queries, _) = searcher.calibration_queries(DecoyNull::Shuffled, 25, 1, 1)?;
-        let mut residues = Vec::new();
-        for (start, stored) in [(0, halves.half_a), (1, halves.half_b)] {
-            let half: Vec<CalibrationQuery> =
-                queries.iter().skip(start).step_by(2).cloned().collect();
-            let n: usize = half.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, str::len)).sum();
-            let fit = crate::evalue::fit_bins(&searcher.calibration_bins(&half)).unwrap();
-            let k = fit.ln_intercept.exp() / (n as f64 * 9288.0 * (1.0 - (-fit.lambda).exp()));
-            let stored = stored.expect("each half has enough regions");
-            println!("{n} residues, {stored:?}");
-            assert_relative_eq!(stored.k, k, max_relative = 1e-12);
-            assert_relative_eq!(stored.r_database, fit.lambda / BIN_WIDTH, epsilon = 1e-12);
-            residues.push(n);
+            searcher.extension = Some(ExtensionParams {
+                scoring: halves.scoring,
+                ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+                chain_max_gap: 0,
+                chain_max_shift: 0,
+            });
+            let (queries, _) = searcher.calibration_queries(null, 25, 1, 1)?;
+            let (copies, _) = searcher.calibration_queries(settings.reference, 25, 2, 1)?;
+            let mut residues = Vec::new();
+            for (start, stored) in [(0, halves.half_a), (1, halves.half_b)] {
+                let half: Vec<CalibrationQuery> =
+                    queries.iter().skip(start).step_by(2).cloned().collect();
+                let n: usize =
+                    half.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, str::len)).sum();
+                let bins = searcher.calibration_bins(&half);
+                let fit = if null == DecoyNull::Database {
+                    let own: Vec<CalibrationQuery> = copies
+                        .iter()
+                        .filter(|(md5, _)| half.iter().any(|(source, _)| source == md5))
+                        .cloned()
+                        .collect();
+                    assert_eq!(own.len(), 2 * half.len());
+                    crate::evalue::fit_bins_with_reference(&bins, &searcher.calibration_bins(&own))
+                } else {
+                    crate::evalue::fit_bins(&bins)
+                };
+                let fit = fit.expect("each half has enough regions");
+                let k = fit.ln_intercept.exp() / (n as f64 * 9288.0 * (1.0 - (-fit.lambda).exp()));
+                let stored = stored.expect("each half has enough regions");
+                println!("{null}: {n} residues, {stored:?}");
+                assert_relative_eq!(stored.k, k, max_relative = 1e-12);
+                assert_relative_eq!(stored.r_database, fit.lambda / BIN_WIDTH, epsilon = 1e-12);
+                residues.push(n);
+            }
+            assert_eq!(residues.iter().sum::<usize>(), 9288);
         }
-        assert_eq!(residues.iter().sum::<usize>(), 9288);
         Ok(())
     }
 }

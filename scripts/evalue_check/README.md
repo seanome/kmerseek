@@ -10,6 +10,8 @@ low, so a chance hit looks better than it is.
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
+| `fit_stability.sbatch` | fits one kmerseek setting on four draws of calibration proteins, before and after a change |
+| `fit_stability_table.py` | tables of those fits, of how often the two halves disagree, and of two `run_checks.sbatch` folders side by side |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

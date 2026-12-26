@@ -153,9 +153,10 @@ How the fit works:
 proteins were drawn. They fit K and r_database again on two halves of the draw, the proteins
 at even and at odd positions of the list, and divide half A's E-value by half B's at the
 score where the full fit gives E = 1 to a query of mean length. The log prints both
-half-fits and this ratio, and starts a line with `WARNING` when the E-values are more than
-1.25-fold apart or the two r_database more than 0.10 apart. Both limits are starting values,
-the same for every alphabet. The half-fits are stored in the index. No E-value uses them.
+half-fits and this ratio, and a `WARNING` when the E-values are more than 1.25-fold apart or
+the two r_database more than 0.10 apart. It prints another `WARNING` when a half gives no
+fit. Both limits are starting values, the same for every alphabet. The half-fits are stored
+in the index. No E-value uses them, and `kmerseek search` does not print them.
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
