@@ -392,7 +392,8 @@ def main():
          f"({hp_known.pairs_found['known']:,} of 5,510) against 0.83 on 25 December, and "
          f"{hp_known.found_over_expected['base']:.2f} on shuffled yeast "
          f"({hp_known.pairs_found['base']:,} of 7,590) against 0.69. The random proteins and the "
-         "shuffle are new draws."],
+         "shuffle are new draws, and every 8th protein of a file in another order picks other "
+         "yeast proteins: 119 of them are under 150 residues, against 105 in December."],
         ["`gbmr4` was searched only in the first pairing.",
          "The other alphabets were searched only in the first pairing.", *why("known")],
         ["The ticks 150, 300 and 500 are the borders between the four query-length groups.",
