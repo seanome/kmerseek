@@ -210,7 +210,8 @@ many: a region of 45 residues cannot start at position 100 of a protein of 120 r
 because it would run off the end. It has 120 − 45 + 1 = 76 places to start, not 120. One K
 has to serve all queries, so counting m × n makes the E-values of short queries too high.
 
-`--ka-area score-length`, the default for a new index, counts only the places that fit:
+`--ka-area score-length` counts only the places that fit. It is the default for a new index in
+every alphabet but `hp_lehninger2` and `gbmr4` (see below):
 
 ```
 E = K × places × e^(−r_database × x)
@@ -245,7 +246,46 @@ together. These cases count m × n, as `--ka-area residues` does:
 The search log says which count was used and why. Chains and the run E-value do not use this
 count, but a chain's E-value reads K and r_database from the same fit.
 
-@@RESULTS@@
+### What it does to short queries
+
+`hp_lehninger2` and `gbmr4` count every pair of positions by default, because
+`score-length` fails for their shortest queries. Chance pairs found, divided by the number the
+E-values promise (1 is right, above 1 means E-values are too low), E. coli shuffled proteins
+against the E. coli proteome:
+
+| alphabet | queries | E ≤ | `residues` | `score-length` |
+|---|---|---|---|---|
+| hp_lehninger2, k = 15 | under 150 residues | 10 | 0.46 | 1.12 |
+| | | 1 | 0.31 | 4.07 |
+| | | 0.1 | 0.08 | 31.26 |
+| | 500 and more | 10 | 0.95 | 0.84 |
+| | | 1 | 1.00 | 0.85 |
+| | | 0.1 | 0.92 | 0.92 |
+| gbmr4, k = 10 | under 150 residues | 10 | 0.58 | 0.78 |
+| | | 1 | 0.40 | 1.03 |
+| | | 0.1 | 0.42 | 5.13 |
+| | 500 and more | 10 | 0.69 | 0.64 |
+| | | 1 | 0.48 | 0.45 |
+| | | 0.1 | 0.31 | 0.31 |
+
+At E ≤ 10 short queries come much closer to 1. At stricter cutoffs they do not, because ℓ(x)
+grows with the score: it passes 59 residues at x = 15 in `hp_lehninger2`. A query of 51
+residues then has no place left for a region of the mean length, although shorter regions with
+that score exist. The formula puts one place there, in the whole database, where a query that
+fits has more than a million. One such 43-residue chance region got E = 4.5e-9. Of the 406
+`hp_lehninger2` pairs at E ≤ 0.1, 365 came from queries like that, none longer than 59
+residues. Without them the reading is 0.74. `protein20` at k = 5 reads the same with both
+counts to within 0.1, since its chance regions are 5 to 10 residues long.
+
+![Chance pairs found over expected by query length, for both counts](images/ka_area_found_over_expected.png)
+
+Orange counts every position, blue only places where the region fits. A group with no pair
+found has no point.
+
+![Mean length of chance regions against their score](images/ka_area_region_lengths.png)
+
+`scripts/evalue_check/` has the searches, the counts and the two figures' script;
+[docs/ka_area/](ka_area/) has every number, for E. coli and yeast.
 
 ## What the calibration queries are: `--ka-null`
 

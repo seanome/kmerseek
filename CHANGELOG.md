@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `kmerseek index` and `kmerseek calibrate` take `--ka-area residues|score-length`: whether K, r_database and the Karlin-Altschul E-value count every pair of a query and a database position, as before, or only the places where a chance region of the same score fits. `score-length` is the default for new indexes except in `hp_lehninger2` and `gbmr4`, which keep `residues` because `score-length` made the E-values of queries under 60 residues far too low there ([measured](docs/evalue.md#what-it-does-to-short-queries)). An index made by 0.6.1 or earlier reads as `residues`. Do not search a `score-length` index with 0.6.1: it opens the index but uses its K with the old count.
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.
