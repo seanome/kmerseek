@@ -3,7 +3,8 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, Value
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
 use kmerseek::evalue::{
-    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, KaCalibration,
+    calibrate_index, calibration_defaults, scoring_from_stored_fits, short_fit_warning, DecoyNull,
+    KaCalibration, KaConstants,
 };
 use kmerseek::index::{index_filename, FilenameSettings, StoredComposition};
 use kmerseek::profile::{self, Step, Timer};
@@ -145,6 +146,19 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
+        /// Where K and r_database come from. `fitted`: the height and slope of the line through
+        /// the calibration sequences' regions. `closed-form`: K computed from the database's
+        /// class composition (Karlin & Altschul 1990), with r_database 1. `auto`: the closed
+        /// form when the fitted range, 4 nats, holds fewer than four whole raw scores, and the
+        /// fitted line otherwise. A raw score is a whole number worth lambda nats, so under
+        /// protein20 (lambda about 2.8) the range holds 1.4 of them and the slope is noise,
+        /// while under two classes it holds 8. Left out, it is the alphabet's own default,
+        /// `auto` unless the alphabet was measured to do better with one of the others. The
+        /// closed form needs a whole-number mismatch penalty; without one the fitted line is
+        /// kept, with a warning. The index log and the search log say which one is in use.
+        #[arg(long, value_enum)]
+        ka_constants: Option<KaConstants>,
+
         /// Write the survival curve the fit was read from (score, regions with score >= it,
         /// and the fit) to this CSV, for plotting with scripts/plot_ka_survival.py.
         #[arg(long, value_name = "PATH")]
@@ -175,7 +189,7 @@ enum Commands {
         /// composition and stores it if the index has none it can use, and changes nothing
         /// else. The flags that only set up a fit (--extend-mismatch-penalty,
         /// --extend-xdrop, --ka-seed, --ka-null, --ka-reference, --ka-reference-shuffles,
-        /// --ka-survival-out) are then refused.
+        /// --ka-constants, --ka-survival-out) are then refused.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -205,6 +219,10 @@ enum Commands {
         /// How many times each reference query is shuffled; see `kmerseek index --help`.
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
+
+        /// Where K and r_database come from; see `kmerseek index --help`.
+        #[arg(long, value_enum)]
+        ka_constants: Option<KaConstants>,
 
         /// Write the survival curve the fit was read from to this CSV, as
         /// `kmerseek index --ka-survival-out` does.
@@ -674,13 +692,14 @@ fn refuse_existing_output(path: &Path) -> IndexResult<()> {
 
 /// The flags of `kmerseek calibrate` that only set up a fit, by argument id, as given on the
 /// command line.
-const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 7] = [
+const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 8] = [
     ("extend_mismatch_penalty", "--extend-mismatch-penalty"),
     ("extend_xdrop", "--extend-xdrop"),
     ("ka_seed", "--ka-seed"),
     ("ka_null", "--ka-null"),
     ("ka_reference", "--ka-reference"),
     ("ka_reference_shuffles", "--ka-reference-shuffles"),
+    ("ka_constants", "--ka-constants"),
     ("ka_survival_out", "--ka-survival-out"),
 ];
 
@@ -844,6 +863,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_constants,
             ka_survival_out,
         } => {
             eprintln!("Indexing FASTA file: {}", input.display());
@@ -968,6 +988,8 @@ fn main() -> IndexResult<()> {
                         reference_shuffles: ka_reference_shuffles,
                         n_queries: ka_queries,
                         seed: ka_seed,
+                        constants: ka_constants
+                            .unwrap_or(calibration_defaults(effective_moltype).constants),
                     };
                     calibrate_index(index, settings, ka_survival_out.as_deref())?;
                 } else {
@@ -1132,6 +1154,7 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
+                    constants: calibration_defaults(searcher.index().moltype()).constants,
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;
                 match ka {
@@ -1141,8 +1164,10 @@ fn main() -> IndexResult<()> {
                     ),
                     None => eprintln!("  Karlin-Altschul: {source}"),
                 }
-                if let KaSource::Index(fit) | KaSource::Fitted(fit) = &source {
-                    if let Some(warning) = short_fit_warning(fit) {
+                if let KaSource::Index(fit, constants) | KaSource::Fitted(fit, constants) = &source
+                {
+                    eprintln!("  {}", constants.log_line(fit.ka_params()));
+                    if let Some(warning) = short_fit_warning(fit, constants.constants_source) {
                         eprintln!("  {warning}");
                     }
                 }
@@ -1480,6 +1505,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_constants,
             ka_survival_out,
         } => {
             // --ka-queries 0 fits nothing: it only counts the class composition, so a flag
@@ -1503,6 +1529,7 @@ fn main() -> IndexResult<()> {
                 reference_shuffles: ka_reference_shuffles,
                 n_queries: ka_queries,
                 seed: ka_seed,
+                constants: ka_constants.unwrap_or(calibration_defaults(index.moltype()).constants),
             };
             calibrate_index(index, settings, ka_survival_out.as_deref())?;
         }

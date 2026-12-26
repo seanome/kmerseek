@@ -2,6 +2,7 @@
 ribonuclease test proteins of tests/testdata/fasta."""
 
 import gzip
+import math
 import subprocess
 import sys
 from collections import Counter
@@ -12,6 +13,7 @@ import pytest
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 
+import closed_form_control as cfc  # noqa: E402
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
 
@@ -127,3 +129,23 @@ def test_command_line(proteins, tmp_path):
         capture_output=True, text=True, check=True,
     ).stdout  # fmt: skip
     assert "all\t1.0\tpooled\t4\t3\t4.0000\t0.7500" in out.splitlines()
+
+
+def test_closed_form_control_counts_pairs_by_their_best_raw_score():
+    """At k = 5 the count starts at score 6. One query of 100 residues against 1,000 with
+    K 0.5 and lambda ln 2 promises 0.5 x 100 x 1000 / 2^6 = 781.25 regions of score 6 or more."""
+    region = dict(region_n_mismatches="0")
+    # 8 positions with one mismatch score 7 - 2 = 5, below the pair's own exact run of 6.
+    weak = dict(query_name="q", target_name="t0", region_length="8", region_n_mismatches="1")
+    hits = [weak] + [
+        dict(region, query_name="q", target_name=f"t{i}", region_length=str(6 + (i % 3)))
+        for i in range(60)
+    ]
+    best = cfc.best_scores(hits)
+    assert best["q", "t0"] == 6 and len(best) == 60
+    table = cfc.control(best.values(), [100], 0.5, math.log(2), 1000, 5)
+    assert [(s, pairs) for s, pairs, *_ in table] == [(6, 60), (7, 40), (8, 20)]
+    assert table[0][2] == pytest.approx(781.25)
+    assert table[2][3] == pytest.approx(20 / 195.3125)
+    with pytest.raises(ValueError, match="fewer than 30 pairs"):
+        cfc.control([6] * 29, [100], 0.5, math.log(2), 1000, 5)

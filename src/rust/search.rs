@@ -16,9 +16,10 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    fit_bins, fit_bins_with_reference, karlin_altschul_k_theory, make_decoy, raw_scores_in_fit,
+    run_evalue, run_evalue_midp, run_evalue_step, ConstantsSource, DecoyNull, EvalueSource,
+    KaCalibration, KaConstants, KaConstantsRecord, ScoreBins, ScoreFit, SplitMix64, BIN_WIDTH,
+    MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -194,8 +195,12 @@ const COMPOSITION_SAMPLE: usize = 200;
 /// What `ProteinSearcher::calibrate_ka` found.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KaCalibrationReport {
-    /// The fit, or None when the calibration queries gave too few regions to fit on.
+    /// The fit, with the closed-form K and r_database 1 in place of the line's when
+    /// `constants` says so. None when the calibration queries gave too few regions to fit on
+    /// and the closed form was not asked for or does not exist.
     pub fitted: Option<KaCalibration>,
+    /// Where `fitted`'s K and r_database came from.
+    pub constants: KaConstantsRecord,
     /// Chance that two positions drawn from the sampled database sequences share a class:
     /// the `match_prob` (`u` in the explainer) of the database against itself.
     pub match_probability: f64,
@@ -235,6 +240,8 @@ pub struct KaCalibrationSettings {
     pub n_queries: usize,
     /// Seed of the sampler that picks them.
     pub seed: u64,
+    /// Whether K and r_database are the fitted line's or the closed form's.
+    pub constants: KaConstants,
 }
 
 /// Where the r_database and K in use came from; see `ProteinSearcher::resolve_ka`.
@@ -246,12 +253,25 @@ pub enum KaSource {
     /// Given on the command line as a whole fit (`--ka-k` and `--ka-r-database`), such as
     /// one stored in another index.
     GivenFit,
-    /// A fit stored in the index when it was built.
-    Index(Box<KaCalibration>),
-    /// A fit run just now, before the search.
-    Fitted(Box<KaCalibration>),
+    /// A fit stored in the index when it was built, and where its constants came from.
+    Index(Box<KaCalibration>, KaConstantsRecord),
+    /// A fit run just now, before the search, and where its constants came from.
+    Fitted(Box<KaCalibration>, KaConstantsRecord),
     /// No fit exists and none could be made; the reason says why.
     Unfitted(String),
+}
+
+/// What `KaSource` prints of a calibration: the fitted line, or for closed-form constants the
+/// composition they were computed from, since no line gave them.
+fn describe_calibration(fit: &KaCalibration, source: ConstantsSource) -> String {
+    match source {
+        ConstantsSource::Fitted => fit.to_string(),
+        ConstantsSource::ClosedForm => format!(
+            "closed form {:.3} at the database's match probability {:.3}; {} {} queries, {} \
+             regions",
+            fit.lambda_analytic, fit.match_probability, fit.n_queries, fit.null, fit.n_regions
+        ),
+    }
 }
 
 impl Display for KaSource {
@@ -259,8 +279,17 @@ impl Display for KaSource {
         match self {
             KaSource::Given => write!(f, "--ka-k, closed-form lambda"),
             KaSource::GivenFit => write!(f, "--ka-k and --ka-r-database"),
-            KaSource::Index(fit) => write!(f, "stored in the index: {fit}"),
-            KaSource::Fitted(fit) => write!(f, "fitted now: {fit}"),
+            KaSource::Index(fit, constants) => {
+                let what = describe_calibration(fit, constants.constants_source);
+                write!(f, "stored in the index: {what}")
+            }
+            KaSource::Fitted(fit, constants) => {
+                let what = describe_calibration(fit, constants.constants_source);
+                match constants.constants_source {
+                    ConstantsSource::Fitted => write!(f, "fitted now: {what}"),
+                    ConstantsSource::ClosedForm => write!(f, "computed now: {what}"),
+                }
+            }
             KaSource::Unfitted(reason) => write!(
                 f,
                 "no fit ({reason}); regions are extended but not chained, region_ka_bits \
@@ -1654,8 +1683,15 @@ impl ProteinSearcher {
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
-            settings;
+        let KaCalibrationSettings {
+            scoring,
+            null,
+            reference,
+            reference_shuffles,
+            n_queries,
+            seed,
+            constants,
+        } = settings;
         let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
         let bins = self.calibration_bins(&queries);
         // For the database null the fit stops where the counts rise above the same queries
@@ -1677,6 +1713,25 @@ impl ProteinSearcher {
             queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
         let database_residues = self.db_n_residues as u64;
         let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
+        let n_raw_scores_in_fit = raw_scores_in_fit(lambda_analytic);
+        // No queries means the index stores no sequences to extend a region on, so no constants
+        // could be used: that stays "no fit".
+        let want_closed = constants.wants_closed_form(n_raw_scores_in_fit) && n_queries > 0;
+        let k_closed = karlin_altschul_k_theory(match_probability, scoring.mismatch_penalty)
+            .filter(|_| want_closed);
+        if want_closed && k_closed.is_none() {
+            eprintln!(
+                "  WARNING: K has no closed form at mismatch penalty {} and match probability \
+                 {match_probability:.3} (it needs a whole-number penalty and a positive lambda), \
+                 so the fitted line is kept",
+                scoring.mismatch_penalty
+            );
+        }
+        let constants_source = match k_closed {
+            Some(_) => ConstantsSource::ClosedForm,
+            None => ConstantsSource::Fitted,
+        };
+        let fit = fit.or_else(|| k_closed.map(|_| ScoreFit::no_line()));
         let fitted = fit.map(|fit| KaCalibration {
             scoring,
             null,
@@ -1688,11 +1743,15 @@ impl ProteinSearcher {
             match_probability,
             lambda_analytic,
             // The fit ran on x / BIN_WIDTH, so its slope per bin is r_database x width.
-            r_database: fit.lambda / BIN_WIDTH,
+            r_database: k_closed.map_or(fit.lambda / BIN_WIDTH, |_| 1.0),
             // ln(regions in the bin at x) = ln(K L N (1 - e^(-r_database w))) - r_database x,
             // and r_database w is the fit's slope per bin.
-            k: fit.ln_intercept.exp()
-                / (query_residues as f64 * database_residues as f64 * (1.0 - (-fit.lambda).exp())),
+            k: k_closed.unwrap_or_else(|| {
+                fit.ln_intercept.exp()
+                    / (query_residues as f64
+                        * database_residues as f64
+                        * (1.0 - (-fit.lambda).exp()))
+            }),
             bin_width: BIN_WIDTH,
             score_lo: fit.score_lo,
             score_hi: fit.score_hi,
@@ -1705,6 +1764,7 @@ impl ProteinSearcher {
         });
         Ok(KaCalibrationReport {
             fitted,
+            constants: KaConstantsRecord { scoring, constants_source, n_raw_scores_in_fit },
             match_probability,
             n_queries,
             n_regions: bins.n_regions() as usize,
@@ -1859,7 +1919,8 @@ impl ProteinSearcher {
         let stored = self.index.ka_calibration(settings.scoring)?;
         let stored_rule_differs = stored.is_some() && !self.stored_fits_apply();
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
-            return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored))));
+            let constants = self.index.ka_constants(&stored)?;
+            return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored), constants)));
         }
         let ExtensionScoring { mismatch_penalty, xdrop } = settings.scoring;
         if settings.n_queries == 0 {
@@ -1881,7 +1942,9 @@ impl ProteinSearcher {
         }
         let report = self.calibrate_ka(settings)?;
         match report.fitted {
-            Some(fit) => Ok((Some(fit.ka_params()), KaSource::Fitted(Box::new(fit)))),
+            Some(fit) => {
+                Ok((Some(fit.ka_params()), KaSource::Fitted(Box::new(fit), report.constants)))
+            }
             // decoy_from_target needs a stored raw sequence, so no queries at all means the
             // index has none to build them from, and more --ka-queries cannot help.
             // Extension needs the raw sequences too, so a search that went on would extend
@@ -5571,7 +5634,7 @@ mod tests {
         // An index that stores no rule, as kmerseek 0.5.1 wrote it.
         index.drop_pr_same_rule()?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         let mut searcher = ProteinSearcher::new(index)?;
         let settings = KaCalibrationSettings {
             scoring,
@@ -5580,6 +5643,7 @@ mod tests {
             reference_shuffles: 1,
             n_queries: 0,
             seed: 1,
+            constants: KaConstants::Auto,
         };
         assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
         let (ka, _) = searcher.resolve_ka(None, settings)?;
@@ -8029,6 +8093,7 @@ mod ka_calibration_tests {
             reference_shuffles: 1,
             n_queries,
             seed: 1,
+            constants: KaConstants::Auto,
         }
     }
 
@@ -8158,12 +8223,12 @@ mod ka_calibration_tests {
 
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 25))?;
         assert_eq!(params, Some(fit.ka_params()));
-        assert_eq!(source, KaSource::Fitted(Box::new(fit.clone())));
+        assert_eq!(source, KaSource::Fitted(Box::new(fit.clone()), report.constants));
 
-        searcher.index().put_ka_calibration(&fit)?;
+        searcher.index().put_ka_calibration(&fit, &[])?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
         assert_eq!(params, Some(fit.ka_params()));
-        assert_eq!(source, KaSource::Index(Box::new(fit.clone())));
+        assert_eq!(source, KaSource::Index(Box::new(fit.clone()), report.constants));
 
         let given = KaParams { k: 0.03, r_database: 1.0 };
         let (params, source) = searcher.resolve_ka(Some(given), shuffled_settings(2.0, 0))?;
@@ -8204,6 +8269,7 @@ mod ka_calibration_tests {
             reference_shuffles: shuffles,
             n_queries: 25,
             seed: 1,
+            constants: KaConstants::Auto,
         };
         let one = searcher.calibrate_ka(settings(1))?;
         let four = searcher.calibrate_ka(settings(4))?;

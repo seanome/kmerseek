@@ -156,6 +156,109 @@ impl KaCalibration {
     }
 }
 
+/// Where `kmerseek index` and `kmerseek calibrate` take K and r_database from
+/// (`--ka-constants`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum KaConstants {
+    /// The closed form when the fitted range holds fewer than `MIN_RAW_SCORES_IN_FIT` whole
+    /// raw scores (`raw_scores_in_fit`), the fitted line otherwise.
+    #[default]
+    Auto,
+    /// The line fitted to the calibration queries' regions, however few raw scores it spans.
+    Fitted,
+    /// `karlin_altschul_k_theory` at the database's own match probability, and r_database 1.
+    /// Falls back to the fitted line where that K does not exist: a mismatch penalty that is
+    /// not a whole number, or a match probability too high for a positive lambda.
+    ClosedForm,
+}
+
+impl KaConstants {
+    /// Whether this choice asks for the closed form when the fitted range holds
+    /// `n_raw_scores` whole raw scores (`raw_scores_in_fit`).
+    pub fn wants_closed_form(self, n_raw_scores: f64) -> bool {
+        match self {
+            KaConstants::Auto => n_raw_scores < MIN_RAW_SCORES_IN_FIT,
+            KaConstants::Fitted => false,
+            KaConstants::ClosedForm => true,
+        }
+    }
+}
+
+/// The calibration an index of one alphabet gets when no flag says otherwise.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CalibrationDefaults {
+    /// Where K and r_database come from (`--ka-constants`).
+    pub constants: KaConstants,
+}
+
+/// The calibration defaults of `alphabet`, an index's moltype such as `hp_lehninger2`. The
+/// only place that names an alphabet; one that is not listed gets the general rule.
+pub fn calibration_defaults(_alphabet: &str) -> CalibrationDefaults {
+    CalibrationDefaults { constants: KaConstants::Auto }
+}
+
+/// Which of the two ways K and r_database of a stored `KaCalibration` were made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConstantsSource {
+    /// Read off the line fitted to the calibration queries' regions.
+    Fitted,
+    /// `karlin_altschul_k_theory` and r_database 1.
+    ClosedForm,
+}
+
+/// Where the K and r_database of the fit with the same `scoring` came from. Stored under its
+/// own RocksDB key (`ProteomeIndex::ka_constants`), because a field added to `KaCalibration`
+/// would make every older index read wrong numbers.
+///
+/// Its `Display` is the line the index and search logs print, less the numbers themselves:
+/// `closed form (1.4 raw scores in the fitted range, fewer than 4)`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct KaConstantsRecord {
+    /// Mismatch penalty and give-up margin of the fit this describes.
+    pub scoring: ExtensionScoring,
+    /// Fitted line or closed form.
+    pub constants_source: ConstantsSource,
+    /// Whole raw scores the fitted range holds at the database's lambda (`raw_scores_in_fit`).
+    pub n_raw_scores_in_fit: f64,
+}
+
+impl KaConstantsRecord {
+    /// The record of a fit stored without one, as kmerseek 0.6.1 and earlier did: a fitted line.
+    pub fn fitted(fit: &KaCalibration) -> Self {
+        Self {
+            scoring: fit.scoring,
+            constants_source: ConstantsSource::Fitted,
+            n_raw_scores_in_fit: raw_scores_in_fit(fit.lambda_analytic),
+        }
+    }
+
+    /// The log line that names the path: `K and r_database: closed form (...): K 0.9286,
+    /// r_database 1`. A fitted line's numbers are printed with the fit itself.
+    pub fn log_line(&self, ka: KaParams) -> String {
+        match self.constants_source {
+            ConstantsSource::Fitted => format!("K and r_database: {self}"),
+            ConstantsSource::ClosedForm => {
+                format!("K and r_database: {self}: K {:.4}, r_database {}", ka.k, ka.r_database)
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for KaConstantsRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let source = match self.constants_source {
+            ConstantsSource::Fitted => "fitted",
+            ConstantsSource::ClosedForm => "closed form",
+        };
+        write!(f, "{source} ({:.1} raw scores in the fitted range", self.n_raw_scores_in_fit)?;
+        if self.n_raw_scores_in_fit < MIN_RAW_SCORES_IN_FIT {
+            write!(f, ", fewer than {MIN_RAW_SCORES_IN_FIT}")?;
+        }
+        write!(f, ")")
+    }
+}
+
 /// One line: what was searched, what was fitted, and where the line was read.
 impl std::fmt::Display for KaCalibration {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -208,6 +311,25 @@ pub const FIT_WINDOW: usize = 8;
 /// Fewest bins a fit is accepted on.
 pub const MIN_FIT_POINTS: usize = 4;
 
+/// Fewest whole raw scores the fitted range has to hold for `KaConstants::Auto` to keep the
+/// fitted line. The same number as `MIN_FIT_POINTS`, for the same reason: four points are the
+/// fewest that can show a line is wrong. Raw scores are whole numbers, so in a large alphabet,
+/// where one of them is worth several nats, most of the fitted bins hold no score of an
+/// ordinary pair and the slope is noise.
+pub const MIN_RAW_SCORES_IN_FIT: f64 = 4.0;
+
+/// How many whole raw scores the fitted range holds: its width, `FIT_WINDOW` bins of
+/// `BIN_WIDTH` nats, over the nats one raw score is worth, `lambda_database`
+/// (`karlin_altschul_lambda` at the database's match probability):
+///
+/// N = FIT_WINDOW x BIN_WIDTH / lambda_database
+///
+/// 8.3 with two equal classes (lambda 0.48) and 1.4 under protein20 (lambda 2.79), at mismatch
+/// penalty 2. Infinite at lambda 0, where every raw score is worth 0 nats.
+pub fn raw_scores_in_fit(lambda_database: f64) -> f64 {
+    FIT_WINDOW as f64 * BIN_WIDTH / lambda_database
+}
+
 /// A bin whose ln count sits more than this many units of counting noise (one unit is
 /// 1 / sqrt(count)) above the line fitted to the bins below it is where related pairs
 /// begin.
@@ -243,6 +365,23 @@ pub struct ScoreFit {
     /// Minus the reference curve's slope over the same window, per bin; None without a
     /// reference.
     pub reference_lambda: Option<f64>,
+}
+
+impl ScoreFit {
+    /// No line and no counts, for a closed-form record made where no line could be fitted.
+    pub(crate) fn no_line() -> Self {
+        Self {
+            lambda: 0.0,
+            ln_intercept: 0.0,
+            score_lo: 0,
+            score_hi: 0,
+            bend_score: None,
+            rms_residual: 0.0,
+            survival: Vec::new(),
+            reference_survival: Vec::new(),
+            reference_lambda: None,
+        }
+    }
 }
 
 /// Regions counted per score bin. Bin s holds every score in [s, s + 1), scores being in
@@ -851,9 +990,11 @@ fn last_edges(out: &[Vec<u8>; 256], root: u8, rng: &mut SplitMix64) -> [u8; 256]
 
 /// The warning a caller should print when the related pairs left the fit fewer bins than
 /// `FIT_WINDOW`: the slope is then read from the seed end of the curve, where the seed
-/// requirement still shapes it. None for a fit with the full window.
-pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
-    (fit.n_fit_points() < FIT_WINDOW as i64).then(|| {
+/// requirement still shapes it. None for a fit with the full window, and for closed-form
+/// constants, which no line gave.
+pub fn short_fit_warning(fit: &KaCalibration, source: ConstantsSource) -> Option<String> {
+    let short = source == ConstantsSource::Fitted && fit.n_fit_points() < FIT_WINDOW as i64;
+    short.then(|| {
         format!(
             "WARNING: the fit has only {} bins (x {:.1}..{:.1}) below the relatives at x {}. \
              Related sequences are dense in this database; the slope is read close to the \
@@ -868,7 +1009,8 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
 }
 
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
-/// built and store the fit in the index. Also prints the closed-form lambda and K for the
+/// built, or take their closed form when `settings.constants` says so, and store them in the
+/// index with where they came from (`KaConstantsRecord`). Also prints the closed-form lambda and K for the
 /// database's own composition, so the effect of the seed requirement and of real sequence
 /// structure on each is visible. Each region's Pr(same) is counted the way the index's
 /// stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with the same rule can use
@@ -913,12 +1055,15 @@ pub fn calibrate_index(
     );
     match &report.fitted {
         Some(fit) => {
-            eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone())));
-            if let Some(warning) = short_fit_warning(fit) {
+            let constants = report.constants;
+            eprintln!("  {}", constants.log_line(fit.ka_params()));
+            eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone()), constants));
+            if let Some(warning) = short_fit_warning(fit, constants.constants_source) {
                 eprintln!("  {warning}");
             }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
-            searcher.index().put_ka_calibration(fit)?;
+            let index = searcher.index();
+            index.put_ka_calibration(fit, &[index.ka_constants_entry(constants)?])?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"
@@ -957,7 +1102,9 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 }
 
 /// One row per bin of x = lambda S: the count of regions at or above it, the fitted
-/// line's count, the reference count, and whether the bin was inside the fit window.
+/// line's count, the reference count, and whether the bin was inside the fit window. With
+/// closed-form constants the line is the one they give, and there are no rows when no line
+/// could be fitted, since no curve is kept.
 /// `rule` is the `--pr-same-from` rule the fit was made with, written in the last column,
 /// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
 /// --ka-r-database must count Pr(same) by the same rule. `scripts/plot_ka_survival.py`

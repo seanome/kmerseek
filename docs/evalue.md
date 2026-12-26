@@ -82,7 +82,7 @@ about half hydrophobic, so u = 0.5 and λ_pair = 0.481 nats per point at C = 2. 
 with 48 agreeing positions and 4 disagreeing has S = 48 − 2 × 4 = 40, worth
 0.481 × 40 = 19.2 nats under the independent-positions model.
 
-## r_database and K: two numbers per index, measured when it is built
+## r_database and K: two numbers per index, set when it is built
 
 The λ_pair equation assumes each residue is drawn like a weighted coin flip with no
 memory of the residue before it. Real proteins have memory: a hydrophobic residue is more
@@ -100,7 +100,8 @@ would, and the E-value needs two corrections that the closed form cannot give:
   exists where an exact seed matched, so K is well under 1: 0.020 on SCOPe40, 0.014 to
   0.018 on Swiss-Prot, 0.011 on UniRef50, all at `hp_thomas_dill2` k = 12, C = 2.
 
-Both are fitted by `kmerseek index` and stored in the index under their C and X, made
+Both are fitted by `kmerseek index` (or computed, for an alphabet with too few raw scores to
+fit a line to: [below](#when-the-line-is-not-used-too-few-raw-scores)) and stored in the index under their C and X, made
 with the index's `--pr-same-from` value, since every region's Pr(same) depends on it. A
 search with the same pair and the same `--pr-same-from` reads them back; a search with
 another pair fits its own on `--ka-queries` database sequences first. A search with
@@ -191,6 +192,47 @@ Swiss-Prot, the 15,000-sequence fit gives an E-value 0.77 times the 60,000-seque
 at x = 15 and 0.54 times at x = 25. A smaller sample makes E-values smaller, so fit on the
 larger one; with one sample of each size, how much of the gap is sample size and how much
 is the draw is not known.
+
+### When the line is not used: too few raw scores
+
+The line is read off 8 bins of half a nat, 4 nats in all. A raw score S is a whole number, and
+one unit of it is worth λ nats, so for ordinary pairs only a few places in those 4 nats can hold
+a region. How many depends on the alphabet:
+
+```
+N_scores = 8 × 0.5 / λ_database
+```
+
+λ_database is λ at the database's own chance match rate u. On *E. coli* K-12, N_scores is 8.7
+under `hp_lehninger2` (u 0.508), 5.2 under `gbmr4` (0.403) and 1.4 under `protein20` (0.061).
+With 1.4 raw scores in the range, one score holds nearly all the regions and the slope is
+noise: on three draws of 200 calibration proteins, r_database under `protein20` came out
+0.550, 0.835 and 0.404.
+
+So `kmerseek index` and `kmerseek calibrate` have `--ka-constants`:
+
+| value | K and r_database |
+|---|---|
+| `auto` | the closed form when N_scores is below 4, the fitted line otherwise |
+| `fitted` | the fitted line, however few raw scores it spans |
+| `closed-form` | K = (u e^λ − 2 (1 − u) e^(−2λ)) (1 − e^(−λ)) at C = 2, with u and λ the database's (Karlin & Altschul 1990), and r_database 1 |
+
+Four is also the fewest bins a line is accepted on (`MIN_FIT_POINTS`): fewer points cannot show
+that a line is wrong. At C = 2 the border is u = 0.335. Without the flag an index gets its
+alphabet's default, set in one place, `calibration_defaults` in `src/rust/evalue.rs`.
+
+The closed form assumes residues drawn independently and no seed. It needs a whole-number C and
+a positive λ; where it does not exist, the fitted line is kept with a warning. The index log and
+the search log name the one in use:
+
+```
+K and r_database: closed form (1.4 raw scores in the fitted range, fewer than 4): K 0.9286, r_database 1
+K and r_database: fitted (8.7 raw scores in the fitted range)
+```
+
+The choice is stored in the index beside the fit. An index made by kmerseek 0.6.1 or earlier
+does not have it and reads as `fitted`, with its K and r_database unchanged; run
+`kmerseek calibrate` on it to get the closed form.
 
 What the numbers mean for a hit, for a 200-residue query:
 
