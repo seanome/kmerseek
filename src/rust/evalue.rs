@@ -34,6 +34,14 @@
 //! This module holds the fit itself, on scores already scaled so that one bin is one
 //! integer step, the record of a fit (`KaCalibration`), and the code that makes decoys.
 //! `ProteinSearcher::calibrate_ka` produces the scores and the record.
+//!
+//! m n counts every pair of positions as a place where a region could start. A region of l
+//! residues cannot start in the last l - 1 positions of a sequence, so for a short query m n
+//! is too many places and E too high. `KaArea::ScoreLength` counts only the places where a
+//! chance region of that score fits (`search_area`), with l the mean length of the chance
+//! regions of that score (`EllTable`), and K and r_database are fitted with the same count
+//! (`fit_area`). BLAST and MMseqs2 shorten both sequences for the same reason (Altschul &
+//! Gish 1996).
 
 use std::collections::BTreeMap;
 
@@ -45,6 +53,273 @@ use crate::search::{
     karlin_altschul_lambda, ExtensionScoring, KaCalibrationReport, KaCalibrationSettings, KaParams,
     KaSource, ProteinSearcher, DEFAULT_MISMATCH_PENALTY,
 };
+
+/// How the places where a chance region could start are counted, in the Karlin-Altschul
+/// E-value and in the fit that gives its K (`--ka-area`). A K holds only for the count it was
+/// fitted with.
+///
+/// An index stores the variant's position (`index::KaAreaEntry`): add a variant only at the
+/// end, and move `index::SCHEMA_VERSION` with any other change to this list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
+pub enum KaArea {
+    /// m n: every pair of a query position and a database position, whatever the region's
+    /// length. The only count kmerseek 0.6.1 and earlier had.
+    Residues,
+    /// `search_area` at the mean length of chance regions with the region's score
+    /// (`EllTable`): the pairs of positions where a region that long still fits in both
+    /// sequences.
+    ScoreLength,
+}
+
+/// The value as `--ka-area` takes it.
+impl std::fmt::Display for KaArea {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            KaArea::Residues => "residues",
+            KaArea::ScoreLength => "score-length",
+        })
+    }
+}
+
+/// How `kmerseek index` calibrates an index's E-values when no flag says otherwise.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CalibrationDefaults {
+    /// How the places where a chance region could start are counted (`--ka-area`).
+    pub area: KaArea,
+}
+
+/// The calibration defaults of `alphabet`, the index's moltype, e.g. `hp_lehninger2`. The
+/// only place that names an alphabet; one that is not named gets the general default.
+pub fn calibration_defaults(_alphabet: &str) -> CalibrationDefaults {
+    CalibrationDefaults { area: KaArea::ScoreLength }
+}
+
+/// Places where a region of `ell` residues could start between a query of `m` residues and
+/// the database sequences:
+///
+/// (m - ell + 1)+ x sum over sequences t of (n_t - ell + 1)+
+///
+/// with (a)+ = max(a, 0). `length_counts` lists each sequence length n_t and how many
+/// database sequences have it (`ProteomeIndex::sequence_length_counts`). 0 when a region that
+/// long fits in no pair. At ell = 1 it is m n.
+pub fn search_area(m: f64, length_counts: &[(u32, u64)], ell: f64) -> f64 {
+    let starts = |length: f64| (length - ell + 1.0).max(0.0);
+    if starts(m) == 0.0 {
+        return 0.0;
+    }
+    let database: f64 =
+        length_counts.iter().map(|&(n_t, count)| count as f64 * starts(f64::from(n_t))).sum();
+    starts(m) * database
+}
+
+/// The bin of normalised score x = lambda S, in nats: x / `BIN_WIDTH`, rounded down.
+pub fn score_bin(x: f64) -> i64 {
+    (x / BIN_WIDTH).floor() as i64
+}
+
+/// The regions of a calibration run by score bin: how many, and their lengths added up.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RegionBins {
+    /// Regions per bin.
+    pub counts: ScoreBins,
+    /// `MatchedRegion::length` summed over the regions of each bin.
+    length_sums: BTreeMap<i64, u64>,
+}
+
+impl RegionBins {
+    /// Count one region of `length` residues whose score is `score`, in units of
+    /// `BIN_WIDTH`. A score that is not finite is left out, as in `ScoreBins::add`.
+    pub fn add(&mut self, score: f64, length: u32) {
+        if score.is_finite() {
+            self.counts.add(score);
+            *self.length_sums.entry(score.floor() as i64).or_insert(0) += u64::from(length);
+        }
+    }
+
+    /// Both sets of regions in one, for counts made in parallel.
+    #[must_use]
+    pub fn merge(self, other: Self) -> Self {
+        let mut length_sums = self.length_sums;
+        for (bin, sum) in other.length_sums {
+            *length_sums.entry(bin).or_insert(0) += sum;
+        }
+        Self { counts: self.counts.merge(other.counts), length_sums }
+    }
+
+    /// (bin, regions, their mean length) for every bin that holds at least `MIN_BIN_COUNT`
+    /// regions and is not above `highest`.
+    fn mean_lengths(&self, highest: i64) -> Vec<(i64, u64, f64)> {
+        self.length_sums
+            .range(..=highest)
+            .map(|(&bin, &sum)| (bin, self.counts.count(bin), sum))
+            .filter(|&(_, count, _)| count >= MIN_BIN_COUNT)
+            .map(|(bin, count, sum)| (bin, count, sum as f64 / count as f64))
+            .collect()
+    }
+}
+
+/// Where `EllTable` took a bin's length from, written in the `--ka-survival-out` CSV.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EllSource {
+    /// The mean length of the bin's own regions.
+    Own,
+    /// The bin has too few regions: read off the straight line between the nearest bins
+    /// below and above that have enough.
+    Between,
+    /// Below the lowest bin with enough regions: that bin's length.
+    Below,
+    /// Above the highest bin with enough regions: read off the line fitted to the bins the
+    /// fit used.
+    Above,
+}
+
+impl std::fmt::Display for EllSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            EllSource::Own => "own",
+            EllSource::Between => "between",
+            EllSource::Below => "below",
+            EllSource::Above => "above",
+        })
+    }
+}
+
+/// l(x): the mean length of chance regions at each score bin, from the regions of the
+/// calibration queries. It belongs to one fit, is stored with it, and is never the length of
+/// the region being scored.
+///
+/// Stored with bincode (`index::KaAreaEntry`): `index::SCHEMA_VERSION` must move with any
+/// change to these fields.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EllTable {
+    /// The lowest bin with enough regions, the first one in `lengths`.
+    first_bin: i64,
+    /// l for each bin from `first_bin` to the highest bin with enough regions, and whether it
+    /// is the mean of the bin's own regions.
+    lengths: Vec<(f64, bool)>,
+    /// The line for the bins above: l = `intercept` + `slope` x bin.
+    slope: f64,
+    intercept: f64,
+}
+
+impl EllTable {
+    /// The table of a fit on bins `score_lo` to `score_hi`. A bin's mean length is used when
+    /// the bin holds at least `MIN_BIN_COUNT` regions and is not above `score_hi`, where
+    /// related pairs begin. The line for the bins above goes through the bins of the fit,
+    /// each weighted by its regions; a falling line is made flat, since a region needs more
+    /// residues to score more. None when no bin of the fit holds enough regions.
+    pub fn new(bins: &RegionBins, score_lo: i64, score_hi: i64) -> Option<Self> {
+        let usable = bins.mean_lengths(score_hi);
+        let first_bin = usable.first()?.0;
+        let mut lengths = Vec::new();
+        for pair in usable.windows(2) {
+            let ((lo, _, ell_lo), (hi, _, ell_hi)) = (pair[0], pair[1]);
+            let step = (ell_hi - ell_lo) / (hi - lo) as f64;
+            lengths.extend((lo..hi).map(|b| (ell_lo + step * (b - lo) as f64, b == lo)));
+        }
+        lengths.push((usable[usable.len() - 1].2, true));
+        let fitted: Vec<(i64, u64, f64)> =
+            usable.into_iter().filter(|&(bin, _, _)| bin >= score_lo).collect();
+        let (slope, intercept) = rising_line(&fitted)?;
+        Some(Self { first_bin, lengths, slope, intercept })
+    }
+
+    /// The bins from the lowest to the highest with a stored length.
+    fn stored(&self, bin: i64) -> Option<&(f64, bool)> {
+        self.lengths.get(usize::try_from(bin - self.first_bin).ok()?)
+    }
+
+    /// Mean length of chance regions whose score falls in `bin`.
+    pub fn ell(&self, bin: i64) -> f64 {
+        match self.stored(bin) {
+            Some(&(ell, _)) => ell,
+            None if bin < self.first_bin => self.lengths[0].0,
+            None => self.intercept + self.slope * bin as f64,
+        }
+    }
+
+    /// Where `ell(bin)` comes from.
+    pub fn source(&self, bin: i64) -> EllSource {
+        match self.stored(bin) {
+            Some((_, true)) => EllSource::Own,
+            Some((_, false)) => EllSource::Between,
+            None if bin < self.first_bin => EllSource::Below,
+            None => EllSource::Above,
+        }
+    }
+}
+
+/// Least squares of length on bin over (bin, regions, mean length), each bin weighted by its
+/// regions; returns (slope, intercept). A negative slope is made 0, which leaves the weighted
+/// mean length. None without points.
+fn rising_line(points: &[(i64, u64, f64)]) -> Option<(f64, f64)> {
+    let total: f64 = points.iter().map(|p| p.1 as f64).sum();
+    if total == 0.0 {
+        return None;
+    }
+    let mean = |value: fn(&(i64, u64, f64)) -> f64| {
+        points.iter().map(|p| p.1 as f64 * value(p)).sum::<f64>() / total
+    };
+    let (mean_bin, mean_ell) = (mean(|p| p.0 as f64), mean(|p| p.2));
+    let (sxx, sxy) = points.iter().fold((0.0, 0.0), |(sxx, sxy), &(bin, count, ell)| {
+        let dx = bin as f64 - mean_bin;
+        (sxx + count as f64 * dx * dx, sxy + count as f64 * dx * (ell - mean_ell))
+    });
+    let slope = if sxx > 0.0 { (sxy / sxx).max(0.0) } else { 0.0 };
+    Some((slope, mean_ell - slope * mean_bin))
+}
+
+/// The line of a `score-length` fit; see `fit_area`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AreaFit {
+    /// K for `KaArea::ScoreLength`.
+    pub k: f64,
+    /// r_database for `KaArea::ScoreLength`.
+    pub r_database: f64,
+    /// Root mean square of the fit residuals in ln(count / places).
+    pub rms_residual: f64,
+}
+
+/// Fit ln(regions in bin b / places in bin b) against b over `points`, each (bin, regions,
+/// places). Places are `search_area` summed over the calibration queries at that bin's mean
+/// length. With a the fall per bin and h the line's height at b = 0:
+///
+/// count_b = K A_b (1 - e^-a) e^(-a b), so r_database = a / `BIN_WIDTH`, K = e^h / (1 - e^-a)
+///
+/// The places are already divided out, so K is not divided by the query and database
+/// residues. Every bin counts the same, as in `fit_bins`. Bins without a region or a place
+/// are left out. None when fewer than `MIN_FIT_POINTS` bins are left or the line does not
+/// fall.
+pub fn fit_area(points: &[(i64, f64, f64)]) -> Option<AreaFit> {
+    let points: Vec<(f64, f64)> = points
+        .iter()
+        .filter(|&&(_, count, places)| count > 0.0 && places > 0.0)
+        .map(|&(bin, count, places)| (bin as f64, (count / places).ln()))
+        .collect();
+    if points.len() < MIN_FIT_POINTS {
+        return None;
+    }
+    let (slope, height) = line_through_f64(&points);
+    if slope >= 0.0 {
+        return None;
+    }
+    let squares: f64 = points.iter().map(|&(x, y)| (y - height - slope * x).powi(2)).sum();
+    Some(AreaFit {
+        k: height.exp() / (1.0 - slope.exp()),
+        r_database: -slope / BIN_WIDTH,
+        rms_residual: (squares / points.len() as f64).sqrt(),
+    })
+}
+
+/// What a `score-length` fit used besides K and r_database.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScoreLengthCalibration {
+    /// Mean length of chance regions by score bin; a search needs it with the fit's K.
+    pub ell: EllTable,
+    /// `search_area` summed over the calibration queries, for every bin that holds a region
+    /// and every bin between them.
+    pub places: Vec<(i64, f64)>,
+}
 
 /// One fitted (r_database, K), stored in the index under `ka_calibration` and looked up
 /// at search time by its `scoring`. The seed length and alphabet are the index's.
@@ -82,7 +357,8 @@ pub struct KaCalibration {
     /// by this.
     pub r_database: f64,
     /// Karlin-Altschul K: the line's height with the query residues, database size and bin
-    /// width divided out.
+    /// width divided out. For a `KaArea::ScoreLength` fit, this and `r_database` are those of
+    /// `fit_area`, and hold only with that count of places (`ProteomeIndex::ka_area`).
     pub k: f64,
     /// Width of one x bin in nats (`BIN_WIDTH`).
     pub bin_width: f64,
@@ -235,6 +511,8 @@ pub struct ScoreFit {
     pub bend_score: Option<i64>,
     /// Root mean square of the fit residuals in ln count.
     pub rms_residual: f64,
+    /// The bins the line was fitted on and their regions.
+    pub window: Vec<(i64, u64)>,
     /// Regions with score >= s for every bin s, the curve the fit was read from.
     pub survival: Vec<(i64, u64)>,
     /// The reference curve when the fit stopped against one
@@ -275,6 +553,11 @@ impl ScoreBins {
             *into.0.entry(bin).or_insert(0) += count;
         }
         into
+    }
+
+    /// Regions in one bin.
+    fn count(&self, bin: i64) -> u64 {
+        self.0.get(&bin).copied().unwrap_or(0)
     }
 
     /// Regions counted.
@@ -435,6 +718,7 @@ pub fn fit_bins(bins: &ScoreBins) -> Option<ScoreFit> {
         score_hi: window[window.len() - 1].0,
         bend_score,
         rms_residual: rms_residual(window, slope, ln_intercept),
+        window: window.to_vec(),
         survival: bins.survival(),
         reference_survival: Vec::new(),
         reference_lambda: None,
@@ -513,6 +797,7 @@ pub fn fit_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Optio
         survival: bins.survival(),
         reference_survival: reference.survival(),
         reference_lambda: Some(-line_through(&reference_window).0),
+        window,
     })
 }
 
@@ -880,7 +1165,7 @@ pub fn calibrate_index(
     settings: KaCalibrationSettings,
     survival_out: Option<&std::path::Path>,
 ) -> IndexResult<()> {
-    let KaCalibrationSettings { scoring, null, reference, n_queries, .. } = settings;
+    let KaCalibrationSettings { scoring, null, reference, n_queries, area, .. } = settings;
     let ExtensionScoring { mismatch_penalty, xdrop } = scoring;
     eprintln!(
         "Fitting r_database and K on {n_queries} {null} sequences (mismatch penalty {mismatch_penalty}, give-up margin {xdrop}){}...",
@@ -904,6 +1189,9 @@ pub fn calibrate_index(
         "no rule stored; read as region"
     };
     eprintln!("  Pr(same class) from: {rule} ({source})");
+    if area == KaArea::ScoreLength {
+        searcher.ensure_sequence_lengths()?;
+    }
     let report = searcher.calibrate_ka(settings)?;
     let theory_k = karlin_altschul_k_theory(report.match_probability, mismatch_penalty)
         .map_or("none".to_string(), |k| format!("{k:.4}"));
@@ -917,8 +1205,11 @@ pub fn calibrate_index(
             if let Some(warning) = short_fit_warning(fit) {
                 eprintln!("  {warning}");
             }
+            eprintln!("  {}", fitted_area_line(area, report.score_length.is_some()));
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
-            searcher.index().put_ka_calibration(fit)?;
+            let index = searcher.index();
+            let ell = report.score_length.as_ref().map(|s| s.ell.clone());
+            index.put_ka_calibration(fit, &[index.ka_area_pair(scoring, ell)?])?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"
@@ -933,6 +1224,22 @@ pub fn calibrate_index(
         None => eprintln!("  {}", refused_fit_message(&report)),
     }
     Ok(())
+}
+
+/// The line of the index log that says how places are counted in the fit just made: `asked`,
+/// or `residues` when a `score-length` fit could not be made (`has_ell` is false).
+fn fitted_area_line(asked: KaArea, has_ell: bool) -> String {
+    match (asked, has_ell) {
+        (KaArea::ScoreLength, true) => format!(
+            "Search area: {asked} (E-values count the places where a chance region of the same \
+             score fits)"
+        ),
+        (KaArea::ScoreLength, false) => format!(
+            "Search area: residues ({asked} was asked for, but too few score bins give both a \
+             mean region length and a place for it)"
+        ),
+        (KaArea::Residues, _) => format!("Search area: {asked} (E-values count m x n places)"),
+    }
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
@@ -960,8 +1267,10 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 /// line's count, the reference count, and whether the bin was inside the fit window.
 /// `rule` is the `--pr-same-from` rule the fit was made with, written in the last column,
 /// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
-/// --ka-r-database must count Pr(same) by the same rule. `scripts/plot_ka_survival.py`
-/// draws it.
+/// --ka-r-database must count Pr(same) by the same rule, and `ka_area` must be `residues`,
+/// the only count such a search uses. For a `score-length` fit, `mean_region_length` is
+/// `EllTable::ell` of the bin and `mean_region_length_from` its `EllSource`.
+/// `scripts/plot_ka_survival.py` draws it.
 pub fn write_survival_csv(
     path: &std::path::Path,
     fit: &KaCalibration,
@@ -990,7 +1299,13 @@ pub fn write_survival_csv(
         "database_residues",
         "bin_width",
         "pr_same_from",
+        "ka_area",
+        "mean_region_length",
+        "mean_region_length_from",
     ])?;
+    let score_length = report.score_length.as_ref();
+    let area = if score_length.is_some() { KaArea::ScoreLength } else { KaArea::Residues };
+    let by_places = score_length.map(|s| fitted_survival_by_places(fit, &s.places));
     // The fit is a line through ln(regions in the bin at x); its survival is the same line
     // divided by (1 - e^(-r_database w)).
     let per_bin = 1.0 - (-fit.r_database * fit.bin_width).exp();
@@ -1000,7 +1315,10 @@ pub fn write_survival_csv(
         fit.reference_survival.iter().copied().collect();
     for &(bin, count) in &fit.survival {
         let x = bin as f64 * fit.bin_width;
-        let fitted = (ln_intercept - fit.r_database * x).exp() / per_bin;
+        let fitted = match &by_places {
+            Some(fitted) => fitted[&bin],
+            None => (ln_intercept - fit.r_database * x).exp() / per_bin,
+        };
         w.write_record([
             format!("{x:.3}"),
             count.to_string(),
@@ -1024,10 +1342,37 @@ pub fn write_survival_csv(
             fit.database_residues.to_string(),
             fit.bin_width.to_string(),
             rule.to_string(),
+            area.to_string(),
+            score_length.map_or(String::new(), |s| s.ell.ell(bin).to_string()),
+            score_length.map_or(String::new(), |s| s.ell.source(bin).to_string()),
         ])?;
     }
     w.flush()?;
     Ok(())
+}
+
+/// The regions a `score-length` fit expects at or above each bin of `places`: K A_b
+/// (1 - e^-a) e^(-a b) added up from the last bin down, a being r_database x bin width. The
+/// bins past the last one are added as if they had its number of places.
+fn fitted_survival_by_places(
+    fit: &KaCalibration,
+    places: &[(i64, f64)],
+) -> std::collections::HashMap<i64, f64> {
+    let per_bin = 1.0 - (-fit.r_database * fit.bin_width).exp();
+    let at_or_above = |bin: i64, places: f64| {
+        fit.k * places * (-fit.r_database * fit.bin_width * bin as f64).exp()
+    };
+    let last = places.last().map(|p| p.0);
+    let mut running = 0.0;
+    places
+        .iter()
+        .rev()
+        .map(|&(bin, a_b)| {
+            let share = if Some(bin) == last { 1.0 } else { per_bin };
+            running += at_or_above(bin, a_b) * share;
+            (bin, running)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -1036,6 +1381,86 @@ mod tests {
     use crate::tests::test_fixtures::TEST_BLC2_FASTA;
     use approx::assert_relative_eq;
     use serde_json::{json, Value};
+
+    /// (m - ell + 1)+ x sum of (n_t - ell + 1)+ by hand, for a query of 120 residues against
+    /// sequences of 100, 50 and 10. At ell = 20 the 10-residue sequence holds no region:
+    /// 101 x (81 + 31 + 0). At ell = 1 it is m n. A region of 45 fits in no query of 30.
+    #[test]
+    fn search_area_by_hand() {
+        let lengths = [(10, 1), (50, 1), (100, 1)];
+        assert_eq!(search_area(120.0, &lengths, 20.0), 11_312.0);
+        assert_eq!(search_area(120.0, &lengths, 1.0), 19_200.0);
+        assert_eq!(search_area(30.0, &lengths, 45.0), 0.0);
+        // Two sequences of one length count twice.
+        assert_eq!(search_area(120.0, &[(100, 2)], 20.0), 101.0 * 162.0);
+    }
+
+    /// Bins 20 to 27 with mean lengths 30, 32, ... 44 and 100 regions each, except bin 24,
+    /// which has 5, too few: its length is read between bins 23 and 25. Below bin 20 the length
+    /// stays 30, above bin 27 it follows the line, 2 residues per bin. Regions above the fit's
+    /// top bin are not used.
+    #[test]
+    fn ell_table_filling() {
+        let regions = |above: u32| {
+            let mut bins = RegionBins::default();
+            for bin in 20..28 {
+                let length = 30 + 2 * (bin - 20);
+                let count = if bin == 24 { 5 } else { 100 };
+                (0..count).for_each(|_| bins.add(bin as f64 + 0.5, length));
+            }
+            (0..above).for_each(|_| bins.add(28.5, 500));
+            bins
+        };
+        let table = EllTable::new(&regions(0), 20, 27).unwrap();
+        for (bin, ell, source) in [
+            (10, 30.0, EllSource::Below),
+            (20, 30.0, EllSource::Own),
+            (24, 38.0, EllSource::Between),
+            (27, 44.0, EllSource::Own),
+            (30, 50.0, EllSource::Above),
+        ] {
+            assert_relative_eq!(table.ell(bin), ell, epsilon = 1e-9);
+            assert_eq!(table.source(bin), source, "bin {bin}");
+        }
+        assert_eq!(EllTable::new(&regions(100), 20, 27), Some(table));
+        assert_eq!(EllTable::new(&regions(0), 28, 35), None);
+        assert_eq!(EllTable::new(&RegionBins::default(), 20, 27), None);
+    }
+
+    /// Lengths that fall as the score rises give a flat line, at the mean over the regions.
+    #[test]
+    fn ell_table_never_falls_above_the_fit() {
+        let mut bins = RegionBins::default();
+        (0..100).for_each(|_| bins.add(20.5, 40));
+        (0..300).for_each(|_| bins.add(21.5, 36));
+        let table = EllTable::new(&bins, 20, 21).unwrap();
+        assert_relative_eq!(table.ell(22), 37.0, epsilon = 1e-9);
+        assert_relative_eq!(table.ell(500), 37.0, epsilon = 1e-9);
+    }
+
+    /// Counts made from a known K and r_database, over places that shrink as the score rises,
+    /// give both back: count_b = K A_b (1 - e^-a) e^(-a b), a = 0.45 per half-nat bin.
+    #[test]
+    fn area_fit_recovers_known_line() {
+        let places = |bin: i64| 1e9 - 1e7 * bin as f64;
+        let points: Vec<(i64, f64, f64)> = (20..28)
+            .map(|b| {
+                let per_place = 0.02 * (-0.45 * b as f64).exp() * (1.0 - (-0.45f64).exp());
+                (b, places(b) * per_place, places(b))
+            })
+            .collect();
+        let fit = fit_area(&points).unwrap();
+        assert_relative_eq!(fit.r_database, 0.9, epsilon = 1e-6);
+        assert_relative_eq!(fit.k, 0.02, epsilon = 1e-6);
+        assert!(fit.rms_residual < 1e-9, "{}", fit.rms_residual);
+        // Bins where no region of that length fits are left out; three bins are too few.
+        let nowhere: Vec<_> = points.iter().map(|&(b, c, _)| (b, c, 0.0)).collect();
+        assert_eq!(fit_area(&nowhere), None);
+        assert_eq!(fit_area(&points[..3]), None);
+        // Counts that rise with the score are no tail.
+        let rising: Vec<_> = points.iter().map(|&(b, _, a)| (b, (b as f64).exp(), a)).collect();
+        assert_eq!(fit_area(&rising), None);
+    }
 
     /// E_run = pr_same^L ((1 - pr_same) m n + n_targets (m - 1) + n), worked by hand. A
     /// 300-residue query against 10 targets of 300 residues has 10 x 299 + 3,000 = 5,990

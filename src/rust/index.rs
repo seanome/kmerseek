@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::aminoacid::AminoAcidAmbiguity;
 use crate::errors::{IndexError, IndexResult};
-use crate::evalue::KaCalibration;
+use crate::evalue::{EllTable, KaArea, KaCalibration};
 use crate::kmer_protein_index::{KmerProteinIndex, KmerProteinIndexWriter};
 use crate::search::{ExtensionScoring, PrSameScope};
 use crate::sketch::{ProteinSketch, ProteinSketchStore, StoredSequences};
@@ -46,7 +46,10 @@ use crate::types::MolType;
 /// 8 = `total_residues` in the metadata. Still 8 with the optional keys `class_counts`,
 /// `pr_same_rule` and `ka_calibration_<rule>` added after 0.5.1: an index without them
 /// reads as before, and kmerseek 0.5.1 ignores them, so it reads a `region` index built by
-/// a later version and its fits as its own (`KA_CALIBRATION_KEY`).
+/// a later version and its fits as its own (`KA_CALIBRATION_KEY`). Also still 8 with the
+/// optional keys `sequence_length_counts` and `ka_area` (`ka_area_<rule>`) added after 0.6.1.
+/// An index without them reads as before. kmerseek 0.6.1 ignores them, so it takes the K of a
+/// `score-length` fit and multiplies it by m n.
 pub const SCHEMA_VERSION: u32 = 8;
 
 /// RocksDB key holding the kmerseek version that wrote the index, e.g. `"0.4.0"`.
@@ -81,6 +84,58 @@ fn ka_calibration_key(rule: PrSameScope) -> &'static [u8] {
         PrSameScope::Pair => b"ka_calibration_pair",
         PrSameScope::RegionLengthScaled => b"ka_calibration_region-length-scaled",
     }
+}
+
+/// The key holding how each stored fit counts the places where a region could start, for
+/// Pr(same) rule `rule`: a bincode `Vec<KaAreaEntry>`, one entry per scoring. The same
+/// literals as `ka_calibration_key` with `ka_area` for `ka_calibration`. A key of its own
+/// because a field added to `KaCalibration` would make older indexes read wrong numbers. A fit
+/// without an entry counts `KaArea::Residues`.
+fn ka_area_key(rule: PrSameScope) -> &'static [u8] {
+    match rule {
+        PrSameScope::Region => b"ka_area",
+        PrSameScope::RegionScaled => b"ka_area_region-scaled",
+        PrSameScope::RegionDatabase => b"ka_area_region-database",
+        PrSameScope::Pair => b"ka_area_pair",
+        PrSameScope::RegionLengthScaled => b"ka_area_region-length-scaled",
+    }
+}
+
+/// How one stored fit counts the places where a region could start (`ka_area_key`). Stored
+/// with bincode, so `SCHEMA_VERSION` must move with any change to its layout.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KaAreaEntry {
+    /// The fit this entry belongs to (`KaCalibration::scoring`).
+    pub scoring: ExtensionScoring,
+    /// The count the fit's K was made with.
+    pub area: KaArea,
+    /// Mean length of chance regions by score; None for `KaArea::Residues`.
+    pub ell: Option<EllTable>,
+}
+
+/// Key of the database's sequence lengths: a bincode `Vec<(u32, u64)>`, each length and how
+/// many stored sequences have it, shortest first. Written with the metadata. An index built
+/// with kmerseek 0.6.1 or earlier has no such key. Lengths that do not add up to the
+/// metadata's `total_residues` are not used. `SCHEMA_VERSION` must move with any change to
+/// its layout.
+const SEQUENCE_LENGTH_COUNTS_KEY: &[u8] = b"sequence_length_counts";
+
+/// The length of one stored sequence, as `SEQUENCE_LENGTH_COUNTS_KEY` holds it.
+fn sequence_length(sequence: &str) -> IndexResult<u32> {
+    u32::try_from(sequence.len()).map_err(|_| IndexError::ValidationError {
+        message: format!("a sequence of {} residues is too long to index", sequence.len()),
+    })
+}
+
+/// The bytes stored under `SEQUENCE_LENGTH_COUNTS_KEY`.
+fn serialize_length_counts(length_counts: &BTreeMap<u32, u64>) -> IndexResult<Vec<u8>> {
+    let pairs: Vec<(u32, u64)> = length_counts.iter().map(|(&l, &n)| (l, n)).collect();
+    Ok(bincode::serialize(&pairs)?)
+}
+
+/// Residues in `length_counts`: each length times its sequences, added up.
+fn residues_in(length_counts: &BTreeMap<u32, u64>) -> u64 {
+    length_counts.iter().map(|(&length, &count)| u64::from(length) * count).sum()
 }
 
 /// Why no fit can be made on or stored in the index at `path`: its Pr(same) rule was
@@ -285,6 +340,10 @@ struct IngestState {
     /// None for an index saved without them (kmerseek 0.5.1 or earlier): counting only the
     /// sequences added from now on would give the composition of those alone.
     class_counts: Option<Vec<u64>>,
+    /// How many of the sequences written so far have each length, for
+    /// `evalue::search_area`. None for an index saved without them (kmerseek 0.6.1 or
+    /// earlier), as for `class_counts`.
+    length_counts: Option<BTreeMap<u32, u64>>,
     duplicates_skipped: usize,
     /// Names of the entries whose sequence was already stored, by that sequence's md5.
     /// Written to `alias_{md5}_{name}` so search can report every entry.
@@ -306,6 +365,7 @@ impl IngestState {
             unique_kmers: 0,
             total_residues: 0,
             class_counts: Some(vec![0; 256]),
+            length_counts: Some(BTreeMap::new()),
             duplicates_skipped: 0,
             aliases: HashMap::new(),
             stats: None,
@@ -1052,6 +1112,9 @@ impl ProteomeIndex {
             batch.put(format!("sig_{md5}").as_bytes(), &bytes);
             let stored = sketch.get_moltype_sequence().or_else(|| sketch.get_raw_sequence());
             pending.total_residues += stored.map_or(0, str::len) as u64;
+            if let (Some(counts), Some(sequence)) = (pending.length_counts.as_mut(), stored) {
+                *counts.entry(sequence_length(sequence)?).or_insert(0) += 1;
+            }
             if let Some(counts) = pending.class_counts.as_mut() {
                 for &class in crate::search::class_sequence(&sketch).unwrap_or_default() {
                     counts[class as usize] += 1;
@@ -1094,6 +1157,9 @@ impl ProteomeIndex {
         state.total_residues += pending.total_residues;
         if let (Some(total), Some(added)) = (state.class_counts.as_mut(), pending.class_counts) {
             total.iter_mut().zip(added).for_each(|(t, a)| *t += a);
+        }
+        if let (Some(total), Some(added)) = (state.length_counts.as_mut(), pending.length_counts) {
+            added.into_iter().for_each(|(length, n)| *total.entry(length).or_insert(0) += n);
         }
         for (md5, sketch) in retained {
             self.signatures.insert(md5, sketch);
@@ -1299,6 +1365,9 @@ impl ProteomeIndex {
         if let Some(counts) = &state.class_counts {
             batch.put(CLASS_COUNTS_KEY, bincode::serialize(counts)?);
         }
+        if let Some(counts) = &state.length_counts {
+            batch.put(SEQUENCE_LENGTH_COUNTS_KEY, serialize_length_counts(counts)?);
+        }
         batch.put(b"index_metadata", bincode::serialize(&metadata)?);
         self.db.write(batch)?;
         Ok(())
@@ -1364,6 +1433,7 @@ impl ProteomeIndex {
         state.unique_kmers = metadata.unique_kmers;
         state.total_residues = metadata.total_residues;
         state.class_counts = self.read_class_counts()?;
+        state.length_counts = self.read_length_counts()?;
         state.shards_written = true;
         state.saved = true;
         state.aliases = self.read_aliases()?;
@@ -1480,6 +1550,7 @@ impl ProteomeIndex {
         state.unique_kmers = metadata.unique_kmers;
         state.total_residues = metadata.total_residues;
         state.class_counts = index.read_class_counts()?;
+        state.length_counts = index.read_length_counts()?;
         state.shards_written = true;
         state.saved = true;
         *index.ingest.lock() = state;
@@ -1678,14 +1749,124 @@ impl ProteomeIndex {
     }
 
     /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
-    /// same penalty and give-up margin. Refused when the index's rule is one this version
-    /// does not know.
-    pub fn put_ka_calibration(&self, calibration: &KaCalibration) -> IndexResult<()> {
+    /// same penalty and give-up margin, and `extra` (key, value) pairs that describe it, such
+    /// as `ka_area_pair`. All are written in one batch, so a fit is never stored without them.
+    /// A fit given without a `ka_area_pair` counts `KaArea::Residues`, and any entry of the
+    /// fit it replaces is removed. Refused when the index's rule is one this version does not
+    /// know.
+    pub fn put_ka_calibration(
+        &self,
+        calibration: &KaCalibration,
+        extra: &[(&[u8], Vec<u8>)],
+    ) -> IndexResult<()> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut all = self.ka_calibrations()?;
         all.retain(|c| c.scoring != calibration.scoring);
         all.push(calibration.clone());
-        self.db.put(ka_calibration_key(rule), bincode::serialize(&all)?)?;
+        let mut batch = WriteBatch::default();
+        batch.put(ka_calibration_key(rule), bincode::serialize(&all)?);
+        let mut areas = self.ka_areas()?;
+        if areas.iter().any(|entry| entry.scoring == calibration.scoring) {
+            areas.retain(|entry| entry.scoring != calibration.scoring);
+            batch.put(ka_area_key(rule), bincode::serialize(&areas)?);
+        }
+        // After the removal above: the last write to a key in a batch is the one kept.
+        for (key, value) in extra {
+            batch.put(key, value);
+        }
+        self.db.write(batch)?;
+        Ok(())
+    }
+
+    /// How each stored fit counts places, in the order they were stored; see `ka_area_key`.
+    /// Empty for an index made by kmerseek 0.6.1 or earlier.
+    fn ka_areas(&self) -> IndexResult<Vec<KaAreaEntry>> {
+        let Some(rule) = self.pr_same_rule()? else { return Ok(Vec::new()) };
+        match self.db.get(ka_area_key(rule))? {
+            Some(bytes) => Ok(bincode::deserialize(&bytes)?),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// The mean lengths of chance regions the fit for `scoring` counts places with
+    /// (`KaArea::ScoreLength`), or None when it counts `KaArea::Residues`, as every fit
+    /// without an entry does.
+    pub fn ka_ell_table(&self, scoring: ExtensionScoring) -> IndexResult<Option<EllTable>> {
+        Ok(self.ka_areas()?.into_iter().find(|e| e.scoring == scoring).and_then(|e| e.ell))
+    }
+
+    /// The (key, value) pair that says the fit for `scoring` counts `KaArea::ScoreLength`
+    /// places with `ell`, or `KaArea::Residues` without one, for `put_ka_calibration`. The
+    /// entries of the index's other fits are kept.
+    pub fn ka_area_pair(
+        &self,
+        scoring: ExtensionScoring,
+        ell: Option<EllTable>,
+    ) -> IndexResult<(&'static [u8], Vec<u8>)> {
+        let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
+        let mut areas = self.ka_areas()?;
+        areas.retain(|entry| entry.scoring != scoring);
+        let area = if ell.is_some() { KaArea::ScoreLength } else { KaArea::Residues };
+        areas.push(KaAreaEntry { scoring, area, ell });
+        Ok((ka_area_key(rule), bincode::serialize(&areas)?))
+    }
+
+    /// The count a new fit for `scoring` uses when no `--ka-area` is given: that of the
+    /// stored fit it replaces, else that of the first stored fit, else `KaArea::Residues`.
+    pub fn stored_ka_area(&self, scoring: ExtensionScoring) -> IndexResult<KaArea> {
+        let fits = self.ka_calibrations()?;
+        let Some(fit) = fits.iter().find(|fit| fit.scoring == scoring).or(fits.first()) else {
+            return Ok(KaArea::Residues);
+        };
+        let areas = self.ka_areas()?;
+        let entry = areas.iter().find(|entry| entry.scoring == fit.scoring);
+        Ok(entry.map_or(KaArea::Residues, |entry| entry.area))
+    }
+
+    /// The saved sequence lengths (`SEQUENCE_LENGTH_COUNTS_KEY`), or None for an index saved
+    /// without them.
+    fn read_length_counts(&self) -> IndexResult<Option<BTreeMap<u32, u64>>> {
+        let Some(bytes) = self.db.get(SEQUENCE_LENGTH_COUNTS_KEY)? else { return Ok(None) };
+        let pairs: Vec<(u32, u64)> = bincode::deserialize(&bytes)?;
+        Ok(Some(pairs.into_iter().collect()))
+    }
+
+    /// Each sequence length in the database and how many stored sequences have it, shortest
+    /// first: what `evalue::search_area` counts places with. None for an index that holds
+    /// none it can use: made by kmerseek 0.6.1 or earlier, or lengths that do not add up to
+    /// `total_residues`.
+    pub fn sequence_length_counts(&self) -> Option<Vec<(u32, u64)>> {
+        let state = self.ingest.lock();
+        let counts = state.length_counts.as_ref()?;
+        (residues_in(counts) == state.total_residues)
+            .then(|| counts.iter().map(|(&length, &n)| (length, n)).collect())
+    }
+
+    /// Count the database's sequence lengths by reading every stored sequence once, and store
+    /// them, for an index saved without usable ones. Refused when they do not add up to
+    /// `total_residues`: then nothing is stored.
+    pub fn count_and_store_length_counts(&self) -> IndexResult<()> {
+        eprintln!("  Counting the lengths of {} stored sequences...", self.signature_count());
+        let mut counts: BTreeMap<u32, u64> = BTreeMap::new();
+        for item in self.db.iterator(IteratorMode::From(b"sig_", Direction::Forward)) {
+            let (key, bytes) = item?;
+            if !key.starts_with(b"sig_") {
+                break;
+            }
+            let stored = StoredSequences::from_bytes(&bytes)?;
+            if let Some(sequence) = stored.encoded_sequence.or(stored.raw_sequence) {
+                *counts.entry(sequence_length(sequence)?).or_insert(0) += 1;
+            }
+        }
+        let (counted, total_residues) = (residues_in(&counts), self.total_residues());
+        if counted != total_residues {
+            return Err(IndexError::CorruptIndex(format!(
+                "the stored sequences hold {counted} residues, but the index says \
+                 {total_residues}; sequence lengths not stored. Rebuild it with `kmerseek index`"
+            )));
+        }
+        self.db.put(SEQUENCE_LENGTH_COUNTS_KEY, serialize_length_counts(&counts)?)?;
+        self.ingest.lock().length_counts = Some(counts);
         Ok(())
     }
 
@@ -1813,6 +1994,17 @@ impl ProteomeIndex {
     #[cfg(test)]
     pub(crate) fn drop_pr_same_rule(&self) -> IndexResult<()> {
         self.db.delete(PR_SAME_RULE_KEY)?;
+        Ok(())
+    }
+
+    /// Remove the saved sequence lengths and what the fits count places with, leaving the
+    /// index as kmerseek 0.6.1 wrote it.
+    #[cfg(test)]
+    pub(crate) fn drop_search_area_keys(&self) -> IndexResult<()> {
+        self.db.delete(SEQUENCE_LENGTH_COUNTS_KEY)?;
+        let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
+        self.db.delete(ka_area_key(rule))?;
+        self.ingest.lock().length_counts = None;
         Ok(())
     }
 
@@ -3036,12 +3228,12 @@ mod tests {
         let index = ProteomeIndex::new(dir.path().join("u.db"), 10, 1, "protein20", false)?;
         index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
         // Every position up to 4 is a rule this version knows; 5 is one it does not.
         index.db.put(super::PR_SAME_RULE_KEY, 5u32.to_le_bytes())?;
         assert_eq!(index.pr_same_rule()?, None);
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02));
+        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[]);
         assert!(refused.unwrap_err().to_string().contains("does not know"));
         let searcher = ProteinSearcher::new(index)?;
         assert_eq!(searcher.index_pr_same_rule(), None);
@@ -3086,7 +3278,7 @@ mod tests {
             let index = ProteomeIndex::open_for_calibration(&db_path)?;
             assert_eq!(index.total_residues(), 9288, "the 25 test proteins' residues");
             assert_eq!(index.ka_calibration(scoring)?, None);
-            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         }
         let index = ProteomeIndex::open_for_search(&db_path)?;
         assert_eq!(index.ka_calibration(scoring)?.map(|c| c.k), Some(0.04));
@@ -5268,15 +5460,72 @@ mod tests {
         let scoring =
             |mismatch_penalty: f64, xdrop: f64| ExtensionScoring { mismatch_penalty, xdrop };
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01))?;
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02), &[])?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
 
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03), &[])?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
         assert_eq!(index.ka_calibration(scoring(2.0, 8.0))?.map(|c| c.k), Some(0.03));
         assert_eq!(index.ka_calibration(scoring(3.0, 8.0))?.map(|c| c.k), Some(0.02));
         assert_eq!(index.ka_calibration(scoring(2.0, 6.0))?, None);
+        Ok(())
+    }
+
+    /// The lengths times their counts add up to the residues, before and after the index is
+    /// saved, with a repeated sequence counted once. An index without the key has none until
+    /// they are counted from its stored sequences, which gives the same table.
+    #[test]
+    fn length_counts_sum_to_total_residues() -> Result<()> {
+        let dir = tempdir()?;
+        let db_path = dir.path().join("lengths.db");
+        let written = {
+            let index = ProteomeIndex::new(&db_path, 12, 1, "hp_lehninger2", true)?;
+            index.process_fasta(TEST_FASTA_GZ, 0, 10)?;
+            index.process_fasta(TEST_FASTA_GZ, 0, 10)?;
+            index.save_state()?;
+            index.sequence_length_counts().expect("a new index counts its lengths")
+        };
+        let residues: u64 = written.iter().map(|&(length, n)| u64::from(length) * n).sum();
+        let sequences: u64 = written.iter().map(|&(_, n)| n).sum();
+        assert_eq!((residues, sequences), (9288, 25));
+
+        let index = ProteomeIndex::open_for_calibration(&db_path)?;
+        assert_eq!(index.total_residues(), 9288);
+        assert_eq!(index.sequence_length_counts().as_ref(), Some(&written));
+        index.drop_search_area_keys()?;
+        assert_eq!(index.sequence_length_counts(), None);
+        index.count_and_store_length_counts()?;
+        assert_eq!(index.sequence_length_counts(), Some(written));
+        Ok(())
+    }
+
+    /// A fit and its count of places are replaced together: a fit stored without a count, as
+    /// `residues`, does not keep the table of the fit it replaces, and the entry of another
+    /// penalty stays. A new penalty takes the first fit's count.
+    #[test]
+    fn ka_area_is_replaced_with_its_fit() -> Result<()> {
+        use crate::evalue::{EllTable, KaArea, KaCalibration, RegionBins};
+        use crate::search::ExtensionScoring;
+        let dir = tempdir()?;
+        let index = ProteomeIndex::new(dir.path().join("a.db"), 12, 1, "hp_lehninger2", false)?;
+        let scoring = |mismatch_penalty: f64| ExtensionScoring { mismatch_penalty, xdrop: 8.0 };
+        let mut bins = RegionBins::default();
+        (0..100).for_each(|_| bins.add(20.5, 40));
+        let ell = EllTable::new(&bins, 20, 20);
+        assert_eq!(index.stored_ka_area(scoring(2.0))?, KaArea::Residues, "no fit yet");
+        for penalty in [2.0, 3.0] {
+            let pair = index.ka_area_pair(scoring(penalty), ell.clone())?;
+            index
+                .put_ka_calibration(&KaCalibration::placeholder(scoring(penalty), 0.01), &[pair])?;
+        }
+        assert_eq!(index.ka_ell_table(scoring(2.0))?, ell);
+        assert_eq!(index.stored_ka_area(scoring(1.0))?, KaArea::ScoreLength, "the first fit's");
+
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0), 0.02), &[])?;
+        assert_eq!(index.ka_ell_table(scoring(2.0))?, None);
+        assert_eq!(index.stored_ka_area(scoring(2.0))?, KaArea::Residues);
+        assert_eq!(index.ka_ell_table(scoring(3.0))?, ell);
         Ok(())
     }
 
@@ -5294,6 +5543,8 @@ mod tests {
         ];
         for (rule, key) in expected {
             assert_eq!(super::ka_calibration_key(rule), key, "{rule}");
+            let area = String::from_utf8_lossy(key).replace("ka_calibration", "ka_area");
+            assert_eq!(super::ka_area_key(rule), area.as_bytes(), "{rule}");
         }
     }
 
@@ -5323,16 +5574,16 @@ mod tests {
         let dir = tempdir()?;
         let region = ProteomeIndex::new(dir.path().join("r.db"), 10, 1, "protein20", false)?;
         region.put_pr_same_rule(PrSameScope::Region)?;
-        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
+        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
         assert_eq!(raw_keys(&region)?, ["ka_calibration"]);
 
         let database = ProteomeIndex::new(dir.path().join("d.db"), 10, 1, "protein20", false)?;
         database.put_pr_same_rule(PrSameScope::RegionDatabase)?;
-        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02))?;
+        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[])?;
         assert_eq!(raw_keys(&database)?, ["ka_calibration_region-database"]);
 
         let default = ProteomeIndex::new(dir.path().join("p.db"), 10, 1, "protein20", false)?;
-        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03))?;
+        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03), &[])?;
         assert_eq!(raw_keys(&default)?, ["ka_calibration_region-length-scaled"]);
         assert_eq!(database.ka_calibration(scoring)?.map(|c| c.k), Some(0.02));
         Ok(())

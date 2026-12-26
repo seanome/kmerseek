@@ -3,7 +3,8 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, Value
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
 use kmerseek::evalue::{
-    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, KaCalibration,
+    calibrate_index, calibration_defaults, scoring_from_stored_fits, short_fit_warning, DecoyNull,
+    KaArea, KaCalibration,
 };
 use kmerseek::index::{index_filename, FilenameSettings, StoredComposition};
 use kmerseek::profile::{self, Step, Timer};
@@ -145,6 +146,17 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
+        /// How the fit and every E-value read from it count the places where a chance region
+        /// could start. `residues`: every pair of a query position and a database position,
+        /// which is too many for a short query, since a region cannot start where it no longer
+        /// fits, and makes its E-values too high. `score-length`: only the pairs where a region
+        /// of the mean length of chance regions with the same score fits. Default: the
+        /// alphabet's own, `score-length` unless its calibration says otherwise. Stored in the
+        /// index with the fit and printed; a search uses the count of the fit it uses. Not
+        /// stored with --ka-queries 0, which makes no fit.
+        #[arg(long, value_enum)]
+        ka_area: Option<KaArea>,
+
         /// Write the survival curve the fit was read from (score, regions with score >= it,
         /// and the fit) to this CSV, for plotting with scripts/plot_ka_survival.py.
         #[arg(long, value_name = "PATH")]
@@ -175,7 +187,7 @@ enum Commands {
         /// composition and stores it if the index has none it can use, and changes nothing
         /// else. The flags that only set up a fit (--extend-mismatch-penalty,
         /// --extend-xdrop, --ka-seed, --ka-null, --ka-reference, --ka-reference-shuffles,
-        /// --ka-survival-out) are then refused.
+        /// --ka-area, --ka-survival-out) are then refused.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -205,6 +217,14 @@ enum Commands {
         /// How many times each reference query is shuffled; see `kmerseek index --help`.
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
+
+        /// How the fit counts the places where a chance region could start; see `kmerseek
+        /// index --help`. Left out, it stays as it is for the stored fit this one replaces, or
+        /// for the index's first fit when it replaces none; `residues` for an index whose fits
+        /// store no count, as kmerseek 0.6.1 or earlier made them, or that holds no fit. Given,
+        /// it is stored with the new fit.
+        #[arg(long, value_enum)]
+        ka_area: Option<KaArea>,
 
         /// Write the survival curve the fit was read from to this CSV, as
         /// `kmerseek index --ka-survival-out` does.
@@ -336,7 +356,9 @@ enum Commands {
         /// match. Copy both numbers from the other index's
         /// `kmerseek index --ka-survival-out` CSV (columns `k` and `r_database`), and search
         /// with the `mismatch_penalty`, `xdrop` and `pr_same_from` from the same CSV, since a
-        /// fit holds only for those. Without it --ka-k uses r_database 1, the closed form.
+        /// fit holds only for those. The CSV's `ka_area` must be `residues`: --ka-k comes with
+        /// no count of places, so the search counts m x n, and the K of a `score-length` fit is
+        /// wrong with that (build the other index with `--ka-area residues`). Without it --ka-k uses r_database 1, the closed form.
         #[arg(long, requires = "ka_k")]
         ka_r_database: Option<f64>,
 
@@ -674,13 +696,14 @@ fn refuse_existing_output(path: &Path) -> IndexResult<()> {
 
 /// The flags of `kmerseek calibrate` that only set up a fit, by argument id, as given on the
 /// command line.
-const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 7] = [
+const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 8] = [
     ("extend_mismatch_penalty", "--extend-mismatch-penalty"),
     ("extend_xdrop", "--extend-xdrop"),
     ("ka_seed", "--ka-seed"),
     ("ka_null", "--ka-null"),
     ("ka_reference", "--ka-reference"),
     ("ka_reference_shuffles", "--ka-reference-shuffles"),
+    ("ka_area", "--ka-area"),
     ("ka_survival_out", "--ka-survival-out"),
 ];
 
@@ -844,6 +867,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_area,
             ka_survival_out,
         } => {
             eprintln!("Indexing FASTA file: {}", input.display());
@@ -968,12 +992,14 @@ fn main() -> IndexResult<()> {
                         reference_shuffles: ka_reference_shuffles,
                         n_queries: ka_queries,
                         seed: ka_seed,
+                        area: ka_area
+                            .unwrap_or_else(|| calibration_defaults(effective_moltype).area),
                     };
                     calibrate_index(index, settings, ka_survival_out.as_deref())?;
                 } else {
                     eprintln!(
                         "Skipping the Karlin-Altschul fit (--ka-queries 0); a search will \
-                         have to fit r_database and K itself or be given --ka-k."
+                         have to fit r_database and K itself or be given --ka-k. A later                          `kmerseek calibrate` counts places as `residues` unless given --ka-area."
                     );
                 }
 
@@ -1132,6 +1158,7 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
+                    area: searcher.index().stored_ka_area(scoring)?,
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;
                 match ka {
@@ -1140,6 +1167,9 @@ fn main() -> IndexResult<()> {
                         ka.k, ka.r_database
                     ),
                     None => eprintln!("  Karlin-Altschul: {source}"),
+                }
+                if let Some(line) = searcher.search_area_line(&source) {
+                    eprintln!("  {line}");
                 }
                 if let KaSource::Index(fit) | KaSource::Fitted(fit) = &source {
                     if let Some(warning) = short_fit_warning(fit) {
@@ -1480,6 +1510,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_area,
             ka_survival_out,
         } => {
             // --ka-queries 0 fits nothing: it only counts the class composition, so a flag
@@ -1503,6 +1534,10 @@ fn main() -> IndexResult<()> {
                 reference_shuffles: ka_reference_shuffles,
                 n_queries: ka_queries,
                 seed: ka_seed,
+                area: match ka_area {
+                    Some(area) => area,
+                    None => index.stored_ka_area(scoring)?,
+                },
             };
             calibrate_index(index, settings, ka_survival_out.as_deref())?;
         }
