@@ -10,6 +10,9 @@ low, so a chance hit looks better than it is.
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
+| `mask_experiment.sh` | the same searches for two `--pr-same-from` rules, with and without `--seg-mask` |
+| `mask_tables.py`, `mask_figure.py` | the tables and the figure of [the mask experiment](../../docs/evalue_check/mask_before_rule_results.md) |
+| `membrane_and_related.py` | transmembrane residues that SEG hides, and related pairs a search finds |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

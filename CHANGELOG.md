@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- No default changes after a test of `--seg-mask` with `--pr-same-from region-scaled` for hp_lehninger2 (k=15) and gbmr4 (k=10): with the mask, pairs of two unrelated membrane proteins under hp_lehninger2 still come up 1.5 times as often as their E-values promise at E <= 10 (2.1 times without it). [The measurements](docs/evalue_check/mask_before_rule_results.md).
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

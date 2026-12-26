@@ -82,3 +82,20 @@ def test_verdict_and_control(tmp_path):
     assert "NO" in list(mt.control(table))[2]
     row = list(mt.options(table))[2]
     assert row.endswith("| 0.80 | 1.00 | 1.30 | 0.79 | yes, no, no |")
+
+
+def test_chance_of_large_and_rare_counts():
+    # 7,590 pairs expected: exp(-7590) is zero in floating point.
+    assert mt.chance_of_count(7590, 7590.0) == pytest.approx(0.5, abs=0.01)
+    # Pr(10 or more) at mean 0.01 is 0.01^10 / 10! to three digits; 1 - sum gives 0.
+    assert mt.chance_of_count(10, 0.01) == pytest.approx(1e-20 / 3628800, rel=1e-2)
+
+
+def test_readings_come_back(tmp_path):
+    for option, pairs in zip("ABCD", (800, 1000, 1300, 790)):
+        write_reading(tmp_path, option, pairs)
+    table = mt.read(tmp_path)
+    path = tmp_path / "readings.tsv"
+    path.write_text("\n".join(mt.readings(table, {"hp": "A"})) + "\n")
+    assert mt.read(path) == table
+    assert [line[-3:] for line in path.read_text().splitlines()[1:3]] == ["yes", "\tno"]

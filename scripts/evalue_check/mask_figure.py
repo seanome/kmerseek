@@ -84,9 +84,15 @@ def main():
     for ax in axs[-1]:
         ax.set_xlabel(
             "pairs found at E ≤ 10 over pairs expected\n"
-            "(line: right, 1; dashed: limit, 1.25; above it E-values are too low)"
+            "(solid line 1: E-values are right; right of the dashed line, 1.25: too low)"
         )
-    pf.shared_legend(fig, ncol=2)
+    # Two grey keys for the size of a mark; the points themselves lie outside the axes.
+    for size, shape, label in (
+        (4.5, "D", "all queries"),
+        (2.2, "o", "one query-length group"),
+    ):
+        axs[0][0].plot([-9], [0], shape, ms=size, mfc=pf.GREY, mec=pf.GREY, label=label)
+    pf.shared_legend(fig, ncol=3)
     pf.save(fig, args.out, formats=("png", "svg"))
     plt.close(fig)
 

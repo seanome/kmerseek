@@ -4,9 +4,9 @@
     python mask_tables.py control ROOT      C against B and D against A on random proteins
     python mask_tables.py verdict ROOT [--databases ecoli]
     python mask_tables.py options ROOT      one row per group, one column per option
-    python mask_tables.py long ROOT         one row per group and option
+    python mask_tables.py readings ROOT --chosen hp=A gbmr4=A > READINGS.tsv
 
-ROOT holds one folder per alphabet (hp, gbmr4), each with the folders A, B, C and D. An option
+ROOT is a table that `readings` wrote, or the folder of the searches. That folder holds one folder per alphabet (hp, gbmr4), each with the folders A, B, C and D. An option
 passes when every group of every query kind and cutoff reads at most 1.25, on every database
 given.
 """
@@ -23,6 +23,8 @@ OPTIONS = "ABCD"
 LIMIT = 1.25
 AGREE = 0.05
 ALPHABETS = ("hp", "gbmr4")
+READINGS = ("alphabet", "option", "database", "query_kind", "cutoff", "group", "queries",
+            "pairs", "expected", "found_over_expected", "chosen")  # fmt: skip
 # (database, query kind, file, class) in the order of the tables.
 KINDS = tuple(
     (database, kind, f"{stem}.on.{target}", wanted)
@@ -42,9 +44,25 @@ KINDS = tuple(
 )  # fmt: skip
 
 
+def cell(row):
+    return (
+        int(row["queries"]),
+        int(row["pairs"]),
+        float(row["expected"]),
+        float(row["found_over_expected"]),
+    )
+
+
 def read(root):
     """(alphabet, database, kind, cutoff, group) to option to (queries, pairs, expected, ratio)."""
     table = defaultdict(dict)
+    if root.is_file():
+        with open(root, newline="") as f:
+            for row in csv.DictReader(f, delimiter="\t"):
+                key = (row["alphabet"], row["database"], row["query_kind"],
+                       float(row["cutoff"]), row["group"])  # fmt: skip
+                table[key][row["option"]] = cell(row)
+        return table
     for alphabet in ALPHABETS:
         for option in OPTIONS:
             for database, kind, name, wanted in KINDS:
@@ -62,12 +80,7 @@ def read(root):
                             float(row["cutoff"]),
                             row["group"],
                         )
-                        table[key][option] = (
-                            int(row["queries"]),
-                            int(row["pairs"]),
-                            float(row["expected"]),
-                            float(row["found_over_expected"]),
-                        )  # fmt: skip
+                        table[key][option] = cell(row)
     return table
 
 
@@ -85,11 +98,23 @@ def keys(table):
 
 def chance_of_count(found, expected):
     """Pr(this many pairs or more) when `expected` are right, for a Poisson count."""
-    term, below = math.exp(-expected), 0.0
-    for i in range(found):
-        below += term
-        term *= expected / (i + 1)
-    return max(1.0 - below, 0.0)
+
+    def term(n):
+        return math.exp(n * math.log(expected) - expected - math.lgamma(n + 1))
+
+    if found <= expected:
+        return 1.0 - sum(term(n) for n in range(found))
+    # Past the mean the terms shrink, so sum the tail itself: 1 - sum would lose it.
+    total, n = 0.0, found
+    while (step := term(n)) > total * 1e-16:
+        total += step
+        n += 1
+    return total
+
+
+def chance_above_limit(expected):
+    """Pr(a row reads above 1.25) when `expected` pairs are right."""
+    return chance_of_count(math.floor(LIMIT * expected) + 1, expected)
 
 
 def closer(before, after):
@@ -143,7 +168,8 @@ def verdict(table, databases):
             pooled = [cell[3] for key, cell in mine if key[4] == "pooled"]
             mean = sum(abs(ratio - 1) for ratio in pooled) / len(pooled)
             sure = [x for x in above if chance_of_count(x[1][1], x[1][2]) < 0.01]
-            rows.append((alphabet, option, len(mine), len(above), len(sure),
+            rows.append((alphabet, option, len(mine), len(above),
+                         f"{sum(chance_above_limit(cell[2]) for _, cell in mine):.1f}", len(sure),
                          f"{max(cell[3] for _, cell in mine):.2f}", f"{mean:.3f}",
                          "no" if above else "yes"))  # fmt: skip
             failing += [
@@ -151,7 +177,8 @@ def verdict(table, databases):
                  f"{cell[2]:.1f}", f"{cell[3]:.2f}", f"{chance_of_count(cell[1], cell[2]):.2g}")
                 for key, cell in above
             ]  # fmt: skip
-    header = ("alphabet", "option", "rows", "above 1.25", "of those, chance < 0.01",
+    header = ("alphabet", "option", "rows", "above 1.25",
+              "above 1.25 by luck if all E-values were right", "of those, chance < 0.01",
               "highest", "mean distance from 1, pooled rows", "passes")  # fmt: skip
     yield from markdown(header, rows)
     yield ""
@@ -186,23 +213,25 @@ def options(table):
         )
 
 
-def long(table, chosen):
-    rows = [
-        (key[0], option, *key[1:3], f"{key[3]:g}", key[4], f"{table[key][option][3]:.2f}",
-         "yes" if chosen.get(key[0]) == option else "no")
-        for option in OPTIONS
-        for key in keys(table)
-        if option in table[key]
-    ]  # fmt: skip
-    rows.sort(key=lambda row: ALPHABETS.index(row[0]))
-    header = ("alphabet", "option", "database", "query kind", "E ≤", "group",
-              "found over expected", "chosen")  # fmt: skip
-    yield from markdown(header, rows)
+def readings(table, chosen):
+    """One row per alphabet, option and group, tab-separated. `read` takes it back."""
+    yield "\t".join(READINGS)
+    for alphabet in ALPHABETS:
+        for option in OPTIONS:
+            for key in keys(table):
+                if key[0] != alphabet or option not in table[key]:
+                    continue
+                queries, pairs, expected, ratio = table[key][option]
+                yield "\t".join(
+                    (alphabet, option, *key[1:3], f"{key[3]:g}", key[4], str(queries),
+                     str(pairs), f"{expected:.4f}", f"{ratio:.4f}",
+                     "yes" if chosen.get(alphabet) == option else "no")
+                )  # fmt: skip
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("table", choices=("control", "verdict", "options", "long"))
+    parser.add_argument("table", choices=("control", "verdict", "options", "readings"))
     parser.add_argument("root", type=Path)
     parser.add_argument("--databases", nargs="+", default=["ecoli", "yeast"])
     parser.add_argument("--chosen", nargs="*", default=[], metavar="ALPHABET=OPTION")
@@ -214,7 +243,7 @@ def main():
         "control": lambda: control(table),
         "verdict": lambda: verdict(table, args.databases),
         "options": lambda: options(table),
-        "long": lambda: long(table, dict(c.split("=") for c in args.chosen)),
+        "readings": lambda: readings(table, dict(c.split("=") for c in args.chosen)),
     }[args.table]()
     print("\n".join(lines))
 
