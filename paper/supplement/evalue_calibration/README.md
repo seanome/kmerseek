@@ -76,3 +76,7 @@ Each search reads the constants stored in its own index. [The constants table](t
 Sherlock job 57130858 used K = 0.9282 for E. coli and K = 0.9288 for the random database. Both indexes used r = 1.
 At E ≤ 10 the shuffled yeast queries gave 1,788 pairs against 7,590 expected (0.236).
 The random E. coli queries gave 1,102 against 5,510 expected (0.200).
+
+## Why the gbmr7 counts differ
+
+[Eight searches with both sets of fitted constants](gbmr7.md) reproduced PR 194 and PR 195 at all four cutoffs. On identical PR 194 inputs, switching only the constants raised the number of pairs at E ≤ 10 from 1 to 5,153 against 5,510 expected.
