@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put the counts of run_checks.sbatch side by side for two counts of places (--ka-area).
 
-    python area_tables.py --before DIR --after DIR --out DIR \
+    python area_tables.py [--before DIR] --after DIR --out DIR \
         --alphabets hp_lehninger2 protein20 --chosen residues score-length
 
 --before holds ALPHABET/, --after holds ALPHABET.AREA.DATABASE/ (one run_checks.sbatch folder
@@ -122,7 +122,8 @@ TABLES = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    for name in ("--before", "--after", "--out"):
+    parser.add_argument("--before", type=Path, help="left out: no before_after.csv")
+    for name in ("--after", "--out"):
         parser.add_argument(name, required=True, type=Path)
     parser.add_argument("--alphabets", nargs="+", required=True)
     parser.add_argument("--databases", nargs="+", default=["ecoli", "yeast"], choices=KINDS)
@@ -133,6 +134,8 @@ def main():
     args.chosen = dict(zip(args.alphabets, args.chosen))
     args.out.mkdir(parents=True, exist_ok=True)
     for name, (make, header) in TABLES.items():
+        if name == "before_after" and not args.before:
+            continue
         rows = [row for alphabet in args.alphabets for row in make(args, alphabet)]
         with open(args.out / f"{name}.csv", "w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")

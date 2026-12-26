@@ -214,7 +214,7 @@ because it would run off the end. It has 120 − 45 + 1 = 76 places to start, no
 has to serve all queries, so counting m × n makes the E-values of short queries too high.
 
 `--ka-area score-length` counts only the places that fit. It is the default for a new index in
-every alphabet but `hp_lehninger2` and `gbmr4` (see below):
+every alphabet but the two-class `hp_` ones and `gbmr4` (see below):
 
 ```
 E = K × places × e^(−r_database × x)
@@ -255,7 +255,7 @@ fewer chains are made.
 
 ### What it does to short queries
 
-`hp_lehninger2` and `gbmr4` count every pair of positions by default, because
+The two-class `hp_` alphabets and `gbmr4` count every pair of positions by default, because
 `score-length` fails for their shortest queries. Chance pairs found, divided by the number the
 E-values promise (1 is right, above 1 means E-values are too low), E. coli shuffled proteins
 against the E. coli proteome:
@@ -282,7 +282,11 @@ that score exist. The formula puts one place there, in the whole database, where
 fits has more than a million. One such 43-residue chance region got E = 4.5e-9. Of the 406
 `hp_lehninger2` pairs at E ≤ 0.1, 365 came from queries like that, none longer than 59
 residues. Without them the reading for all queries is 0.74. Yeast as the database gives the same picture: 23.6 for
-shuffled `hp_lehninger2` queries under 150 residues at E ≤ 0.1, and 21.8 for `gbmr4`. `protein20` at k = 5 reads the same with both
+shuffled `hp_lehninger2` queries under 150 residues at E ≤ 0.1, and 21.8 for `gbmr4`.
+The other five two-class `hp_` alphabets, measured on E. coli only, read 11 to 40 there with
+`score-length` and 0.08 to 0.25 with `residues`. The three-class `hp_` alphabets, `cys2` and the
+other alphabets not named here have not been measured, so try both counts before relying on
+E-values of queries under 60 residues with them. `protein20` at k = 5 reads the same with both
 counts to within 0.1, since its chance regions are 5 to 10 residues long.
 
 ![Chance pairs found over expected by query length, for both counts](images/ka_area_found_over_expected.png)

@@ -91,13 +91,19 @@ pub struct CalibrationDefaults {
 /// The calibration defaults of `alphabet`, the index's moltype, e.g. `hp_lehninger2`. The
 /// only place that names an alphabet; one that is not named gets the general default.
 ///
-/// `hp_lehninger2` (k = 15) and `gbmr4` (k = 10) count `residues`: on E. coli, `score-length`
-/// gave shuffled queries under 150 residues 31 and 5 times the pairs that E <= 0.1 promises.
-/// Its places run out when `EllTable::ell` is longer than the query. `docs/evalue.md`,
-/// "Where a chance region can start", has the counts.
+/// The six two-class `hp_` alphabets (k = 15) and `gbmr4` (k = 10) count `residues`: on
+/// E. coli, `score-length` gave shuffled queries under 150 residues 11 to 40 times and 5 times
+/// the pairs that E <= 0.1 promises. Its places run out when `EllTable::ell` is longer than the
+/// query. `docs/evalue.md`, "Where a chance region can start", has the counts.
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let area = match alphabet {
-        "hp_lehninger2" | "gbmr4" => KaArea::Residues,
+        "hp_lehninger2"
+        | "hp_thomas_dill2"
+        | "hp_kyte_doolittle2"
+        | "hp_lehninger_c_nonpolar2"
+        | "hp_pbotc_1st_ed2"
+        | "hp_thomas_dill_no_c2"
+        | "gbmr4" => KaArea::Residues,
         _ => KaArea::ScoreLength,
     };
     CalibrationDefaults { area }
@@ -1398,10 +1404,20 @@ mod tests {
     /// The per-alphabet choices, and the general default for an alphabet without one.
     #[test]
     fn calibration_defaults_by_alphabet() {
-        let area = |alphabet| calibration_defaults(alphabet).area;
-        assert_eq!(area("hp_lehninger2"), KaArea::Residues);
-        assert_eq!(area("gbmr4"), KaArea::Residues);
-        assert_eq!(area("protein20"), KaArea::ScoreLength);
+        use crate::alphabets::Alphabet::*;
+        let hp = [
+            HpLehninger2,
+            HpThomasDill2,
+            HpKyteDoolittle2,
+            HpLehningerCNonpolar2,
+            HpPBotC1stEd2,
+            HpThomasDillNoC2,
+        ];
+        let area =
+            |alphabet: crate::alphabets::Alphabet| calibration_defaults(alphabet.to_moltype()).area;
+        assert_eq!(hp.map(area), [KaArea::Residues; 6]);
+        assert_eq!(area(Gbmr4), KaArea::Residues);
+        assert_eq!(area(Protein20), KaArea::ScoreLength);
     }
 
     /// (m - ell + 1)+ x sum of (n_t - ell + 1)+ by hand, for a query of 120 residues against

@@ -212,8 +212,9 @@ bits = (λS - ln K) / ln 2
 `places` counts the pairs of a query position and a database position where a chance region
 with this score could start. A region cannot start where it would run off the end of either
 protein, so there are fewer than m × n ([how they are
-counted](docs/evalue.md#where-a-chance-region-can-start---ka-area)). An index built by
-kmerseek 0.6.1 or earlier, or with `--ka-area residues`, counts m × n: `m` is the query's
+counted](docs/evalue.md#where-a-chance-region-can-start---ka-area)). Only an index
+fitted with `--ka-area score-length` counts this way. One built by kmerseek 0.6.1 or earlier,
+with `--ka-area residues`, or by default with a two-class `hp_` alphabet or `gbmr4`, counts m × n: `m` is the query's
 length and `n` the number of residues in the database. `K` is
 fitted with the same count, and takes up the scaled factor, so a `K` measured at one
 `--scaled` does not carry over to another. `λ` is solved
