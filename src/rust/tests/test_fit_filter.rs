@@ -95,11 +95,11 @@ fn ka_min_shared_kmers_only_on_index_and_calibrate() {
 #[test]
 fn calibrate_keeps_the_stored_fit_filter() -> Result<(), Box<dyn Error>> {
     let default = build(&[])?;
-    assert!(default.log.contains("Fitted on pairs sharing at least 2 k-mers"), "{}", default.log);
+    assert!(default.log.contains("Counting pairs sharing at least 2 k-mers"), "{}", default.log);
     assert_eq!(stored_filters(&default.path)?, [(SCORING, 2)]);
 
     let index = build(&["--ka-min-shared-kmers", "1"])?;
-    assert!(index.log.contains("Fitted on pairs sharing at least 1 k-mer ("), "{}", index.log);
+    assert!(index.log.contains("Counting pairs sharing at least 1 k-mer ("), "{}", index.log);
     let calibrate = |args: &[&str]| {
         kmerseek()
             .args(["calibrate", "--target", index.path.to_str().unwrap()])
@@ -114,6 +114,10 @@ fn calibrate_keeps_the_stored_fit_filter() -> Result<(), Box<dyn Error>> {
     assert_eq!(stored_filters(&index.path)?, [(SCORING, 1), (penalty_3, 1)]);
     calibrate(&["--ka-min-shared-kmers", "4"]);
     assert_eq!(stored_filters(&index.path)?, [(penalty_3, 1), (SCORING, 4)]);
+    // The two fits no longer share a number, so a third scoring gets the default.
+    calibrate(&["--extend-mismatch-penalty", "1.5"]);
+    let penalty_1_5 = ExtensionScoring { mismatch_penalty: 1.5, ..SCORING };
+    assert_eq!(stored_filters(&index.path)?, [(penalty_3, 1), (SCORING, 4), (penalty_1_5, 2)]);
     Ok(())
 }
 
@@ -220,6 +224,9 @@ fn filter_mismatch_messages() -> Result<(), Box<dyn Error>> {
          --ka-min-shared-kmers 1 --extend-mismatch-penalty 2 --extend-xdrop 8` to fit it for this search."
     );
     let fit_1 = build(&["--ka-min-shared-kmers", "1"])?;
+    // Given by flag, 1 is a choice, so a default search warns: the Note is for a fit nobody chose.
+    let warning = mismatch(&fit_1.path, "2")?.unwrap();
+    assert!(warning.starts_with("WARNING: this index was fitted on pairs sharing at least 1 k-mer"));
     assert_eq!(
         mismatch(&fit_1.path, "3")?.unwrap(),
         "WARNING: this index was fitted on pairs sharing at least 1 k-mer, the search needs 3 \
@@ -295,7 +302,7 @@ fn protein20_is_fitted_on_pairs_sharing_one_kmer() -> Result<(), Box<dyn Error>>
         .args(setting)
         .assert()
         .success()
-        .stderr(predicate::str::contains("Fitted on pairs sharing at least 1 k-mer ("));
+        .stderr(predicate::str::contains("Counting pairs sharing at least 1 k-mer ("));
     let stored = stored_filters(&index)?;
     assert_eq!(stored.iter().map(|(_, n)| *n).collect::<Vec<_>>(), [1]);
     let search = |n: &str| {
@@ -312,5 +319,16 @@ fn protein20_is_fitted_on_pairs_sharing_one_kmer() -> Result<(), Box<dyn Error>>
     search("2").stderr(predicate::str::contains(note));
     search("1").stderr(predicate::str::contains("this index was fitted on").not());
     search("3").stderr(predicate::str::contains("WARNING: this index was fitted on pairs"));
+    Ok(())
+}
+
+/// Too few shared k-mers left to fit on: the index stores nothing and says which flag to lower.
+#[test]
+fn a_refused_fit_names_the_filter() -> Result<(), Box<dyn Error>> {
+    let refused = build(&["--ka-min-shared-kmers", "200"])?;
+    assert!(refused.log.contains("too few to fit; nothing stored"), "{}", refused.log);
+    let hint = "A lower --ka-min-shared-kmers (now 200) counts more pairs.";
+    assert!(refused.log.contains(hint), "{}", refused.log);
+    assert_eq!(stored_filters(&refused.path)?, []);
     Ok(())
 }

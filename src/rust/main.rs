@@ -219,8 +219,8 @@ enum Commands {
         /// Count a pair's regions in the fit only if the two proteins share at least this many
         /// k-mers. It should equal the `--min-shared-kmers` the index will be searched with:
         /// a higher one here makes E-values too low, a lower one too high. Left out, the
-        /// value stored in the index is kept, or the `kmerseek index` default is used if it
-        /// stores none.
+        /// value stored for this penalty and give-up margin is kept. If there is none, it is
+        /// the value all the index's other fits share, or else the `kmerseek index` default.
         #[arg(long, value_name = "N")]
         ka_min_shared_kmers: Option<NonZeroUsize>,
 
@@ -824,7 +824,8 @@ fn stored_fit_filter(
 
 /// The fit filter of `kmerseek calibrate` given no --ka-min-shared-kmers: the one stored for
 /// `scoring`. A fit for `scoring` with none stored is an older kmerseek's, and gets the
-/// alphabet's default. For a scoring never fitted, the first number stored for another.
+/// alphabet's default. A scoring never fitted gets the number the index's other fits share,
+/// or the alphabet's default when they differ.
 fn stored_or_default_fit_filter(
     index: &ProteomeIndex,
     scoring: ExtensionScoring,
@@ -832,11 +833,16 @@ fn stored_or_default_fit_filter(
     if let Some(stored) = stored_fit_filter(index, scoring)? {
         return Ok(stored);
     }
-    let first = match index.ka_calibration(scoring)? {
+    let shared_by_all = match index.ka_calibration(scoring)? {
         Some(_) => None,
-        None => index.ka_min_shared_kmers()?.first().map(|(_, n)| *n),
+        None => {
+            let mut numbers: Vec<usize> =
+                index.ka_min_shared_kmers()?.into_iter().map(|(_, n)| n).collect();
+            numbers.dedup();
+            (numbers.len() == 1).then(|| numbers[0])
+        }
     };
-    Ok(first.unwrap_or_else(|| calibration_defaults(index.moltype()).min_shared_kmers))
+    Ok(shared_by_all.unwrap_or_else(|| calibration_defaults(index.moltype()).min_shared_kmers))
 }
 
 /// What `kmerseek search` prints when it reports pairs sharing `search` k-mers and the

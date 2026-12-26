@@ -81,8 +81,9 @@ impl Default for SearchFilters {
 }
 
 /// Fewest k-mers a query and a target must share for `kmerseek search` to report the pair,
-/// unless `--min-shared-kmers` sets another. The Karlin-Altschul fit counts the regions of
-/// the same pairs unless `evalue::calibration_defaults` says otherwise for an alphabet.
+/// unless `--min-shared-kmers` sets another. The Karlin-Altschul fit stored by `kmerseek index`
+/// counts the regions of the same pairs unless `evalue::calibration_defaults` says otherwise
+/// for an alphabet. A fit made during a search always uses that search's number.
 pub const DEFAULT_MIN_SHARED_KMERS: usize = 2;
 
 /// Score subtracted per encoded position where query and target disagree, unless
@@ -8196,6 +8197,25 @@ mod ka_calibration_tests {
         for (fit_min, regions) in [(1, one), (2, two)] {
             let bins: ScoreBins = regions.iter().map(|region| region.score_in_bins).collect();
             assert_eq!(searcher.calibration_bins(&queries, fit_min), bins, "{fit_min}");
+        }
+
+        // The shuffled queries that show where relatives begin are counted by the same rule.
+        let reference = DecoyNull::default();
+        let (shuffled, _) = searcher.calibration_queries(reference, 125, 1, 1)?;
+        let counted = |fit_min| searcher.calibration_bins(&shuffled, fit_min).n_regions() as usize;
+        let expected = [counted(1), counted(2)];
+        assert!(expected[0] > expected[1], "{expected:?}");
+        for (fit_min, n_regions) in [(1, expected[0]), (2, expected[1])] {
+            let report = searcher.calibrate_ka(KaCalibrationSettings {
+                scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: DEFAULT_XDROP },
+                null: DecoyNull::Database,
+                reference,
+                reference_shuffles: 1,
+                n_queries: 125,
+                seed: 1,
+                min_shared_kmers: fit_min,
+            })?;
+            assert_eq!(report.n_reference_regions, n_regions, "{fit_min}");
         }
         Ok(())
     }

@@ -159,7 +159,9 @@ A search reports a pair of proteins only if they share at least `--min-shared-km
 pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer. Counting pairs sharing 2
 lowers E-values near 10 by about 2% for `hp_lehninger2` on E. coli and changes them by 0.5% or less
 for `gbmr4`. Only `hp_lehninger2` at k = 15, `gbmr4` at k = 10 and `protein20` at k = 5 were
-measured; every other alphabet gets 2 untested. The choice was
+measured; every other alphabet and k gets 2 untested. At a larger k fewer unrelated proteins
+share 2 k-mers, so on a small database the fit can be refused or move a lot. A lower
+`--ka-min-shared-kmers` then counts more pairs. The choice was
 made on E. coli and checked once on yeast, where 2 was slightly closer for `hp_lehninger2`
 and made no real difference for `gbmr4` (7 readings of 60 changed, all away from 1, by 0.0015
 or less).
@@ -197,7 +199,8 @@ E ≤ 1. Drawn by `scripts/evalue_check/plot_fit_filters.py`; every number is in
 
 `kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
 the stored number unless it is given another. A search that makes its own fit uses its own
-`--min-shared-kmers`. When a search uses a stored fit made with another number, its log says
+`--min-shared-kmers`, so for `protein20` a default search's own fit counts pairs sharing 2
+where the index's counts 1; give both commands the same number to compare their E-values. When a search uses a stored fit made with another number, its log says
 which way the E-values are off. The directions hold where a line fits the counts well, as for
 `hp_lehninger2` and `gbmr4`:
 

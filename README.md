@@ -234,7 +234,8 @@ against S below the related pairs.
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`
-in that fit's `--ka-survival-out` CSV, since K depends on it). To search one index at several
+in that fit's `--ka-survival-out` CSV, and with `--min-shared-kmers` equal to that index's
+`--ka-min-shared-kmers`, since K depends on both). To search one index at several
 penalties without fitting on every search, store a fit for each with `kmerseek calibrate
 --target proteome.db --extend-mismatch-penalty 1.5 --extend-xdrop 6`. It takes the same
 fit options as `kmerseek index` and opens the index read-write, so run it while no search

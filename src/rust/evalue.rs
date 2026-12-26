@@ -63,7 +63,7 @@ pub struct CalibrationDefaults {
 /// 2, the number a search needs, in most searches and by up to 0.02 over all query lengths. For protein20 (k = 5) the evidence is weak: a
 /// line fits its counts badly with either number. On E. coli's own proteins the two fits are
 /// nearly the same. On random proteins 1 gives 0.44 of the pairs promised at E <= 1, and 2
-/// gives 0.12. No other alphabet was tested. Results: `docs/validation/fit_filter`.
+/// gives 0.12. No other alphabet or k was tested. Results: `docs/validation/fit_filter`.
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let min_shared_kmers = match alphabet {
         "protein20" => 1,
@@ -918,7 +918,7 @@ pub fn calibrate_index(
         }
     );
     eprintln!(
-        "  Fitted on pairs sharing at least {min_shared_kmers} k-mer{} (--ka-min-shared-kmers)",
+        "  Counting pairs sharing at least {min_shared_kmers} k-mer{} (--ka-min-shared-kmers)",
         if min_shared_kmers == 1 { "" } else { "s" }
     );
     let mut searcher = ProteinSearcher::new(index)?;
@@ -963,7 +963,14 @@ pub fn calibrate_index(
                 eprintln!("  Survival curve written to {}", path.display());
             }
         }
-        None => eprintln!("  {}", refused_fit_message(&report)),
+        None => {
+            eprintln!("  {}", refused_fit_message(&report));
+            if min_shared_kmers > 1 {
+                eprintln!(
+                    "  A lower --ka-min-shared-kmers (now {min_shared_kmers}) counts more pairs."
+                );
+            }
+        }
     }
     Ok(())
 }
