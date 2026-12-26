@@ -39,6 +39,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::alphabets::canonical_moltype;
 use crate::errors::IndexResult;
 use crate::index::ProteomeIndex;
 use crate::search::{
@@ -193,8 +194,25 @@ pub struct CalibrationDefaults {
 
 /// The calibration defaults of `alphabet`, an index's moltype such as `hp_lehninger2`. The
 /// only place that names an alphabet; one that is not listed gets the general rule.
-pub fn calibration_defaults(_alphabet: &str) -> CalibrationDefaults {
-    CalibrationDefaults { constants: KaConstants::Auto }
+///
+/// Chosen with E. coli K-12 as the database, by how many chance pairs a search finds against
+/// how many its E-values promise (`docs/evalue.md`, "Which alphabets keep the line"). Each
+/// alphabet was measured at the one k-mer size in `scripts/evalue_check/alphabets.tsv`.
+pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
+    let constants = match canonical_moltype(alphabet) {
+        // The closed form promises 1.3 to 4 times the regions a random search finds: it leaves
+        // out the seed, and at these k-mer sizes many regions with a mismatch hold no seed.
+        "polarity4"
+        | "aro_hyd_chg_pol4"
+        | "aro_hyd_arg_chg_pol5"
+        | "wwmj5"
+        | "dayhoff6"
+        | "funcgroups8" => KaConstants::Fitted,
+        // Both ways pass, and the line's E-values are closer to the pairs found.
+        "sdm12" => KaConstants::Fitted,
+        _ => KaConstants::Auto,
+    };
+    CalibrationDefaults { constants }
 }
 
 /// Which of the two ways K and r_database of a stored `KaCalibration` were made.

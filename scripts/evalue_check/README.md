@@ -10,6 +10,15 @@ low, so a chance hit looks better than it is.
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
+| `alphabets.tsv` | the k-mer size each alphabet is measured at |
+| `list_alphabets.sh` | K, r_database and where they came from, for every alphabet on both proteomes |
+| `closed_form_control.sbatch`, `closed_form_control.py` | does the closed-form K promise the right number of random pairs at each raw score? |
+| `run_matrix.sbatch` | `run_checks.sbatch` for several alphabets and `--ka-constants` options |
+| `make_tables.py` | puts the readings of every alphabet and option in two tables |
+
+The k-mer sizes in `alphabets.tsv`: 15 for the hydrophobic-polar alphabets, 10 for gbmr4 and 5 for
+protein20. For an alphabet that `--ka-constants auto` puts on the closed form, it is the largest k
+whose k-mer matches by chance at least as often as a 5-mer of protein20.
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

@@ -267,8 +267,8 @@ fn describe_calibration(fit: &KaCalibration, source: ConstantsSource) -> String 
     match source {
         ConstantsSource::Fitted => fit.to_string(),
         ConstantsSource::ClosedForm => format!(
-            "closed form {:.3} at the database's match probability {:.3}; {} {} queries, {} \
-             regions",
+            "closed-form lambda {:.3} at the database's match probability {:.3}; {} {} queries, \
+             {} regions",
             fit.lambda_analytic, fit.match_probability, fit.n_queries, fit.null, fit.n_regions
         ),
     }

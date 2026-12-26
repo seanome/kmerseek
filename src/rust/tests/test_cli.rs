@@ -2010,10 +2010,12 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
         .args(["--extend-xdrop", "6", "--ka-survival-out", "unused.csv"])
+        .args(["--ka-constants", "auto"])
         .assert()
         .failure()
         .stderr(predicate::str::contains(
-            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-survival-out would do nothing",
+            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-constants, --ka-survival-out \
+             would do nothing",
         ));
     // A bad penalty is refused before the index is opened, with the index's wording: the
     // default --ka-queries, 200, asks for a fit, so the penalty is checked.

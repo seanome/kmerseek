@@ -100,6 +100,28 @@ fn auto_path_by_count() {
     assert_eq!(calibration_defaults("an alphabet nobody listed").constants, KaConstants::Auto);
 }
 
+/// The alphabets measured to do better with the line keep it although it spans few raw scores;
+/// every other name, protein20 included, gets the general rule. An alias resolves first.
+#[test]
+fn alphabets_that_keep_the_line() {
+    let fitted = [
+        "polarity4",
+        "aro_hyd_chg_pol4",
+        "aro_hyd_arg_chg_pol5",
+        "wwmj5",
+        "dayhoff6",
+        "funcgroups8",
+        "sdm12",
+        "dayhoff",
+    ];
+    for alphabet in fitted {
+        assert_eq!(calibration_defaults(alphabet).constants, KaConstants::Fitted, "{alphabet}");
+    }
+    for alphabet in ["protein20", "hp_lehninger2", "gbmr4", "mmseqs12", "massspec18"] {
+        assert_eq!(calibration_defaults(alphabet).constants, KaConstants::Auto, "{alphabet}");
+    }
+}
+
 /// No line can be fitted to 125 ribonucleases under protein20 at k = 5, and the index still
 /// stores a calibration: K from the composition and r_database 1. The index log and the search
 /// log say so.

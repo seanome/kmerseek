@@ -230,6 +230,11 @@ K and r_database: closed form (1.4 raw scores in the fitted range, fewer than 4)
 K and r_database: fitted (8.7 raw scores in the fitted range)
 ```
 
+With the closed form, the `--ka-survival-out` CSV still holds the calibration curve, and its `k`,
+`r_database` and `fitted_n_regions_at_least` columns are the closed form's. When no line could
+be fitted at all, as on a small protein20 database, the CSV has only its header and the log
+gives K.
+
 The choice is stored in the index beside the fit. An index made by kmerseek 0.6.1 or earlier
 does not have it and reads as `fitted`, with its K and r_database unchanged; run
 `kmerseek calibrate` on it to get the closed form.

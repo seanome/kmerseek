@@ -18,6 +18,8 @@ set -euo pipefail
 : "${BIN:?}" "${SHARED:?}" "${OUT:?}"
 KSIZES=${KSIZES:-$SHARED/scripts/alphabets.tsv}
 DATABASES=${DATABASES:-ecoli yeast}
+# On Sherlock the binary needs this gcc's libstdc++.
+if [[ -n ${SLURM_JOB_ID:-} ]]; then module load gcc/14.2.0; fi
 WORK=${L_SCRATCH_JOB:-$(mktemp -d)}
 export RAYON_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 
@@ -25,13 +27,14 @@ if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi
 mkdir -p "$OUT"
 
 # The names under --alphabet: its "Possible values" list, or "[possible values: a, b]".
-alphabets=$("$BIN" index --help 2> /dev/null | awk '
+help=$("$BIN" index --help)
+alphabets=$(awk '
     /--alphabet/ { on = 1; next }
     on && /^ +-.*--/ { exit }
     on && /^ +- / { sub(/:.*/, "", $2); print $2 }
     on && /\[possible values:/ {
         sub(/.*\[possible values: /, ""); sub(/\].*/, ""); gsub(/, /, "\n"); print
-    }')
+    }' <<< "$help")
 [[ -n $alphabets ]] || { echo "no alphabets in \`kmerseek index --help\`" >&2; exit 1; }
 
 # first NUMBER after TEXT in the log, or "none"
@@ -54,7 +57,7 @@ for alphabet in $alphabets; do
         if [[ $path == "closed form" ]]; then k=$(after ': K' <(echo "$line")); r=1; fi
         printf '%s\t' "$alphabet" "$ksize" "$db" \
             "$(after 'match probability' "$log")" \
-            "$(after 'closed form' "$log")" \
+            "$(after 'closed(-form lambda| form)' "$log")" \
             "$(sed -E 's/.*\(([0-9.inf]+) raw scores.*/\1/' <<< "$line")" \
             "${path:-no fit}" "$k" >> "$OUT/alphabets.tsv"
         printf '%s\n' "$r" >> "$OUT/alphabets.tsv"
