@@ -396,7 +396,8 @@ pub struct KaCalibration {
 }
 
 impl KaCalibration {
-    /// The two numbers a search takes from the fit.
+    /// The two numbers a search takes from the fit. They hold only with the count of places
+    /// the fit was made with, which `ProteinSearcher::resolve_ka` sets along with them.
     pub fn ka_params(&self) -> KaParams {
         KaParams { k: self.k, r_database: self.r_database }
     }
@@ -1218,7 +1219,7 @@ pub fn calibrate_index(
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             let index = searcher.index();
             let ell = report.score_length.as_ref().map(|s| s.ell.clone());
-            index.put_ka_calibration(fit, &[index.ka_area_pair(scoring, ell)?])?;
+            index.put_ka_calibration(fit, &[index.ka_area_pair(fit, ell)?])?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"

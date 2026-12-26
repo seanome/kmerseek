@@ -31,6 +31,8 @@ KINDS = {
     "shuffled E. coli": ("shuffled E. coli queries, real database", "^"),
 }
 
+MAX_X = 30  # nats; chance regions score less
+
 
 def read(path):
     with open(path, newline="") as f:
@@ -61,7 +63,7 @@ def plot_ratios(rows, database, stem):
                         ls="", marker=marker, color=colour, label=f"{name}: {label}",
                     )  # fmt: skip
             ax.set_yscale("log")
-            ticks = (0.1, 0.25, 0.5, 1, 2, 5, 10)
+            ticks = (0.1, 0.25, 0.5, 1, 2, 5, 10, 30)
             ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
             ax.minorticks_off()
             ax.set_xticks(
@@ -80,8 +82,9 @@ def plot_ratios(rows, database, stem):
     pf.save(fig, f"{stem}_found_over_expected")
 
 
-def plot_lengths(rows, database, stem):
-    fig, ax = pf.figure(pf.ONE_COLUMN_MM, 62)
+def plot_lengths(rows, database, query_length, stem):
+    """l(x) over the scores chance regions reach, with a query that is shorter than some."""
+    fig, ax = pf.figure(pf.ONE_COLUMN_MM, 80)
     colours = (pf.OKABE_ITO["bluish_green"], pf.OKABE_ITO["reddish_purple"], "black")
     for colour, setting in zip(colours, SETTINGS):
         for measured, fill in ((True, colour), (False, "white")):
@@ -90,6 +93,7 @@ def plot_lengths(rows, database, stem):
                 for r in rows
                 if (r["setting"], r["database"]) == (setting, database)
                 and (r["from"] == "own") == measured
+                and float(r["x"]) <= MAX_X
             ]
             if points:
                 what = "measured" if measured else "filled in"
@@ -97,9 +101,13 @@ def plot_lengths(rows, database, stem):
                     *zip(*points), ls="", marker="o", color=colour, mfc=fill,
                     label=f"{SETTINGS[setting]}, {what}",
                 )  # fmt: skip
+    ax.axhline(
+        query_length, color=pf.GREY, ls="--",
+        label=f"query of {query_length} aa: no place counted above this line",
+    )  # fmt: skip
     ax.set_xlabel("Region score x (nats)")
     ax.set_ylabel("Mean length of chance regions (aa)")
-    pf.shared_legend(fig, ncol=2)
+    pf.shared_legend(fig, ncol=1)
     pf.save(fig, f"{stem}_region_lengths")
 
 
@@ -107,11 +115,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tables", required=True, type=Path)
     parser.add_argument("--database", default="ecoli")
+    parser.add_argument("--query-length", type=int, required=True, help="drawn over l(x)")
     parser.add_argument("-o", "--output", required=True)
     args = parser.parse_args()
     pf.use_style()
     plot_ratios(read(args.tables / "options.csv"), args.database, args.output)
-    plot_lengths(read(args.tables / "region_lengths.csv"), args.database, args.output)
+    lengths = read(args.tables / "region_lengths.csv")
+    plot_lengths(lengths, args.database, args.query_length, args.output)
 
 
 if __name__ == "__main__":

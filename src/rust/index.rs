@@ -107,6 +107,11 @@ fn ka_area_key(rule: PrSameScope) -> &'static [u8] {
 pub struct KaAreaEntry {
     /// The fit this entry belongs to (`KaCalibration::scoring`).
     pub scoring: ExtensionScoring,
+    /// The fit's own K and r_database. kmerseek 0.6.1 can replace the fit of an index this
+    /// version made and does not know of this entry, so an entry whose two numbers are not
+    /// the stored fit's belongs to a fit that is gone, and is not used.
+    pub k: f64,
+    pub r_database: f64,
     /// The count the fit's K was made with.
     pub area: KaArea,
     /// Mean length of chance regions by score; None for `KaArea::Residues`.
@@ -1788,26 +1793,35 @@ impl ProteomeIndex {
         }
     }
 
-    /// The mean lengths of chance regions the fit for `scoring` counts places with
-    /// (`KaArea::ScoreLength`), or None when it counts `KaArea::Residues`, as every fit
-    /// without an entry does.
-    pub fn ka_ell_table(&self, scoring: ExtensionScoring) -> IndexResult<Option<EllTable>> {
-        Ok(self.ka_areas()?.into_iter().find(|e| e.scoring == scoring).and_then(|e| e.ell))
+    /// The entry that says how `fit`, one of the stored fits, counts places. None when it was
+    /// stored without one, which counts `KaArea::Residues`.
+    fn ka_area_entry(&self, fit: &KaCalibration) -> IndexResult<Option<KaAreaEntry>> {
+        let belongs = |entry: &KaAreaEntry| {
+            (entry.scoring, entry.k, entry.r_database) == (fit.scoring, fit.k, fit.r_database)
+        };
+        Ok(self.ka_areas()?.into_iter().find(belongs))
     }
 
-    /// The (key, value) pair that says the fit for `scoring` counts `KaArea::ScoreLength`
-    /// places with `ell`, or `KaArea::Residues` without one, for `put_ka_calibration`. The
-    /// entries of the index's other fits are kept.
+    /// The mean lengths of chance regions `fit`, one of the stored fits, counts places with
+    /// (`KaArea::ScoreLength`), or None when it counts `KaArea::Residues`.
+    pub fn ka_ell_table(&self, fit: &KaCalibration) -> IndexResult<Option<EllTable>> {
+        Ok(self.ka_area_entry(fit)?.and_then(|entry| entry.ell))
+    }
+
+    /// The (key, value) pair that says `fit` counts `KaArea::ScoreLength` places with `ell`,
+    /// or `KaArea::Residues` without one, for `put_ka_calibration`. The entries of the
+    /// index's other fits are kept.
     pub fn ka_area_pair(
         &self,
-        scoring: ExtensionScoring,
+        fit: &KaCalibration,
         ell: Option<EllTable>,
     ) -> IndexResult<(&'static [u8], Vec<u8>)> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut areas = self.ka_areas()?;
-        areas.retain(|entry| entry.scoring != scoring);
+        areas.retain(|entry| entry.scoring != fit.scoring);
         let area = if ell.is_some() { KaArea::ScoreLength } else { KaArea::Residues };
-        areas.push(KaAreaEntry { scoring, area, ell });
+        let &KaCalibration { scoring, k, r_database, .. } = fit;
+        areas.push(KaAreaEntry { scoring, k, r_database, area, ell });
         Ok((ka_area_key(rule), bincode::serialize(&areas)?))
     }
 
@@ -1818,9 +1832,7 @@ impl ProteomeIndex {
         let Some(fit) = fits.iter().find(|fit| fit.scoring == scoring).or(fits.first()) else {
             return Ok(KaArea::Residues);
         };
-        let areas = self.ka_areas()?;
-        let entry = areas.iter().find(|entry| entry.scoring == fit.scoring);
-        Ok(entry.map_or(KaArea::Residues, |entry| entry.area))
+        Ok(self.ka_area_entry(fit)?.map_or(KaArea::Residues, |entry| entry.area))
     }
 
     /// The saved sequence lengths (`SEQUENCE_LENGTH_COUNTS_KEY`), or None for an index saved
@@ -5514,18 +5526,41 @@ mod tests {
         (0..100).for_each(|_| bins.add(20.5, 40));
         let ell = EllTable::new(&bins, 20, 20);
         assert_eq!(index.stored_ka_area(scoring(2.0))?, KaArea::Residues, "no fit yet");
+        let fit = |penalty: f64, k: f64| KaCalibration::placeholder(scoring(penalty), k);
         for penalty in [2.0, 3.0] {
-            let pair = index.ka_area_pair(scoring(penalty), ell.clone())?;
-            index
-                .put_ka_calibration(&KaCalibration::placeholder(scoring(penalty), 0.01), &[pair])?;
+            let pair = index.ka_area_pair(&fit(penalty, 0.01), ell.clone())?;
+            index.put_ka_calibration(&fit(penalty, 0.01), &[pair])?;
         }
-        assert_eq!(index.ka_ell_table(scoring(2.0))?, ell);
+        assert_eq!(index.ka_ell_table(&fit(2.0, 0.01))?, ell);
         assert_eq!(index.stored_ka_area(scoring(1.0))?, KaArea::ScoreLength, "the first fit's");
 
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0), 0.02), &[])?;
-        assert_eq!(index.ka_ell_table(scoring(2.0))?, None);
+        index.put_ka_calibration(&fit(2.0, 0.02), &[])?;
+        assert_eq!(index.ka_ell_table(&fit(2.0, 0.02))?, None);
         assert_eq!(index.stored_ka_area(scoring(2.0))?, KaArea::Residues);
-        assert_eq!(index.ka_ell_table(scoring(3.0))?, ell);
+        assert_eq!(index.ka_ell_table(&fit(3.0, 0.01))?, ell);
+        Ok(())
+    }
+
+    /// kmerseek 0.6.1 opens an index of this version and replaces a fit under its key alone.
+    /// The entry left behind describes the old K, so the new fit reads as `residues`.
+    #[test]
+    fn ka_area_of_a_fit_replaced_by_an_older_kmerseek_is_not_used() -> Result<()> {
+        use crate::evalue::{EllTable, KaArea, KaCalibration, RegionBins};
+        use crate::search::ExtensionScoring;
+        let dir = tempdir()?;
+        let index = ProteomeIndex::new(dir.path().join("a.db"), 12, 1, "hp_lehninger2", false)?;
+        let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
+        let mut bins = RegionBins::default();
+        (0..100).for_each(|_| bins.add(20.5, 40));
+        let [ours, theirs] = [0.01, 0.02].map(|k| KaCalibration::placeholder(scoring, k));
+        let pair = index.ka_area_pair(&ours, EllTable::new(&bins, 20, 20))?;
+        index.put_ka_calibration(&ours, &[pair])?;
+        assert_eq!(index.stored_ka_area(scoring)?, KaArea::ScoreLength);
+
+        let key = super::ka_calibration_key(index.pr_same_rule()?.unwrap());
+        index.db.put(key, bincode::serialize(&vec![theirs.clone()])?)?;
+        assert_eq!(index.ka_ell_table(&theirs)?, None);
+        assert_eq!(index.stored_ka_area(scoring)?, KaArea::Residues);
         Ok(())
     }
 

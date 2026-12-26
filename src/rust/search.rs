@@ -1428,8 +1428,8 @@ pub struct PreparedQuery<'a> {
     places: Vec<OnceLock<f64>>,
 }
 
-/// Score bins whose places `PreparedQuery::places` keeps: x up to 256 nats. Few regions
-/// score higher, and their places are summed each time.
+/// Score bins whose places `PreparedQuery::places` keeps: x up to 256 nats. A region that
+/// scores higher (about 92 identical residues in `protein20`) has its places summed each time.
 const CACHED_PLACES_BINS: usize = 512;
 
 impl PreparedQuery<'_> {
@@ -1575,6 +1575,8 @@ pub fn sort_results(results: &mut [SearchResult]) {
 
 impl ProteinSearcher {
     /// Extend every matched region past its exact seed with these parameters. Off by default.
+    /// A K in them is used with the count of places the last `resolve_ka` set, so take it
+    /// from there, and prepare queries (`prepare_query`) after that call.
     pub fn set_extension(&mut self, params: Option<ExtensionParams>) {
         self.extension = params;
     }
@@ -1949,11 +1951,12 @@ impl ProteinSearcher {
         let stored = self.index.ka_calibration(settings.scoring)?;
         let stored_rule_differs = stored.is_some() && !self.stored_fits_apply();
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
-            self.ell_table = self.index.ka_ell_table(settings.scoring)?;
+            self.ell_table = self.index.ka_ell_table(&stored)?;
             if self.ell_table.is_some() && self.length_counts.is_none() {
                 return Err(IndexError::CorruptIndex(format!(
                     "the index at {} holds a score-length fit but no usable sequence lengths; \
-                     rebuild it with `kmerseek index`",
+                     run `kmerseek calibrate --target {0} --ka-area score-length`, which counts \
+                     them again, or rebuild it with `kmerseek index`",
                     self.index.path().display()
                 )));
             }
@@ -2015,7 +2018,10 @@ impl ProteinSearcher {
                 "Search area: score-length (the places where a chance region of the same score \
                  fits)"
             }
-            _ => {
+            // Made just now, so what the index stores is not the reason. It counts m n either
+            // because the index's stored fit does or because no bin gave a mean length.
+            KaSource::Fitted(_) => "Search area: residues (the fit made now counts m x n places)",
+            KaSource::Index(_) => {
                 "Search area: residues (index stores no score-length fit); rebuild or run \
                  kmerseek calibrate for the new count"
             }
@@ -2782,7 +2788,8 @@ impl ProteinSearcher {
             let raw = matches - penalty * region.n_mismatches as f64;
             let closed_form = region.pr_same.map_or(0.0, |p| karlin_altschul_lambda(p, penalty));
             let lambda = closed_form * ka.r_database;
-            if lambda <= 0.0 || ka.k <= 0.0 {
+            let has_evalue = lambda > 0.0 && ka.k > 0.0; // false for a NaN too
+            if !has_evalue {
                 continue;
             }
             region.ka_bits = ka.bits(lambda, raw);

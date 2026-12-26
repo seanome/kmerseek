@@ -16,6 +16,7 @@ standard error over the fitted bins, and K.
 import argparse
 import csv
 import math
+import sys
 
 import matplotlib
 
@@ -41,6 +42,9 @@ def reference_shuffles(meta):
 def load(path):
     rows = list(csv.DictReader(open(path)))
     meta = rows[0]
+    if meta.get("ka_area") == "score-length":
+        # Its places change with x, so K x residues x residues is not the line it fitted.
+        sys.exit(f"{path}: draw a fit made with --ka-area residues, not score-length")
     scores = [float(r["x"]) for r in rows]
     width = float(meta["bin_width"])
     survival = [int(r["n_regions_at_least"]) for r in rows]
