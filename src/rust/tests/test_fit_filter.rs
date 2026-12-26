@@ -3,9 +3,12 @@
 //! `--min-shared-kmers` differs.
 
 use std::error::Error;
+use std::fs::{read_to_string, File};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use assert_cmd::prelude::*;
+use flate2::read::GzDecoder;
 use predicates::prelude::*;
 use tempfile::{tempdir, TempDir};
 
@@ -15,6 +18,9 @@ use crate::search::{ExtensionScoring, KaCalibrationSettings, ProteinSearcher};
 use crate::tests::test_cli::kmerseek;
 use crate::tests::test_fixtures::{TEST_CED9_FASTA, TEST_FASTA_GZ};
 
+/// 300 human UniProt entries that a search for BCL2 returns: enough 5-mers for a protein20 fit.
+const HUMAN_300: &str =
+    "tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz";
 const SETTING: [&str; 4] = ["--ksize", "12", "--alphabet", "hp_lehninger2"];
 const SCORING: ExtensionScoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
 
@@ -228,5 +234,83 @@ fn filter_mismatch_messages() -> Result<(), Box<dyn Error>> {
         "Note: this index was fitted on pairs sharing 1 k-mer, the search needs 2; E-values are \
          slightly too high. Rebuild or run kmerseek calibrate."
     );
+    Ok(())
+}
+
+fn read_gz(path: &str) -> Result<String, Box<dyn Error>> {
+    let mut text = String::new();
+    GzDecoder::new(File::open(path)?).read_to_string(&mut text)?;
+    Ok(text)
+}
+
+/// Whether two CSV fields are the same text, or the same number but for the last digits that
+/// one platform's `exp` and `ln` round differently from another's.
+fn same_field(now: &str, before: &str) -> bool {
+    let close = |a: f64, b: f64| (a - b).abs() <= 1e-9 * a.abs().max(b.abs());
+    now == before || matches!((now.parse(), before.parse()), (Ok(a), Ok(b)) if close(a, b))
+}
+
+fn assert_same_csv(now: &str, before: &str) {
+    assert_eq!(now.lines().count(), before.lines().count());
+    for (now, before) in now.lines().zip(before.lines()) {
+        let same = now.split(',').count() == before.split(',').count()
+            && now.split(',').zip(before.split(',')).all(|(n, b)| same_field(n, b));
+        assert!(same, "now:    {now}\nbefore: {before}");
+    }
+}
+
+/// `--ka-min-shared-kmers 1` is the fit kmerseek made before the option existed. The two files
+/// are what the commit before it (84cda78) wrote on Linux for the 25 BCL-2-like proteins, by
+/// `kmerseek index --ka-survival-out`, and for CED-9 searched against that index.
+#[test]
+fn fit_filter_one_matches_before() -> Result<(), Box<dyn Error>> {
+    let out = tempdir()?;
+    let (fit, hits) = (out.path().join("fit.csv"), out.path().join("hits.csv"));
+    let filter_1 = ["--ka-min-shared-kmers", "1", "--ka-survival-out", fit.to_str().unwrap()];
+    let index = build(&filter_1)?;
+    kmerseek()
+        .args(["search", "--query", TEST_CED9_FASTA, "--target", index.path.to_str().unwrap()])
+        .args(["--output", hits.to_str().unwrap()])
+        .args(SETTING)
+        .assert()
+        .success();
+    let before = |name| read_gz(&format!("tests/testdata/fit_filter_one/{name}.csv.gz"));
+    let fit_before = before("bcl2_first25.hp_lehninger2.k12.fit")?;
+    assert_same_csv(&read_to_string(fit)?, &fit_before);
+    let hits_before = before("ced9_vs_bcl2_first25.hp_lehninger2.k12.hits")?;
+    assert_same_csv(&read_to_string(hits)?, &hits_before);
+    Ok(())
+}
+
+/// protein20 is fitted on pairs sharing 1 k-mer unless told otherwise, and a default search,
+/// which needs 2, says so in the milder Note.
+#[test]
+fn protein20_is_fitted_on_pairs_sharing_one_kmer() -> Result<(), Box<dyn Error>> {
+    let dir = tempdir()?;
+    let index = dir.path().join("index.db");
+    let setting = ["--ksize", "5", "--alphabet", "protein20"];
+    kmerseek()
+        .args(["index", "--input", HUMAN_300])
+        .args(["--output", index.to_str().unwrap()])
+        .args(setting)
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Fitted on pairs sharing at least 1 k-mer ("));
+    let stored = stored_filters(&index)?;
+    assert_eq!(stored.iter().map(|(_, n)| *n).collect::<Vec<_>>(), [1]);
+    let search = |n: &str| {
+        kmerseek()
+            .args(["search", "--query", TEST_CED9_FASTA])
+            .args(["--target", index.to_str().unwrap(), "--min-shared-kmers", n])
+            .args(["--output", dir.path().join("hits.csv").to_str().unwrap()])
+            .args(setting)
+            .assert()
+            .success()
+    };
+    let note = "Note: this index was fitted on pairs sharing 1 k-mer, the search needs 2; \
+                E-values are slightly too high. Rebuild or run kmerseek calibrate.";
+    search("2").stderr(predicate::str::contains(note));
+    search("1").stderr(predicate::str::contains("this index was fitted on").not());
+    search("3").stderr(predicate::str::contains("WARNING: this index was fitted on pairs"));
     Ok(())
 }

@@ -150,8 +150,8 @@ enum Commands {
         /// Count a pair's regions in the fit only if the two proteins share at least this many
         /// k-mers. It should equal the `--min-shared-kmers` the index will be searched with:
         /// a higher one here makes E-values too low, a lower one too high. Default: 2, the
-        /// search's own default, unless the alphabet's calibration says otherwise; the log
-        /// prints the value used, and it is stored in the index.
+        /// search's own default, except 1 for protein20, where too few pairs share 2 to fit
+        /// on. The log prints the value used, and it is stored in the index.
         #[arg(long, value_name = "N")]
         ka_min_shared_kmers: Option<NonZeroUsize>,
 
@@ -842,10 +842,12 @@ fn stored_or_default_fit_filter(
 /// What `kmerseek search` prints when it reports pairs sharing `search` k-mers and the
 /// index's fit for `scoring` counted pairs sharing another number: `stored`, or 1 for a fit
 /// with none stored. A `search` of 0 reports the same pairs as 1, since a pair with no shared
-/// k-mer is never compared.
+/// k-mer is never compared. The milder Note is for a default search on a fit nobody chose: an
+/// older kmerseek's, or one made with `default_fit` when that is 1 for the index's alphabet.
 fn fit_filter_message(
     search: usize,
     stored: Option<usize>,
+    default_fit: usize,
     scoring: ExtensionScoring,
 ) -> Option<String> {
     let search = search.max(1);
@@ -853,7 +855,8 @@ fn fit_filter_message(
     if search == fit {
         return None;
     }
-    if stored.is_none() && search == DEFAULT_MIN_SHARED_KMERS {
+    let nobody_chose = stored.is_none_or(|stored| stored == default_fit);
+    if fit == 1 && nobody_chose && search == DEFAULT_MIN_SHARED_KMERS {
         return Some(format!(
             "Note: this index was fitted on pairs sharing 1 k-mer, the search needs {search}; \
              E-values are slightly too high. Rebuild or run kmerseek calibrate."
@@ -1231,7 +1234,11 @@ fn main() -> IndexResult<()> {
                 }
                 if let KaSource::Index(_) = &source {
                     let stored = stored_fit_filter(searcher.index(), scoring)?;
-                    if let Some(message) = fit_filter_message(min_shared_kmers, stored, scoring) {
+                    let default_fit =
+                        calibration_defaults(searcher.index().moltype()).min_shared_kmers;
+                    if let Some(message) =
+                        fit_filter_message(min_shared_kmers, stored, default_fit, scoring)
+                    {
                         eprintln!("  {message}");
                     }
                 }

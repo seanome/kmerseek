@@ -159,6 +159,13 @@ A search reports a pair of proteins only if they share at least `--min-shared-km
 pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer, and E-values came out
 slightly too high.
 
+`protein20` is the exception: its fit counts pairs sharing 1 k-mer by default. Two unrelated
+proteins so rarely share two 5-mers that the pairs left are too few for a good line. On random
+proteins searched against random proteins, the fit on pairs sharing 2 found 0.12 of the pairs
+that E ≤ 1 promises, and the fit on pairs sharing 1 found 0.44, where 1 is right. A default
+`protein20` search prints a note that the two numbers differ; running `kmerseek calibrate`
+does not change that unless `--ka-min-shared-kmers 2` is given.
+
 `kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
 the stored number unless it is given another. A search that makes its own fit uses its own
 `--min-shared-kmers`. When a search uses a stored fit made with another number, its log says

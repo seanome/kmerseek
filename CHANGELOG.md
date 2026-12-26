@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The fit of K and r_database counts only pairs that share as many k-mers as a search needs, 2 by default (`--ka-min-shared-kmers` on `kmerseek index` and `kmerseek calibrate`; stored in the index). It counted pairs sharing 1, which a search drops, so E-values came out slightly too high. New indexes give slightly lower E-values; `kmerseek search` says so when its `--min-shared-kmers` is not the number the index was fitted with.
+- The fit of K and r_database counts only pairs that share as many k-mers as a search needs, 2 by default and 1 for `protein20`, where too few pairs share 2 (`--ka-min-shared-kmers` on `kmerseek index` and `kmerseek calibrate`; stored in the index). It counted pairs sharing 1, which a search drops, so E-values came out slightly too high. New indexes give slightly lower E-values, except `protein20`; `kmerseek search` says so when its `--min-shared-kmers` is not the number the index was fitted with.
 
 ## 0.6.1
 

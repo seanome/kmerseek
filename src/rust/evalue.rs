@@ -56,8 +56,20 @@ pub struct CalibrationDefaults {
 
 /// The calibration defaults of `alphabet`, a moltype name such as `hp_lehninger2`
 /// (`ProteomeIndex::moltype`).
-pub fn calibration_defaults(_alphabet: &str) -> CalibrationDefaults {
-    CalibrationDefaults { min_shared_kmers: DEFAULT_MIN_SHARED_KMERS }
+///
+/// `min_shared_kmers` was chosen on E. coli by searching shuffled and random proteins and
+/// dividing the pairs found by the pairs the E-values promise, where 1 is right
+/// (`scripts/evalue_check`). hp_lehninger2 (k = 15) and gbmr4 (k = 10) come closer to 1 with
+/// 2, the number a search needs. protein20 (k = 5) comes closer with 1: a second shared
+/// 5-mer is so rare by chance that most of the regions go (81,347 fall to 20,165 on E. coli,
+/// 69,973 to 13,317 on random proteins), and on random proteins the pairs found at E <= 1 go
+/// from 0.44 of the promise to 0.12. No other alphabet was tested.
+pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
+    let min_shared_kmers = match alphabet {
+        "protein20" => 1,
+        _ => DEFAULT_MIN_SHARED_KMERS,
+    };
+    CalibrationDefaults { min_shared_kmers }
 }
 
 /// One fitted (r_database, K), stored in the index under `ka_calibration` and looked up
