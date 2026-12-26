@@ -80,3 +80,7 @@ The random E. coli queries gave 1,102 against 5,510 expected (0.200).
 ## Why the gbmr7 counts differ
 
 [Eight searches with both sets of fitted constants](gbmr7.md) reproduced PR 194 and PR 195 at all four cutoffs. On identical PR 194 inputs, switching only the constants raised the number of pairs at E ≤ 10 from 1 to 5,153 against 5,510 expected.
+
+## When does the fit stop too early?
+
+[The stopping-rule study](stopping.md) covers all 24 alphabets. The current fit stopped early in 30 of 480 testable random calibrations. Requiring additional evidence before discarding a full window of eight bins improved 12 of 13 affected searches at E ≤ 10. Three of those searches were fresh tests after the rule was chosen. Run `make stopping` to rebuild the comparison without new searches.
