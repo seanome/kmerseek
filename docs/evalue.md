@@ -18,6 +18,9 @@ E    = K × m × n × e^(-λ_pair × r_database × S)
 bits = (λ_pair × r_database × S - ln K) / ln 2
 ```
 
+m × n counts every pair of a query and a database position. An index fitted with `--ka-area
+score-length` has a smaller count in its place ([below](#where-a-chance-region-can-start---ka-area)).
+
 ## Why regions are extended at all
 
 An exact run in the encoded alphabet is a seed, not the match. Between remote homologs
@@ -117,7 +120,7 @@ from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for t
 mismatch penalty C, give-up margin X and `--pr-same-from` value it was made with, which
 the CSV's `mismatch_penalty`, `xdrop` and `pr_same_from` columns give, so search with the
 same `--extend-mismatch-penalty`, `--extend-xdrop` and `--pr-same-from`; nothing checks
-this. If two indexes
+this. Its `ka_area` column must be `residues`, since `--ka-k` always counts m × n. If two indexes
 have the same class composition and length distribution, then searched with one fit they
 differ only in their size n, and their E-values differ by the factor n₁ / n₂ for the same
 score. If their compositions differ, the closed-form λ differs per pair and the ratio is
@@ -241,10 +244,14 @@ together. These cases count m × n, as `--ka-area residues` does:
 
 - an index whose fit stores no count, as kmerseek 0.6.1 and earlier made them;
 - a K given by hand with `--ka-k`;
-- a fit with no bin of 30 or more regions, which has no ℓ(x).
+- a fit whose counts per place do not fall along a line, as with a database of sequences
+  little longer than its chance regions; the log says so.
 
 The search log says which count was used and why. Chains and the run E-value do not use this
-count, but a chain's E-value reads K and r_database from the same fit.
+count, but a chain's E-value reads K and r_database from the same fit. With a `score-length`
+fit it is therefore too high: at x = 15 on E. coli, 1.6 times in `hp_lehninger2` and 1.04 times
+in `protein20`. A chain is only made when its E-value is not above its strongest member's, so
+fewer chains are made.
 
 ### What it does to short queries
 
@@ -274,7 +281,7 @@ residues then has no place left for a region of the mean length, although shorte
 that score exist. The formula puts one place there, in the whole database, where a query that
 fits has more than a million. One such 43-residue chance region got E = 4.5e-9. Of the 406
 `hp_lehninger2` pairs at E ≤ 0.1, 365 came from queries like that, none longer than 59
-residues. Without them the reading is 0.74. Yeast as the database gives the same picture: 23.6 for
+residues. Without them the reading for all queries is 0.74. Yeast as the database gives the same picture: 23.6 for
 shuffled `hp_lehninger2` queries under 150 residues at E ≤ 0.1, and 21.8 for `gbmr4`. `protein20` at k = 5 reads the same with both
 counts to within 0.1, since its chance regions are 5 to 10 residues long.
 

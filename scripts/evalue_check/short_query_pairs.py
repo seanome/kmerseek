@@ -49,7 +49,12 @@ class Fit:
         return (float(bits) * math.log(2) + math.log(self.k)) / self.r_database
 
     def region_length(self, x):
-        return self.ell.get(math.floor(x / self.width + 1e-9), max(self.ell.values()))
+        """l(x) as the search reads it: flat below the CSV's bins, a line above them."""
+        score_bin = math.floor(x / self.width + 1e-9)
+        last = max(self.ell)
+        if score_bin > last:
+            return self.ell[last] + (self.ell[last] - self.ell[last - 1]) * (score_bin - last)
+        return self.ell[max(score_bin, min(self.ell))]
 
     def two_floors(self, x, query_length):
         """The E-value with a floor of one place on each side."""

@@ -163,10 +163,11 @@ pub struct ExtensionParams {
 }
 
 /// The two constants of the E-value a search runs with: E = K m n e^(-lambda
-/// r_database S), lambda the closed form at the region's `pr_same`.
+/// r_database S), lambda the closed form at the region's `pr_same`. With a
+/// `KaArea::ScoreLength` fit the places a region could start stand in for m n.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct KaParams {
-    /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
+    /// Karlin-Altschul K, the fraction of the counted places that start a region. It
     /// depends on the alphabet, the seed length, the penalty, the give-up margin and the
     /// database, so it is fitted on the index in use.
     pub k: f64,
@@ -1502,6 +1503,8 @@ pub struct ProteinSearcher {
     /// The mean lengths of chance regions that go with the K `resolve_ka` returned last, when
     /// that K counts `KaArea::ScoreLength` places. None for a K that counts m n.
     ell_table: Option<EllTable>,
+    /// The count the last `resolve_ka` was asked to fit with, for `search_area_line`.
+    asked_area: KaArea,
     /// How many k-mer hashes each target's sketch holds, by target index: its protein ID list
     /// count, which equals the `target_mins.len()` `compare` uses for the chance overlap.
     /// Counted on first use, since it reads every protein ID list and only
@@ -1943,6 +1946,7 @@ impl ProteinSearcher {
         settings: KaCalibrationSettings,
     ) -> IndexResult<(Option<KaParams>, KaSource)> {
         self.ell_table = None;
+        self.asked_area = settings.area;
         if let Some(params) = explicit {
             let source =
                 if params.r_database == 1.0 { KaSource::Given } else { KaSource::GivenFit };
@@ -2018,9 +2022,14 @@ impl ProteinSearcher {
                 "Search area: score-length (the places where a chance region of the same score \
                  fits)"
             }
-            // Made just now, so what the index stores is not the reason. It counts m n either
-            // because the index's stored fit does or because no bin gave a mean length.
+            KaSource::Fitted(_) if self.asked_area == KaArea::ScoreLength => {
+                "Search area: residues (the index counts score-length places, but the fit made \
+                 now could not)"
+            }
             KaSource::Fitted(_) => "Search area: residues (the fit made now counts m x n places)",
+            KaSource::Index(fit) if self.index.stores_ka_area(fit).unwrap_or(false) => {
+                "Search area: residues (the index's fit counts m x n places)"
+            }
             KaSource::Index(_) => {
                 "Search area: residues (index stores no score-length fit); rebuild or run \
                  kmerseek calibrate for the new count"
@@ -2097,6 +2106,7 @@ impl ProteinSearcher {
             db_n_residues,
             length_counts,
             ell_table: None,
+            asked_area: KaArea::Residues,
             extension: None,
             pr_same_scope,
             database_classes,
@@ -6219,6 +6229,7 @@ mod tests {
             db_n_residues: 0.0,
             length_counts: None,
             ell_table: None,
+            asked_area: KaArea::Residues,
             target_n_hashes: OnceLock::new(),
             extension: None,
             pr_same_scope: PrSameScope::default(),

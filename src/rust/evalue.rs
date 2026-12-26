@@ -351,7 +351,7 @@ pub struct KaCalibration {
     /// Residues in the calibration queries added up: L in ln(K L N).
     pub query_residues: u64,
     /// Residues in the database (`ProteomeIndex::total_residues`): N in ln(K L N), and n in
-    /// every Karlin-Altschul E-value searched with this fit.
+    /// every Karlin-Altschul E-value searched with a `KaArea::Residues` fit.
     pub database_residues: u64,
     /// Regions the calibration queries produced, at any score.
     pub n_regions: usize,
@@ -367,7 +367,7 @@ pub struct KaCalibration {
     pub r_database: f64,
     /// Karlin-Altschul K: the line's height with the query residues, database size and bin
     /// width divided out. For a `KaArea::ScoreLength` fit, this and `r_database` are those of
-    /// `fit_area`, and hold only with that count of places (`ProteomeIndex::ka_area`).
+    /// `fit_area`, and hold only with that count of places (`ProteomeIndex::stored_ka_area`).
     pub k: f64,
     /// Width of one x bin in nats (`BIN_WIDTH`).
     pub bin_width: f64,
@@ -378,7 +378,8 @@ pub struct KaCalibration {
     /// First bin above the fit that sat above the line: where related pairs begin. None
     /// when the fit ran out of counts first.
     pub bend_score: Option<i64>,
-    /// Root mean square of the fit residuals in ln count.
+    /// Root mean square of the fit residuals in ln count, or in ln(count / places) for a
+    /// `KaArea::ScoreLength` fit.
     pub rms_residual: f64,
     /// Regions with score >= s, for every bin s from the smallest score seen up to the
     /// largest, for plotting the curve the fit was read from.
@@ -853,7 +854,8 @@ pub fn karlin_altschul_k_theory(match_prob: f64, penalty: f64) -> Option<f64> {
 #[serde(rename_all = "snake_case")]
 pub enum EvalueSource {
     /// `region_ka_evalue` of one extended region whose own pr_same gives a positive lambda,
-    /// in a search with a K: K m n exp(-lambda S), with n the database's residues.
+    /// in a search with a K: K exp(-lambda S) times m n, n the database's residues, or times
+    /// the places counted with `KaArea::ScoreLength`.
     Ka,
     /// `region_ka_evalue` of a chain of extended regions: the sum P-value times the number
     /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
@@ -1245,8 +1247,9 @@ fn fitted_area_line(asked: KaArea, has_ell: bool) -> String {
              score fits)"
         ),
         (KaArea::ScoreLength, false) => format!(
-            "Search area: residues ({asked} was asked for, but too few score bins give both a \
-             mean region length and a place for it)"
+            "Search area: residues ({asked} was asked for, but the regions counted per place it \
+             gives do not fall along a line that can be fitted, as with a database of sequences \
+             little longer than its chance regions)"
         ),
         (KaArea::Residues, _) => format!("Search area: {asked} (E-values count m x n places)"),
     }
@@ -1275,7 +1278,7 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 
 /// One row per bin of x = lambda S: the count of regions at or above it, the fitted
 /// line's count, the reference count, and whether the bin was inside the fit window.
-/// `rule` is the `--pr-same-from` rule the fit was made with, written in the last column,
+/// `rule` is the `--pr-same-from` rule the fit was made with, written in the column
 /// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
 /// --ka-r-database must count Pr(same) by the same rule, and `ka_area` must be `residues`,
 /// the only count such a search uses. For a `score-length` fit, `mean_region_length` is
@@ -1392,9 +1395,7 @@ mod tests {
     use approx::assert_relative_eq;
     use serde_json::{json, Value};
 
-    /// (m - ell + 1)+ x sum of (n_t - ell + 1)+ by hand, for a query of 120 residues against
-    /// sequences of 100, 50 and 10. At ell = 20 the 10-residue sequence holds no region:
-    /// 101 x (81 + 31 + 0). At ell = 1 it is m n. A region of 45 fits in no query of 30.
+    /// The per-alphabet choices, and the general default for an alphabet without one.
     #[test]
     fn calibration_defaults_by_alphabet() {
         let area = |alphabet| calibration_defaults(alphabet).area;
@@ -1403,6 +1404,9 @@ mod tests {
         assert_eq!(area("protein20"), KaArea::ScoreLength);
     }
 
+    /// (m - ell + 1)+ x sum of (n_t - ell + 1)+ by hand, for a query of 120 residues against
+    /// sequences of 100, 50 and 10. At ell = 20 the 10-residue sequence holds no region:
+    /// 101 x (81 + 31 + 0). At ell = 1 it is m n. A region of 45 fits in no query of 30.
     #[test]
     fn search_area_by_hand() {
         let lengths = [(10, 1), (50, 1), (100, 1)];

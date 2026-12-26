@@ -31,6 +31,6 @@ idx=$TMPDIR/${NAME}_${NULL}.db
 /usr/bin/time -v -o "$OUT/${NAME}_${NULL}.time.txt" "$KMERSEEK" index --input "$FASTA" \
     --output "$idx" --ksize 12 --alphabet hp_thomas_dill2 \
     --extend-mismatch-penalty 2 --extend-xdrop 8 --ka-queries 200 --ka-seed 1 \
-    --ka-null "${NULL//_/-}" --ka-survival-out "$OUT/${NAME}_${NULL}.csv"
+    --ka-null "${NULL//_/-}" --ka-area residues --ka-survival-out "$OUT/${NAME}_${NULL}.csv"
 command rm -rf "$idx"
 grep -E "Elapsed|Maximum resident" "$OUT/${NAME}_${NULL}.time.txt"

@@ -159,7 +159,8 @@ enum Commands {
         ka_area: Option<KaArea>,
 
         /// Write the survival curve the fit was read from (score, regions with score >= it,
-        /// and the fit) to this CSV, for plotting with scripts/plot_ka_survival.py.
+        /// and the fit) to this CSV. scripts/plot_ka_survival.py plots it for a fit made with
+        /// --ka-area residues.
         #[arg(long, value_name = "PATH")]
         ka_survival_out: Option<PathBuf>,
     },

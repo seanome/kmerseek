@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Put the counts of run_checks.sbatch side by side for two counts of places (--ka-area).
 
-    python area_tables.py --before DIR --after DIR --out DIR [--chosen gbmr4=residues]
+    python area_tables.py --before DIR --after DIR --out DIR \
+        --alphabets hp_lehninger2 protein20 --chosen residues score-length
 
 --before holds ALPHABET/, --after holds ALPHABET.AREA.DATABASE/ (one run_checks.sbatch folder
 each). Writes before_after.csv, options.csv, fits.csv and region_lengths.csv into --out. The last
@@ -123,12 +124,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     for name in ("--before", "--after", "--out"):
         parser.add_argument(name, required=True, type=Path)
-    parser.add_argument("--alphabets", nargs="+", default=["hp_lehninger2", "gbmr4"])
+    parser.add_argument("--alphabets", nargs="+", required=True)
     parser.add_argument("--databases", nargs="+", default=["ecoli", "yeast"], choices=KINDS)
-    parser.add_argument("--chosen", nargs="*", default=[], metavar="ALPHABET=AREA")
+    parser.add_argument("--chosen", nargs="+", required=True, choices=AREAS)
     args = parser.parse_args()
-    given = dict(c.split("=") for c in args.chosen)
-    args.chosen = {a: given.get(a, "score-length") for a in args.alphabets}
+    if len(args.chosen) != len(args.alphabets):
+        parser.error("--chosen needs one count for each of --alphabets, in the same order")
+    args.chosen = dict(zip(args.alphabets, args.chosen))
     args.out.mkdir(parents=True, exist_ok=True)
     for name, (make, header) in TABLES.items():
         rows = [row for alphabet in args.alphabets for row in make(args, alphabet)]

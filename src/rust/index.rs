@@ -1802,6 +1802,12 @@ impl ProteomeIndex {
         Ok(self.ka_areas()?.into_iter().find(belongs))
     }
 
+    /// Whether the index says how `fit`, one of its stored fits, counts places. An index made
+    /// by kmerseek 0.6.1 or earlier does not.
+    pub fn stores_ka_area(&self, fit: &KaCalibration) -> IndexResult<bool> {
+        Ok(self.ka_area_entry(fit)?.is_some())
+    }
+
     /// The mean lengths of chance regions `fit`, one of the stored fits, counts places with
     /// (`KaArea::ScoreLength`), or None when it counts `KaArea::Residues`.
     pub fn ka_ell_table(&self, fit: &KaCalibration) -> IndexResult<Option<EllTable>> {
@@ -2009,14 +2015,21 @@ impl ProteomeIndex {
         Ok(())
     }
 
+    /// Remove the saved sequence lengths and keep what the fits count places with.
+    #[cfg(test)]
+    pub(crate) fn drop_length_counts(&self) -> IndexResult<()> {
+        self.db.delete(SEQUENCE_LENGTH_COUNTS_KEY)?;
+        self.ingest.lock().length_counts = None;
+        Ok(())
+    }
+
     /// Remove the saved sequence lengths and what the fits count places with, leaving the
     /// index as kmerseek 0.6.1 wrote it.
     #[cfg(test)]
     pub(crate) fn drop_search_area_keys(&self) -> IndexResult<()> {
-        self.db.delete(SEQUENCE_LENGTH_COUNTS_KEY)?;
+        self.drop_length_counts()?;
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         self.db.delete(ka_area_key(rule))?;
-        self.ingest.lock().length_counts = None;
         Ok(())
     }
 
@@ -5509,6 +5522,14 @@ mod tests {
         assert_eq!(index.sequence_length_counts(), None);
         index.count_and_store_length_counts()?;
         assert_eq!(index.sequence_length_counts(), Some(written));
+
+        // One residue short of `total_residues`, as when an older kmerseek adds a sequence
+        // without counting it: not used.
+        let short: Vec<(u32, u64)> = vec![(9287, 1)];
+        index.db.put(super::SEQUENCE_LENGTH_COUNTS_KEY, bincode::serialize(&short)?)?;
+        drop(index);
+        let index = ProteomeIndex::open_for_calibration(&db_path)?;
+        assert_eq!(index.sequence_length_counts(), None);
         Ok(())
     }
 

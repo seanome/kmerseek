@@ -2095,7 +2095,10 @@ fn ka_area_flag_only_on_index_and_calibrate() -> Result<(), Box<dyn std::error::
     calibrate(&[]).stderr(predicate::str::contains(by_length));
     calibrate(&["--ka-area", "residues"]).stderr(predicate::str::contains(residues));
     calibrate(&[]).stderr(predicate::str::contains(residues));
-    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(RESIDUES_LINE));
+    search_ced9(index_path, &out, &[])
+        .success()
+        .stderr(predicate::str::contains("Search area: residues (the index's fit counts m x n"))
+        .stderr(predicate::str::contains(RESIDUES_LINE).not());
     calibrate(&["--ka-area", "score-length"]).stderr(predicate::str::contains(by_length));
     search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(by_length));
     // A fit made during the search counts as the stored fit does.
@@ -2143,6 +2146,37 @@ fn old_index_reads_as_residues() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// An alphabet without a choice of its own in `calibration_defaults` counts `score-length`.
+/// Without the sequence lengths that count needs, the search stops and names the command that
+/// counts them again, and that command repairs the index.
+#[test]
+fn ka_area_general_default_needs_sequence_lengths() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
+    let index_path = index_path.to_str().unwrap();
+    let by_length = "Search area: score-length (";
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "7", "--alphabet", "dayhoff6", "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(by_length));
+    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(by_length));
+
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_length_counts()?;
+    search_ced9(index_path, &out, &[])
+        .failure()
+        .stderr(predicate::str::contains("no usable sequence lengths"))
+        .stderr(predicate::str::contains("--ka-area score-length"));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .args(["--ka-area", "score-length"])
+        .assert()
+        .success();
+    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(by_length));
+    Ok(())
+}
+
 /// The `--ka-survival-out` CSV of a `score-length` fit gives each bin's mean region length and
 /// where it came from, and a fitted curve that follows the counts over the bins of the fit.
 #[test]
@@ -2186,7 +2220,8 @@ fn sorted_lines(path: &std::path::Path) -> std::io::Result<Vec<String>> {
 /// `--ka-area residues` gives the fit and the E-values kmerseek 0.6.1 gave: the numbers here
 /// are from a build of commit 84cda78 on the same files. They are compared to 12 digits, since
 /// the last bits of exp() differ between processors; on one machine the two builds' CSVs were
-/// identical byte for byte (measured on the E. coli and yeast proteomes, see `docs/evalue.md`).
+/// identical byte for byte, also on
+/// the E. coli and yeast proteomes (`docs/ka_area/README.md`).
 #[test]
 fn residues_matches_before() -> Result<(), Box<dyn std::error::Error>> {
     struct Before {
