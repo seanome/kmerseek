@@ -413,6 +413,11 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
+        /// Where K and r_database come from when a fit runs here; see `kmerseek index --help`.
+        /// A fit stored in the index keeps its own. Left out, it is the alphabet's default.
+        #[arg(long, value_enum)]
+        ka_constants: Option<KaConstants>,
+
         /// Chain colinear extended regions at most this many residues apart on the query
         /// (and within --chain-max-shift diagonals) into one region scored with Karlin-Altschul sum statistics (Karlin & Altschul 1993). A
         /// domain that a single gapless run cannot cover becomes one call, unless the chain's
@@ -1054,6 +1059,7 @@ fn main() -> IndexResult<()> {
             ka_seed,
             ka_null,
             ka_reference,
+            ka_constants,
             ka_reference_shuffles,
             chain_max_gap,
             chain_max_shift,
@@ -1185,7 +1191,8 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
-                    constants: calibration_defaults(searcher.index().moltype()).constants,
+                    constants: ka_constants
+                        .unwrap_or(calibration_defaults(searcher.index().moltype()).constants),
                     area: searcher.index().stored_ka_area(scoring)?,
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;

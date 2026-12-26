@@ -186,10 +186,8 @@ fn log_names_the_path() -> Result<()> {
         cmd.args(extra).assert()
     };
     search(&[]).success().stderr(predicate::str::contains(&line));
-    // The choice is made when the index is calibrated, not when it is searched.
-    search(&["--ka-constants", "auto"])
-        .failure()
-        .stderr(predicate::str::contains("unexpected argument '--ka-constants'"));
+    // A fit stored in the index is used as it is: the option is for a fit the search makes.
+    search(&["--ka-constants", "fitted"]).success().stderr(predicate::str::contains(&line));
 
     let hp = dir.path().join("hp.db");
     index(TEST_FASTA_GZ, &hp, "hp_lehninger2", "12", &[]).assert().success().stderr(
@@ -299,5 +297,29 @@ fn closed_form_k_does_not_depend_on_the_count_of_places() -> Result<()> {
     let (fitted, _) = fit_of("fitted", "residues")?;
     let (fitted_by_length, _) = fit_of("fitted", "score-length")?;
     assert_ne!(fitted_by_length.k, fitted.k);
+    Ok(())
+}
+
+/// A search that makes its own fit takes `--ka-constants`: under protein20 the default is the
+/// closed form, and `fitted` asks for the line.
+#[test]
+fn search_takes_ka_constants_for_its_own_fit() -> Result<()> {
+    let dir = tempdir()?;
+    let out = dir.path().join("p20.rocksdb");
+    index(TEST_FASTA_GZ, &out, "protein20", "5", &["--ka-queries", "0"]).assert().success();
+    for (flags, line) in [
+        (&[][..], "K and r_database: closed form"),
+        (&["--ka-constants", "closed-form"][..], "K and r_database: closed form"),
+        (&["--ka-constants", "fitted"][..], "Karlin-Altschul: no fit"),
+    ] {
+        let mut cmd = kmerseek();
+        cmd.args(["search", "--query", TEST_CED9_FASTA, "--target", out.to_str().unwrap()]);
+        cmd.args(["--extend-mismatch-penalty", "2", "--extend-xdrop", "8"]).args(flags);
+        cmd.args(["--output", dir.path().join("hits.csv").to_str().unwrap()]);
+        let output = cmd.assert().success().get_output().stderr.clone();
+        let log = String::from_utf8(output)?;
+        println!("{flags:?}\n{log}");
+        assert!(log.contains(line), "{flags:?}: {log}");
+    }
     Ok(())
 }
