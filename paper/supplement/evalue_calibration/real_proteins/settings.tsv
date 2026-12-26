@@ -1,0 +1,34 @@
+hp_lehninger2	15	default	
+dayhoff6	10	default	
+hp_thomas_dill2	15	default	
+hp_kyte_doolittle2	15	default	
+hp_thomas_dill_no_c2	15	default	
+hp_lehninger_c_nonpolar2	15	default	
+hp_lehninger_hpc3	15	default	
+hp_pbotc_1st_ed2	15	default	
+hp_pbotc_1st_ed_hpc3	15	default	
+polarity4	10	default	
+aro_hyd_chg_pol4	10	default	
+aro_hyd_arg_chg_pol5	10	default	
+wwmj5	10	default	
+gbmr7	10	default	
+funcgroups8	10	default	
+gbmr4	10	default	
+protein20	5	default	
+hp_lehninger2	15	shuffled	--ka-null shuffled-dipeptide
+dayhoff6	10	shuffled	--ka-null shuffled-dipeptide
+hp_thomas_dill2	15	shuffled	--ka-null shuffled-dipeptide
+hp_kyte_doolittle2	15	shuffled	--ka-null shuffled-dipeptide
+hp_thomas_dill_no_c2	15	shuffled	--ka-null shuffled-dipeptide
+hp_lehninger_c_nonpolar2	15	shuffled	--ka-null shuffled-dipeptide
+hp_lehninger_hpc3	15	shuffled	--ka-null shuffled-dipeptide
+hp_pbotc_1st_ed2	15	shuffled	--ka-null shuffled-dipeptide
+hp_pbotc_1st_ed_hpc3	15	shuffled	--ka-null shuffled-dipeptide
+polarity4	10	shuffled	--ka-null shuffled-dipeptide
+aro_hyd_chg_pol4	10	shuffled	--ka-null shuffled-dipeptide
+aro_hyd_arg_chg_pol5	10	shuffled	--ka-null shuffled-dipeptide
+wwmj5	10	shuffled	--ka-null shuffled-dipeptide
+gbmr7	10	shuffled	--ka-null shuffled-dipeptide
+funcgroups8	10	shuffled	--ka-null shuffled-dipeptide
+gbmr4	10	shuffled	--ka-null shuffled-dipeptide
+protein20	5	shuffled	--ka-null shuffled-dipeptide
