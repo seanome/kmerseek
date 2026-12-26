@@ -9,7 +9,7 @@ copy of E. coli, each with `--ka-seed` 1 to 4, and once more on two halves of ea
 | `fits.tsv` | one index: the fit on all proteins, on each half, and whether it warned |
 | `warned.tsv` | one setting and database: how many of the four seeds warned |
 | `seeds.tsv` | one setting and database: how far apart the four fits' E-values are |
-| `fits_uniref50_k.tsv`, `warned_uniref50_k.tsv` | the first two tables at each alphabet's UniRef50 k-mer size (last section) |
+| `fits_nullomer_k.tsv`, `warned_nullomer_k.tsv`, `seeds_nullomer_k.tsv` | the first three tables at the newer k-mer sizes (last section); the third has HP k = 19 and 23 only |
 | `checks.tsv` | chance pairs found over pairs expected, `--ka-seed` 1, with this change |
 | `windows.tsv` | one setting and database: the scores each seed's fit was read at, and how far apart the four are when all are read at the same scores |
 | `split_halves.tsv` | one index: how often it would warn if its halves differed by counting noise alone (1,000 random splits) |
@@ -55,27 +55,38 @@ five of the six HP and gbmr4 rows, but on yeast HP gets worse (1.20 to 1.28 at E
 was picked by looking at these same counts, and whether its E-values are closer to the chance
 pairs found was not tested. protein20 was left out: its bins do not fall on a line.
 
-## At the UniRef50 k-mer sizes
+## At the newer k-mer sizes
 
-E-value tests now use, for each alphabet, the smallest k at which at least one possible k-mer is
-absent from UniRef50: 29 for HP (`hp_lehninger2`), 10 for gbmr4, 6 for protein20. Everything
-above and the other tables use k = 15, 10 and 5.
+E-value tests now use sizes set by which k-mers exist: the smallest k at which at least one
+possible k-mer is absent from the human proteome, Swiss-Prot or UniRef50. For HP
+(`hp_lehninger2`) that is 19, 23 and 29. gbmr4 uses its UniRef50 size, 10, and protein20 its
+UniRef50 size, 6.
+Everything above and the other tables use k = 15, 10 and 5.
+
+The two numbers are how many times apart the four seeds' E-values are at E = 1 and at E = 0.001;
+1 means they agree.
 
 | Setting | E. coli | yeast | random E. coli |
 |---|---|---|---|
+| HP, k = 15 (older size) | warned in 1 of 4; 1.22 and 2.04 | warned in 1 of 4; 1.20 and 1.63 | warned in 0 of 4; 1.26 and 2.12 |
+| HP, k = 19 | warned in 0 of 4; 1.47 and 3.20 | warned in 1 of 4; 1.40 and 2.36 | warned in 0 of 4; 1.04 and 1.29 |
+| HP, k = 23 | warned in 2 of 4; 1.16 and 1.81 | warned in 2 of 4; 1.48 and 4.23 | warned in 0 of 4; 1.33 and 2.96 |
 | HP, k = 29 | no fit in 4 of 4 | no fit in 4 of 4 | no fit in 4 of 4 |
-| gbmr4, k = 10 | warned in 0 of 4 | warned in 1 of 4 | warned in 0 of 4 |
+| gbmr4, k = 10 | warned in 0 of 4; 1.75 and 5.83 | warned in 1 of 4; 1.11 and 1.28 | warned in 0 of 4; 1.45 and 3.92 |
 | protein20, k = 6 | half-fit failed, with a warning, in 4 of 4 | warned in 4 of 4 | no fit in 4 of 4 |
 
-- **gbmr4 is unchanged**, and so is the section above: its size was already 10.
-- **HP cannot be fitted here.** 200 E. coli proteins give 358 to 417 matched regions at k = 29,
-  against 1.8 to 1.9 million at k = 15. The fit needs four score bins with 30 regions each. The
-  index log says so and stores nothing, so there are no halves to compare. These sizes suit a
-  database as large as UniRef50; E. coli has 4,403 proteins.
-- **protein20 still warns on every index it fits.** Its yeast slopes run from 0.008 to 0.461.
-
-kmerseek 0.6.1 and this change agree at these sizes too: the same 16 fits refused, and the
-other 8 fit CSVs of HP and protein20 identical byte for byte.
+- **HP fits at k = 19 and 23, not at 29.** 200 E. coli proteins give 143,000 to 160,000 matched
+  regions at k = 19, 11,800 to 13,500 at 23 and 358 to 417 at 29. The fit needs four score bins
+  with 30 regions each. At 29 the index log says there are too few, and nothing is stored.
+- **HP at k = 19 on E. coli has the gap gbmr4 has**: no seed warned, and the E-values are 1.47
+  times apart at E = 1. Again one seed was read at lower scores than the rest: seed 3 at x = 9.5
+  to 13, slope 0.849, the others at 12 to 16, slopes 0.913 to 0.951.
+- **The known-answer control passes at k = 19 and 23**: HP on random proteins gives no warning in
+  4 of 4 at each. It cannot be run at 29.
+- **gbmr4 is unchanged**: its size was already 10.
+- **protein20 warns on every index it fits.** Its yeast slopes run from 0.008 to 0.461.
+- **0.6.1 and this change agree**: the same 16 fits refused, and the other 32 fit CSVs of HP and
+  protein20 identical byte for byte.
 
 `scripts/evalue_check/README.md` says how the jobs run. The kmerseek build is commit 9b4b231,
 the "before" build is commit 84cda78 (0.6.1).
