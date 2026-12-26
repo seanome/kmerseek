@@ -9,7 +9,7 @@
 # that `kmerseek index --help` lists, and read the path off the index log.
 #   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<new folder> \
 #       sbatch list_alphabets.sh
-# Writes OUT/alphabets.tsv and one OUT/ALPHABET.DB.index.log each.
+# ALPHABETS="a b" lists only those. Writes OUT/alphabets.tsv and one OUT/ALPHABET.DB.index.log each.
 # k comes from alphabets.tsv beside this script (KSIZES). It changes neither the match
 # probability nor the path, only how many regions the fit sees. For the alphabets on the closed
 # form it is the largest k whose k-mer matches by chance at least as often as protein20's 5-mer.
@@ -35,6 +35,7 @@ alphabets=$(awk '
     on && /\[possible values:/ {
         sub(/.*\[possible values: /, ""); sub(/\].*/, ""); gsub(/, /, "\n"); print
     }' <<< "$help")
+alphabets=${ALPHABETS:-$alphabets}
 [[ -n $alphabets ]] || { echo "no alphabets in \`kmerseek index --help\`" >&2; exit 1; }
 
 # first NUMBER after TEXT in the log, or "none"
