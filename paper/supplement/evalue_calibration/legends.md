@@ -752,7 +752,7 @@ HP reads 0.86, 0.83, 0.73, 0.58 at cutoffs 100, 10, 1 and 0.1, and 0.51, 0.86, 0
 - An earlier summary gives 0.99, 1.00, 0.99 for the same comparison, from a table that is not in the zip. The zip's numbers are drawn.
 - 95% ranges: computed, (found ± 1.96 × √found) / expected.
 - S7b: measured, `part_b_found_over_expected.csv`, rows with `run` = `known`. Part B, measured by this pull request: 2026-12-26, kmerseek 0.6.1, commit `3eb942c`. Queries: every 8th protein. `shuffle_fasta_2mer.py` made the shuffled ones (seed 1). Random queries: seed 1. Random database: seed 2.
-- Check on Part B: HP was measured again the same way and reads 0.88 here (4,838 of 5,510) against 0.83 on 25 December, and 0.67 on shuffled yeast (5,057 of 7,590) against 0.69. The random proteins and the shuffle are new draws.
+- Check on Part B: HP was measured again the same way and reads 0.88 here (4,838 of 5,510) against 0.83 on 25 December, and 0.67 on shuffled yeast (5,057 of 7,590) against 0.69. The random proteins and the shuffle are new draws, and every 8th protein of a file in another order picks other yeast proteins: 119 of them are under 150 residues, against 105 in December.
 
 <details><summary>Counts behind the numbers of S7a</summary>
 
