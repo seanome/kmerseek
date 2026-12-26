@@ -1,0 +1,49 @@
+alphabet	k	database	u	lambda_database	N_scores	path_under_auto	path_chosen
+hp_lehninger2	15	E. coli	0.507	0.460	8.7	fitted	fitted
+hp_lehninger2	15	yeast	0.501	0.477	8.4	fitted	fitted
+hp_thomas_dill2	15	E. coli	0.504	0.470	8.5	fitted	fitted
+hp_thomas_dill2	15	yeast	0.524	0.411	9.7	fitted	fitted
+hp_kyte_doolittle2	15	E. coli	0.516	0.436	9.2	fitted	fitted
+hp_kyte_doolittle2	15	yeast	0.547	0.346	11.6	fitted	fitted
+hp_thomas_dill_no_c2	15	E. coli	0.506	0.463	8.6	fitted	fitted
+hp_thomas_dill_no_c2	15	yeast	0.530	0.394	10.2	fitted	fitted
+hp_lehninger_c_nonpolar2	15	E. coli	0.510	0.451	8.9	fitted	fitted
+hp_lehninger_c_nonpolar2	15	yeast	0.500	0.480	8.3	fitted	fitted
+hp_pbotc_1st_ed2	15	E. coli	0.500	0.481	8.3	fitted	fitted
+hp_pbotc_1st_ed2	15	yeast	0.508	0.458	8.7	fitted	fitted
+hp_lehninger_hpc3	15	E. coli	0.497	0.491	8.1	fitted	fitted
+hp_lehninger_hpc3	15	yeast	0.488	0.515	7.8	fitted	fitted
+hp_pbotc_1st_ed_hpc3	15	E. coli	0.488	0.516	7.7	fitted	fitted
+hp_pbotc_1st_ed_hpc3	15	yeast	0.497	0.489	8.2	fitted	fitted
+cys2	30	E. coli	not run	not run	not run	not run	not run
+cys2	30	yeast	not run	not run	not run	not run	not run
+gbmr4	10	E. coli	0.404	0.771	5.2	fitted	fitted
+gbmr4	10	yeast	0.431	0.686	5.8	fitted	fitted
+polarity4	13	E. coli	0.364	0.899	4.4	fitted	fitted
+polarity4	13	yeast	0.316	1.067	3.7	closed form	fitted
+aro_hyd_chg_pol4	11	E. coli	0.298	1.134	3.5	closed form	fitted
+aro_hyd_chg_pol4	11	yeast	0.296	1.142	3.5	closed form	fitted
+aro_hyd_arg_chg_pol5	11	E. coli	0.281	1.203	3.3	closed form	fitted
+aro_hyd_arg_chg_pol5	11	yeast	0.279	1.212	3.3	closed form	fitted
+wwmj5	9	E. coli	0.244	1.359	2.9	closed form	fitted
+wwmj5	9	yeast	0.251	1.326	3.0	closed form	fitted
+dayhoff6	9	E. coli	0.232	1.413	2.8	closed form	fitted
+dayhoff6	9	yeast	0.224	1.455	2.8	closed form	fitted
+gbmr7	12	E. coli	0.442	0.652	6.1	fitted	fitted
+gbmr7	12	yeast	0.391	0.810	4.9	fitted	fitted
+funcgroups8	9	E. coli	0.215	1.495	2.7	closed form	fitted
+funcgroups8	9	yeast	0.176	1.708	2.3	closed form	fitted
+sdm12	7	E. coli	0.145	1.911	2.1	closed form	fitted
+sdm12	7	yeast	0.147	1.899	2.1	closed form	fitted
+mmseqs12	6	E. coli	0.118	2.122	1.9	closed form	closed form
+mmseqs12	6	yeast	0.120	2.109	1.9	closed form	closed form
+wass14	5	E. coli	0.093	2.363	1.7	closed form	closed form
+wass14	5	yeast	0.089	2.412	1.7	closed form	closed form
+hsdm17	6	E. coli	0.102	2.273	1.8	closed form	closed form
+hsdm17	6	yeast	0.100	2.294	1.7	closed form	closed form
+uniprot18	5	E. coli	0.071	2.637	1.5	closed form	closed form
+uniprot18	5	yeast	0.071	2.644	1.5	closed form	closed form
+massspec18	5	E. coli	0.077	2.555	1.6	closed form	closed form
+massspec18	5	yeast	0.079	2.537	1.6	closed form	closed form
+protein20	5	E. coli	0.061	2.786	1.4	closed form	closed form
+protein20	5	yeast	0.060	2.807	1.4	closed form	closed form
