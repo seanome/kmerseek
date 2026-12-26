@@ -239,6 +239,29 @@ The choice is stored in the index beside the fit. An index made by kmerseek 0.6.
 does not have it and reads as `fitted`, with its K and r_database unchanged; run
 `kmerseek calibrate` on it to get the closed form.
 
+#### Which alphabets keep the line
+
+The rule by count does not suit every alphabet. Each one below was indexed both ways and
+searched with shuffled, random, reversed and real but unannotated proteins. The pairs found
+were divided by the pairs the E-values promise (`scripts/evalue_check`). 1 is right; above 1
+means E-values are too low. The choice was made with *E. coli* as the database.
+
+| alphabet | K and r_database | why |
+|---|---|---|
+| `protein20`, `mmseqs12`, `wass14`, `hsdm17`, `massspec18`, `uniprot18` | `auto`, which gives the closed form | the line's E-values are too low in some group (1.39 to 5.12) |
+| `sdm12` | `fitted` | both pass, and the line reads closer to 1 |
+| `polarity4`, `aro_hyd_chg_pol4`, `aro_hyd_arg_chg_pol5`, `wwmj5`, `dayhoff6`, `funcgroups8` | `fitted` | the closed form promises 1.3 to 4 times the random pairs found |
+| `hp_lehninger2`, `gbmr4` | `auto`, which gives the line | enough raw scores, and the closed form promises 3 to 19 times the random pairs found |
+| every other alphabet | `auto` | not measured |
+
+The closed form promises too many pairs where k is long, because it leaves out the seed: a region
+is only found if it holds k matches in a row, and many regions with a mismatch do not. Each
+alphabet was measured at one k (`scripts/evalue_check/alphabets.tsv`); at another k the better
+choice may differ.
+
+The closed form errs on the safe side: its readings are mostly 0.2 to 0.4. One raw score changes a
+`protein20` E-value 16-fold, so the readings can sit near 0.3 even when every E-value is right.
+
 What the numbers mean for a hit, for a 200-residue query:
 
 | database | E at x = 15 | E at x = 20 | E at x = 25 |

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `kmerseek index` and `kmerseek calibrate` compute K from the database's composition and set `r_database` to 1 when the fitted range holds fewer than four raw scores, as under `protein20`, where the fitted line was noise. This changes the E-values of `protein20`, `mmseqs12`, `wass14`, `hsdm17`, `massspec18` and `uniprot18` in a new index. `--ka-constants auto|fitted|closed-form` chooses by hand, and the logs name the one in use. An existing index keeps its constants ([docs](docs/evalue.md#when-the-line-is-not-used-too-few-raw-scores)).
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.
