@@ -60,10 +60,11 @@ pub struct CalibrationDefaults {
 /// `min_shared_kmers` was chosen on E. coli by searching shuffled and random proteins and
 /// dividing the pairs found by the pairs the E-values promise, where 1 is right
 /// (`scripts/evalue_check`). hp_lehninger2 (k = 15) and gbmr4 (k = 10) come closer to 1 with
-/// 2, the number a search needs. protein20 (k = 5) comes closer with 1: a second shared
-/// 5-mer is so rare by chance that most of the regions go (81,347 fall to 20,165 on E. coli,
-/// 69,973 to 13,317 on random proteins), and on random proteins the pairs found at E <= 1 go
-/// from 0.44 of the promise to 0.12. No other alphabet was tested.
+/// 2, the number a search needs. protein20 (k = 5) comes closer with 1 on E. coli: at E <= 1,
+/// random proteins give 0.44 of the pairs promised, and 0.12 with 2. The evidence is weak. A
+/// line fits protein20's counts badly with either number, and on yeast's random proteins 2 did
+/// better (0.21 against 0.02), which was looked at only after the choice. No other alphabet
+/// was tested.
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let min_shared_kmers = match alphabet {
         "protein20" => 1,

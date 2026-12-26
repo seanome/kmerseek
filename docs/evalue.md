@@ -159,12 +159,23 @@ A search reports a pair of proteins only if they share at least `--min-shared-km
 pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer, and E-values came out
 slightly too high.
 
-`protein20` is the exception: its fit counts pairs sharing 1 k-mer by default. Two unrelated
-proteins so rarely share two 5-mers that the pairs left are too few for a good line. On random
-proteins searched against random proteins, the fit on pairs sharing 2 found 0.12 of the pairs
-that E ≤ 1 promises, and the fit on pairs sharing 1 found 0.44, where 1 is right. A default
-`protein20` search prints a note that the two numbers differ; running `kmerseek calibrate`
-does not change that unless `--ka-min-shared-kmers 2` is given.
+`protein20` is the exception: its fit counts pairs sharing 1 k-mer by default. That was
+chosen on E. coli, where random proteins searched against random proteins gave 0.44 of the
+pairs that E ≤ 1 promises, and 0.12 with the fit on pairs sharing 2 (1 is right). The choice
+is a weak one. A straight line fits the `protein20` counts badly with either number: they
+fall in steps, typically a factor of 3 to 8 from the line. So K and r_database move a lot
+from one database to the next, and on yeast's random proteins the fit on pairs sharing 2 did
+better (0.21 against 0.02). Read `protein20` E-values as a ranking. A default `protein20`
+search prints a note that the two numbers differ; `kmerseek calibrate` does not change that
+unless `--ka-min-shared-kmers 2` is given.
+
+![Pairs found divided by pairs expected for random proteins, by query length, with the fit counting pairs sharing 1 or 2 k-mers](images/fit_filter_ecoli_random_proteins.png)
+
+Random queries against a random database, both with the lengths and residue frequencies of
+E. coli proteins, so every pair found is chance and 1 is right. Below 1 the E-values are too
+high, above 1 too low. "Default" is the number of shared k-mers `kmerseek index` fits that
+alphabet with. Short queries stay well below 1 with either number. Drawn by
+`scripts/evalue_check/plot_fit_filters.py`.
 
 `kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
 the stored number unless it is given another. A search that makes its own fit uses its own

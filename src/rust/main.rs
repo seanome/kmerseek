@@ -150,8 +150,8 @@ enum Commands {
         /// Count a pair's regions in the fit only if the two proteins share at least this many
         /// k-mers. It should equal the `--min-shared-kmers` the index will be searched with:
         /// a higher one here makes E-values too low, a lower one too high. Default: 2, the
-        /// search's own default, except 1 for protein20, where too few pairs share 2 to fit
-        /// on. The log prints the value used, and it is stored in the index.
+        /// search's own default, except 1 for protein20, whose E-values came closer to right
+        /// with it on E. coli. The log prints the value used, and it is stored in the index.
         #[arg(long, value_name = "N")]
         ka_min_shared_kmers: Option<NonZeroUsize>,
 
