@@ -258,6 +258,13 @@ means E-values are too low. The choice was made with *E. coli* as the database.
 | `hp_lehninger2`, `gbmr4` | `auto`, which gives the line | enough raw scores, and the closed form promises 3 to 19 times the random pairs found |
 | every other alphabet | `auto` | not measured |
 
+![Unrelated pairs found over expected, before and after, for every alphabet measured](images/closed_form_k_before_after_ecoli_yeast.png)
+
+One dot is one kind of unrelated query, one cutoff (E ≤ 10, 1 or 0.1) and one query-length group.
+Yeast was searched once, after the choice. The numbers are in `docs/validation/closed_form_k/`.
+Four alphabets still have a group above 1.25 with the line: `gbmr4` (up to 2.56), `wwmj5` (1.85),
+`hp_lehninger2` (1.43) and `aro_hyd_arg_chg_pol5` (1.26).
+
 The closed form promises too many pairs where k is long, because it leaves out the seed: a region
 is only found if it holds k matches in a row, and many regions with a mismatch do not. Each
 alphabet was measured at one k (`scripts/evalue_check/alphabets.tsv`); at another k the better
