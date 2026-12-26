@@ -1720,7 +1720,9 @@ impl ProteomeIndex {
 
     /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
     /// same penalty and give-up margin, together with the `extra` keys and values that
-    /// describe how it was made: all of them are written, or none. Refused when the index's
+    /// describe how it was made: all of them are written, or none. Pass
+    /// `ka_min_shared_kmers_entry` in `extra`: without it the index keeps the number stored
+    /// for an earlier fit, which may not be this one's. Refused when the index's
     /// rule is one this version does not know.
     pub fn put_ka_calibration(
         &self,
@@ -5331,20 +5333,24 @@ mod tests {
         Ok(())
     }
 
-    /// The fits' key for each rule is stored data and must not follow a rename of the rule
-    /// on the command line. The literals are the keys this code writes.
+    /// The keys of the fits and of their filters for each rule are stored data and must not
+    /// follow a rename of the rule on the command line. The literals are the keys this code
+    /// writes.
     #[test]
     fn test_ka_calibration_key_bytes_are_fixed() {
         use crate::search::PrSameScope::*;
-        let expected: [(crate::search::PrSameScope, &[u8]); 5] = [
-            (Region, b"ka_calibration"),
-            (RegionScaled, b"ka_calibration_region-scaled"),
-            (RegionDatabase, b"ka_calibration_region-database"),
-            (Pair, b"ka_calibration_pair"),
-            (RegionLengthScaled, b"ka_calibration_region-length-scaled"),
+        let expected: [(crate::search::PrSameScope, &str); 5] = [
+            (Region, ""),
+            (RegionScaled, "_region-scaled"),
+            (RegionDatabase, "_region-database"),
+            (Pair, "_pair"),
+            (RegionLengthScaled, "_region-length-scaled"),
         ];
-        for (rule, key) in expected {
-            assert_eq!(super::ka_calibration_key(rule), key, "{rule}");
+        for (rule, suffix) in expected {
+            let fits = format!("ka_calibration{suffix}");
+            assert_eq!(super::ka_calibration_key(rule), fits.as_bytes(), "{rule}");
+            let filters = format!("ka_min_shared_kmers{suffix}");
+            assert_eq!(super::ka_min_shared_kmers_key(rule), filters.as_bytes(), "{rule}");
         }
     }
 

@@ -115,8 +115,9 @@ whole fit given by hand, such as the one another index stored: copy `k` and `r_d
 from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for the
 mismatch penalty C, give-up margin X and `--pr-same-from` value it was made with, which
 the CSV's `mismatch_penalty`, `xdrop` and `pr_same_from` columns give, so search with the
-same `--extend-mismatch-penalty`, `--extend-xdrop` and `--pr-same-from`; nothing checks
-this. If two indexes
+same `--extend-mismatch-penalty`, `--extend-xdrop` and `--pr-same-from`, and with
+`--min-shared-kmers` at the number that index was fitted with, which its log prints; nothing
+checks this. If two indexes
 have the same class composition and length distribution, then searched with one fit they
 differ only in their size n, and their E-values differ by the factor n₁ / n₂ for the same
 score. If their compositions differ, the closed-form λ differs per pair and the ratio is
@@ -169,7 +170,9 @@ which way the E-values are off:
 | the same number | the same number | as fitted |
 | more k-mers | fewer | too high |
 
-An index made by kmerseek 0.6.1 or earlier stores no number and reads as 1. The curves and
+An index made by kmerseek 0.6.1 or earlier stores no number and reads as 1. Do not run
+0.6.1's `kmerseek calibrate` on a newer index: it replaces the fit with one made on pairs
+sharing 1 k-mer and leaves the stored number as it was, so no search can tell. The curves and
 constants on this page were fitted on pairs sharing 1 k-mer.
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau

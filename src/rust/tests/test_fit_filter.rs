@@ -161,6 +161,38 @@ fn old_index_reads_as_one() -> Result<(), Box<dyn Error>> {
     assert!(!log.contains("this index was fitted on"), "{log}");
     kmerseek().args(["calibrate", "--target", old.path.to_str().unwrap()]).assert().success();
     assert_eq!(stored_filters(&old.path)?, [(SCORING, 2)]);
+
+    // The same when the index has since been given a filter for another scoring.
+    let old = build_old()?;
+    let calibrate = |args: &[&str]| {
+        let target = ["calibrate", "--target", old.path.to_str().unwrap()];
+        kmerseek().args(target).args(args).assert().success();
+    };
+    calibrate(&["--extend-mismatch-penalty", "3", "--ka-min-shared-kmers", "1"]);
+    calibrate(&[]);
+    let penalty_3 = ExtensionScoring { mismatch_penalty: 3.0, ..SCORING };
+    assert_eq!(stored_filters(&old.path)?, [(penalty_3, 1), (SCORING, 2)]);
+    Ok(())
+}
+
+/// The command a mismatch warning gives fits the scoring the search used, so the same search
+/// has nothing to warn about afterwards.
+#[test]
+fn the_warnings_command_fixes_the_mismatch() -> Result<(), Box<dyn Error>> {
+    let index = build(&["--extend-mismatch-penalty", "3", "--extend-xdrop", "6"])?;
+    let search = ["--min-shared-kmers", "3"];
+    let log = search_log(&index.path, &search)?;
+    let warning = log.lines().find(|line| line.contains("WARNING: this index was")).expect(&log);
+    let command = warning.split('`').nth(1).unwrap().strip_prefix("kmerseek ").unwrap();
+    kmerseek()
+        .args(command.split(' '))
+        .args(["--target", index.path.to_str().unwrap()])
+        .assert()
+        .success();
+    let scoring = ExtensionScoring { mismatch_penalty: 3.0, xdrop: 6.0 };
+    assert_eq!(stored_filters(&index.path)?, [(scoring, 3)]);
+    let log = search_log(&index.path, &search)?;
+    assert!(!log.contains("this index was fitted on"), "{log}");
     Ok(())
 }
 
@@ -179,14 +211,14 @@ fn filter_mismatch_messages() -> Result<(), Box<dyn Error>> {
         mismatch(&fit_2.path, "1")?.unwrap(),
         "WARNING: this index was fitted on pairs sharing at least 2 k-mers, the search needs 1 \
          (--min-shared-kmers); E-values are too low. Run `kmerseek calibrate \
-         --ka-min-shared-kmers 1` to fit it for this search."
+         --ka-min-shared-kmers 1 --extend-mismatch-penalty 2 --extend-xdrop 8` to fit it for this search."
     );
     let fit_1 = build(&["--ka-min-shared-kmers", "1"])?;
     assert_eq!(
         mismatch(&fit_1.path, "3")?.unwrap(),
         "WARNING: this index was fitted on pairs sharing at least 1 k-mer, the search needs 3 \
          (--min-shared-kmers); E-values are too high. Run `kmerseek calibrate \
-         --ka-min-shared-kmers 3` to fit it for this search."
+         --ka-min-shared-kmers 3 --extend-mismatch-penalty 2 --extend-xdrop 8` to fit it for this search."
     );
     // A pair sharing no k-mer is never compared, so 0 asks for the same pairs as 1.
     assert_eq!(mismatch(&fit_1.path, "0")?, None);

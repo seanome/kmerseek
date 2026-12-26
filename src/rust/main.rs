@@ -353,8 +353,9 @@ enum Commands {
         /// differ only in their size n, if their class composition and length distribution
         /// match. Copy both numbers from the other index's
         /// `kmerseek index --ka-survival-out` CSV (columns `k` and `r_database`), and search
-        /// with the `mismatch_penalty`, `xdrop` and `pr_same_from` from the same CSV, since a
-        /// fit holds only for those. Without it --ka-k uses r_database 1, the closed form.
+        /// with the `mismatch_penalty`, `xdrop` and `pr_same_from` from the same CSV and with
+        /// `--min-shared-kmers` at the `--ka-min-shared-kmers` that index's log prints, since
+        /// a fit holds only for those. Without it --ka-k uses r_database 1, the closed form.
         #[arg(long, requires = "ka_k")]
         ka_r_database: Option<f64>,
 
@@ -822,7 +823,8 @@ fn stored_fit_filter(
 }
 
 /// The fit filter of `kmerseek calibrate` given no --ka-min-shared-kmers: the one stored for
-/// `scoring`, else the first one stored for any scoring, else the alphabet's default.
+/// `scoring`. A fit for `scoring` with none stored is an older kmerseek's, and gets the
+/// alphabet's default. For a scoring never fitted, the first number stored for another.
 fn stored_or_default_fit_filter(
     index: &ProteomeIndex,
     scoring: ExtensionScoring,
@@ -830,15 +832,22 @@ fn stored_or_default_fit_filter(
     if let Some(stored) = stored_fit_filter(index, scoring)? {
         return Ok(stored);
     }
-    let first = index.ka_min_shared_kmers()?.first().map(|(_, n)| *n);
+    let first = match index.ka_calibration(scoring)? {
+        Some(_) => None,
+        None => index.ka_min_shared_kmers()?.first().map(|(_, n)| *n),
+    };
     Ok(first.unwrap_or_else(|| calibration_defaults(index.moltype()).min_shared_kmers))
 }
 
 /// What `kmerseek search` prints when it reports pairs sharing `search` k-mers and the
-/// index's fit counted pairs sharing another number: `stored`, or 1 for an index that stores
-/// none. A `search` of 0 reports the same pairs as 1, since a pair with no shared k-mer is
-/// never compared.
-fn fit_filter_message(search: usize, stored: Option<usize>) -> Option<String> {
+/// index's fit for `scoring` counted pairs sharing another number: `stored`, or 1 for a fit
+/// with none stored. A `search` of 0 reports the same pairs as 1, since a pair with no shared
+/// k-mer is never compared.
+fn fit_filter_message(
+    search: usize,
+    stored: Option<usize>,
+    scoring: ExtensionScoring,
+) -> Option<String> {
     let search = search.max(1);
     let fit = stored.unwrap_or(1);
     if search == fit {
@@ -851,10 +860,12 @@ fn fit_filter_message(search: usize, stored: Option<usize>) -> Option<String> {
         ));
     }
     let direction = if search < fit { "too low" } else { "too high" };
+    let ExtensionScoring { mismatch_penalty, xdrop } = scoring;
     Some(format!(
         "WARNING: this index was fitted on pairs sharing at least {fit} k-mer{}, the search \
          needs {search} (--min-shared-kmers); E-values are {direction}. Run `kmerseek calibrate \
-         --ka-min-shared-kmers {search}` to fit it for this search.",
+         --ka-min-shared-kmers {search} --extend-mismatch-penalty {mismatch_penalty} \
+         --extend-xdrop {xdrop}` to fit it for this search.",
         if fit == 1 { "" } else { "s" }
     ))
 }
@@ -1220,7 +1231,7 @@ fn main() -> IndexResult<()> {
                 }
                 if let KaSource::Index(_) = &source {
                     let stored = stored_fit_filter(searcher.index(), scoring)?;
-                    if let Some(message) = fit_filter_message(min_shared_kmers, stored) {
+                    if let Some(message) = fit_filter_message(min_shared_kmers, stored, scoring) {
                         eprintln!("  {message}");
                     }
                 }
