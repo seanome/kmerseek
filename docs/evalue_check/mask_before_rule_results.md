@@ -5,6 +5,12 @@ changes. The readings are for `main` at 84cda78 (kmerseek 0.6.1), 26 December 20
 measured again after the pull requests on the closed-form K, the search area and the shared k-mer
 filter merge.
 
+**K-mer sizes.** HP (hp_lehninger2) was measured at k = 15. E-value tests now use, for each
+alphabet, the smallest k at which at least one possible k-mer is absent from UniRef50: 29 for
+hp_lehninger2 and 10 for gbmr4. So the HP result here is for the old size and says nothing about k =
+29. gbmr4 was already measured at k = 10. A later comparison of the two rules, with and without the
+mask, will cover the new sizes.
+
 ![Pairs found over pairs expected at E ≤ 10](../images/mask_before_rule_ecoli_yeast.png)
 
 The figure shows E ≤ 10 only. The rows where gbmr4 fails under C are all at E ≤ 0.1.
