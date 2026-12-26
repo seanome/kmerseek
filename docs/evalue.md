@@ -127,8 +127,8 @@ How the fit works:
 
 1. Take 200 sequences from the database itself (`--ka-queries`, `--ka-seed`) and search
    each against the whole index exactly as a user's query would be searched (C = 2, X = 8).
-   A pair counts only if it shares at least 2 k-mers (1 for `protein20`), the number a search
-   needs to report it (`--ka-min-shared-kmers`; see "Which pairs the fit counts" below); every other filter
+   A pair counts only if it shares at least 2 k-mers, the number a default
+   search needs to report it, or 1 for `protein20` (`--ka-min-shared-kmers`; see "Which pairs the fit counts" below); every other filter
    is off. Hits of a sequence on its own database entry are dropped.
 2. For every region of every pair, compute x = λ_pair × S: the region's raw score in the
    pair's own units, in nats, so a region at x = 15 is as rare as e^(−15) under the
@@ -157,9 +157,12 @@ How the fit works:
 A search reports a pair of proteins only if they share at least `--min-shared-kmers` k-mers,
 2 by default. K says how many chance regions to expect, so the fit has to count the same
 pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer. Counting pairs sharing 2
-lowers E-values near 10 by about 2% for `hp_lehninger2` on E. coli and changes them by 0.4% or less
+lowers E-values near 10 by about 2% for `hp_lehninger2` on E. coli and changes them by 0.5% or less
 for `gbmr4`. Only `hp_lehninger2` at k = 15, `gbmr4` at k = 10 and `protein20` at k = 5 were
-measured; every other alphabet gets 2 untested.
+measured; every other alphabet gets 2 untested. The choice was
+made on E. coli and checked once on yeast, where 2 was slightly closer for `hp_lehninger2`
+and made no real difference for `gbmr4` (7 readings of 60 changed, all away from 1, by 0.0015
+or less).
 
 `protein20` is the exception: its fit counts pairs sharing 1 k-mer by default. The choice was
 made on E. coli and is a weak one:
@@ -167,6 +170,7 @@ made on E. coli and is a weak one:
 - Against E. coli's own proteins the two fits are nearly the same. The choice rests on random
   proteins searched against random proteins, where the fit on pairs sharing 1 found 0.44 of
   the pairs that E ≤ 1 promises and the fit on pairs sharing 2 found 0.12 (1 is right).
+  At E ≤ 10 the fit on 2 is slightly closer, 1.02 against 1.07.
 - Yeast, looked at once afterwards, points both ways. For shuffled E. coli queries on yeast's
   own proteins, 1 found 0.46 of the promise at E ≤ 10 and 2 found 0.07. For random queries on
   a random yeast database, 1 found 0.02 at E ≤ 1 and 2 found 0.21.
@@ -176,7 +180,8 @@ made on E. coli and is a weak one:
 
 A default `protein20` search prints a note that the two numbers differ. For `protein20` the
 note's "slightly too high" is not reliable: fitting on 2 instead can move an E-value either
-way, by up to about 50 times for E between 0.1 and 10. `kmerseek calibrate` does not change the number unless
+way, at E = 0.1 by about 50 times for a query of 300 residues and over 100 times for one of
+1,000. `kmerseek calibrate` does not change the number unless
 `--ka-min-shared-kmers 2` is given.
 
 ![Pairs found divided by pairs expected for random proteins, by query length, with the fit counting pairs sharing 1 or 2 k-mers](images/fit_filter_ecoli_random_proteins.png)

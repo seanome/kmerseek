@@ -60,7 +60,7 @@ pub struct CalibrationDefaults {
 /// `min_shared_kmers` was chosen on E. coli by searching shuffled and random proteins and
 /// dividing the pairs found by the pairs the E-values promise, where 1 is right
 /// (`scripts/evalue_check`). hp_lehninger2 (k = 15) and gbmr4 (k = 10) come closer to 1 with
-/// 2, the number a search needs, by up to 0.02. For protein20 (k = 5) the evidence is weak: a
+/// 2, the number a search needs, in most searches and by up to 0.02 over all query lengths. For protein20 (k = 5) the evidence is weak: a
 /// line fits its counts badly with either number. On E. coli's own proteins the two fits are
 /// nearly the same. On random proteins 1 gives 0.44 of the pairs promised at E <= 1, and 2
 /// gives 0.12. No other alphabet was tested. Results: `docs/validation/fit_filter`.

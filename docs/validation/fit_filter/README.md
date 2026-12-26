@@ -3,7 +3,8 @@
 What `--ka-min-shared-kmers 1` and `2` do to E-values, for hp_lehninger2 k = 15 ("HP"), gbmr4
 k = 10 and protein20 k = 5. Each search was run once per setting on Sherlock on 26 Dec 2026 with
 `scripts/evalue_check/run_checks.sbatch`. "Before" is kmerseek at commit 84cda78, "after" is
-commit 11d1475 with the filter chosen for that alphabet.
+commit 11d1475 with the filter chosen for that alphabet. In the settings files these are the
+binaries `kmerseek.before` and `kmerseek.evalue4`.
 
 - `table1.md`: before and after, every query kind, cutoff and query-length group.
 - `why.md`: both filters on random and shuffled proteins. E. coli was used to choose, yeast to
