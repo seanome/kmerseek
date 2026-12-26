@@ -2025,6 +2025,74 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
     Ok(())
 }
 
+/// `kmerseek index` prints both half-fits and its verdict, stores them, and a search with the
+/// stored fit writes the CSV that the full fit's K and r_database, given by hand, write byte
+/// for byte. With no fit (`--ka-queries 0`, or 25 protein20 queries at k = 5) there are no
+/// half-fits and the index reads as `not_computed`.
+#[test]
+fn test_cli_index_stores_half_fits_that_change_no_evalue() -> Result<(), Box<dyn std::error::Error>>
+{
+    use crate::evalue::HalvesDisagree;
+    use crate::index::ProteomeIndex;
+    use crate::search::ExtensionScoring;
+    let temp_dir = tempdir()?;
+    let path = |name: &str| temp_dir.path().join(name).to_str().unwrap().to_string();
+    let index = |name: &str, setting: [&str; 4], extra: &[&str]| {
+        kmerseek()
+            .args(["index", "--input", TEST_FASTA_GZ, "--output", &path(name)])
+            .args(setting)
+            .args(extra)
+            .assert()
+            .success()
+    };
+    let hp = ["--ksize", "12", "--alphabet", "hp_lehninger2"];
+    let verdict = |name: &str| -> Result<HalvesDisagree, Box<dyn std::error::Error>> {
+        let index = ProteomeIndex::open_for_search(path(name))?;
+        Ok(index.halves_disagree(ExtensionScoring::default())?)
+    };
+
+    let fit_csv = path("fit.csv");
+    let log = index("hp.db", hp, &["--ka-queries", "25", "--ka-survival-out", &fit_csv]);
+    let log = String::from_utf8(log.get_output().stderr.clone())?;
+    println!("{log}");
+    assert!(log.contains("Fit on two halves of the calibration proteins: half A K "), "{log}");
+    let stored = verdict("hp.db")?;
+    assert_ne!(stored, HalvesDisagree::NotComputed);
+    assert!(log.contains(&format!("halves_disagree {stored}")), "{log}");
+    assert_eq!(
+        log.contains("WARNING: the two half-fits disagree"),
+        stored == HalvesDisagree::Yes,
+        "{log}"
+    );
+
+    let mut reader = csv::Reader::from_path(&fit_csv)?;
+    let header = reader.headers()?.clone();
+    let row = reader.records().next().expect("one row per score bin")?;
+    let field = |name: &str| row[header.iter().position(|h| h == name).unwrap()].to_string();
+    let search = |out: &str, extra: &[&str]| -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        kmerseek()
+            .args(["search", "--query", TEST_CED9_FASTA, "--target", &path("hp.db")])
+            .args(hp)
+            .args(["--max-evalue", "100", "--output", &path(out)])
+            .args(extra)
+            .assert()
+            .success();
+        Ok(std::fs::read(path(out))?)
+    };
+    let from_index = search("index.csv", &[])?;
+    let given = ["--extend-mismatch-penalty", "2", "--ka-k", &field("k"), "--ka-r-database"];
+    let by_hand = search("given.csv", &[&given[..], &[&field("r_database")]].concat())?;
+    assert!(from_index.iter().filter(|&&b| b == b'\n').count() > 100);
+    assert_eq!(from_index, by_hand);
+
+    index("none.db", hp, &["--ka-queries", "0"]);
+    assert_eq!(verdict("none.db")?, HalvesDisagree::NotComputed);
+    index("few.db", ["--ksize", "5", "--alphabet", "protein20"], &["--ka-queries", "25"])
+        .stderr(predicate::str::contains("halves_disagree not_computed"));
+    assert_eq!(verdict("few.db")?, HalvesDisagree::NotComputed);
+    Ok(())
+}
+
 /// `--pr-same-from region-length-scaled` is stored in the index like any other rule, and a
 /// search given no rule reads it back: it says so on stderr and writes it on every row.
 #[test]

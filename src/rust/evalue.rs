@@ -156,6 +156,211 @@ impl KaCalibration {
     }
 }
 
+/// Largest fold difference between the E-values two half-fits give the same score before
+/// the halves count as disagreeing. A starting value, the same for every alphabet.
+pub const HALVES_MAX_FOLD: f64 = 1.25;
+
+/// Largest difference between the r_database of two half-fits before the halves count as
+/// disagreeing. A starting value, the same for every alphabet.
+pub const HALVES_MAX_SLOPE_GAP: f64 = 0.10;
+
+/// Whether the fits on two halves of the calibration proteins disagree
+/// (`KaHalves::compare_at`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HalvesDisagree {
+    Yes,
+    No,
+    /// One half gave no fit, or the index holds no half-fits for its stored fit.
+    NotComputed,
+}
+
+impl std::fmt::Display for HalvesDisagree {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Yes => "yes",
+            Self::No => "no",
+            Self::NotComputed => "not_computed",
+        })
+    }
+}
+
+/// K and r_database fitted on each half of the calibration proteins, and how far apart the
+/// two fits are. Half A is the proteins at even positions of the calibration list (0, 2,
+/// 4, ...), half B those at odd positions. A check on the full fit only: no E-value is
+/// computed from it.
+///
+/// Stored with bincode under `index::ka_halves_key`, so the layout rule of `KaCalibration`
+/// holds here too: a changed field reads an older index as wrong numbers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KaHalves {
+    /// Mismatch penalty and give-up margin of the fit.
+    pub scoring: ExtensionScoring,
+    /// K and r_database of the fit on all calibration proteins. An entry whose `full` is not
+    /// the stored fit's belongs to a fit that has since been replaced.
+    pub full: KaParams,
+    /// The score x = lambda S, in nats, the halves are compared at (`score_at_evalue_one`).
+    pub x: f64,
+    /// K and r_database fitted on half A; None when half A had too few regions to fit.
+    pub half_a: Option<KaParams>,
+    /// K and r_database fitted on half B; None when half B had too few regions to fit.
+    pub half_b: Option<KaParams>,
+    /// Half A's E-value over half B's at `x` (`halves_ratio`); None unless both were fitted.
+    pub ratio: Option<f64>,
+    /// Whether the two half-fits are further apart than `HALVES_MAX_FOLD` or
+    /// `HALVES_MAX_SLOPE_GAP` allows.
+    pub halves_disagree: HalvesDisagree,
+}
+
+/// The score x = lambda S, in nats, at which `fit` gives E = 1 to a query of mean length:
+/// ln(K m n) / r_database, m the mean residues per calibration query and n the database's
+/// residues.
+fn score_at_evalue_one(fit: &KaCalibration) -> f64 {
+    let mean_query = fit.query_residues as f64 / fit.n_queries as f64;
+    (fit.k * mean_query * fit.database_residues as f64).ln() / fit.r_database
+}
+
+/// The E-value under fit `a` over the E-value under fit `b`, for the same query, database
+/// and score `x` = lambda S in nats: K_a e^(-r_a x) / (K_b e^(-r_b x)).
+pub fn halves_ratio(a: KaParams, b: KaParams, x: f64) -> f64 {
+    a.k / b.k * ((b.r_database - a.r_database) * x).exp()
+}
+
+impl KaHalves {
+    /// Compare the two half-fits at the score where `fit`, the full fit, gives E = 1 to a
+    /// query of mean length.
+    pub fn compare(
+        fit: &KaCalibration,
+        half_a: Option<KaParams>,
+        half_b: Option<KaParams>,
+    ) -> Self {
+        Self::compare_at(fit.scoring, fit.ka_params(), score_at_evalue_one(fit), half_a, half_b)
+    }
+
+    /// Compare the two half-fits at score `x`. They disagree when their E-values there
+    /// differ by more than `HALVES_MAX_FOLD` either way, or their r_database by more than
+    /// `HALVES_MAX_SLOPE_GAP`.
+    fn compare_at(
+        scoring: ExtensionScoring,
+        full: KaParams,
+        x: f64,
+        half_a: Option<KaParams>,
+        half_b: Option<KaParams>,
+    ) -> Self {
+        let ratio = half_a.zip(half_b).map(|(a, b)| halves_ratio(a, b, x));
+        let mut halves =
+            Self { scoring, full, x, half_a, half_b, ratio, halves_disagree: HalvesDisagree::No };
+        halves.halves_disagree = match (ratio, halves.slope_gap()) {
+            (Some(ratio), Some(gap)) => {
+                let fold = ratio.max(1.0 / ratio);
+                if fold > HALVES_MAX_FOLD || gap > HALVES_MAX_SLOPE_GAP {
+                    HalvesDisagree::Yes
+                } else {
+                    HalvesDisagree::No
+                }
+            }
+            _ => HalvesDisagree::NotComputed,
+        };
+        halves
+    }
+
+    /// |r_database of half A - r_database of half B|; None unless both were fitted.
+    pub fn slope_gap(&self) -> Option<f64> {
+        self.half_a.zip(self.half_b).map(|(a, b)| (a.r_database - b.r_database).abs())
+    }
+
+    /// The warning for the index log, or None when the halves agree.
+    pub fn warning(&self) -> Option<String> {
+        match self.halves_disagree {
+            HalvesDisagree::No => None,
+            HalvesDisagree::Yes => Some(format!(
+                "WARNING: the two half-fits disagree (limits: E-values {HALVES_MAX_FOLD}-fold \
+                 apart, r_database {HALVES_MAX_SLOPE_GAP:.2} apart). K and r_database depend on \
+                 which proteins were drawn, so the E-values of this index are uncertain. More \
+                 --ka-queries gives each half more regions to fit."
+            )),
+            HalvesDisagree::NotComputed => Some(
+                "WARNING: half-fit failed: too few regions in a half to fit K and r_database, \
+                 so the stability of the fit was not checked. More --ka-queries gives each \
+                 half more regions to fit."
+                    .to_string(),
+            ),
+        }
+    }
+}
+
+/// One line: both half-fits, their E-value ratio, the gap between their slopes, the verdict.
+impl std::fmt::Display for KaHalves {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let half = |params: Option<KaParams>| {
+            params.map_or("no fit".to_string(), |p| {
+                format!("K {:.3e}, r_database {:.4}", p.k, p.r_database)
+            })
+        };
+        write!(
+            f,
+            "Fit on two halves of the calibration proteins: half A {}; half B {}",
+            half(self.half_a),
+            half(self.half_b)
+        )?;
+        if let Some((ratio, gap)) = self.ratio.zip(self.slope_gap()) {
+            write!(
+                f,
+                "; E-value of A over B {ratio:.4} at x {:.2}, r_database gap {gap:.4}",
+                self.x
+            )?;
+        }
+        write!(f, "; halves_disagree {}", self.halves_disagree)
+    }
+}
+
+/// What one set of calibration queries counted: all the fit is made from.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct CalibrationCounts {
+    /// Regions per bin of x = lambda S.
+    pub bins: ScoreBins,
+    /// The same for the reference queries; None for nulls other than `Database`.
+    pub reference_bins: Option<ScoreBins>,
+    /// Residues in the queries, reference queries not counted.
+    pub query_residues: u64,
+}
+
+impl CalibrationCounts {
+    /// Both sets of counts in one.
+    pub fn merge(self, other: Self) -> Self {
+        Self {
+            bins: self.bins.merge(other.bins),
+            reference_bins: match (self.reference_bins, other.reference_bins) {
+                (Some(a), Some(b)) => Some(a.merge(b)),
+                (a, b) => a.or(b),
+            },
+            query_residues: self.query_residues + other.query_residues,
+        }
+    }
+
+    /// The line through the counts, stopped against the reference when there is one.
+    pub fn fit(&self) -> Option<ScoreFit> {
+        match &self.reference_bins {
+            Some(reference) => fit_bins_with_reference(&self.bins, reference),
+            None => fit_bins(&self.bins),
+        }
+    }
+
+    /// K and r_database of `fit`, the line through these counts, on a database of
+    /// `database_residues`.
+    pub fn ka_params(&self, fit: &ScoreFit, database_residues: u64) -> KaParams {
+        KaParams {
+            // The fit ran on x / BIN_WIDTH, so its slope per bin is r_database x width.
+            r_database: fit.lambda / BIN_WIDTH,
+            // ln(regions in the bin at x) = ln(K L N (1 - e^(-r_database w))) - r_database x,
+            // and r_database w is the fit's slope per bin.
+            k: fit.ln_intercept.exp()
+                / (self.query_residues as f64
+                    * database_residues as f64
+                    * (1.0 - (-fit.lambda).exp())),
+        }
+    }
+}
+
 /// One line: what was searched, what was fitted, and where the line was read.
 impl std::fmt::Display for KaCalibration {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -917,8 +1122,17 @@ pub fn calibrate_index(
             if let Some(warning) = short_fit_warning(fit) {
                 eprintln!("  {warning}");
             }
+            let index = searcher.index();
+            let mut extra = Vec::new();
+            if let Some(halves) = &report.halves {
+                eprintln!("  {halves}");
+                if let Some(warning) = halves.warning() {
+                    eprintln!("  {warning}");
+                }
+                extra.push(index.ka_halves_entry(halves)?);
+            }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
-            searcher.index().put_ka_calibration(fit)?;
+            index.put_ka_calibration(fit, &extra)?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"
@@ -930,7 +1144,13 @@ pub fn calibrate_index(
                 eprintln!("  Survival curve written to {}", path.display());
             }
         }
-        None => eprintln!("  {}", refused_fit_message(&report)),
+        None => {
+            eprintln!("  {}", refused_fit_message(&report));
+            eprintln!(
+                "  No fit on halves of the calibration proteins; halves_disagree {}",
+                HalvesDisagree::NotComputed
+            );
+        }
     }
     Ok(())
 }
@@ -1669,5 +1889,87 @@ mod tests {
             "MKYDNRTGREIVMAGYIHAH"
         );
         assert_eq!(DecoyNull::default(), DecoyNull::ShuffledDipeptide);
+    }
+
+    fn ka(k: f64, r_database: f64) -> KaParams {
+        KaParams { k, r_database }
+    }
+
+    /// Half-fits compared at score `x`; the full fit plays no part in the comparison.
+    fn halves_at(x: f64, a: Option<KaParams>, b: Option<KaParams>) -> KaHalves {
+        KaHalves::compare_at(ExtensionScoring::default(), ka(0.0131, 0.946), x, a, b)
+    }
+
+    /// 0.0171 / 0.0066 = 2.591 and e^(-(0.966 - 0.896) x 13) = e^-0.91 = 0.4025, product
+    /// 1.043. Equal halves give 1 whatever their K and r_database.
+    #[test]
+    fn ratio_by_hand() {
+        let ratio = halves_ratio(ka(0.0171, 0.966), ka(0.0066, 0.896), 13.0);
+        assert!((ratio - 1.04).abs() < 0.01, "{ratio}");
+        assert_eq!(halves_ratio(ka(0.0171, 0.966), ka(0.0171, 0.966), 13.0), 1.0);
+    }
+
+    /// K 0.0131, r_database 0.946, 200 queries of 300 residues on average and 1,345,532
+    /// database residues (HP on E. coli): ln(0.0131 x 300 x 1,345,532) / 0.946 =
+    /// ln(5,287,941) / 0.946 = 15.481 / 0.946 = 16.36 nats. K m n e^(-r x) is 1 there.
+    #[test]
+    fn halves_are_compared_where_the_full_fit_gives_e_1() {
+        let fit = KaCalibration {
+            k: 0.0131,
+            r_database: 0.946,
+            n_queries: 200,
+            query_residues: 60_000,
+            database_residues: 1_345_532,
+            ..KaCalibration::placeholder(ExtensionScoring::default(), 0.0)
+        };
+        let halves = KaHalves::compare(&fit, Some(ka(0.0171, 0.966)), Some(ka(0.0066, 0.896)));
+        assert!((halves.x - 16.36).abs() < 0.01, "{}", halves.x);
+        let evalue = fit.ka_params().evalue(fit.r_database, halves.x, 300.0, 1_345_532.0);
+        assert!((evalue - 1.0).abs() < 1e-9, "{evalue}");
+        assert_eq!(halves.full, fit.ka_params());
+    }
+
+    /// e^(-(0.84 - 0.40) x 10) = e^-4.4 = 0.0123: 81-fold apart, so the index log warns.
+    /// Equal halves do not. A half with no fit gives `not_computed` and its own warning.
+    #[test]
+    fn warning_fires() {
+        let apart = halves_at(10.0, Some(ka(0.01, 0.84)), Some(ka(0.01, 0.40)));
+        assert!((apart.ratio.unwrap() - 0.0123).abs() < 1e-4, "{:?}", apart.ratio);
+        assert_eq!(apart.halves_disagree, HalvesDisagree::Yes);
+        assert!(apart.warning().unwrap().starts_with("WARNING: the two half-fits disagree"));
+        assert_eq!(
+            apart.to_string(),
+            "Fit on two halves of the calibration proteins: half A K 1.000e-2, r_database \
+             0.8400; half B K 1.000e-2, r_database 0.4000; E-value of A over B 0.0123 at x \
+             10.00, r_database gap 0.4400; halves_disagree yes"
+        );
+
+        let equal = halves_at(10.0, Some(ka(0.01, 0.84)), Some(ka(0.01, 0.84)));
+        assert_eq!((equal.ratio, equal.slope_gap()), (Some(1.0), Some(0.0)));
+        assert_eq!(equal.halves_disagree, HalvesDisagree::No);
+        assert_eq!(equal.warning(), None);
+
+        let failed = halves_at(10.0, Some(ka(0.01, 0.84)), None);
+        assert_eq!((failed.ratio, failed.slope_gap()), (None, None));
+        assert_eq!(failed.halves_disagree, HalvesDisagree::NotComputed);
+        assert!(failed.warning().unwrap().starts_with("WARNING: half-fit failed"));
+        assert_eq!(
+            failed.to_string(),
+            "Fit on two halves of the calibration proteins: half A K 1.000e-2, r_database \
+             0.8400; half B no fit; halves_disagree not_computed"
+        );
+    }
+
+    /// Each limit is enough on its own, and the fold counts either way round.
+    #[test]
+    fn either_limit_makes_the_halves_disagree() {
+        let verdict = |a, b, x| halves_at(x, Some(a), Some(b)).halves_disagree;
+        // Same slope, E-values 1.2-fold and 1.3-fold apart.
+        assert_eq!(verdict(ka(0.012, 0.9), ka(0.010, 0.9), 10.0), HalvesDisagree::No);
+        assert_eq!(verdict(ka(0.013, 0.9), ka(0.010, 0.9), 10.0), HalvesDisagree::Yes);
+        assert_eq!(verdict(ka(0.010, 0.9), ka(0.013, 0.9), 10.0), HalvesDisagree::Yes);
+        // Same E-value at x = 0, slopes 0.09 and 0.11 apart.
+        assert_eq!(verdict(ka(0.01, 0.90), ka(0.01, 0.81), 0.0), HalvesDisagree::No);
+        assert_eq!(verdict(ka(0.01, 0.90), ka(0.01, 0.79), 0.0), HalvesDisagree::Yes);
     }
 }

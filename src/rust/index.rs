@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::aminoacid::AminoAcidAmbiguity;
 use crate::errors::{IndexError, IndexResult};
-use crate::evalue::KaCalibration;
+use crate::evalue::{HalvesDisagree, KaCalibration, KaHalves};
 use crate::kmer_protein_index::{KmerProteinIndex, KmerProteinIndexWriter};
 use crate::search::{ExtensionScoring, PrSameScope};
 use crate::sketch::{ProteinSketch, ProteinSketchStore, StoredSequences};
@@ -80,6 +80,20 @@ fn ka_calibration_key(rule: PrSameScope) -> &'static [u8] {
         PrSameScope::RegionDatabase => b"ka_calibration_region-database",
         PrSameScope::Pair => b"ka_calibration_pair",
         PrSameScope::RegionLengthScaled => b"ka_calibration_region-length-scaled",
+    }
+}
+
+/// The key the fits on two halves of the calibration proteins are stored under for Pr(same)
+/// rule `rule`: a bincode `Vec<KaHalves>`, one entry per mismatch penalty and give-up margin.
+/// Literals for the reason `ka_calibration_key` gives. kmerseek 0.6.1 and earlier ignore
+/// these keys, and an index without them reads as `not_computed`.
+fn ka_halves_key(rule: PrSameScope) -> &'static [u8] {
+    match rule {
+        PrSameScope::Region => b"ka_halves",
+        PrSameScope::RegionScaled => b"ka_halves_region-scaled",
+        PrSameScope::RegionDatabase => b"ka_halves_region-database",
+        PrSameScope::Pair => b"ka_halves_pair",
+        PrSameScope::RegionLengthScaled => b"ka_halves_region-length-scaled",
     }
 }
 
@@ -1680,13 +1694,65 @@ impl ProteomeIndex {
     /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
     /// same penalty and give-up margin. Refused when the index's rule is one this version
     /// does not know.
-    pub fn put_ka_calibration(&self, calibration: &KaCalibration) -> IndexResult<()> {
+    ///
+    /// `extra` is other keys and their values that belong to the same fit
+    /// (`ka_halves_entry`), written with it: either all of them are stored or none.
+    pub fn put_ka_calibration(
+        &self,
+        calibration: &KaCalibration,
+        extra: &[(&[u8], Vec<u8>)],
+    ) -> IndexResult<()> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut all = self.ka_calibrations()?;
         all.retain(|c| c.scoring != calibration.scoring);
         all.push(calibration.clone());
-        self.db.put(ka_calibration_key(rule), bincode::serialize(&all)?)?;
+        let mut batch = WriteBatch::default();
+        batch.put(ka_calibration_key(rule), bincode::serialize(&all)?);
+        for (key, value) in extra {
+            batch.put(key, value);
+        }
+        self.db.write(batch)?;
         Ok(())
+    }
+
+    /// Every stored set of half-fits for the index's Pr(same) rule, those of replaced fits
+    /// included. Empty when the index has none.
+    fn all_ka_halves(&self) -> IndexResult<Vec<KaHalves>> {
+        let Some(rule) = self.pr_same_rule()? else { return Ok(Vec::new()) };
+        match self.db.get(ka_halves_key(rule))? {
+            Some(bytes) => Ok(bincode::deserialize(&bytes)?),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// The key and value that store `halves`, replacing any earlier half-fits for the same
+    /// mismatch penalty and give-up margin. Written with their fit by
+    /// `put_ka_calibration`.
+    pub(crate) fn ka_halves_entry(
+        &self,
+        halves: &KaHalves,
+    ) -> IndexResult<(&'static [u8], Vec<u8>)> {
+        let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
+        let mut all = self.all_ka_halves()?;
+        all.retain(|h| h.scoring != halves.scoring);
+        all.push(halves.clone());
+        Ok((ka_halves_key(rule), bincode::serialize(&all)?))
+    }
+
+    /// The fits on two halves of the calibration proteins behind the stored fit for this
+    /// mismatch penalty and give-up margin. None when the index holds none, or only those of
+    /// an earlier fit: kmerseek 0.6.1 replaces a fit and leaves its half-fits in place.
+    pub fn ka_halves(&self, scoring: ExtensionScoring) -> IndexResult<Option<KaHalves>> {
+        let Some(fit) = self.ka_calibration(scoring)? else { return Ok(None) };
+        let all = self.all_ka_halves()?;
+        Ok(all.into_iter().find(|h| h.scoring == scoring && h.full == fit.ka_params()))
+    }
+
+    /// Whether the two halves of the calibration proteins disagree about the stored fit for
+    /// this mismatch penalty and give-up margin; `NotComputed` when the index does not say.
+    pub fn halves_disagree(&self, scoring: ExtensionScoring) -> IndexResult<HalvesDisagree> {
+        let halves = self.ka_halves(scoring)?;
+        Ok(halves.map_or(HalvesDisagree::NotComputed, |h| h.halves_disagree))
     }
 
     /// The saved class counts (`CLASS_COUNTS_KEY`), or None for an index saved without them.
@@ -3036,12 +3102,12 @@ mod tests {
         let index = ProteomeIndex::new(dir.path().join("u.db"), 10, 1, "protein20", false)?;
         index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
         // Every position up to 4 is a rule this version knows; 5 is one it does not.
         index.db.put(super::PR_SAME_RULE_KEY, 5u32.to_le_bytes())?;
         assert_eq!(index.pr_same_rule()?, None);
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02));
+        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[]);
         assert!(refused.unwrap_err().to_string().contains("does not know"));
         let searcher = ProteinSearcher::new(index)?;
         assert_eq!(searcher.index_pr_same_rule(), None);
@@ -3086,7 +3152,7 @@ mod tests {
             let index = ProteomeIndex::open_for_calibration(&db_path)?;
             assert_eq!(index.total_residues(), 9288, "the 25 test proteins' residues");
             assert_eq!(index.ka_calibration(scoring)?, None);
-            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         }
         let index = ProteomeIndex::open_for_search(&db_path)?;
         assert_eq!(index.ka_calibration(scoring)?.map(|c| c.k), Some(0.04));
@@ -5268,11 +5334,11 @@ mod tests {
         let scoring =
             |mismatch_penalty: f64, xdrop: f64| ExtensionScoring { mismatch_penalty, xdrop };
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01))?;
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02), &[])?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
 
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03), &[])?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
         assert_eq!(index.ka_calibration(scoring(2.0, 8.0))?.map(|c| c.k), Some(0.03));
         assert_eq!(index.ka_calibration(scoring(3.0, 8.0))?.map(|c| c.k), Some(0.02));
@@ -5295,6 +5361,67 @@ mod tests {
         for (rule, key) in expected {
             assert_eq!(super::ka_calibration_key(rule), key, "{rule}");
         }
+    }
+
+    /// The half-fits' key for each rule is stored data, like the fits' key.
+    #[test]
+    fn test_ka_halves_key_bytes_are_fixed() {
+        use crate::search::PrSameScope::*;
+        let expected: [(crate::search::PrSameScope, &[u8]); 5] = [
+            (Region, b"ka_halves"),
+            (RegionScaled, b"ka_halves_region-scaled"),
+            (RegionDatabase, b"ka_halves_region-database"),
+            (Pair, b"ka_halves_pair"),
+            (RegionLengthScaled, b"ka_halves_region-length-scaled"),
+        ];
+        for (rule, key) in expected {
+            assert_eq!(super::ka_halves_key(rule), key, "{rule}");
+        }
+    }
+
+    /// An index with no fit, or with a fit and no half-fits (every index made by 0.6.1 or
+    /// earlier), reads as `not_computed`. Half-fits are read back only for the fit they were
+    /// stored with: after a fit is replaced without half-fits, as 0.6.1 does, the old ones no
+    /// longer count, and those of another penalty stay.
+    #[test]
+    fn missing_key_reads_not_computed() -> Result<()> {
+        use crate::evalue::{HalvesDisagree, KaCalibration, KaHalves};
+        use crate::search::{ExtensionScoring, KaParams};
+        let dir = tempdir()?;
+        let index = ProteomeIndex::new(dir.path().join("h.db"), 10, 1, "protein20", false)?;
+        let [two, three] =
+            [2.0, 3.0].map(|mismatch_penalty| ExtensionScoring { mismatch_penalty, xdrop: 8.0 });
+        assert_eq!(index.halves_disagree(two)?, HalvesDisagree::NotComputed);
+
+        let fit = |scoring, k| KaCalibration {
+            r_database: 0.9,
+            n_queries: 2,
+            query_residues: 600,
+            database_residues: 1_000_000,
+            ..KaCalibration::placeholder(scoring, k)
+        };
+        index.put_ka_calibration(&fit(two, 0.01), &[])?;
+        assert_eq!(index.ka_halves(two)?, None);
+        assert_eq!(index.halves_disagree(two)?, HalvesDisagree::NotComputed);
+
+        let half = |r_database| Some(KaParams { k: 0.01, r_database });
+        let store = |fit: &KaCalibration, b| -> Result<KaHalves> {
+            let halves = KaHalves::compare(fit, half(0.9), half(b));
+            index.put_ka_calibration(fit, &[index.ka_halves_entry(&halves)?])?;
+            Ok(halves)
+        };
+        let agree = store(&fit(two, 0.01), 0.9)?;
+        let differ = store(&fit(three, 0.02), 0.5)?;
+        assert_eq!(index.ka_halves(two)?, Some(agree));
+        assert_eq!(index.ka_halves(three)?, Some(differ));
+        assert_eq!(index.halves_disagree(two)?, HalvesDisagree::No);
+        assert_eq!(index.halves_disagree(three)?, HalvesDisagree::Yes);
+        assert_eq!(index.ka_calibrations()?.len(), 2);
+
+        index.put_ka_calibration(&fit(two, 0.03), &[])?;
+        assert_eq!(index.halves_disagree(two)?, HalvesDisagree::NotComputed);
+        assert_eq!(index.halves_disagree(three)?, HalvesDisagree::Yes);
+        Ok(())
     }
 
     /// A `region` index keeps its Karlin-Altschul fits under `ka_calibration`, the key
@@ -5323,16 +5450,16 @@ mod tests {
         let dir = tempdir()?;
         let region = ProteomeIndex::new(dir.path().join("r.db"), 10, 1, "protein20", false)?;
         region.put_pr_same_rule(PrSameScope::Region)?;
-        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
+        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
         assert_eq!(raw_keys(&region)?, ["ka_calibration"]);
 
         let database = ProteomeIndex::new(dir.path().join("d.db"), 10, 1, "protein20", false)?;
         database.put_pr_same_rule(PrSameScope::RegionDatabase)?;
-        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02))?;
+        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[])?;
         assert_eq!(raw_keys(&database)?, ["ka_calibration_region-database"]);
 
         let default = ProteomeIndex::new(dir.path().join("p.db"), 10, 1, "protein20", false)?;
-        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03))?;
+        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03), &[])?;
         assert_eq!(raw_keys(&default)?, ["ka_calibration_region-length-scaled"]);
         assert_eq!(database.ka_calibration(scoring)?.map(|c| c.k), Some(0.02));
         Ok(())

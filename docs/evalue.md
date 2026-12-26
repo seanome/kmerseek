@@ -149,6 +149,14 @@ How the fit works:
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
 
+`kmerseek index` and `kmerseek calibrate` also check how much the fit depends on which 200
+proteins were drawn. They fit K and r_database again on two halves of the draw, the proteins
+at even and at odd positions of the list, and divide half A's E-value by half B's at the
+score where the full fit gives E = 1 to a query of mean length. The log prints both
+half-fits and this ratio, and starts a line with `WARNING` when the E-values are more than
+1.25-fold apart or the two r_database more than 0.10 apart. Both limits are starting values,
+the same for every alphabet. The half-fits are stored in the index. No E-value uses them.
+
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
 flatten the slope there too. And it fits x rather than the raw score S because Swiss-Prot
