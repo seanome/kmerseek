@@ -358,7 +358,8 @@ enum Commands {
         /// with the `mismatch_penalty`, `xdrop` and `pr_same_from` from the same CSV, since a
         /// fit holds only for those. The CSV's `ka_area` must be `residues`: --ka-k comes with
         /// no count of places, so the search counts m x n, and the K of a `score-length` fit is
-        /// wrong with that (build the other index with `--ka-area residues`). Without it --ka-k uses r_database 1, the closed form.
+        /// wrong with that (build the other index with `--ka-area residues`). Without this option
+        /// --ka-k uses r_database 1, the closed form.
         #[arg(long, requires = "ka_k")]
         ka_r_database: Option<f64>,
 
@@ -999,7 +1000,9 @@ fn main() -> IndexResult<()> {
                 } else {
                     eprintln!(
                         "Skipping the Karlin-Altschul fit (--ka-queries 0); a search will \
-                         have to fit r_database and K itself or be given --ka-k. A later                          `kmerseek calibrate` counts places as `residues` unless given --ka-area."
+                         have to fit r_database and K itself or be given --ka-k. A later \
+                         `kmerseek calibrate` counts places as `residues` unless given \
+                         --ka-area."
                     );
                 }
 

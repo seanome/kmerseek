@@ -95,7 +95,8 @@ would, and the E-value needs two corrections that the closed form cannot give:
   worth 5% fewer nats than the equation says: the BCL2/CED9 region above is worth
   0.481 × 0.947 × 40 = 18.2 nats and its E-value is e^(19.2 − 18.2) = 2.8× larger than
   under independence. 0.85 (Swiss-Prot) makes it 16.3 nats and the E-value 19× larger.
-- `K`: the fraction of the m × n cells of the comparison that can start a region. Cells
+- `K`: the fraction of the counted places that start a region (see `--ka-area` below for
+  which places; the K values here were fitted with all m × n). Places
   next to each other on one diagonal belong to the same run of agreement, and a region only
   exists where an exact seed matched, so K is well under 1: 0.020 on SCOPe40, 0.014 to
   0.018 on Swiss-Prot, 0.011 on UniRef50, all at `hp_thomas_dill2` k = 12, C = 2.
@@ -134,9 +135,11 @@ How the fit works:
    model were right the points would fall on a straight line of slope −1, and the line's
    height would give K.
 4. Fit a straight line. Minus its slope is r_database. K comes from the height:
-   count in the bin at x = K × L × N × (1 − e^(−w)) × e^(−r_database × x), with L the
-   residues in the 200 queries, N the residues in the database and w = 0.5 nat the bin
-   width (Altschul & Gish 1996; Pearson 1998).
+   count in the bin at x = K × A × (1 − e^(−w)) × e^(−r_database × x), with w = 0.5 nat the
+   bin width (Altschul & Gish 1996; Pearson 1998) and A the number of places counted. With
+   `--ka-area residues` A is L × N, L the residues in the 200 queries and N the residues in
+   the database. With `--ka-area score-length` A is a different number in each bin, so the
+   line goes through ln(count / A) in the same eight bins.
 5. Decide which bins to fit. Some of the 200 sequences have relatives in the database,
    and related pairs produce regions with high x that unrelated pairs never would. Those
    bins must not be fitted. To find where they begin, the same 200 sequences are shuffled
@@ -198,6 +201,51 @@ What the numbers mean for a hit, for a 200-residue query:
 |---|---|---|---|
 | SCOPe40 (n = 2.8 M) | 7.8 | 0.068 | 6.0e-4 |
 | Swiss-Prot, full (n = 209 M, 60,000-sample fit) | 1.7e3 | 25 | 0.36 |
+
+## Where a chance region can start: `--ka-area`
+
+The E-value is K times the number of places a region could start times how rare its score
+is. Counting every pair of a query position and a database position gives m × n. That is too
+many: a region of 45 residues cannot start at position 100 of a protein of 120 residues,
+because it would run off the end. It has 120 − 45 + 1 = 76 places to start, not 120. One K
+has to serve all queries, so counting m × n makes the E-values of short queries too high.
+
+`--ka-area score-length`, the default for a new index, counts only the places that fit:
+
+```
+E = K × places × e^(−r_database × x)
+places = max(1, (m − ℓ(x) + 1)⁺ × Σ over database sequences t of (n_t − ℓ(x) + 1)⁺)
+```
+
+- `x`: the region's score in nats, λ_region × S, before r_database.
+- `ℓ(x)`: the mean length of the chance regions that score x. It is measured on the regions
+  the fit counted, and is never the length of the region being scored. Two regions with the
+  same x, query and database get the same E-value, whatever their lengths.
+- `m`, `n_t`: the lengths of the query and of database sequence t. The index stores how many
+  sequences it has of each length.
+- `(a)⁺`: a, or 0 when a is negative.
+
+ℓ(x) has one value for each half-nat bin. A bin with 30 or more regions, no higher than the
+top bin of the fit, has its own mean. A bin between two of those takes the straight line
+between them, and a bin below all of them takes the lowest one's mean. A bin above them
+follows the least-squares line of ℓ against the bin through the fitted bins, each weighted
+by its number of regions; a falling line counts as flat. `kmerseek index --ka-survival-out`
+writes the values as `mean_region_length`, and `mean_region_length_from` says which of these
+gave each one (`own`, `between`, `below`, `above`).
+
+K and r_database are fitted with the same count, so a K from one count is wrong with the
+other. The index stores which count its fit used and the search follows it: there is no
+option on `kmerseek search`. `kmerseek calibrate --ka-area` replaces the fit and its count
+together. These cases count m × n, as `--ka-area residues` does:
+
+- an index whose fit stores no count, as kmerseek 0.6.1 and earlier made them;
+- a K given by hand with `--ka-k`;
+- a fit with no bin of 30 or more regions, which has no ℓ(x).
+
+The search log says which count was used and why. Chains and the run E-value do not use this
+count, but a chain's E-value reads K and r_database from the same fit.
+
+@@RESULTS@@
 
 ## What the calibration queries are: `--ka-null`
 

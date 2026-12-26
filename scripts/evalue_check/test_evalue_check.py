@@ -12,6 +12,8 @@ import pytest
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 
+import area_tables as at  # noqa: E402
+import cut_pieces as cp  # noqa: E402
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
 
@@ -115,6 +117,28 @@ def test_classes_and_shares_add_up():
 
 def test_accession_from_uniprot_header():
     assert foe.accession("sp|A6QQJ8|ZC12A_BOVIN Ribonuclease ZC3H12A") == "A6QQJ8"
+
+
+def test_pieces_are_the_long_queries_cut(proteins):
+    """Two of the 125 ribonucleases, one long and one short; only the long one is cut."""
+    long = next(p for p in proteins if len(p[1]) >= 500)
+    short = next(p for p in proteins if len(p[1]) < 500)
+    sources = [long, short]
+    files = cp.query_files(mq.reverse(sources), sources)
+    assert [h for h, _ in files["whole.fasta"]] == [long[0]]
+    cut, full = files["pieces.fasta"], len(long[1]) // 100
+    assert [len(s) for _, s in cut] == [100] * full
+    assert "".join(s for _, s in cut) == long[1][::-1][: 100 * full]
+    assert len({h for h, _ in cut}) == full
+    assert files["pieces.source.fasta"] == [(h, long[1]) for h, _ in cut]
+
+
+def test_closer_to_one():
+    assert at.closer("0.42", "0.90") == "yes"
+    assert at.closer("0.90", "1.20") == "no"
+    assert at.closer("0.90", "0.90") == "same"
+    # 0.90 and 1.10 are equally far from 1, whatever the last bit of the subtraction says.
+    assert at.closer("0.9000", "1.1000") == "same"
 
 
 def test_command_line(proteins, tmp_path):
