@@ -265,6 +265,11 @@ Yeast was searched once, after the choice. The numbers are in `docs/validation/c
 Four alphabets still have a group above 1.25 with the line: `gbmr4` (up to 2.56), `wwmj5` (1.85),
 `hp_lehninger2` (1.43) and `aro_hyd_arg_chg_pol5` (1.26).
 
+The line of `polarity4`, `funcgroups8` and (on yeast) `aro_hyd_arg_chg_pol5` can be far too cautious
+on a real proteome: half the readings with shuffled, reversed or unannotated queries are 0.02 or
+less on at least one of the two databases, where the closed form's middle reading is 0.27 to 0.51.
+`--ka-constants closed-form` is worth trying there.
+
 The closed form promises too many pairs where k is long, because it leaves out the seed: a region
 is only found if it holds k matches in a row, and many regions with a mismatch do not. Each
 alphabet was measured at one k (`scripts/evalue_check/alphabets.tsv`); at another k the better
