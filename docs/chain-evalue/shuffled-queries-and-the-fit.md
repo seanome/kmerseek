@@ -3,7 +3,15 @@
 In the [E. coli and yeast searches](one-database-size.md#e-coli-and-yeast-proteomes), shuffled
 queries found about half the pairs expected, also without chaining: 168,074 pairs at an E-value of
 10 or less, where 313,200 were expected. A shuffled query has no relatives, so every pair it finds
-is a chance match, and right E-values would give the expected number.
+is a chance match, and right E-values would give the expected number if every pair were reported.
+
+Not every pair is. Every search here, under both fits, used the default `--min-shared-kmers 2`, so a
+pair that shares only one k-mer is never reported, whatever its E-value. The expected number counts
+all pairs. In a smaller test under protein20 k5 without chaining, 25 BCL-2-like proteins against 500
+shuffles of them, this minimum took the pairs at an E-value of 10 or less from 320 to 94, where 228.6
+were expected ([PR 184](https://github.com/seanome/kmerseek/pull/184), `docs/release-0.6.1/image.md`).
+So part of protein20's shortfall below may come from the minimum and not from the fit. How large the
+effect is on these proteomes was not measured.
 
 ## The idea
 
