@@ -92,8 +92,9 @@ the totals differ from the earlier 51 of 170.
 ## Checks
 
 - **Known-answer control: failed in some rows.** On random proteins C should agree with B, and D
-  with A, within 5% in every row. Every pooled E ≤ 10 row does. The largest gap is 0.29, 5 pairs
-  against 7. The table is below. SEG is not idle on random proteins: it hides 2.4% of their
+  with A, within 5% in every row. Of 60 rows, 13 do not. All 13 are at E ≤ 1 or 0.1, most with few
+  pairs. The largest gap is 0.29, 5 pairs against 7. One is a pooled row: 289 pairs under A and 308
+  under D (HP, yeast, E ≤ 1). The table is below. SEG is not idle on random proteins: it hides 2.4% of their
   residues, and 10% of the HP regions the fit counts are gone.
 - **Reproduction: passed.** B on HP membrane pairs, yeast on E. coli, reads 2.10 (E ≤ 10) and 2.87
   (E ≤ 1), 11% and 21% above the earlier 1.90 and 2.38 and inside the 25% allowed.
