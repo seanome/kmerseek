@@ -79,6 +79,17 @@ def evaluate(row):
         end = decide(pts, rule)
         r, k = fit(pts[:end], row)
         if rule == "current":
+            if end < n:
+                i, c, ref = pts[end]
+                slope, base = linear_regression(
+                    [j for j, u, v in pts[:8]], [log(u / v) for j, u, v in pts[:8]]
+                )
+                res.update(
+                    trend_per_bin=slope,
+                    extrapolated_ratio=exp(base + slope * i),
+                    observed_ratio=c / ref,
+                    direct_limit=exp(0.05 + 2 * sqrt(1 / c + 1 / ref)),
+                )
             # in_fit records the whole interval, including sparse bins skipped by Rust.
             selected = pts[:end][-8:]
             assert list(range(selected[0][0], selected[-1][0] + 1)) == list(
