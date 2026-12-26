@@ -1,0 +1,811 @@
+alphabet,option,database,query_kind,cutoff,group,found_over_expected,chosen
+hp_lehninger2,residues,ecoli,shuffled E. coli,10.0,pooled,0.7918,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,10.0,under 150,0.4613,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,10.0,150 to 299,0.8698,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,10.0,300 to 499,0.8732,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,10.0,500 and more,0.9477,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,1.0,pooled,0.7495,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,1.0,under 150,0.3109,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,1.0,150 to 299,0.8643,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,1.0,300 to 499,0.8274,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,1.0,500 and more,1.0000,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,0.1,pooled,0.5808,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,0.1,under 150,0.0840,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,0.1,150 to 299,0.7538,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,0.1,300 to 499,0.5952,yes
+hp_lehninger2,residues,ecoli,shuffled E. coli,0.1,500 and more,0.9231,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,10.0,pooled,0.6918,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,10.0,under 150,0.4555,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,10.0,150 to 299,0.6342,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,10.0,300 to 499,0.7590,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,10.0,500 and more,0.7730,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,1.0,pooled,0.5652,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,1.0,under 150,0.3109,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,1.0,150 to 299,0.5132,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,1.0,300 to 499,0.6462,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,1.0,500 and more,0.6416,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,0.1,pooled,0.4611,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,0.1,under 150,0.3361,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,0.1,150 to 299,0.2632,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,0.1,300 to 499,0.5641,yes
+hp_lehninger2,residues,ecoli,shuffled yeast,0.1,500 and more,0.5461,yes
+hp_lehninger2,residues,ecoli,random on random,10.0,pooled,0.8780,yes
+hp_lehninger2,residues,ecoli,random on random,10.0,under 150,0.5235,yes
+hp_lehninger2,residues,ecoli,random on random,10.0,150 to 299,0.9171,yes
+hp_lehninger2,residues,ecoli,random on random,10.0,300 to 499,0.9815,yes
+hp_lehninger2,residues,ecoli,random on random,10.0,500 and more,1.1400,yes
+hp_lehninger2,residues,ecoli,random on random,1.0,pooled,0.8657,yes
+hp_lehninger2,residues,ecoli,random on random,1.0,under 150,0.4706,yes
+hp_lehninger2,residues,ecoli,random on random,1.0,150 to 299,0.9146,yes
+hp_lehninger2,residues,ecoli,random on random,1.0,300 to 499,0.9940,yes
+hp_lehninger2,residues,ecoli,random on random,1.0,500 and more,1.1077,yes
+hp_lehninger2,residues,ecoli,random on random,0.1,pooled,1.0163,yes
+hp_lehninger2,residues,ecoli,random on random,0.1,under 150,0.3361,yes
+hp_lehninger2,residues,ecoli,random on random,0.1,150 to 299,1.0553,yes
+hp_lehninger2,residues,ecoli,random on random,0.1,300 to 499,1.4286,yes
+hp_lehninger2,residues,ecoli,random on random,0.1,500 and more,1.0769,yes
+hp_lehninger2,residues,ecoli,reversed yeast,10.0,pooled,0.7590,yes
+hp_lehninger2,residues,ecoli,reversed yeast,10.0,under 150,0.4437,yes
+hp_lehninger2,residues,ecoli,reversed yeast,10.0,150 to 299,0.7184,yes
+hp_lehninger2,residues,ecoli,reversed yeast,10.0,300 to 499,0.8579,yes
+hp_lehninger2,residues,ecoli,reversed yeast,10.0,500 and more,0.8423,yes
+hp_lehninger2,residues,ecoli,reversed yeast,1.0,pooled,0.6851,yes
+hp_lehninger2,residues,ecoli,reversed yeast,1.0,under 150,0.3109,yes
+hp_lehninger2,residues,ecoli,reversed yeast,1.0,150 to 299,0.6776,yes
+hp_lehninger2,residues,ecoli,reversed yeast,1.0,300 to 499,0.7744,yes
+hp_lehninger2,residues,ecoli,reversed yeast,1.0,500 and more,0.7816,yes
+hp_lehninger2,residues,ecoli,reversed yeast,0.1,pooled,0.6061,yes
+hp_lehninger2,residues,ecoli,reversed yeast,0.1,under 150,0.4202,yes
+hp_lehninger2,residues,ecoli,reversed yeast,0.1,150 to 299,0.4605,yes
+hp_lehninger2,residues,ecoli,reversed yeast,0.1,300 to 499,0.7692,yes
+hp_lehninger2,residues,ecoli,reversed yeast,0.1,500 and more,0.6485,yes
+hp_lehninger2,residues,ecoli,real unannotated,10.0,pooled,0.7385,yes
+hp_lehninger2,residues,ecoli,real unannotated,10.0,under 150,0.4373,yes
+hp_lehninger2,residues,ecoli,real unannotated,10.0,150 to 299,0.7310,yes
+hp_lehninger2,residues,ecoli,real unannotated,10.0,300 to 499,0.7977,yes
+hp_lehninger2,residues,ecoli,real unannotated,10.0,500 and more,0.8263,yes
+hp_lehninger2,residues,ecoli,real unannotated,1.0,pooled,0.6813,yes
+hp_lehninger2,residues,ecoli,real unannotated,1.0,under 150,0.4036,yes
+hp_lehninger2,residues,ecoli,real unannotated,1.0,150 to 299,0.7535,yes
+hp_lehninger2,residues,ecoli,real unannotated,1.0,300 to 499,0.6755,yes
+hp_lehninger2,residues,ecoli,real unannotated,1.0,500 and more,0.7612,yes
+hp_lehninger2,residues,ecoli,real unannotated,0.1,pooled,0.4904,yes
+hp_lehninger2,residues,ecoli,real unannotated,0.1,under 150,0.2523,yes
+hp_lehninger2,residues,ecoli,real unannotated,0.1,150 to 299,0.4627,yes
+hp_lehninger2,residues,ecoli,real unannotated,0.1,300 to 499,0.5157,yes
+hp_lehninger2,residues,ecoli,real unannotated,0.1,500 and more,0.5855,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,10.0,pooled,0.6283,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,10.0,under 150,0.4370,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,10.0,150 to 299,0.6809,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,10.0,300 to 499,0.6720,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,10.0,500 and more,0.7046,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,1.0,pooled,0.4809,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,1.0,under 150,0.3613,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,1.0,150 to 299,0.4271,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,1.0,300 to 499,0.6548,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,1.0,500 and more,0.4154,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,0.1,pooled,0.6352,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,0.1,under 150,1.4286,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,0.1,150 to 299,0.3518,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,0.1,300 to 499,0.4167,yes
+hp_lehninger2,residues,yeast,shuffled E. coli,0.1,500 and more,0.6154,yes
+hp_lehninger2,residues,yeast,random on random,10.0,pooled,0.6855,yes
+hp_lehninger2,residues,yeast,random on random,10.0,under 150,0.3950,yes
+hp_lehninger2,residues,yeast,random on random,10.0,150 to 299,0.7241,yes
+hp_lehninger2,residues,yeast,random on random,10.0,300 to 499,0.7851,yes
+hp_lehninger2,residues,yeast,random on random,10.0,500 and more,0.8415,yes
+hp_lehninger2,residues,yeast,random on random,1.0,pooled,0.5245,yes
+hp_lehninger2,residues,yeast,random on random,1.0,under 150,0.2689,yes
+hp_lehninger2,residues,yeast,random on random,1.0,150 to 299,0.5980,yes
+hp_lehninger2,residues,yeast,random on random,1.0,300 to 499,0.5536,yes
+hp_lehninger2,residues,yeast,random on random,1.0,500 and more,0.6923,yes
+hp_lehninger2,residues,yeast,random on random,0.1,pooled,0.4356,yes
+hp_lehninger2,residues,yeast,random on random,0.1,under 150,0.0000,yes
+hp_lehninger2,residues,yeast,random on random,0.1,150 to 299,0.4523,yes
+hp_lehninger2,residues,yeast,random on random,0.1,300 to 499,0.5357,yes
+hp_lehninger2,residues,yeast,random on random,0.1,500 and more,0.9231,yes
+hp_lehninger2,residues,yeast,reversed E. coli,10.0,pooled,0.6699,yes
+hp_lehninger2,residues,yeast,reversed E. coli,10.0,under 150,0.4630,yes
+hp_lehninger2,residues,yeast,reversed E. coli,10.0,150 to 299,0.7271,yes
+hp_lehninger2,residues,yeast,reversed E. coli,10.0,300 to 499,0.7054,yes
+hp_lehninger2,residues,yeast,reversed E. coli,10.0,500 and more,0.7815,yes
+hp_lehninger2,residues,yeast,reversed E. coli,1.0,pooled,0.5445,yes
+hp_lehninger2,residues,yeast,reversed E. coli,1.0,under 150,0.2185,yes
+hp_lehninger2,residues,yeast,reversed E. coli,1.0,150 to 299,0.6231,yes
+hp_lehninger2,residues,yeast,reversed E. coli,1.0,300 to 499,0.6250,yes
+hp_lehninger2,residues,yeast,reversed E. coli,1.0,500 and more,0.6923,yes
+hp_lehninger2,residues,yeast,reversed E. coli,0.1,pooled,0.4174,yes
+hp_lehninger2,residues,yeast,reversed E. coli,0.1,under 150,0.1681,yes
+hp_lehninger2,residues,yeast,reversed E. coli,0.1,150 to 299,0.4523,yes
+hp_lehninger2,residues,yeast,reversed E. coli,0.1,300 to 499,0.4762,yes
+hp_lehninger2,residues,yeast,reversed E. coli,0.1,500 and more,0.6154,yes
+hp_lehninger2,residues,yeast,real unannotated,10.0,pooled,0.6569,yes
+hp_lehninger2,residues,yeast,real unannotated,10.0,under 150,0.4096,yes
+hp_lehninger2,residues,yeast,real unannotated,10.0,150 to 299,0.7412,yes
+hp_lehninger2,residues,yeast,real unannotated,10.0,300 to 499,0.6780,yes
+hp_lehninger2,residues,yeast,real unannotated,10.0,500 and more,0.7998,yes
+hp_lehninger2,residues,yeast,real unannotated,1.0,pooled,0.5115,yes
+hp_lehninger2,residues,yeast,real unannotated,1.0,under 150,0.3364,yes
+hp_lehninger2,residues,yeast,real unannotated,1.0,150 to 299,0.4705,yes
+hp_lehninger2,residues,yeast,real unannotated,1.0,300 to 499,0.5885,yes
+hp_lehninger2,residues,yeast,real unannotated,1.0,500 and more,0.7610,yes
+hp_lehninger2,residues,yeast,real unannotated,0.1,pooled,0.5480,yes
+hp_lehninger2,residues,yeast,real unannotated,0.1,under 150,0.4205,yes
+hp_lehninger2,residues,yeast,real unannotated,0.1,150 to 299,0.5059,yes
+hp_lehninger2,residues,yeast,real unannotated,0.1,300 to 499,0.6606,yes
+hp_lehninger2,residues,yeast,real unannotated,0.1,500 and more,0.6212,yes
+hp_lehninger2,score-length,ecoli,shuffled E. coli,10.0,pooled,0.9062,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,10.0,under 150,1.1218,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,10.0,150 to 299,0.8955,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,10.0,300 to 499,0.7935,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,10.0,500 and more,0.8354,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,1.0,pooled,1.5390,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,1.0,under 150,4.0672,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,1.0,150 to 299,0.9246,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,1.0,300 to 499,0.7440,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,1.0,500 and more,0.8462,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,0.1,pooled,7.3684,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,0.1,under 150,31.2605,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,0.1,150 to 299,0.9045,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,0.1,300 to 499,0.5952,no
+hp_lehninger2,score-length,ecoli,shuffled E. coli,0.1,500 and more,0.9231,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,10.0,pooled,0.6817,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,10.0,under 150,0.7756,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,10.0,150 to 299,0.6586,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,10.0,300 to 499,0.6949,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,10.0,500 and more,0.6468,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,1.0,pooled,0.6390,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,1.0,under 150,1.1261,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,1.0,150 to 299,0.5395,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,1.0,300 to 499,0.5795,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,1.0,500 and more,0.5324,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,0.1,pooled,0.9091,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,0.1,under 150,3.2773,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,0.1,150 to 299,0.3947,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,0.1,300 to 499,0.5128,no
+hp_lehninger2,score-length,ecoli,shuffled yeast,0.1,500 and more,0.4778,no
+hp_lehninger2,score-length,ecoli,random on random,10.0,pooled,0.9521,no
+hp_lehninger2,score-length,ecoli,random on random,10.0,under 150,0.9798,no
+hp_lehninger2,score-length,ecoli,random on random,10.0,150 to 299,0.9573,no
+hp_lehninger2,score-length,ecoli,random on random,10.0,300 to 499,0.9190,no
+hp_lehninger2,score-length,ecoli,random on random,10.0,500 and more,0.9708,no
+hp_lehninger2,score-length,ecoli,random on random,1.0,pooled,1.1561,no
+hp_lehninger2,score-length,ecoli,random on random,1.0,under 150,1.9244,no
+hp_lehninger2,score-length,ecoli,random on random,1.0,150 to 299,0.9749,no
+hp_lehninger2,score-length,ecoli,random on random,1.0,300 to 499,0.9286,no
+hp_lehninger2,score-length,ecoli,random on random,1.0,500 and more,0.8923,no
+hp_lehninger2,score-length,ecoli,random on random,0.1,pooled,3.0490,no
+hp_lehninger2,score-length,ecoli,random on random,0.1,under 150,9.7479,no
+hp_lehninger2,score-length,ecoli,random on random,0.1,150 to 299,1.1558,no
+hp_lehninger2,score-length,ecoli,random on random,0.1,300 to 499,1.3690,no
+hp_lehninger2,score-length,ecoli,random on random,0.1,500 and more,0.9231,no
+hp_lehninger2,score-length,ecoli,reversed yeast,10.0,pooled,0.7470,no
+hp_lehninger2,score-length,ecoli,reversed yeast,10.0,under 150,0.7790,no
+hp_lehninger2,score-length,ecoli,reversed yeast,10.0,150 to 299,0.7467,no
+hp_lehninger2,score-length,ecoli,reversed yeast,10.0,300 to 499,0.7836,no
+hp_lehninger2,score-length,ecoli,reversed yeast,10.0,500 and more,0.7099,no
+hp_lehninger2,score-length,ecoli,reversed yeast,1.0,pooled,0.7418,no
+hp_lehninger2,score-length,ecoli,reversed yeast,1.0,under 150,1.1849,no
+hp_lehninger2,score-length,ecoli,reversed yeast,1.0,150 to 299,0.7237,no
+hp_lehninger2,score-length,ecoli,reversed yeast,1.0,300 to 499,0.6564,no
+hp_lehninger2,score-length,ecoli,reversed yeast,1.0,500 and more,0.6280,no
+hp_lehninger2,score-length,ecoli,reversed yeast,0.1,pooled,1.1199,no
+hp_lehninger2,score-length,ecoli,reversed yeast,0.1,under 150,4.1176,no
+hp_lehninger2,score-length,ecoli,reversed yeast,0.1,150 to 299,0.5263,no
+hp_lehninger2,score-length,ecoli,reversed yeast,0.1,300 to 499,0.6667,no
+hp_lehninger2,score-length,ecoli,reversed yeast,0.1,500 and more,0.5119,no
+hp_lehninger2,score-length,ecoli,real unannotated,10.0,pooled,0.7275,no
+hp_lehninger2,score-length,ecoli,real unannotated,10.0,under 150,0.7820,no
+hp_lehninger2,score-length,ecoli,real unannotated,10.0,150 to 299,0.7542,no
+hp_lehninger2,score-length,ecoli,real unannotated,10.0,300 to 499,0.7266,no
+hp_lehninger2,score-length,ecoli,real unannotated,10.0,500 and more,0.6920,no
+hp_lehninger2,score-length,ecoli,real unannotated,1.0,pooled,0.7621,no
+hp_lehninger2,score-length,ecoli,real unannotated,1.0,under 150,1.2865,no
+hp_lehninger2,score-length,ecoli,real unannotated,1.0,150 to 299,0.7866,no
+hp_lehninger2,score-length,ecoli,real unannotated,1.0,300 to 499,0.6085,no
+hp_lehninger2,score-length,ecoli,real unannotated,1.0,500 and more,0.6372,no
+hp_lehninger2,score-length,ecoli,real unannotated,0.1,pooled,1.2857,no
+hp_lehninger2,score-length,ecoli,real unannotated,0.1,under 150,5.5498,no
+hp_lehninger2,score-length,ecoli,real unannotated,0.1,150 to 299,0.6610,no
+hp_lehninger2,score-length,ecoli,real unannotated,0.1,300 to 499,0.5157,no
+hp_lehninger2,score-length,ecoli,real unannotated,0.1,500 and more,0.3789,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,10.0,pooled,0.7897,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,10.0,under 150,1.0311,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,10.0,150 to 299,0.7794,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,10.0,300 to 499,0.6833,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,10.0,500 and more,0.6538,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,1.0,pooled,1.0835,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,1.0,under 150,3.0000,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,1.0,150 to 299,0.5327,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,1.0,300 to 499,0.6488,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,1.0,500 and more,0.3846,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,0.1,pooled,5.4628,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,0.1,under 150,23.6134,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,0.1,150 to 299,0.4523,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,0.1,300 to 499,0.4167,no
+hp_lehninger2,score-length,yeast,shuffled E. coli,0.1,500 and more,0.6154,no
+hp_lehninger2,score-length,yeast,random on random,10.0,pooled,0.8394,no
+hp_lehninger2,score-length,yeast,random on random,10.0,under 150,0.9437,no
+hp_lehninger2,score-length,yeast,random on random,10.0,150 to 299,0.8281,no
+hp_lehninger2,score-length,yeast,random on random,10.0,300 to 499,0.7976,no
+hp_lehninger2,score-length,yeast,random on random,10.0,500 and more,0.7908,no
+hp_lehninger2,score-length,yeast,random on random,1.0,pooled,1.0272,no
+hp_lehninger2,score-length,yeast,random on random,1.0,under 150,2.2941,no
+hp_lehninger2,score-length,yeast,random on random,1.0,150 to 299,0.7437,no
+hp_lehninger2,score-length,yeast,random on random,1.0,300 to 499,0.6131,no
+hp_lehninger2,score-length,yeast,random on random,1.0,500 and more,0.6462,no
+hp_lehninger2,score-length,yeast,random on random,0.1,pooled,4.1924,no
+hp_lehninger2,score-length,yeast,random on random,0.1,under 150,16.8908,no
+hp_lehninger2,score-length,yeast,random on random,0.1,150 to 299,0.7035,no
+hp_lehninger2,score-length,yeast,random on random,0.1,300 to 499,0.5952,no
+hp_lehninger2,score-length,yeast,random on random,0.1,500 and more,0.9231,no
+hp_lehninger2,score-length,yeast,reversed E. coli,10.0,pooled,0.8285,no
+hp_lehninger2,score-length,yeast,reversed E. coli,10.0,under 150,1.0328,no
+hp_lehninger2,score-length,yeast,reversed E. coli,10.0,150 to 299,0.8261,no
+hp_lehninger2,score-length,yeast,reversed E. coli,10.0,300 to 499,0.7268,no
+hp_lehninger2,score-length,yeast,reversed E. coli,10.0,500 and more,0.7246,no
+hp_lehninger2,score-length,yeast,reversed E. coli,1.0,pooled,1.2196,no
+hp_lehninger2,score-length,yeast,reversed E. coli,1.0,under 150,3.1597,no
+hp_lehninger2,score-length,yeast,reversed E. coli,1.0,150 to 299,0.7085,no
+hp_lehninger2,score-length,yeast,reversed E. coli,1.0,300 to 499,0.6607,no
+hp_lehninger2,score-length,yeast,reversed E. coli,1.0,500 and more,0.6769,no
+hp_lehninger2,score-length,yeast,reversed E. coli,0.1,pooled,4.8820,no
+hp_lehninger2,score-length,yeast,reversed E. coli,0.1,under 150,20.2521,no
+hp_lehninger2,score-length,yeast,reversed E. coli,0.1,150 to 299,0.8543,no
+hp_lehninger2,score-length,yeast,reversed E. coli,0.1,300 to 499,0.4762,no
+hp_lehninger2,score-length,yeast,reversed E. coli,0.1,500 and more,0.4615,no
+hp_lehninger2,score-length,yeast,real unannotated,10.0,pooled,0.8185,no
+hp_lehninger2,score-length,yeast,real unannotated,10.0,under 150,1.0092,no
+hp_lehninger2,score-length,yeast,real unannotated,10.0,150 to 299,0.8338,no
+hp_lehninger2,score-length,yeast,real unannotated,10.0,300 to 499,0.6912,no
+hp_lehninger2,score-length,yeast,real unannotated,10.0,500 and more,0.7486,no
+hp_lehninger2,score-length,yeast,real unannotated,1.0,pooled,1.1088,no
+hp_lehninger2,score-length,yeast,real unannotated,1.0,under 150,2.7922,no
+hp_lehninger2,score-length,yeast,real unannotated,1.0,150 to 299,0.6425,no
+hp_lehninger2,score-length,yeast,real unannotated,1.0,300 to 499,0.6125,no
+hp_lehninger2,score-length,yeast,real unannotated,1.0,500 and more,0.7144,no
+hp_lehninger2,score-length,yeast,real unannotated,0.1,pooled,5.1328,no
+hp_lehninger2,score-length,yeast,real unannotated,0.1,under 150,21.5304,no
+hp_lehninger2,score-length,yeast,real unannotated,0.1,150 to 299,0.5059,no
+hp_lehninger2,score-length,yeast,real unannotated,0.1,300 to 499,0.6606,no
+hp_lehninger2,score-length,yeast,real unannotated,0.1,500 and more,0.6212,no
+gbmr4,residues,ecoli,shuffled E. coli,10.0,pooled,0.6766,yes
+gbmr4,residues,ecoli,shuffled E. coli,10.0,under 150,0.5790,yes
+gbmr4,residues,ecoli,shuffled E. coli,10.0,150 to 299,0.7095,yes
+gbmr4,residues,ecoli,shuffled E. coli,10.0,300 to 499,0.7000,yes
+gbmr4,residues,ecoli,shuffled E. coli,10.0,500 and more,0.6938,yes
+gbmr4,residues,ecoli,shuffled E. coli,1.0,pooled,0.4864,yes
+gbmr4,residues,ecoli,shuffled E. coli,1.0,under 150,0.4034,yes
+gbmr4,residues,ecoli,shuffled E. coli,1.0,150 to 299,0.4472,yes
+gbmr4,residues,ecoli,shuffled E. coli,1.0,300 to 499,0.5952,yes
+gbmr4,residues,ecoli,shuffled E. coli,1.0,500 and more,0.4769,yes
+gbmr4,residues,ecoli,shuffled E. coli,0.1,pooled,0.4356,yes
+gbmr4,residues,ecoli,shuffled E. coli,0.1,under 150,0.4202,yes
+gbmr4,residues,ecoli,shuffled E. coli,0.1,150 to 299,0.5528,yes
+gbmr4,residues,ecoli,shuffled E. coli,0.1,300 to 499,0.3571,yes
+gbmr4,residues,ecoli,shuffled E. coli,0.1,500 and more,0.3077,yes
+gbmr4,residues,ecoli,shuffled yeast,10.0,pooled,0.6823,yes
+gbmr4,residues,ecoli,shuffled yeast,10.0,under 150,0.6017,yes
+gbmr4,residues,ecoli,shuffled yeast,10.0,150 to 299,0.6842,yes
+gbmr4,residues,ecoli,shuffled yeast,10.0,300 to 499,0.6877,yes
+gbmr4,residues,ecoli,shuffled yeast,10.0,500 and more,0.7106,yes
+gbmr4,residues,ecoli,shuffled yeast,1.0,pooled,0.4993,yes
+gbmr4,residues,ecoli,shuffled yeast,1.0,under 150,0.4958,yes
+gbmr4,residues,ecoli,shuffled yeast,1.0,150 to 299,0.4868,yes
+gbmr4,residues,ecoli,shuffled yeast,1.0,300 to 499,0.4718,yes
+gbmr4,residues,ecoli,shuffled yeast,1.0,500 and more,0.5256,yes
+gbmr4,residues,ecoli,shuffled yeast,0.1,pooled,0.3821,yes
+gbmr4,residues,ecoli,shuffled yeast,0.1,under 150,0.7563,yes
+gbmr4,residues,ecoli,shuffled yeast,0.1,150 to 299,0.1974,yes
+gbmr4,residues,ecoli,shuffled yeast,0.1,300 to 499,0.4103,yes
+gbmr4,residues,ecoli,shuffled yeast,0.1,500 and more,0.3072,yes
+gbmr4,residues,ecoli,random on random,10.0,pooled,0.9470,yes
+gbmr4,residues,ecoli,random on random,10.0,under 150,0.7176,yes
+gbmr4,residues,ecoli,random on random,10.0,150 to 299,0.9447,yes
+gbmr4,residues,ecoli,random on random,10.0,300 to 499,1.0381,yes
+gbmr4,residues,ecoli,random on random,10.0,500 and more,1.1385,yes
+gbmr4,residues,ecoli,random on random,1.0,pooled,1.0345,yes
+gbmr4,residues,ecoli,random on random,1.0,under 150,0.7311,yes
+gbmr4,residues,ecoli,random on random,1.0,150 to 299,1.0804,yes
+gbmr4,residues,ecoli,random on random,1.0,300 to 499,1.1071,yes
+gbmr4,residues,ecoli,random on random,1.0,500 and more,1.2615,yes
+gbmr4,residues,ecoli,random on random,0.1,pooled,1.3249,yes
+gbmr4,residues,ecoli,random on random,0.1,under 150,0.6723,yes
+gbmr4,residues,ecoli,random on random,0.1,150 to 299,1.2563,yes
+gbmr4,residues,ecoli,random on random,0.1,300 to 499,1.5476,yes
+gbmr4,residues,ecoli,random on random,0.1,500 and more,2.1538,yes
+gbmr4,residues,ecoli,reversed yeast,10.0,pooled,0.7270,yes
+gbmr4,residues,ecoli,reversed yeast,10.0,under 150,0.6454,yes
+gbmr4,residues,ecoli,reversed yeast,10.0,150 to 299,0.7480,yes
+gbmr4,residues,ecoli,reversed yeast,10.0,300 to 499,0.7626,yes
+gbmr4,residues,ecoli,reversed yeast,10.0,500 and more,0.7256,yes
+gbmr4,residues,ecoli,reversed yeast,1.0,pooled,0.5758,yes
+gbmr4,residues,ecoli,reversed yeast,1.0,under 150,0.4706,yes
+gbmr4,residues,ecoli,reversed yeast,1.0,150 to 299,0.5789,yes
+gbmr4,residues,ecoli,reversed yeast,1.0,300 to 499,0.6462,yes
+gbmr4,residues,ecoli,reversed yeast,1.0,500 and more,0.5700,yes
+gbmr4,residues,ecoli,reversed yeast,0.1,pooled,0.5402,yes
+gbmr4,residues,ecoli,reversed yeast,0.1,under 150,0.0000,yes
+gbmr4,residues,ecoli,reversed yeast,0.1,150 to 299,0.3947,yes
+gbmr4,residues,ecoli,reversed yeast,0.1,300 to 499,0.6667,yes
+gbmr4,residues,ecoli,reversed yeast,0.1,500 and more,0.7509,yes
+gbmr4,residues,ecoli,real unannotated,10.0,pooled,0.7534,yes
+gbmr4,residues,ecoli,real unannotated,10.0,under 150,0.6517,yes
+gbmr4,residues,ecoli,real unannotated,10.0,150 to 299,0.7727,yes
+gbmr4,residues,ecoli,real unannotated,10.0,300 to 499,0.7874,yes
+gbmr4,residues,ecoli,real unannotated,10.0,500 and more,0.7622,yes
+gbmr4,residues,ecoli,real unannotated,1.0,pooled,0.6455,yes
+gbmr4,residues,ecoli,real unannotated,1.0,under 150,0.5802,yes
+gbmr4,residues,ecoli,real unannotated,1.0,150 to 299,0.5750,yes
+gbmr4,residues,ecoli,real unannotated,1.0,300 to 499,0.6549,yes
+gbmr4,residues,ecoli,real unannotated,1.0,500 and more,0.7026,yes
+gbmr4,residues,ecoli,real unannotated,0.1,pooled,0.6760,yes
+gbmr4,residues,ecoli,real unannotated,0.1,under 150,0.5045,yes
+gbmr4,residues,ecoli,real unannotated,0.1,150 to 299,0.3966,yes
+gbmr4,residues,ecoli,real unannotated,0.1,300 to 499,0.6188,yes
+gbmr4,residues,ecoli,real unannotated,0.1,500 and more,0.9300,yes
+gbmr4,residues,yeast,shuffled E. coli,10.0,pooled,0.6152,yes
+gbmr4,residues,yeast,shuffled E. coli,10.0,under 150,0.4798,yes
+gbmr4,residues,yeast,shuffled E. coli,10.0,150 to 299,0.6161,yes
+gbmr4,residues,yeast,shuffled E. coli,10.0,300 to 499,0.6786,yes
+gbmr4,residues,yeast,shuffled E. coli,10.0,500 and more,0.6969,yes
+gbmr4,residues,yeast,shuffled E. coli,1.0,pooled,0.5681,yes
+gbmr4,residues,yeast,shuffled E. coli,1.0,under 150,0.5630,yes
+gbmr4,residues,yeast,shuffled E. coli,1.0,150 to 299,0.5729,yes
+gbmr4,residues,yeast,shuffled E. coli,1.0,300 to 499,0.5238,yes
+gbmr4,residues,yeast,shuffled E. coli,1.0,500 and more,0.6769,yes
+gbmr4,residues,yeast,shuffled E. coli,0.1,pooled,0.6897,yes
+gbmr4,residues,yeast,shuffled E. coli,0.1,under 150,0.6723,yes
+gbmr4,residues,yeast,shuffled E. coli,0.1,150 to 299,0.7538,yes
+gbmr4,residues,yeast,shuffled E. coli,0.1,300 to 499,0.7143,yes
+gbmr4,residues,yeast,shuffled E. coli,0.1,500 and more,0.4615,yes
+gbmr4,residues,yeast,random on random,10.0,pooled,0.8054,yes
+gbmr4,residues,yeast,random on random,10.0,under 150,0.6529,yes
+gbmr4,residues,yeast,random on random,10.0,150 to 299,0.8658,yes
+gbmr4,residues,yeast,random on random,10.0,300 to 499,0.8202,yes
+gbmr4,residues,yeast,random on random,10.0,500 and more,0.8615,yes
+gbmr4,residues,yeast,random on random,1.0,pooled,0.6751,yes
+gbmr4,residues,yeast,random on random,1.0,under 150,0.5210,yes
+gbmr4,residues,yeast,random on random,1.0,150 to 299,0.7688,yes
+gbmr4,residues,yeast,random on random,1.0,300 to 499,0.7143,yes
+gbmr4,residues,yeast,random on random,1.0,500 and more,0.5692,yes
+gbmr4,residues,yeast,random on random,0.1,pooled,0.6171,yes
+gbmr4,residues,yeast,random on random,0.1,under 150,0.5882,yes
+gbmr4,residues,yeast,random on random,0.1,150 to 299,0.6030,yes
+gbmr4,residues,yeast,random on random,0.1,300 to 499,0.7738,yes
+gbmr4,residues,yeast,random on random,0.1,500 and more,0.3077,yes
+gbmr4,residues,yeast,reversed E. coli,10.0,pooled,0.6508,yes
+gbmr4,residues,yeast,reversed E. coli,10.0,under 150,0.5706,yes
+gbmr4,residues,yeast,reversed E. coli,10.0,150 to 299,0.6231,yes
+gbmr4,residues,yeast,reversed E. coli,10.0,300 to 499,0.6952,yes
+gbmr4,residues,yeast,reversed E. coli,10.0,500 and more,0.7677,yes
+gbmr4,residues,yeast,reversed E. coli,1.0,pooled,0.7260,yes
+gbmr4,residues,yeast,reversed E. coli,1.0,under 150,0.6723,yes
+gbmr4,residues,yeast,reversed E. coli,1.0,150 to 299,0.6231,yes
+gbmr4,residues,yeast,reversed E. coli,1.0,300 to 499,0.8929,yes
+gbmr4,residues,yeast,reversed E. coli,1.0,500 and more,0.7077,yes
+gbmr4,residues,yeast,reversed E. coli,0.1,pooled,1.1978,yes
+gbmr4,residues,yeast,reversed E. coli,0.1,under 150,0.5042,yes
+gbmr4,residues,yeast,reversed E. coli,0.1,150 to 299,0.6533,yes
+gbmr4,residues,yeast,reversed E. coli,0.1,300 to 499,2.5595,yes
+gbmr4,residues,yeast,reversed E. coli,0.1,500 and more,0.6154,yes
+gbmr4,residues,yeast,real unannotated,10.0,pooled,0.6737,yes
+gbmr4,residues,yeast,real unannotated,10.0,under 150,0.4743,yes
+gbmr4,residues,yeast,real unannotated,10.0,150 to 299,0.7528,yes
+gbmr4,residues,yeast,real unannotated,10.0,300 to 499,0.7038,yes
+gbmr4,residues,yeast,real unannotated,10.0,500 and more,0.7206,yes
+gbmr4,residues,yeast,real unannotated,1.0,pooled,0.6667,yes
+gbmr4,residues,yeast,real unannotated,1.0,under 150,0.3532,yes
+gbmr4,residues,yeast,real unannotated,1.0,150 to 299,0.7488,yes
+gbmr4,residues,yeast,real unannotated,1.0,300 to 499,0.8287,yes
+gbmr4,residues,yeast,real unannotated,1.0,500 and more,0.5746,yes
+gbmr4,residues,yeast,real unannotated,0.1,pooled,0.9681,yes
+gbmr4,residues,yeast,real unannotated,0.1,under 150,0.2523,yes
+gbmr4,residues,yeast,real unannotated,0.1,150 to 299,0.7589,yes
+gbmr4,residues,yeast,real unannotated,0.1,300 to 499,1.9217,yes
+gbmr4,residues,yeast,real unannotated,0.1,500 and more,0.4659,yes
+gbmr4,score-length,ecoli,shuffled E. coli,10.0,pooled,0.7078,no
+gbmr4,score-length,ecoli,shuffled E. coli,10.0,under 150,0.7765,no
+gbmr4,score-length,ecoli,shuffled E. coli,10.0,150 to 299,0.7181,no
+gbmr4,score-length,ecoli,shuffled E. coli,10.0,300 to 499,0.6732,no
+gbmr4,score-length,ecoli,shuffled E. coli,10.0,500 and more,0.6400,no
+gbmr4,score-length,ecoli,shuffled E. coli,1.0,pooled,0.6152,no
+gbmr4,score-length,ecoli,shuffled E. coli,1.0,under 150,1.0336,no
+gbmr4,score-length,ecoli,shuffled E. coli,1.0,150 to 299,0.4673,no
+gbmr4,score-length,ecoli,shuffled E. coli,1.0,300 to 499,0.5595,no
+gbmr4,score-length,ecoli,shuffled E. coli,1.0,500 and more,0.4462,no
+gbmr4,score-length,ecoli,shuffled E. coli,0.1,pooled,1.4882,no
+gbmr4,score-length,ecoli,shuffled E. coli,0.1,under 150,5.1261,no
+gbmr4,score-length,ecoli,shuffled E. coli,0.1,150 to 299,0.6533,no
+gbmr4,score-length,ecoli,shuffled E. coli,0.1,300 to 499,0.3571,no
+gbmr4,score-length,ecoli,shuffled E. coli,0.1,500 and more,0.3077,no
+gbmr4,score-length,ecoli,shuffled yeast,10.0,pooled,0.6813,no
+gbmr4,score-length,ecoli,shuffled yeast,10.0,under 150,0.7513,no
+gbmr4,score-length,ecoli,shuffled yeast,10.0,150 to 299,0.6974,no
+gbmr4,score-length,ecoli,shuffled yeast,10.0,300 to 499,0.6615,no
+gbmr4,score-length,ecoli,shuffled yeast,10.0,500 and more,0.6577,no
+gbmr4,score-length,ecoli,shuffled yeast,1.0,pooled,0.5125,no
+gbmr4,score-length,ecoli,shuffled yeast,1.0,under 150,0.6303,no
+gbmr4,score-length,ecoli,shuffled yeast,1.0,150 to 299,0.5263,no
+gbmr4,score-length,ecoli,shuffled yeast,1.0,300 to 499,0.4615,no
+gbmr4,score-length,ecoli,shuffled yeast,1.0,500 and more,0.4915,no
+gbmr4,score-length,ecoli,shuffled yeast,0.1,pooled,0.3821,no
+gbmr4,score-length,ecoli,shuffled yeast,0.1,under 150,0.8403,no
+gbmr4,score-length,ecoli,shuffled yeast,0.1,150 to 299,0.1974,no
+gbmr4,score-length,ecoli,shuffled yeast,0.1,300 to 499,0.4103,no
+gbmr4,score-length,ecoli,shuffled yeast,0.1,500 and more,0.2730,no
+gbmr4,score-length,ecoli,random on random,10.0,pooled,0.9771,no
+gbmr4,score-length,ecoli,random on random,10.0,under 150,0.8765,no
+gbmr4,score-length,ecoli,random on random,10.0,150 to 299,0.9704,no
+gbmr4,score-length,ecoli,random on random,10.0,300 to 499,1.0113,no
+gbmr4,score-length,ecoli,random on random,10.0,500 and more,1.0938,no
+gbmr4,score-length,ecoli,random on random,1.0,pooled,1.0871,no
+gbmr4,score-length,ecoli,random on random,1.0,under 150,1.0000,no
+gbmr4,score-length,ecoli,random on random,1.0,150 to 299,1.1106,no
+gbmr4,score-length,ecoli,random on random,1.0,300 to 499,1.0833,no
+gbmr4,score-length,ecoli,random on random,1.0,500 and more,1.1846,no
+gbmr4,score-length,ecoli,random on random,0.1,pooled,1.5245,no
+gbmr4,score-length,ecoli,random on random,0.1,under 150,1.4286,no
+gbmr4,score-length,ecoli,random on random,0.1,150 to 299,1.3568,no
+gbmr4,score-length,ecoli,random on random,0.1,300 to 499,1.5476,no
+gbmr4,score-length,ecoli,random on random,0.1,500 and more,2.1538,no
+gbmr4,score-length,ecoli,reversed yeast,10.0,pooled,0.7227,no
+gbmr4,score-length,ecoli,reversed yeast,10.0,under 150,0.7933,no
+gbmr4,score-length,ecoli,reversed yeast,10.0,150 to 299,0.7645,no
+gbmr4,score-length,ecoli,reversed yeast,10.0,300 to 499,0.7272,no
+gbmr4,score-length,ecoli,reversed yeast,10.0,500 and more,0.6693,no
+gbmr4,score-length,ecoli,reversed yeast,1.0,pooled,0.5744,no
+gbmr4,score-length,ecoli,reversed yeast,1.0,under 150,0.6218,no
+gbmr4,score-length,ecoli,reversed yeast,1.0,150 to 299,0.6118,no
+gbmr4,score-length,ecoli,reversed yeast,1.0,300 to 499,0.5949,no
+gbmr4,score-length,ecoli,reversed yeast,1.0,500 and more,0.5222,no
+gbmr4,score-length,ecoli,reversed yeast,0.1,pooled,0.5797,no
+gbmr4,score-length,ecoli,reversed yeast,0.1,under 150,0.2521,no
+gbmr4,score-length,ecoli,reversed yeast,0.1,150 to 299,0.3947,no
+gbmr4,score-length,ecoli,reversed yeast,0.1,300 to 499,0.6667,no
+gbmr4,score-length,ecoli,reversed yeast,0.1,500 and more,0.7509,no
+gbmr4,score-length,ecoli,real unannotated,10.0,pooled,0.7486,no
+gbmr4,score-length,ecoli,real unannotated,10.0,under 150,0.7988,no
+gbmr4,score-length,ecoli,real unannotated,10.0,150 to 299,0.7852,no
+gbmr4,score-length,ecoli,real unannotated,10.0,300 to 499,0.7549,no
+gbmr4,score-length,ecoli,real unannotated,10.0,500 and more,0.7047,no
+gbmr4,score-length,ecoli,real unannotated,1.0,pooled,0.6415,no
+gbmr4,score-length,ecoli,real unannotated,1.0,under 150,0.7904,no
+gbmr4,score-length,ecoli,real unannotated,1.0,150 to 299,0.5949,no
+gbmr4,score-length,ecoli,real unannotated,1.0,300 to 499,0.6343,no
+gbmr4,score-length,ecoli,real unannotated,1.0,500 and more,0.6096,no
+gbmr4,score-length,ecoli,real unannotated,0.1,pooled,0.6892,no
+gbmr4,score-length,ecoli,real unannotated,0.1,under 150,0.6727,no
+gbmr4,score-length,ecoli,real unannotated,0.1,150 to 299,0.3966,no
+gbmr4,score-length,ecoli,real unannotated,0.1,300 to 499,0.6188,no
+gbmr4,score-length,ecoli,real unannotated,0.1,500 and more,0.8955,no
+gbmr4,score-length,yeast,shuffled E. coli,10.0,pooled,0.7238,no
+gbmr4,score-length,yeast,shuffled E. coli,10.0,under 150,0.8983,no
+gbmr4,score-length,yeast,shuffled E. coli,10.0,150 to 299,0.6688,no
+gbmr4,score-length,yeast,shuffled E. coli,10.0,300 to 499,0.6839,no
+gbmr4,score-length,yeast,shuffled E. coli,10.0,500 and more,0.6754,no
+gbmr4,score-length,yeast,shuffled E. coli,1.0,pooled,1.0998,no
+gbmr4,score-length,yeast,shuffled E. coli,1.0,under 150,2.8655,no
+gbmr4,score-length,yeast,shuffled E. coli,1.0,150 to 299,0.6583,no
+gbmr4,score-length,yeast,shuffled E. coli,1.0,300 to 499,0.5417,no
+gbmr4,score-length,yeast,shuffled E. coli,1.0,500 and more,0.6615,no
+gbmr4,score-length,yeast,shuffled E. coli,0.1,pooled,5.2813,no
+gbmr4,score-length,yeast,shuffled E. coli,0.1,under 150,21.7647,no
+gbmr4,score-length,yeast,shuffled E. coli,0.1,150 to 299,0.8543,no
+gbmr4,score-length,yeast,shuffled E. coli,0.1,300 to 499,0.7143,no
+gbmr4,score-length,yeast,shuffled E. coli,0.1,500 and more,0.4615,no
+gbmr4,score-length,yeast,random on random,10.0,pooled,0.9047,no
+gbmr4,score-length,yeast,random on random,10.0,under 150,1.0000,no
+gbmr4,score-length,yeast,random on random,10.0,150 to 299,0.9266,no
+gbmr4,score-length,yeast,random on random,10.0,300 to 499,0.8321,no
+gbmr4,score-length,yeast,random on random,10.0,500 and more,0.8508,no
+gbmr4,score-length,yeast,random on random,1.0,pooled,0.8240,no
+gbmr4,score-length,yeast,random on random,1.0,under 150,1.0924,no
+gbmr4,score-length,yeast,random on random,1.0,150 to 299,0.8342,no
+gbmr4,score-length,yeast,random on random,1.0,300 to 499,0.7202,no
+gbmr4,score-length,yeast,random on random,1.0,500 and more,0.5692,no
+gbmr4,score-length,yeast,random on random,0.1,pooled,1.1434,no
+gbmr4,score-length,yeast,random on random,0.1,under 150,2.9412,no
+gbmr4,score-length,yeast,random on random,0.1,150 to 299,0.6533,no
+gbmr4,score-length,yeast,random on random,0.1,300 to 499,0.7738,no
+gbmr4,score-length,yeast,random on random,0.1,500 and more,0.3077,no
+gbmr4,score-length,yeast,reversed E. coli,10.0,pooled,0.7408,no
+gbmr4,score-length,yeast,reversed E. coli,10.0,under 150,0.8664,no
+gbmr4,score-length,yeast,reversed E. coli,10.0,150 to 299,0.6950,no
+gbmr4,score-length,yeast,reversed E. coli,10.0,300 to 499,0.7000,no
+gbmr4,score-length,yeast,reversed E. coli,10.0,500 and more,0.7569,no
+gbmr4,score-length,yeast,reversed E. coli,1.0,pooled,0.9510,no
+gbmr4,score-length,yeast,reversed E. coli,1.0,under 150,1.5966,no
+gbmr4,score-length,yeast,reversed E. coli,1.0,150 to 299,0.6985,no
+gbmr4,score-length,yeast,reversed E. coli,1.0,300 to 499,0.8988,no
+gbmr4,score-length,yeast,reversed E. coli,1.0,500 and more,0.6769,no
+gbmr4,score-length,yeast,reversed E. coli,0.1,pooled,2.7768,no
+gbmr4,score-length,yeast,reversed E. coli,0.1,under 150,7.5630,no
+gbmr4,score-length,yeast,reversed E. coli,0.1,150 to 299,0.8040,no
+gbmr4,score-length,yeast,reversed E. coli,0.1,300 to 499,2.5595,no
+gbmr4,score-length,yeast,reversed E. coli,0.1,500 and more,0.6154,no
+gbmr4,score-length,yeast,real unannotated,10.0,pooled,0.7663,no
+gbmr4,score-length,yeast,real unannotated,10.0,under 150,0.8116,no
+gbmr4,score-length,yeast,real unannotated,10.0,150 to 299,0.8105,no
+gbmr4,score-length,yeast,real unannotated,10.0,300 to 499,0.7092,no
+gbmr4,score-length,yeast,real unannotated,10.0,500 and more,0.6942,no
+gbmr4,score-length,yeast,real unannotated,1.0,pooled,0.9042,no
+gbmr4,score-length,yeast,real unannotated,1.0,under 150,1.2952,no
+gbmr4,score-length,yeast,real unannotated,1.0,150 to 299,0.8348,no
+gbmr4,score-length,yeast,real unannotated,1.0,300 to 499,0.8408,no
+gbmr4,score-length,yeast,real unannotated,1.0,500 and more,0.5591,no
+gbmr4,score-length,yeast,real unannotated,0.1,pooled,2.5938,no
+gbmr4,score-length,yeast,real unannotated,0.1,under 150,7.6534,no
+gbmr4,score-length,yeast,real unannotated,0.1,150 to 299,0.8095,no
+gbmr4,score-length,yeast,real unannotated,0.1,300 to 499,1.9217,no
+gbmr4,score-length,yeast,real unannotated,0.1,500 and more,0.4659,no
+protein20,residues,ecoli,shuffled E. coli,10.0,pooled,0.9759,no
+protein20,residues,ecoli,shuffled E. coli,10.0,under 150,0.5538,no
+protein20,residues,ecoli,shuffled E. coli,10.0,150 to 299,1.4131,no
+protein20,residues,ecoli,shuffled E. coli,10.0,300 to 499,1.0161,no
+protein20,residues,ecoli,shuffled E. coli,10.0,500 and more,0.3062,no
+protein20,residues,ecoli,shuffled E. coli,1.0,pooled,0.1779,no
+protein20,residues,ecoli,shuffled E. coli,1.0,under 150,0.3697,no
+protein20,residues,ecoli,shuffled E. coli,1.0,150 to 299,0.1658,no
+protein20,residues,ecoli,shuffled E. coli,1.0,300 to 499,0.0952,no
+protein20,residues,ecoli,shuffled E. coli,1.0,500 and more,0.0769,no
+protein20,residues,ecoli,shuffled E. coli,0.1,pooled,0.0000,no
+protein20,residues,ecoli,shuffled E. coli,0.1,under 150,0.0000,no
+protein20,residues,ecoli,shuffled E. coli,0.1,150 to 299,0.0000,no
+protein20,residues,ecoli,shuffled E. coli,0.1,300 to 499,0.0000,no
+protein20,residues,ecoli,shuffled E. coli,0.1,500 and more,0.0000,no
+protein20,residues,ecoli,shuffled yeast,10.0,pooled,0.7489,no
+protein20,residues,ecoli,shuffled yeast,10.0,under 150,0.4639,no
+protein20,residues,ecoli,shuffled yeast,10.0,150 to 299,1.1296,no
+protein20,residues,ecoli,shuffled yeast,10.0,300 to 499,1.2785,no
+protein20,residues,ecoli,shuffled yeast,10.0,500 and more,0.3147,no
+protein20,residues,ecoli,shuffled yeast,1.0,pooled,0.1594,no
+protein20,residues,ecoli,shuffled yeast,1.0,under 150,0.3109,no
+protein20,residues,ecoli,shuffled yeast,1.0,150 to 299,0.2434,no
+protein20,residues,ecoli,shuffled yeast,1.0,300 to 499,0.1128,no
+protein20,residues,ecoli,shuffled yeast,1.0,500 and more,0.0853,no
+protein20,residues,ecoli,shuffled yeast,0.1,pooled,0.0000,no
+protein20,residues,ecoli,shuffled yeast,0.1,under 150,0.0000,no
+protein20,residues,ecoli,shuffled yeast,0.1,150 to 299,0.0000,no
+protein20,residues,ecoli,shuffled yeast,0.1,300 to 499,0.0000,no
+protein20,residues,ecoli,shuffled yeast,0.1,500 and more,0.0000,no
+protein20,residues,ecoli,random on random,10.0,pooled,1.0662,no
+protein20,residues,ecoli,random on random,10.0,under 150,0.5723,no
+protein20,residues,ecoli,random on random,10.0,150 to 299,1.4261,no
+protein20,residues,ecoli,random on random,10.0,300 to 499,1.2887,no
+protein20,residues,ecoli,random on random,10.0,500 and more,0.2938,no
+protein20,residues,ecoli,random on random,1.0,pooled,0.4374,no
+protein20,residues,ecoli,random on random,1.0,under 150,0.4286,no
+protein20,residues,ecoli,random on random,1.0,150 to 299,0.7035,no
+protein20,residues,ecoli,random on random,1.0,300 to 499,0.2143,no
+protein20,residues,ecoli,random on random,1.0,500 and more,0.2154,no
+protein20,residues,ecoli,random on random,0.1,pooled,0.1270,no
+protein20,residues,ecoli,random on random,0.1,under 150,0.0840,no
+protein20,residues,ecoli,random on random,0.1,150 to 299,0.1508,no
+protein20,residues,ecoli,random on random,0.1,300 to 499,0.1190,no
+protein20,residues,ecoli,random on random,0.1,500 and more,0.1538,no
+protein20,residues,ecoli,reversed yeast,10.0,pooled,0.8191,no
+protein20,residues,ecoli,reversed yeast,10.0,under 150,0.5445,no
+protein20,residues,ecoli,reversed yeast,10.0,150 to 299,1.2645,no
+protein20,residues,ecoli,reversed yeast,10.0,300 to 499,1.3697,no
+protein20,residues,ecoli,reversed yeast,10.0,500 and more,0.3331,no
+protein20,residues,ecoli,reversed yeast,1.0,pooled,0.1897,no
+protein20,residues,ecoli,reversed yeast,1.0,under 150,0.4538,no
+protein20,residues,ecoli,reversed yeast,1.0,150 to 299,0.2303,no
+protein20,residues,ecoli,reversed yeast,1.0,300 to 499,0.1179,no
+protein20,residues,ecoli,reversed yeast,1.0,500 and more,0.1092,no
+protein20,residues,ecoli,reversed yeast,0.1,pooled,0.0132,no
+protein20,residues,ecoli,reversed yeast,0.1,under 150,0.0000,no
+protein20,residues,ecoli,reversed yeast,0.1,150 to 299,0.0000,no
+protein20,residues,ecoli,reversed yeast,0.1,300 to 499,0.0513,no
+protein20,residues,ecoli,reversed yeast,0.1,500 and more,0.0000,no
+protein20,residues,ecoli,real unannotated,10.0,pooled,0.8354,no
+protein20,residues,ecoli,real unannotated,10.0,under 150,0.5567,no
+protein20,residues,ecoli,real unannotated,10.0,150 to 299,1.2697,no
+protein20,residues,ecoli,real unannotated,10.0,300 to 499,1.3784,no
+protein20,residues,ecoli,real unannotated,10.0,500 and more,0.3606,no
+protein20,residues,ecoli,real unannotated,1.0,pooled,0.1630,no
+protein20,residues,ecoli,real unannotated,1.0,under 150,0.3448,no
+protein20,residues,ecoli,real unannotated,1.0,150 to 299,0.2247,no
+protein20,residues,ecoli,real unannotated,1.0,300 to 499,0.0773,no
+protein20,residues,ecoli,real unannotated,1.0,500 and more,0.1137,no
+protein20,residues,ecoli,real unannotated,0.1,pooled,0.0000,no
+protein20,residues,ecoli,real unannotated,0.1,under 150,0.0000,no
+protein20,residues,ecoli,real unannotated,0.1,150 to 299,0.0000,no
+protein20,residues,ecoli,real unannotated,0.1,300 to 499,0.0000,no
+protein20,residues,ecoli,real unannotated,0.1,500 and more,0.0000,no
+protein20,residues,yeast,shuffled E. coli,10.0,pooled,0.4555,no
+protein20,residues,yeast,shuffled E. coli,10.0,under 150,0.7840,no
+protein20,residues,yeast,shuffled E. coli,10.0,150 to 299,0.4608,no
+protein20,residues,yeast,shuffled E. coli,10.0,300 to 499,0.2530,no
+protein20,residues,yeast,shuffled E. coli,10.0,500 and more,0.3615,no
+protein20,residues,yeast,shuffled E. coli,1.0,pooled,0.1379,no
+protein20,residues,yeast,shuffled E. coli,1.0,under 150,0.2605,no
+protein20,residues,yeast,shuffled E. coli,1.0,150 to 299,0.0905,no
+protein20,residues,yeast,shuffled E. coli,1.0,300 to 499,0.1131,no
+protein20,residues,yeast,shuffled E. coli,1.0,500 and more,0.1231,no
+protein20,residues,yeast,shuffled E. coli,0.1,pooled,0.0726,no
+protein20,residues,yeast,shuffled E. coli,0.1,under 150,0.0000,no
+protein20,residues,yeast,shuffled E. coli,0.1,150 to 299,0.1005,no
+protein20,residues,yeast,shuffled E. coli,0.1,300 to 499,0.0595,no
+protein20,residues,yeast,shuffled E. coli,0.1,500 and more,0.1538,no
+protein20,residues,yeast,random on random,10.0,pooled,0.4617,no
+protein20,residues,yeast,random on random,10.0,under 150,0.9294,no
+protein20,residues,yeast,random on random,10.0,150 to 299,0.4930,no
+protein20,residues,yeast,random on random,10.0,300 to 499,0.2262,no
+protein20,residues,yeast,random on random,10.0,500 and more,0.1185,no
+protein20,residues,yeast,random on random,1.0,pooled,0.0181,no
+protein20,residues,yeast,random on random,1.0,under 150,0.0588,no
+protein20,residues,yeast,random on random,1.0,150 to 299,0.0151,no
+protein20,residues,yeast,random on random,1.0,300 to 499,0.0000,no
+protein20,residues,yeast,random on random,1.0,500 and more,0.0000,no
+protein20,residues,yeast,random on random,0.1,pooled,0.0000,no
+protein20,residues,yeast,random on random,0.1,under 150,0.0000,no
+protein20,residues,yeast,random on random,0.1,150 to 299,0.0000,no
+protein20,residues,yeast,random on random,0.1,300 to 499,0.0000,no
+protein20,residues,yeast,random on random,0.1,500 and more,0.0000,no
+protein20,residues,yeast,reversed E. coli,10.0,pooled,0.5136,no
+protein20,residues,yeast,reversed E. coli,10.0,under 150,0.9361,no
+protein20,residues,yeast,reversed E. coli,10.0,150 to 299,0.4925,no
+protein20,residues,yeast,reversed E. coli,10.0,300 to 499,0.2702,no
+protein20,residues,yeast,reversed E. coli,10.0,500 and more,0.4338,no
+protein20,residues,yeast,reversed E. coli,1.0,pooled,0.1760,no
+protein20,residues,yeast,reversed E. coli,1.0,under 150,0.2941,no
+protein20,residues,yeast,reversed E. coli,1.0,150 to 299,0.1357,no
+protein20,residues,yeast,reversed E. coli,1.0,300 to 499,0.1369,no
+protein20,residues,yeast,reversed E. coli,1.0,500 and more,0.1846,no
+protein20,residues,yeast,reversed E. coli,0.1,pooled,0.0544,no
+protein20,residues,yeast,reversed E. coli,0.1,under 150,0.1681,no
+protein20,residues,yeast,reversed E. coli,0.1,150 to 299,0.0503,no
+protein20,residues,yeast,reversed E. coli,0.1,300 to 499,0.0000,no
+protein20,residues,yeast,reversed E. coli,0.1,500 and more,0.0000,no
+protein20,residues,yeast,real unannotated,10.0,pooled,0.5630,no
+protein20,residues,yeast,real unannotated,10.0,under 150,1.0446,no
+protein20,residues,yeast,real unannotated,10.0,150 to 299,0.5419,no
+protein20,residues,yeast,real unannotated,10.0,300 to 499,0.2799,no
+protein20,residues,yeast,real unannotated,10.0,500 and more,0.4706,no
+protein20,residues,yeast,real unannotated,1.0,pooled,0.1790,no
+protein20,residues,yeast,real unannotated,1.0,under 150,0.2775,no
+protein20,residues,yeast,real unannotated,1.0,150 to 299,0.1417,no
+protein20,residues,yeast,real unannotated,1.0,300 to 499,0.1561,no
+protein20,residues,yeast,real unannotated,1.0,500 and more,0.1708,no
+protein20,residues,yeast,real unannotated,0.1,pooled,0.0183,no
+protein20,residues,yeast,real unannotated,0.1,under 150,0.0000,no
+protein20,residues,yeast,real unannotated,0.1,150 to 299,0.0506,no
+protein20,residues,yeast,real unannotated,0.1,300 to 499,0.0000,no
+protein20,residues,yeast,real unannotated,0.1,500 and more,0.0000,no
+protein20,score-length,ecoli,shuffled E. coli,10.0,pooled,0.9673,yes
+protein20,score-length,ecoli,shuffled E. coli,10.0,under 150,0.5571,yes
+protein20,score-length,ecoli,shuffled E. coli,10.0,150 to 299,1.4116,yes
+protein20,score-length,ecoli,shuffled E. coli,10.0,300 to 499,0.9899,yes
+protein20,score-length,ecoli,shuffled E. coli,10.0,500 and more,0.3000,yes
+protein20,score-length,ecoli,shuffled E. coli,1.0,pooled,0.1906,yes
+protein20,score-length,ecoli,shuffled E. coli,1.0,under 150,0.4286,yes
+protein20,score-length,ecoli,shuffled E. coli,1.0,150 to 299,0.1658,yes
+protein20,score-length,ecoli,shuffled E. coli,1.0,300 to 499,0.0952,yes
+protein20,score-length,ecoli,shuffled E. coli,1.0,500 and more,0.0769,yes
+protein20,score-length,ecoli,shuffled E. coli,0.1,pooled,0.0000,yes
+protein20,score-length,ecoli,shuffled E. coli,0.1,under 150,0.0000,yes
+protein20,score-length,ecoli,shuffled E. coli,0.1,150 to 299,0.0000,yes
+protein20,score-length,ecoli,shuffled E. coli,0.1,300 to 499,0.0000,yes
+protein20,score-length,ecoli,shuffled E. coli,0.1,500 and more,0.0000,yes
+protein20,score-length,ecoli,shuffled yeast,10.0,pooled,0.7389,yes
+protein20,score-length,ecoli,shuffled yeast,10.0,under 150,0.4647,yes
+protein20,score-length,ecoli,shuffled yeast,10.0,150 to 299,1.1303,yes
+protein20,score-length,ecoli,shuffled yeast,10.0,300 to 499,1.2554,yes
+protein20,score-length,ecoli,shuffled yeast,10.0,500 and more,0.3034,yes
+protein20,score-length,ecoli,shuffled yeast,1.0,pooled,0.1660,yes
+protein20,score-length,ecoli,shuffled yeast,1.0,under 150,0.3445,yes
+protein20,score-length,ecoli,shuffled yeast,1.0,150 to 299,0.2566,yes
+protein20,score-length,ecoli,shuffled yeast,1.0,300 to 499,0.1128,yes
+protein20,score-length,ecoli,shuffled yeast,1.0,500 and more,0.0819,yes
+protein20,score-length,ecoli,shuffled yeast,0.1,pooled,0.0000,yes
+protein20,score-length,ecoli,shuffled yeast,0.1,under 150,0.0000,yes
+protein20,score-length,ecoli,shuffled yeast,0.1,150 to 299,0.0000,yes
+protein20,score-length,ecoli,shuffled yeast,0.1,300 to 499,0.0000,yes
+protein20,score-length,ecoli,shuffled yeast,0.1,500 and more,0.0000,yes
+protein20,score-length,ecoli,random on random,10.0,pooled,1.0624,yes
+protein20,score-length,ecoli,random on random,10.0,under 150,0.5731,yes
+protein20,score-length,ecoli,random on random,10.0,150 to 299,1.4261,yes
+protein20,score-length,ecoli,random on random,10.0,300 to 499,1.2768,yes
+protein20,score-length,ecoli,random on random,10.0,500 and more,0.2908,yes
+protein20,score-length,ecoli,random on random,1.0,pooled,0.4428,yes
+protein20,score-length,ecoli,random on random,1.0,under 150,0.4538,yes
+protein20,score-length,ecoli,random on random,1.0,150 to 299,0.7035,yes
+protein20,score-length,ecoli,random on random,1.0,300 to 499,0.2143,yes
+protein20,score-length,ecoli,random on random,1.0,500 and more,0.2154,yes
+protein20,score-length,ecoli,random on random,0.1,pooled,0.1452,yes
+protein20,score-length,ecoli,random on random,0.1,under 150,0.1681,yes
+protein20,score-length,ecoli,random on random,0.1,150 to 299,0.1508,yes
+protein20,score-length,ecoli,random on random,0.1,300 to 499,0.1190,yes
+protein20,score-length,ecoli,random on random,0.1,500 and more,0.1538,yes
+protein20,score-length,ecoli,reversed yeast,10.0,pooled,0.8072,yes
+protein20,score-length,ecoli,reversed yeast,10.0,under 150,0.5445,yes
+protein20,score-length,ecoli,reversed yeast,10.0,150 to 299,1.2638,yes
+protein20,score-length,ecoli,reversed yeast,10.0,300 to 499,1.3431,yes
+protein20,score-length,ecoli,reversed yeast,10.0,500 and more,0.3205,yes
+protein20,score-length,ecoli,reversed yeast,1.0,pooled,0.1976,yes
+protein20,score-length,ecoli,reversed yeast,1.0,under 150,0.5126,yes
+protein20,score-length,ecoli,reversed yeast,1.0,150 to 299,0.2303,yes
+protein20,score-length,ecoli,reversed yeast,1.0,300 to 499,0.1179,yes
+protein20,score-length,ecoli,reversed yeast,1.0,500 and more,0.1058,yes
+protein20,score-length,ecoli,reversed yeast,0.1,pooled,0.0132,yes
+protein20,score-length,ecoli,reversed yeast,0.1,under 150,0.0000,yes
+protein20,score-length,ecoli,reversed yeast,0.1,150 to 299,0.0000,yes
+protein20,score-length,ecoli,reversed yeast,0.1,300 to 499,0.0513,yes
+protein20,score-length,ecoli,reversed yeast,0.1,500 and more,0.0000,yes
+protein20,score-length,ecoli,real unannotated,10.0,pooled,0.8231,yes
+protein20,score-length,ecoli,real unannotated,10.0,under 150,0.5583,yes
+protein20,score-length,ecoli,real unannotated,10.0,150 to 299,1.2697,yes
+protein20,score-length,ecoli,real unannotated,10.0,300 to 499,1.3505,yes
+protein20,score-length,ecoli,real unannotated,10.0,500 and more,0.3465,yes
+protein20,score-length,ecoli,real unannotated,1.0,pooled,0.1723,yes
+protein20,score-length,ecoli,real unannotated,1.0,under 150,0.4036,yes
+protein20,score-length,ecoli,real unannotated,1.0,150 to 299,0.2313,yes
+protein20,score-length,ecoli,real unannotated,1.0,300 to 499,0.0773,yes
+protein20,score-length,ecoli,real unannotated,1.0,500 and more,0.1102,yes
+protein20,score-length,ecoli,real unannotated,0.1,pooled,0.0000,yes
+protein20,score-length,ecoli,real unannotated,0.1,under 150,0.0000,yes
+protein20,score-length,ecoli,real unannotated,0.1,150 to 299,0.0000,yes
+protein20,score-length,ecoli,real unannotated,0.1,300 to 499,0.0000,yes
+protein20,score-length,ecoli,real unannotated,0.1,500 and more,0.0000,yes
+protein20,score-length,yeast,shuffled E. coli,10.0,pooled,0.4641,yes
+protein20,score-length,yeast,shuffled E. coli,10.0,under 150,0.7924,yes
+protein20,score-length,yeast,shuffled E. coli,10.0,150 to 299,0.4804,yes
+protein20,score-length,yeast,shuffled E. coli,10.0,300 to 499,0.2530,yes
+protein20,score-length,yeast,shuffled E. coli,10.0,500 and more,0.3585,yes
+protein20,score-length,yeast,shuffled E. coli,1.0,pooled,0.1488,yes
+protein20,score-length,yeast,shuffled E. coli,1.0,under 150,0.3109,yes
+protein20,score-length,yeast,shuffled E. coli,1.0,150 to 299,0.0905,yes
+protein20,score-length,yeast,shuffled E. coli,1.0,300 to 499,0.1131,yes
+protein20,score-length,yeast,shuffled E. coli,1.0,500 and more,0.1231,yes
+protein20,score-length,yeast,shuffled E. coli,0.1,pooled,0.0544,yes
+protein20,score-length,yeast,shuffled E. coli,0.1,under 150,0.0000,yes
+protein20,score-length,yeast,shuffled E. coli,0.1,150 to 299,0.1005,yes
+protein20,score-length,yeast,shuffled E. coli,0.1,300 to 499,0.0595,yes
+protein20,score-length,yeast,shuffled E. coli,0.1,500 and more,0.0000,yes
+protein20,score-length,yeast,random on random,10.0,pooled,0.4730,yes
+protein20,score-length,yeast,random on random,10.0,under 150,0.9345,yes
+protein20,score-length,yeast,random on random,10.0,150 to 299,0.5216,yes
+protein20,score-length,yeast,random on random,10.0,300 to 499,0.2262,yes
+protein20,score-length,yeast,random on random,10.0,500 and more,0.1169,yes
+protein20,score-length,yeast,random on random,1.0,pooled,0.0200,yes
+protein20,score-length,yeast,random on random,1.0,under 150,0.0672,yes
+protein20,score-length,yeast,random on random,1.0,150 to 299,0.0151,yes
+protein20,score-length,yeast,random on random,1.0,300 to 499,0.0000,yes
+protein20,score-length,yeast,random on random,1.0,500 and more,0.0000,yes
+protein20,score-length,yeast,random on random,0.1,pooled,0.0000,yes
+protein20,score-length,yeast,random on random,0.1,under 150,0.0000,yes
+protein20,score-length,yeast,random on random,0.1,150 to 299,0.0000,yes
+protein20,score-length,yeast,random on random,0.1,300 to 499,0.0000,yes
+protein20,score-length,yeast,random on random,0.1,500 and more,0.0000,yes
+protein20,score-length,yeast,reversed E. coli,10.0,pooled,0.5232,yes
+protein20,score-length,yeast,reversed E. coli,10.0,under 150,0.9496,yes
+protein20,score-length,yeast,reversed E. coli,10.0,150 to 299,0.5111,yes
+protein20,score-length,yeast,reversed E. coli,10.0,300 to 499,0.2702,yes
+protein20,score-length,yeast,reversed E. coli,10.0,500 and more,0.4338,yes
+protein20,score-length,yeast,reversed E. coli,1.0,pooled,0.1815,yes
+protein20,score-length,yeast,reversed E. coli,1.0,under 150,0.3193,yes
+protein20,score-length,yeast,reversed E. coli,1.0,150 to 299,0.1357,yes
+protein20,score-length,yeast,reversed E. coli,1.0,300 to 499,0.1369,yes
+protein20,score-length,yeast,reversed E. coli,1.0,500 and more,0.1846,yes
+protein20,score-length,yeast,reversed E. coli,0.1,pooled,0.0544,yes
+protein20,score-length,yeast,reversed E. coli,0.1,under 150,0.1681,yes
+protein20,score-length,yeast,reversed E. coli,0.1,150 to 299,0.0503,yes
+protein20,score-length,yeast,reversed E. coli,0.1,300 to 499,0.0000,yes
+protein20,score-length,yeast,reversed E. coli,0.1,500 and more,0.0000,yes
+protein20,score-length,yeast,real unannotated,10.0,pooled,0.5712,yes
+protein20,score-length,yeast,real unannotated,10.0,under 150,1.0622,yes
+protein20,score-length,yeast,real unannotated,10.0,150 to 299,0.5545,yes
+protein20,score-length,yeast,real unannotated,10.0,300 to 499,0.2799,yes
+protein20,score-length,yeast,real unannotated,10.0,500 and more,0.4690,yes
+protein20,score-length,yeast,real unannotated,1.0,pooled,0.1863,yes
+protein20,score-length,yeast,real unannotated,1.0,under 150,0.3196,yes
+protein20,score-length,yeast,real unannotated,1.0,150 to 299,0.1417,yes
+protein20,score-length,yeast,real unannotated,1.0,300 to 499,0.1561,yes
+protein20,score-length,yeast,real unannotated,1.0,500 and more,0.1553,yes
+protein20,score-length,yeast,real unannotated,0.1,pooled,0.0183,yes
+protein20,score-length,yeast,real unannotated,0.1,under 150,0.0000,yes
+protein20,score-length,yeast,real unannotated,0.1,150 to 299,0.0506,yes
+protein20,score-length,yeast,real unannotated,0.1,300 to 499,0.0000,yes
+protein20,score-length,yeast,real unannotated,0.1,500 and more,0.0000,yes

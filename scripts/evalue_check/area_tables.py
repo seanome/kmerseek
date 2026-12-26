@@ -4,7 +4,8 @@
     python area_tables.py --before DIR --after DIR --out DIR [--chosen gbmr4=residues]
 
 --before holds ALPHABET/, --after holds ALPHABET.AREA.DATABASE/ (one run_checks.sbatch folder
-each). Writes before_after.csv, options.csv, fits.csv and region_lengths.csv into --out.
+each). Writes before_after.csv, options.csv, fits.csv and region_lengths.csv into --out. The last
+leaves out score bins that hold no region.
 """
 
 import argparse
@@ -93,7 +94,7 @@ def region_lengths(args, alphabet):
     for database, rows in fit_rows(args, alphabet, "score-length"):
         at_least = [int(r["n_regions_at_least"]) for r in rows] + [0]
         for r, here, above in zip(rows, at_least, at_least[1:]):
-            if r["mean_region_length"]:
+            if here > above and r["mean_region_length"]:
                 yield (
                     alphabet, database, round(float(r["x"]) / float(r["bin_width"])), r["x"],
                     here - above, r["mean_region_length"], r["mean_region_length_from"],
