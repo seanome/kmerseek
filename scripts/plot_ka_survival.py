@@ -40,6 +40,8 @@ def reference_shuffles(meta):
 
 def load(path):
     rows = list(csv.DictReader(open(path)))
+    if not rows:
+        raise SystemExit(f"{path} has no curve to draw: no line could be fitted when it was written")
     meta = rows[0]
     scores = [float(r["x"]) for r in rows]
     width = float(meta["bin_width"])
@@ -92,7 +94,8 @@ def draw_column(axes, path, first_column, args_label=None):
                 color=OBSERVED, label=label, **style)
         keep = [i for i in range(len(scores)) if scores[i] <= xmax]
         ax.plot([scores[i] for i in keep], [fitted[i] for i in keep], "-", color=FITTED, lw=1.8,
-                label="fitted line: its slope, sign flipped, is r_database; K from its height")
+                label="closed form: K from the composition, r_database 1" if lam == 1
+                else "fitted line: its slope, sign flipped, is r_database; K from its height")
         if ax is axes[0]:  # the floor is on regions in one bin, not on the summed counts
             ax.axhline(MIN_BIN_COUNT, color=FLOOR, ls=":", lw=1,
                        label=f"{MIN_BIN_COUNT} regions: bins below this are not fitted")
@@ -121,7 +124,7 @@ def main():
         label = args.labels[j] if args.labels and j < len(args.labels) else None
         draw_column([axes[0][j], axes[1][j]], path, first_column=(j == 0), args_label=label)
     handles = {}
-    for ax in (axes[0][0], axes[1][0]):
+    for ax in axes.flat:
         for h, l in zip(*ax.get_legend_handles_labels()):
             handles.setdefault(l, h)
     fig.legend(handles.values(), handles.keys(), loc="upper center", bbox_to_anchor=(0.5, 0.92),

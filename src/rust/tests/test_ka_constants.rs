@@ -147,6 +147,19 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
     assert_eq!((fit.rms_residual, fit.reference_lambda), (0.0, None));
     assert_eq!((fit.survival.len(), fit.reference_survival.len()), (0, 0));
     assert_eq!(short_fit_warning(&fit, constants.constants_source), None);
+
+    // Asking for the line afterwards cannot fit one either, and says what a search will use.
+    let refit = kmerseek()
+        .args(["calibrate", "--target", auto.to_str().unwrap(), "--ka-constants", "fitted"])
+        .output()?;
+    let log = String::from_utf8(refit.stderr)?;
+    println!("{log}");
+    assert!(refit.status.success());
+    assert!(log.contains("nothing stored"));
+    assert!(log.contains("The index keeps the calibration it already had"));
+    assert!(log.contains(&constants.log_line(fit.ka_params())));
+    assert!(!log.contains("A search will have to fit its own"));
+    assert_eq!(stored_fit(&auto)?, (fit, constants));
     Ok(())
 }
 

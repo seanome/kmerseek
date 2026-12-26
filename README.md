@@ -232,8 +232,9 @@ default): it searches that many of the index's own sequences against it, and rea
 a correction to λ, `r_database`, off the straight line that ln(regions at score S) makes
 against S below the related pairs. Where that line would rest on fewer than four raw scores,
 as under `protein20`, K is computed from the index's composition instead and `r_database` is
-1; `--ka-constants` chooses by hand, and the log says which one an index has
-([why](docs/evalue.md#when-the-line-is-not-used-too-few-raw-scores)).
+1. Seven alphabets that were measured to do better with the line, `dayhoff6` and `sdm12` among
+them, keep it ([which and why](docs/evalue.md#which-alphabets-keep-the-line)). `--ka-constants`
+chooses by hand, and the log says which one an index has.
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`

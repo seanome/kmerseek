@@ -239,6 +239,10 @@ The choice is stored in the index beside the fit. An index made by kmerseek 0.6.
 does not have it and reads as `fitted`, with its K and r_database unchanged; run
 `kmerseek calibrate` on it to get the closed form.
 
+`--ka-constants` applies to the one mismatch penalty and give-up margin it is given with. A
+search at another pair makes its own fit and takes the alphabet's default, whatever the index was
+built with. To choose there too, run `kmerseek calibrate --ka-constants` for that pair first.
+
 #### Which alphabets keep the line
 
 The rule by count does not suit every alphabet. Each one below was indexed both ways and

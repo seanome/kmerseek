@@ -1723,7 +1723,7 @@ impl ProteinSearcher {
             eprintln!(
                 "  WARNING: K has no closed form at mismatch penalty {} and match probability \
                  {match_probability:.3} (it needs a whole-number penalty and a positive lambda), \
-                 so the fitted line is kept",
+                 so only a fitted line can be used",
                 scoring.mismatch_penalty
             );
         }

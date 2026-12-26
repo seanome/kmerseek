@@ -156,6 +156,9 @@ enum Commands {
         /// `auto` unless the alphabet was measured to do better with one of the others. The
         /// closed form needs a whole-number mismatch penalty; without one the fitted line is
         /// kept, with a warning. The index log and the search log say which one is in use.
+        /// This sets the constants of the one penalty and give-up margin fitted here: a search
+        /// at another pair makes its own fit and takes the alphabet's default. To choose there
+        /// too, run `kmerseek calibrate` with --ka-constants for that pair first.
         #[arg(long, value_enum)]
         ka_constants: Option<KaConstants>,
 
