@@ -38,7 +38,10 @@ def test_before_after_reads_the_chosen_filter(tmp_path):
         *(4, 32, "0.80", 52, "1.30", "no"),
     )
     assert moved == {"yes": 0, "no": 9, "same": 0}
-    assert {reading for reading, _ in readings} == {1.3}
+    assert {(now, was) for now, _, was in readings} == {(1.3, 0.8)}
+    summary = tables.summarize(rows, moved, readings)
+    assert "gbmr4, E. coli: 0, 5, 0\n" in summary
+    assert "Rows above 1.25 after: 9, of which 9 were not above it before." in summary
 
 
 def test_missing_search_is_an_error(tmp_path):

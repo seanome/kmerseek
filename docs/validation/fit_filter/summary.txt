@@ -1,19 +1,28 @@
 93 of 405 rows moved closer to 1 (18 moved away, 294 did not change); the highest reading after is 2.56 (row gbmr4, yeast, reversed E. coli, 0.1, 300 to 499).
-Rows above 1.25 after: 17
-1.4286 HP, E. coli, random on random, 0.1, 300 to 499
-1.4286 HP, yeast, shuffled E. coli, 0.1, under 150
-1.2615 gbmr4, E. coli, random on random, 1, 500 and more
-1.3249 gbmr4, E. coli, random on random, 0.1, pooled
-1.2563 gbmr4, E. coli, random on random, 0.1, 150 to 299
-1.5476 gbmr4, E. coli, random on random, 0.1, 300 to 499
-2.1538 gbmr4, E. coli, random on random, 0.1, 500 and more
-2.5595 gbmr4, yeast, reversed E. coli, 0.1, 300 to 499
-1.9217 gbmr4, yeast, real E. coli, unannotated, 0.1, 300 to 499
-1.2785 protein20, E. coli, shuffled yeast, 10, 300 to 499
-1.4131 protein20, E. coli, shuffled E. coli, 10, 150 to 299
-1.4261 protein20, E. coli, random on random, 10, 150 to 299
-1.2887 protein20, E. coli, random on random, 10, 300 to 499
-1.2645 protein20, E. coli, reversed yeast, 10, 150 to 299
-1.3697 protein20, E. coli, reversed yeast, 10, 300 to 499
-1.2697 protein20, E. coli, real yeast, unannotated, 10, 150 to 299
-1.3784 protein20, E. coli, real yeast, unannotated, 10, 300 to 499
+
+Pooled rows only: closer to 1, away, the same
+HP, E. coli: 9, 1, 5
+HP, yeast: 4, 2, 6
+gbmr4, E. coli: 10, 1, 4
+gbmr4, yeast: 0, 3, 9
+protein20, E. coli: 0, 0, 15
+protein20, yeast: 0, 0, 12
+
+Rows above 1.25 after: 17, of which 0 were not above it before. Rows that dropped below it: 0. After, before, row:
+1.4286 1.4286 HP, E. coli, random on random, 0.1, 300 to 499
+1.4286 1.4286 HP, yeast, shuffled E. coli, 0.1, under 150
+1.2615 1.2615 gbmr4, E. coli, random on random, 1, 500 and more
+1.3249 1.3249 gbmr4, E. coli, random on random, 0.1, pooled
+1.2563 1.2563 gbmr4, E. coli, random on random, 0.1, 150 to 299
+1.5476 1.5476 gbmr4, E. coli, random on random, 0.1, 300 to 499
+2.1538 2.1538 gbmr4, E. coli, random on random, 0.1, 500 and more
+2.5595 2.5595 gbmr4, yeast, reversed E. coli, 0.1, 300 to 499
+1.9217 1.9217 gbmr4, yeast, real E. coli, unannotated, 0.1, 300 to 499
+1.2785 1.2785 protein20, E. coli, shuffled yeast, 10, 300 to 499
+1.4131 1.4131 protein20, E. coli, shuffled E. coli, 10, 150 to 299
+1.4261 1.4261 protein20, E. coli, random on random, 10, 150 to 299
+1.2887 1.2887 protein20, E. coli, random on random, 10, 300 to 499
+1.2645 1.2645 protein20, E. coli, reversed yeast, 10, 150 to 299
+1.3697 1.3697 protein20, E. coli, reversed yeast, 10, 300 to 499
+1.2697 1.2697 protein20, E. coli, real yeast, unannotated, 10, 150 to 299
+1.3784 1.3784 protein20, E. coli, real yeast, unannotated, 10, 300 to 499

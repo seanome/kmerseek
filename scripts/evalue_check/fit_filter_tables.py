@@ -2,7 +2,7 @@
 """Tables for the fit filter (--ka-min-shared-kmers) from the folders run_checks.sbatch writes.
 
     python fit_filter_tables.py RESULTS --before before --chosen hp_lehninger2=2 gbmr4=2 \
-        protein20=2 --out DIR
+        protein20=1 --out DIR
 
 RESULTS holds one folder per run: before/ALPHABET, filter1/ALPHABET and filter2/ALPHABET, each with
 the files of run_checks.sbatch for every database. Writes table1.md (before and after), why.md
@@ -84,7 +84,7 @@ def before_after(results, before, chosen):
                         f"{cutoff:g}",
                         group,
                     )
-                    readings.append((now, ", ".join(row)))
+                    readings.append((now, ", ".join(row), was))
                     rows.append(
                         (
                             *row,
@@ -143,6 +143,30 @@ def fits(results, before, chosen):
     return rows
 
 
+def summarize(rows, moved, readings):
+    """The headline counts, the pooled rows of each setting, and every row above the limit."""
+    reading, row, _ = max(readings)
+    text = (
+        f"{moved['yes']} of {len(rows)} rows moved closer to 1 ({moved['no']} moved away, "
+        f"{moved['same']} did not change); the highest reading after is {reading:.2f} "
+        f"(row {row}).\n"
+    )
+    text += "\nPooled rows only: closer to 1, away, the same\n"
+    pooled = {}
+    for alphabet, database, _, _, group, *_, closer in rows:
+        if group == "pooled":
+            pooled.setdefault((alphabet, database), []).append(closer)
+    for (alphabet, database), found in pooled.items():
+        counts = ", ".join(str(found.count(v)) for v in ("yes", "no", "same"))
+        text += f"{alphabet}, {database}: {counts}\n"
+    above = [r for r in readings if r[0] > LIMIT]
+    new = sum(was <= LIMIT for _, _, was in above)
+    gone = sum(was > LIMIT and now <= LIMIT for now, _, was in readings)
+    text += f"\nRows above {LIMIT} after: {len(above)}, of which {new} were not above it before. "
+    text += f"Rows that dropped below it: {gone}. After, before, row:\n"
+    return text + "".join(f"{now:.4f} {was:.4f} {name}\n" for now, name, was in above)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("results", type=Path)
@@ -175,16 +199,7 @@ def main():
     (args.out / "fits.md").write_text(
         markdown(header, fits(args.results, args.before, chosen))
     )
-    reading, row = max(readings)
-    above = [(now, name) for now, name in readings if now > LIMIT]
-    summary = (
-        f"{moved['yes']} of {len(rows)} rows moved closer to 1 ({moved['no']} moved away, "
-        f"{moved['same']} did not change); the highest reading after is {reading:.2f} "
-        f"(row {row}).\nRows above {LIMIT} after: {len(above)}\n"
-    )
-    summary += "".join(f"{now:.4f} {name}\n" for now, name in above)
-    (args.out / "summary.txt").write_text(summary)
-    print(summary, end="")
+    (args.out / "summary.txt").write_text(summarize(rows, moved, readings))
 
 
 if __name__ == "__main__":

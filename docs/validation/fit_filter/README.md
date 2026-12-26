@@ -9,8 +9,10 @@ commit 11d1475 with the filter chosen for that alphabet.
 - `why.md`: both filters on random and shuffled proteins. E. coli was used to choose, yeast to
   check once afterwards.
 - `fits.md`: K and r_database of each fit.
-- `summary.txt`: how many rows moved closer to 1, and every row above 1.25.
-- `results.tar.gz`: the per-search tables and fit curves these are made from. On yeast, filter 1
+- `summary.txt`: how many rows moved closer to 1, and every row above 1.25 with its value
+  before. protein20 keeps filter 1, so its 135 rows cannot change.
+- `results.tar.gz`: the per-search tables and fit curves these are made from, with the settings
+  each run used (`*.settings.txt`). On yeast, filter 1
   was run only for protein20; for the other two, filter 1 is read from `before`, which it
   matched byte for byte in every search compared.
 

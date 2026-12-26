@@ -18,12 +18,12 @@ from fit_filter_tables import GROUPS, LIMIT, NAMES, read  # noqa: E402
 
 SEARCH = "ecoli.sub8.random.on.ecoli.random_db.tsv"
 KSIZE = {"hp_lehninger2": 15, "gbmr4": 10, "protein20": 5}
-CUTOFFS = (10.0, 1.0)
+CUTOFFS = (10.0, 1.0, 0.1)
 # calibration_defaults in src/rust/evalue.rs.
 DEFAULT = {"hp_lehninger2": 2, "gbmr4": 2, "protein20": 1}
 # Side by side, so neither filter's point hides the other's.
 SERIES = (
-    (1, "fit counts pairs sharing 1 or more k-mers (before)", "#D55E00", "o", -0.12),
+    (1, "fit counts pairs sharing 1 or more k-mers", "#D55E00", "o", -0.12),
     (2, "fit counts pairs sharing 2 or more k-mers", "#0072B2", "s", 0.12),
 )
 
@@ -36,7 +36,7 @@ def main():
 
     pf.use_style()
     fig, axes = pf.figure(
-        pf.TWO_COLUMN_MM, 95, nrows=len(CUTOFFS), ncols=len(NAMES), sharey=True
+        pf.TWO_COLUMN_MM, 135, nrows=len(CUTOFFS), ncols=len(NAMES), sharey=True
     )
     groups = GROUPS[1:]
     for column, alphabet in enumerate(NAMES):
@@ -55,7 +55,7 @@ def main():
                 ax.set_title(
                     f"{NAMES[alphabet]}, k = {KSIZE[alphabet]} (default {DEFAULT[alphabet]})"
                 )
-            else:
+            if row == len(CUTOFFS) - 1:
                 ax.set_xlabel("query length (aa)")
             if column == 0:
                 ax.set_ylabel(f"pairs found / expected\nat E ≤ {cutoff:g}")

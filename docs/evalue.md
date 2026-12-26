@@ -127,8 +127,8 @@ How the fit works:
 
 1. Take 200 sequences from the database itself (`--ka-queries`, `--ka-seed`) and search
    each against the whole index exactly as a user's query would be searched (C = 2, X = 8).
-   A pair counts only if it shares at least 2 k-mers, the number a search needs to report
-   it (`--ka-min-shared-kmers`; see "Which pairs the fit counts" below); every other filter
+   A pair counts only if it shares at least 2 k-mers (1 for `protein20`), the number a search
+   needs to report it (`--ka-min-shared-kmers`; see "Which pairs the fit counts" below); every other filter
    is off. Hits of a sequence on its own database entry are dropped.
 2. For every region of every pair, compute x = λ_pair × S: the region's raw score in the
    pair's own units, in nats, so a region at x = 15 is as rare as e^(−15) under the
@@ -156,31 +156,45 @@ How the fit works:
 
 A search reports a pair of proteins only if they share at least `--min-shared-kmers` k-mers,
 2 by default. K says how many chance regions to expect, so the fit has to count the same
-pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer, and E-values came out
-slightly too high.
+pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer. Counting pairs sharing 2
+lowers E-values near 10 by about 2% for `hp_lehninger2` on E. coli and changes them by 0.4% or less
+for `gbmr4`. Only `hp_lehninger2` at k = 15, `gbmr4` at k = 10 and `protein20` at k = 5 were
+measured; every other alphabet gets 2 untested.
 
-`protein20` is the exception: its fit counts pairs sharing 1 k-mer by default. That was
-chosen on E. coli, where random proteins searched against random proteins gave 0.44 of the
-pairs that E ≤ 1 promises, and 0.12 with the fit on pairs sharing 2 (1 is right). The choice
-is a weak one. A straight line fits the `protein20` counts badly with either number: they
-fall in steps, typically a factor of 3 to 8 from the line. So K and r_database move a lot
-from one database to the next, and on yeast's random proteins the fit on pairs sharing 2 did
-better (0.21 against 0.02). Read `protein20` E-values as a ranking. A default `protein20`
-search prints a note that the two numbers differ; `kmerseek calibrate` does not change that
-unless `--ka-min-shared-kmers 2` is given.
+`protein20` is the exception: its fit counts pairs sharing 1 k-mer by default. The choice was
+made on E. coli and is a weak one:
+
+- Against E. coli's own proteins the two fits are nearly the same. The choice rests on random
+  proteins searched against random proteins, where the fit on pairs sharing 1 found 0.44 of
+  the pairs that E ≤ 1 promises and the fit on pairs sharing 2 found 0.12 (1 is right).
+- Yeast, looked at once afterwards, points both ways. For shuffled E. coli queries on yeast's
+  own proteins, 1 found 0.46 of the promise at E ≤ 10 and 2 found 0.07. For random queries on
+  a random yeast database, 1 found 0.02 at E ≤ 1 and 2 found 0.21.
+- A straight line fits the `protein20` counts badly with either number, because they fall in
+  steps: half the fitted bins are more than 3 times off the line, the worst 54 times. So K and
+  r_database move a lot from one database to the next. Read `protein20` E-values as a ranking.
+
+A default `protein20` search prints a note that the two numbers differ. For `protein20` the
+note's "slightly too high" is not reliable: fitting on 2 instead can move an E-value either
+way, by up to about 50 times for E between 0.1 and 10. `kmerseek calibrate` does not change the number unless
+`--ka-min-shared-kmers 2` is given.
 
 ![Pairs found divided by pairs expected for random proteins, by query length, with the fit counting pairs sharing 1 or 2 k-mers](images/fit_filter_ecoli_random_proteins.png)
 
 Random queries against a random database, both with the lengths and residue frequencies of
 E. coli proteins, so every pair found is chance and 1 is right. Below 1 the E-values are too
-high, above 1 too low. "Default" is the number of shared k-mers `kmerseek index` fits that
-alphabet with. Short queries stay well below 1 with either number. Drawn by
-`scripts/evalue_check/plot_fit_filters.py`.
+high, above 1 too low; the check counts a reading above 1.25 as a failure. "Default" is the
+number of shared k-mers `kmerseek index` fits that alphabet with. Neither number brings the
+readings above 1.25 down for `hp_lehninger2` and `gbmr4`. The highest, 2.15 for `gbmr4` at
+E ≤ 0.1, is 14 pairs where 6.5 are expected. Short queries stay well below 1 at E ≤ 10 and
+E ≤ 1. Drawn by `scripts/evalue_check/plot_fit_filters.py`; every number is in
+`docs/validation/fit_filter/`.
 
 `kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
 the stored number unless it is given another. A search that makes its own fit uses its own
 `--min-shared-kmers`. When a search uses a stored fit made with another number, its log says
-which way the E-values are off:
+which way the E-values are off. The directions hold where a line fits the counts well, as for
+`hp_lehninger2` and `gbmr4`:
 
 | the search needs | the fit counted pairs sharing | E-values are |
 |---|---|---|
