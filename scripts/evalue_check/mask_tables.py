@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""The tables of the mask experiment, in Markdown, from the folders mask_experiment.sh wrote.
+
+    python mask_tables.py control ROOT      C against B and D against A on random proteins
+    python mask_tables.py verdict ROOT [--databases ecoli]
+    python mask_tables.py options ROOT      one row per group, one column per option
+    python mask_tables.py long ROOT         one row per group and option
+
+ROOT holds one folder per alphabet (hp, gbmr4), each with the folders A, B, C and D. An option
+passes when every group of every query kind and cutoff reads at most 1.25, on every database
+given.
+"""
+
+import argparse
+import csv
+import math
+from collections import defaultdict
+from pathlib import Path
+
+from found_over_expected import CUTOFFS, GROUPS
+
+OPTIONS = "ABCD"
+LIMIT = 1.25
+AGREE = 0.05
+ALPHABETS = ("hp", "gbmr4")
+# (database, query kind, file, class) in the order of the tables.
+KINDS = tuple(
+    (database, kind, f"{stem}.on.{target}", wanted)
+    for database, other in (("ecoli", "yeast"), ("yeast", "ecoli"))
+    for kind, stem, target, wanted in (
+        ("random", "ecoli.sub8.random", f"{database}.random_db.tsv", "all"),
+        *(
+            [("shuffled, own species", "ecoli.sub8.shuffled", "ecoli.tsv", "all")]
+            if database == "ecoli"
+            else []
+        ),
+        ("shuffled", f"{other}.sub8.shuffled", f"{database}.tsv", "all"),
+        ("reversed real", f"{other}.sub8.reversed", f"{database}.tsv", "all"),
+        ("real, membrane pairs", f"{other}.sub8", f"{database}.classes.tsv", "unannotated_membrane"),
+        ("real, other pairs", f"{other}.sub8", f"{database}.classes.tsv", "unannotated_other"),
+    )
+)  # fmt: skip
+
+
+def read(root):
+    """(alphabet, database, kind, cutoff, group) to option to (queries, pairs, expected, ratio)."""
+    table = defaultdict(dict)
+    for alphabet in ALPHABETS:
+        for option in OPTIONS:
+            for database, kind, name, wanted in KINDS:
+                path = root / alphabet / option / name
+                if not path.exists():
+                    continue
+                with open(path, newline="") as f:
+                    for row in csv.DictReader(f, delimiter="\t"):
+                        if row["class"] != wanted:
+                            continue
+                        key = (
+                            alphabet,
+                            database,
+                            kind,
+                            float(row["cutoff"]),
+                            row["group"],
+                        )
+                        table[key][option] = (
+                            int(row["queries"]),
+                            int(row["pairs"]),
+                            float(row["expected"]),
+                            float(row["found_over_expected"]),
+                        )  # fmt: skip
+    return table
+
+
+def keys(table):
+    """The keys of the table in reading order."""
+    return [
+        key
+        for alphabet in ALPHABETS
+        for database, kind, _, _ in KINDS
+        for cutoff in CUTOFFS
+        for group in GROUPS
+        if (key := (alphabet, database, kind, cutoff, group)) in table
+    ]
+
+
+def chance_of_count(found, expected):
+    """Pr(this many pairs or more) when `expected` are right, for a Poisson count."""
+    term, below = math.exp(-expected), 0.0
+    for i in range(found):
+        below += term
+        term *= expected / (i + 1)
+    return max(1.0 - below, 0.0)
+
+
+def closer(before, after):
+    if abs(before - 1) == abs(after - 1):
+        return "same"
+    return "yes" if abs(after - 1) < abs(before - 1) else "no"
+
+
+def markdown(header, rows):
+    yield "| " + " | ".join(header) + " |"
+    yield "|" + "---|" * len(header)
+    for row in rows:
+        yield "| " + " | ".join(str(cell) for cell in row) + " |"
+
+
+def control(table):
+    """C must agree with B, and D with A, within 5% in every row of the random proteins."""
+    rows, worst = [], 0.0
+    for key in keys(table):
+        if key[2] != "random":
+            continue
+        r = {o: table[key][o] for o in OPTIONS}
+        gaps = [
+            abs(r[m][3] / r[p][3] - 1) if r[p][3] else abs(r[m][3])
+            for p, m in ("BC", "AD")
+        ]
+        worst = max(worst, *gaps)
+        verdict = "yes" if max(gaps) <= AGREE else "NO"
+        rows.append((*key[:2], f"{key[3]:g}", key[4], *(r[o][1] for o in OPTIONS),
+                     *(f"{r[o][3]:.3f}" for o in OPTIONS), verdict))  # fmt: skip
+    header = ["alphabet", "database", "E ≤", "group", *(f"pairs {o}" for o in OPTIONS),
+              *OPTIONS, "within 5%"]  # fmt: skip
+    yield from markdown(header, rows)
+    yield f"\nLargest gap {worst:.3f}."
+
+
+def verdict(table, databases):
+    """Per alphabet and option: how many rows are above 1.25, the highest, and which."""
+    failing = []
+    rows = []
+    for alphabet in ALPHABETS:
+        for option in OPTIONS:
+            mine = [
+                (key, table[key][option])
+                for key in keys(table)
+                if key[0] == alphabet and key[1] in databases and option in table[key]
+            ]
+            if not mine:
+                continue
+            above = [(key, cell) for key, cell in mine if cell[3] > LIMIT]
+            pooled = [cell[3] for key, cell in mine if key[4] == "pooled"]
+            mean = sum(abs(ratio - 1) for ratio in pooled) / len(pooled)
+            sure = [x for x in above if chance_of_count(x[1][1], x[1][2]) < 0.01]
+            rows.append((alphabet, option, len(mine), len(above), len(sure),
+                         f"{max(cell[3] for _, cell in mine):.2f}", f"{mean:.3f}",
+                         "no" if above else "yes"))  # fmt: skip
+            failing += [
+                (alphabet, option, key[1], key[2], f"{key[3]:g}", key[4], cell[1],
+                 f"{cell[2]:.1f}", f"{cell[3]:.2f}", f"{chance_of_count(cell[1], cell[2]):.2g}")
+                for key, cell in above
+            ]  # fmt: skip
+    header = ("alphabet", "option", "rows", "above 1.25", "of those, chance < 0.01",
+              "highest", "mean distance from 1, pooled rows", "passes")  # fmt: skip
+    yield from markdown(header, rows)
+    yield ""
+    header = ("alphabet", "option", "database", "query kind", "E ≤", "group", "pairs",
+              "expected", "found over expected", "chance of this many or more")  # fmt: skip
+    yield from markdown(header, failing)
+
+
+def options(table):
+    """Table 1: A is before; B, C and D are after."""
+    header = ("setting", "database", "query kind", "E ≤", "group", "queries",
+              *(f"pairs {o}" for o in OPTIONS), *OPTIONS, "closer to 1 than A: B, C, D")  # fmt: skip
+    rows, moved, highest = [], dict.fromkeys("BCD", 0), {}
+    for key in keys(table):
+        r = table[key]
+        if set(r) != set(OPTIONS):
+            raise SystemExit(f"{key} has only the options {sorted(r)}")
+        answers = [closer(r["A"][3], r[o][3]) for o in "BCD"]
+        for o, answer in zip("BCD", answers):
+            moved[o] += answer == "yes"
+            if o not in highest or r[o][3] > highest[o][0]:
+                highest[o] = r[o][3], key
+        rows.append((*key[:3], f"{key[3]:g}", key[4], r["A"][0], *(r[o][1] for o in OPTIONS),
+                     *(f"{r[o][3]:.2f}" for o in OPTIONS), ", ".join(answers)))  # fmt: skip
+    yield from markdown(header, rows)
+    yield ""
+    for o in "BCD":
+        ratio, (alphabet, database, kind, cutoff, group) = highest[o]
+        yield (
+            f"{o}: {moved[o]} of {len(rows)} rows moved closer to 1; the highest reading after is "
+            f"{ratio:.2f} ({alphabet}, {database}, {kind}, E ≤ {cutoff:g}, {group})."
+        )
+
+
+def long(table, chosen):
+    rows = [
+        (key[0], option, *key[1:3], f"{key[3]:g}", key[4], f"{table[key][option][3]:.2f}",
+         "yes" if chosen.get(key[0]) == option else "no")
+        for option in OPTIONS
+        for key in keys(table)
+        if option in table[key]
+    ]  # fmt: skip
+    rows.sort(key=lambda row: ALPHABETS.index(row[0]))
+    header = ("alphabet", "option", "database", "query kind", "E ≤", "group",
+              "found over expected", "chosen")  # fmt: skip
+    yield from markdown(header, rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("table", choices=("control", "verdict", "options", "long"))
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--databases", nargs="+", default=["ecoli", "yeast"])
+    parser.add_argument("--chosen", nargs="*", default=[], metavar="ALPHABET=OPTION")
+    args = parser.parse_args()
+    table = read(args.root)
+    if not table:
+        parser.error(f"no tables under {args.root}")
+    lines = {
+        "control": lambda: control(table),
+        "verdict": lambda: verdict(table, args.databases),
+        "options": lambda: options(table),
+        "long": lambda: long(table, dict(c.split("=") for c in args.chosen)),
+    }[args.table]()
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
