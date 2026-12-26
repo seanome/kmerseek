@@ -19,7 +19,7 @@ use crate::tests::test_fixtures::{TEST_BLC2_FASTA, TEST_CED9_FASTA, TEST_FASTA_G
 /// `NotFoundError`. When the guess does not exist this falls back to
 /// `target/<profile>/kmerseek` (or under `CARGO_TARGET_DIR` when that is set), which is
 /// where Cargo still puts the binary.
-fn kmerseek() -> Command {
+pub(super) fn kmerseek() -> Command {
     let guess = assert_cmd::cargo::cargo_bin("kmerseek");
     if guess.exists() {
         return Command::new(guess);

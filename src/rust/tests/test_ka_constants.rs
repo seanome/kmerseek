@@ -23,8 +23,9 @@ use tempfile::tempdir;
 const RIBONUCLEASES: &str =
     "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz";
 
+/// The `kmerseek` binary, found the way the other command-line tests find it.
 fn kmerseek() -> Command {
-    Command::cargo_bin("kmerseek").unwrap()
+    Command::from_std(super::test_cli::kmerseek())
 }
 
 /// `kmerseek index` on `input`, plus `extra` flags.
