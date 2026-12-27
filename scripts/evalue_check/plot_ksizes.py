@@ -37,7 +37,7 @@ def main(sizes, scores, chosen, prefix):
         for k in range(low, high + 1):
             if settings[a, k] >= 11 or (k == high and a in scored):
                 status = "scored"
-            elif k > middle:
+            elif middle < k < high:
                 status = "not planned"
             else:
                 status = "not finished"
