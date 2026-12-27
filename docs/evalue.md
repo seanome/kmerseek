@@ -212,6 +212,11 @@ When no line can be fitted, the index stores no fit and its log says so. A lower
 search of such an index keeps exact runs. One given `--extend-mismatch-penalty` tries to make its
 own fit.
 
+Counting by query length too, 80 of 3,915 readings at the defaults are above 1.25, and 22 of them
+only since the default is 2. Most of those 22 are hydrophobic-polar alphabets at E ≤ 0.1. The
+clearest is `hp_pbotc_1st_ed2` at k = 23 with reversed yeast queries, which goes from 0.87 to 1.45
+(66 to 110 pairs).
+
 Every reading, by query length too, is in
 [`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md).
 
