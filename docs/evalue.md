@@ -259,6 +259,9 @@ The choice was made on E. coli's proteins:
 - `cys2` at k = 12 was not measured: its fit on E. coli did not finish within 90 minutes on 8
   cores.
 
+Fitting 1,000 proteins instead of 200 was tested for three alphabets and did not bring E-values
+closer to right overall: see [`docs/validation/ka_queries`](validation/ka_queries/README.md).
+
 Only five alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
 pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 

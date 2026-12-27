@@ -1,7 +1,7 @@
 """Tests of ka_queries_tables.py. The readings are made up so each answer can be done by hand."""
 
 import pytest
-from ka_queries_tables import checks, collect
+from ka_queries_tables import checks, collect, fits
 
 
 def reading(few, many):
@@ -42,3 +42,16 @@ def test_run_without_a_fit_is_refused(tmp_path):
     (folder / "ecoli.no_fit").touch()
     with pytest.raises(ValueError, match="no fit"):
         collect(tmp_path, ["ecoli"])
+
+
+def test_fits_reads_the_line_from_the_log(tmp_path):
+    folder = tmp_path / "funcgroups8.k8.q1000.s1"
+    folder.mkdir()
+    (folder / "ecoli.index.log").write_text(
+        "  fitted now: 1000 database queries, 4414532 regions; r_database 0.574 per nat of "
+        "lambda S (1 = closed form holds; closed form 1.474 at the database's match probability "
+        "0.220), K 0.0018, fit on x 10.0..14.0, relatives from x 14.0, rms 0.164; more\n"
+    )
+    assert fits(tmp_path, ["ecoli"]) == [
+        ("funcgroups8", 8, "E. coli", 1000, 1, "0.574", "0.0018", "10.0", "14.0")
+    ]

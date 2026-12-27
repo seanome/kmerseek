@@ -1,0 +1,37 @@
+alphabet	k	database	fitted_proteins	draw	r_database	K	lowest_score	highest_score
+funcgroups8	8	E. coli	200	1	0.934	0.1127	12.0	16.0
+funcgroups8	8	E. coli	200	2	0.792	0.0200	11.0	15.0
+funcgroups8	8	E. coli	200	3	0.438	0.0005	9.5	13.5
+funcgroups8	8	E. coli	1000	1	0.574	0.0018	10.0	14.0
+funcgroups8	8	E. coli	1000	2	0.689	0.0060	10.5	14.5
+funcgroups8	8	E. coli	1000	3	0.569	0.0017	10.0	14.0
+funcgroups8	8	random E. coli	200	1	0.951	0.1075	15.5	19.5
+funcgroups8	8	random E. coli	200	2	0.968	0.1311	16.0	20.0
+funcgroups8	8	random E. coli	200	3	0.984	0.1703	14.5	18.5
+funcgroups8	8	random E. coli	1000	1	0.990	0.2059	17.5	21.5
+funcgroups8	8	random E. coli	1000	2	0.980	0.1665	17.5	21.5
+funcgroups8	8	random E. coli	1000	3	0.942	0.0867	17.0	21.0
+gbmr4	10	E. coli	200	1	0.721	0.0049	16.5	20.5
+gbmr4	10	E. coli	200	2	0.670	0.0022	16.5	20.5
+gbmr4	10	E. coli	200	3	0.795	0.0156	10.5	14.5
+gbmr4	10	E. coli	1000	1	0.799	0.0164	12.0	16.0
+gbmr4	10	E. coli	1000	2	0.798	0.0162	12.0	16.0
+gbmr4	10	E. coli	1000	3	0.775	0.0125	9.5	13.5
+gbmr4	10	random E. coli	200	1	0.856	0.0352	16.5	20.5
+gbmr4	10	random E. coli	200	2	0.773	0.0091	16.5	20.5
+gbmr4	10	random E. coli	200	3	0.758	0.0071	16.5	20.5
+gbmr4	10	random E. coli	1000	1	0.795	0.0126	18.5	22.5
+gbmr4	10	random E. coli	1000	2	0.757	0.0062	18.5	22.5
+gbmr4	10	random E. coli	1000	3	0.808	0.0168	18.5	22.5
+hp_lehninger2	19	E. coli	200	1	0.946	0.0039	12.0	16.0
+hp_lehninger2	19	E. coli	200	2	0.892	0.0020	12.5	16.5
+hp_lehninger2	19	E. coli	200	3	0.887	0.0019	12.0	16.0
+hp_lehninger2	19	E. coli	1000	1	0.864	0.0014	13.0	17.0
+hp_lehninger2	19	E. coli	1000	2	0.837	0.0010	14.5	18.5
+hp_lehninger2	19	E. coli	1000	3	0.793	0.0005	14.0	18.0
+hp_lehninger2	19	random E. coli	200	1	0.894	0.0020	12.5	16.5
+hp_lehninger2	19	random E. coli	200	2	0.923	0.0031	12.5	16.5
+hp_lehninger2	19	random E. coli	200	3	0.914	0.0028	12.5	16.5
+hp_lehninger2	19	random E. coli	1000	1	0.884	0.0017	14.5	18.5
+hp_lehninger2	19	random E. coli	1000	2	0.900	0.0021	14.5	18.5
+hp_lehninger2	19	random E. coli	1000	3	0.884	0.0018	14.0	18.0

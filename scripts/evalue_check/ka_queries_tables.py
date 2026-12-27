@@ -6,8 +6,8 @@
 RESULTS holds one folder per run, ALPHABET.kK.qN.sD: N fitted proteins (--ka-queries), draw D
 (--ka-seed), as run_checks.sbatch wrote it. A reading is chance pairs found divided by pairs
 promised, over all query lengths, for one search and one E-value cutoff; 1 is right.
-Writes DIR/readings.tsv, one row per reading with its draws, and prints the three
-checks of docs/validation/ka_queries/README.md for each alphabet.
+Writes DIR/readings.tsv, one row per reading with its draws, and DIR/fits.tsv, the line of each
+run and the scores it was fitted to. Prints the three checks of docs/validation/ka_queries/README.md for each alphabet.
 """
 
 import argparse
@@ -22,6 +22,7 @@ from min_shared_kmers_tables import ALL_LENGTHS, DATABASES, read, searches
 
 RUN = re.compile(r"(?P<alphabet>\w+)\.k(?P<k>\d+)\.q(?P<n>\d+)\.s(?P<draw>\d+)")
 SIZES = (200, 1000)
+FITTED = re.compile(r"; r_database ([\d.]+) per nat.*?, K ([\d.]+), fit on x ([\d.]+)\.\.([\d.]+)")
 LIMIT = 1.25
 MAX_DRIFT = 0.05
 
@@ -95,17 +96,36 @@ def write_readings(collected, path):
                                          f"{spread(v):.4f}"])  # fmt: skip
 
 
+def fits(results, databases):
+    """(alphabet, k, database, proteins, draw, r_database, K, lowest score, highest score)"""
+    rows = []
+    for folder in Path(results).iterdir():
+        run = RUN.fullmatch(folder.name)
+        if run:
+            for database in databases:
+                line = FITTED.search((folder / f"{database}.index.log").read_text())
+                if not line:
+                    raise ValueError(f"{folder}: no fitted line in {database}.index.log")
+                rows.append((run["alphabet"], int(run["k"]), DATABASES[database], int(run["n"]),
+                             int(run["draw"]), *line.groups()))  # fmt: skip
+    return sorted(rows, key=lambda row: (rank(row[0]), *row[1:5]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("results")
     parser.add_argument("--out", required=True)
     parser.add_argument("--databases", nargs="+", default=["ecoli", "ecoli.random_db"],
                         choices=list(DATABASES))  # fmt: skip
-    parser.add_argument("--name", default="readings.tsv")
     args = parser.parse_args()
     collected = collect(args.results, args.databases)
     Path(args.out).mkdir(parents=True, exist_ok=True)
-    write_readings(collected, Path(args.out) / args.name)
+    write_readings(collected, Path(args.out) / "readings.tsv")
+    with open(Path(args.out) / "fits.tsv", "w", newline="") as f:
+        writer = csv.writer(f, delimiter="\t", lineterminator="\n")
+        writer.writerow(["alphabet", "k", "database", "fitted_proteins", "draw", "r_database", "K",
+                         "lowest_score", "highest_score"])  # fmt: skip
+        writer.writerows(fits(args.results, args.databases))
     print("| alphabet, k | readings | median spread, 200 | 1,000 | mean distance from 1, 200 "
           "| 1,000 | closer together | not further from 1 | newly above 1.25 |")  # fmt: skip
     print("|---|---|---|---|---|---|---|---|---|")
