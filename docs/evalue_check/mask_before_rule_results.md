@@ -135,10 +135,19 @@ the totals differ from the earlier 51 of 170.
 
 ## How to repeat it
 
+The jobs read the scripts from `$SHARED/scripts`. Copy them there before submitting `setup.sbatch`,
+from the top of the repository:
+
+```bash
+export SHARED=<folder to give setup.sbatch>
+mkdir -p $SHARED/scripts
+cp scripts/evalue_check/*.py scripts/evalue_check/*.sbatch $SHARED/scripts/
+```
+
 The searches run on Sherlock, one array task per option, after `setup.sbatch`:
 
 ```bash
-export SHARED=<folder made by setup.sbatch> RUNS=<new folder>
+export SHARED=<the same folder> RUNS=<new folder>
 export BIN=$SHARED/bin/kmerseek.before DATABASES="ecoli ecoli.random_db"
 OUT=$RUNS/hp ALPHABET=hp_lehninger2 KSIZE=15 sbatch scripts/evalue_check/mask_experiment.sh
 OUT=$RUNS/gbmr4 ALPHABET=gbmr4 KSIZE=10 sbatch scripts/evalue_check/mask_experiment.sh
