@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `kmerseek index` and `kmerseek calibrate` no longer fit K and r_database on scores below that of one matching k-mer. With `polarity4` and `funcgroups8` on E. coli the fit could stop there, with an `r_database` about half of what higher scores give. E-values change for alphabets whose fit started that low. An index keeps the fit it was built with until `kmerseek calibrate` runs on it again.
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

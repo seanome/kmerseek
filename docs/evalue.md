@@ -148,6 +148,10 @@ How the fit works:
    that difference is flat. Counts have noise of about the square root of the count. The
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
+   Bins below the one that holds the score of one matching k-mer, x = k λ at the database's
+   match probability, take no part in either line. Regions that low are k-mers extended through mismatches or
+   from pairs with a small λ_pair, and there real sequences can have up to 1.9 times the
+   regions of their shuffled copies (`polarity4`, k = 13, E. coli).
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and

@@ -16,9 +16,9 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    fit_bins, fit_bins_with_reference, make_decoy, one_kmer_bin, run_evalue, run_evalue_midp,
+    run_evalue_step, DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH,
+    MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -1630,7 +1630,8 @@ impl ProteinSearcher {
     /// Fit r_database and K of this index for one mismatch penalty and give-up margin by searching
     /// `n_queries` calibration queries built from the index's own sequences (`DecoyNull`)
     /// and reading the slope and intercept off ln(regions with score S) against S
-    /// (`fit_scores`), the related pairs cut off.
+    /// (`fit_scores`), the related pairs cut off and no score below one matching k-mer read
+    /// (`one_kmer_bin`).
     ///
     /// Filters are wide open (one shared k-mer, no E-value cap) so the curve holds every
     /// region the procedure can produce; a filter a search adds only removes regions and
@@ -1658,6 +1659,8 @@ impl ProteinSearcher {
             settings;
         let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
         let bins = self.calibration_bins(&queries);
+        let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
+        let lowest_bin = one_kmer_bin(self.index.ksize(), lambda_analytic);
         // For the database null the fit stops where the counts rise above the same queries
         // shuffled (`reference`), each of them `reference_shuffles` times.
         let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
@@ -1665,18 +1668,17 @@ impl ProteinSearcher {
                 self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
             let reference_bins = self.calibration_bins(&shuffled);
             (
-                fit_bins_with_reference(&bins, &reference_bins),
+                fit_bins_with_reference(&bins, &reference_bins, lowest_bin),
                 shuffled.len(),
                 reference_bins.n_regions() as usize,
             )
         } else {
-            (fit_bins(&bins), 0, 0)
+            (fit_bins(&bins, lowest_bin), 0, 0)
         };
         let n_queries = queries.len();
         let query_residues: u64 =
             queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
         let database_residues = self.db_n_residues as u64;
-        let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
         let fitted = fit.map(|fit| KaCalibration {
             scoring,
             null,
