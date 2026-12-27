@@ -589,6 +589,22 @@ fn wwmj5_is_fitted_on_pairs_sharing_one_kmer() -> Result<(), Box<dyn Error>> {
     assert!(warning.contains("the search needs 1; E-values are likely too low."), "{warning}");
     assert!(warning.contains(" --ka-min-shared-kmers 1 "), "{warning}");
     assert!(warning.ends_with(why), "{warning}");
+    assert!(!warning.contains("search with --min-shared-kmers"), "{warning}");
+
+    // A search that needs 3 would warn again after the fit on 1, so its warning also says which
+    // number to search with. Doing both leaves nothing to say.
+    let three = search(&fitted, &["--min-shared-kmers", "3"])?;
+    let warning =
+        three.lines().find(|line| line.contains("WARNING: this index was")).expect(&three);
+    assert!(warning.contains("the search needs 3; E-values are likely too high."), "{warning}");
+    assert!(
+        warning.ends_with(&format!("`, and search with --min-shared-kmers 1: {why}")),
+        "{warning}"
+    );
+    run_command_in(warning);
+    assert_eq!(stored_numbers(&fitted)?, [(SCORING, 1)]);
+    let one = search(&fitted, &["--min-shared-kmers", "1"])?;
+    assert!(!one.contains("this index was fitted on"), "{one}");
     Ok(())
 }
 

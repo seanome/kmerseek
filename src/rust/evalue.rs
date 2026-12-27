@@ -214,13 +214,22 @@ fn mismatch_when_best_on_one(
              {search}; E-values are likely too high. Search with --min-shared-kmers 1, and keep \
              the fit: {worse}."
         ),
-        _ => format!(
-            "WARNING: this index was fitted on pairs sharing at least {}, the search needs \
-             {search}; E-values are likely too {}. Replace the stored fit, for later searches \
-             too, with {command}: {worse}.",
-            n_kmers(fitted),
-            too_low_or_high(fitted, search)
-        ),
+        _ => {
+            // With a fit on 1, a search that needs 3 or more would warn again. One that needs 2
+            // gets only the Note above, which asks for nothing.
+            let then_search = if search > DEFAULT_MIN_SHARED_KMERS {
+                ", and search with --min-shared-kmers 1"
+            } else {
+                ""
+            };
+            format!(
+                "WARNING: this index was fitted on pairs sharing at least {}, the search needs \
+                 {search}; E-values are likely too {}. Replace the stored fit, for later \
+                 searches too, with {command}{then_search}: {worse}.",
+                n_kmers(fitted),
+                too_low_or_high(fitted, search)
+            )
+        }
     }
 }
 
