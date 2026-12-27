@@ -201,12 +201,13 @@ pub struct CalibrationDefaults {
 /// only place that names an alphabet; one that is not listed gets the general rule.
 ///
 /// Chosen with E. coli K-12 as the database, by how many chance pairs a search finds against
-/// how many its E-values promise (`docs/evalue.md`, "Which alphabets keep the line"). Each
-/// alphabet was measured at the one k-mer size in `scripts/evalue_check/alphabets.tsv`.
+/// how many its E-values promise (`docs/evalue.md`, "Which alphabets keep the line"), at the k-mer
+/// sizes in `scripts/evalue_check/alphabets.tsv`. An alphabet whose closed form fails the control
+/// on random proteins keeps the line; otherwise a line with a reading above 1.25 is not used.
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let constants = match canonical_moltype(alphabet) {
-        // The closed form promises more regions than a random search finds: it leaves out the
-        // seed, and at these k-mer sizes many regions with a mismatch hold no seed.
+        // The closed form fails the control: it promises more regions than a random search finds,
+        // because it leaves out the seed and many regions with a mismatch hold none.
         "polarity4"
         | "aro_hyd_chg_pol4"
         | "aro_hyd_arg_chg_pol5"

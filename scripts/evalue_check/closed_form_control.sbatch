@@ -9,6 +9,7 @@
 # database, every hit kept, K from the closed form.
 #   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<new folder> \
 #       ALPHABETS="protein20 sdm12" sbatch closed_form_control.sbatch
+# QUERIES is another FASTA of random proteins (default SHARED/queries/ecoli.sub8.random.fasta).
 # SCRIPTS is the folder with closed_form_control.py and alphabets.tsv (default SHARED/scripts).
 set -euo pipefail
 
@@ -18,7 +19,7 @@ module load python/3.12.1 gcc/14.2.0
 export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK
 WORK=$(mktemp -d "$L_SCRATCH_JOB/XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
-queries=$SHARED/queries/ecoli.sub8.random.fasta
+queries=${QUERIES:-$SHARED/queries/ecoli.sub8.random.fasta}
 if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi
 mkdir -p "$OUT"
 for alphabet in $ALPHABETS; do
