@@ -4969,6 +4969,28 @@ mod tests {
         assert_eq!(walk(&|a, b| a == b), 0);
     }
 
+    /// Four mismatches at 2 points each drop the score by 8, which does not exceed the
+    /// default margin of 8, so nine matches after them still set a new best and all 13
+    /// positions are kept. Five mismatches drop it by 10 and the walk stops there. With
+    /// whole-number scores the first drop that stops the walk is 9, which is what
+    /// `chance_regions::stopping_drop` returns.
+    #[test]
+    fn test_xdrop_walk_survives_a_drop_of_eight_and_stops_at_nine() {
+        let params = extension(DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP);
+        let kept = |mismatches: usize, matches: usize| {
+            let agrees = [vec![b'-'; mismatches], vec![b'+'; matches]].concat();
+            let end = agrees.len();
+            xdrop_walk(&agrees, &agrees, (0..end).zip(0..end), params, &|q, _| q == b'+')
+        };
+        assert_eq!(kept(4, 9), 13);
+        assert_eq!(kept(5, 20), 0);
+        // One match, then five mismatches with a match between: drops of 8, 7, then 9.
+        let agrees = b"+----+-+++++++++++";
+        let end = agrees.len();
+        let length = xdrop_walk(agrees, agrees, (0..end).zip(0..end), params, &|q, _| q == b'+');
+        assert_eq!(length, 1);
+    }
+
     #[test]
     fn test_chain_regions_joins_one_diagonal_within_gap() {
         // Two exact seeds on one diagonal with a bad patch between them that a strict

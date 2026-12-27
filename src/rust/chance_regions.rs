@@ -1,0 +1,354 @@
+//! What chance alone produces on one diagonal: how often random sequences reach a score,
+//! and how often a region that does so also holds the exact k-mer match a search needs.
+//!
+//! The model is one random walk. Each aligned position matches with probability `u`,
+//! independently of the others. A match adds 1 to the score and a mismatch subtracts 2.
+//! An *excursion* starts when the score rises from 0 to 1 and ends when it is back at 0 or
+//! below. Three things follow from `u`:
+//!
+//! - lambda and K, the two constants of E = K m n e^(-lambda S), for regions that need no
+//!   exact k-mer match (`lambda`, `k_unseeded`);
+//! - the fraction of excursions reaching score S that also hold k matches in a row and are
+//!   at S or above when, or after, that run is completed (`seed_probability`);
+//! - how much faster scores fall off on one side of a seed when the extension gives up
+//!   after a drop of D (`lambda_with_drop`).
+//!
+//! What it does not cover: `seed_probability` has no give-up margin, `lambda_with_drop` is
+//! one side of one extension and not the whole two-sided search, sequences have no ends,
+//! and an excursion is not yet a reported region (search merges extensions that touch and
+//! keeps the best region of a pair). No search code calls this module.
+//!
+//! Everything comes from `climb`, the chance that a walk at score w ever reaches w + 1
+//! before it falls to 0 or below. Since the walk only rises by 1, reaching S from w means
+//! climbing each step in turn, so the chance is a product of climbs. The products only
+//! multiply and divide positive numbers, so chances like 1e-200 keep their precision.
+
+use thiserror::Error;
+
+/// Points a mismatch costs. The formulas here hold for +1 / -2 only.
+const MISMATCH_COST: usize = 2;
+
+/// The largest accepted gap between the lower and upper bound of a seed probability, and
+/// the largest accepted error when it is put back into its equations, both relative.
+const TOLERANCE: f64 = 1e-9;
+
+/// The most numbers one seed probability may keep in memory (256 MB of f64).
+const MAX_STORED: usize = 1 << 25;
+
+/// Why the model has no answer.
+#[derive(Debug, Clone, Copy, PartialEq, Error)]
+pub enum ChanceError {
+    /// With `u` at 2/3 or above the score does not drift down, so lambda has no positive
+    /// value and long high-scoring regions are what chance does by default.
+    #[error("+1/-2 scoring needs a match probability above 0 and below 2/3, got {0}")]
+    MatchProbability(f64),
+    #[error("the {0} must be at least 1")]
+    Zero(&'static str),
+    /// The chance of reaching the score is too small for a 64-bit float.
+    #[error("the chance of reaching score {0} is too small to represent")]
+    ScoreTooHigh(usize),
+    /// The chance u^k of k matches in a row is too small for a 64-bit float.
+    #[error("the chance of {0} matches in a row is too small to represent")]
+    SeedTooRare(usize),
+    /// `u` is so close to 2/3 that the equations do not fit in memory.
+    #[error("no answer within tolerance for k = {k}, score {score}: lambda is too close to 0")]
+    NotConverged { k: usize, score: usize },
+}
+
+/// The +1/-2 score of two unrelated sequences along one diagonal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ChanceWalk {
+    u: f64,
+    /// 1 - e^(-lambda), kept instead of e^(-lambda) so it stays accurate as u nears 2/3.
+    one_minus_x: f64,
+}
+
+/// A seed probability, bounded from both sides.
+///
+/// The equations run over every score up to infinity. They are cut off at `highest_score`,
+/// and what happens above it is taken as "never finds a seed" for `low` and "always finds
+/// one" for `high`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SeedProbability {
+    pub low: f64,
+    pub high: f64,
+    pub highest_score: usize,
+    /// The largest relative error when the solution is put back into its equations.
+    pub residual: f64,
+}
+
+impl ChanceWalk {
+    /// `u` is the chance that two unrelated positions match.
+    pub fn new(u: f64) -> Result<Self, ChanceError> {
+        // Written so that NaN fails too.
+        if !(u > 0.0 && 3.0 * u < 2.0) {
+            return Err(ChanceError::MatchProbability(u));
+        }
+        // x = e^(-lambda) = (sqrt((1+3u)/(1-u)) - 1) / 2 solves u/x + (1-u)x^2 = 1.
+        // 1 - x is rearranged so that nothing nearly equal is subtracted near u = 2/3.
+        let root = ((1.0 + 3.0 * u) / (1.0 - u)).sqrt();
+        let one_minus_x = 2.0 * (2.0 - 3.0 * u) / ((1.0 - u) * (3.0 + root));
+        Ok(Self { u, one_minus_x })
+    }
+
+    /// e^(-lambda), rearranged so that nothing nearly equal is subtracted near u = 0.
+    fn x(&self) -> f64 {
+        let root = ((1.0 + 3.0 * self.u) / (1.0 - self.u)).sqrt();
+        2.0 * self.u / ((1.0 - self.u) * (1.0 + root))
+    }
+
+    /// The factor in nats by which one more point makes a chance region rarer.
+    pub fn lambda(&self) -> f64 {
+        if self.one_minus_x < 0.5 {
+            -(-self.one_minus_x).ln_1p()
+        } else {
+            -self.x().ln()
+        }
+    }
+
+    /// K for regions that need no exact k-mer match: (1-u)(1-x^3)(3u/x - 2), x = e^(-lambda).
+    ///
+    /// The same number as `evalue::karlin_altschul_k_theory(u, 2.0)`: from
+    /// u/x + (1-u)x^2 = 1 it follows that (1-u)(1-x^3) = 1 - x.
+    pub fn k_unseeded(&self) -> f64 {
+        self.one_minus_x * (3.0 * self.u / self.x() - 2.0)
+    }
+
+    /// `climb[w]`: the chance to get from score w to w + 1 before falling to 0 or below, for
+    /// w in 0..=top. `climb[0]` is 0 because a walk at 0 has ended.
+    ///
+    /// From w the walk goes up with u, or down to w - 2 with 1 - u and must then climb two
+    /// steps to be back: c(w) = u + (1-u) c(w-2) c(w-1) c(w), solved for c(w).
+    fn climb(&self, top: usize) -> Vec<f64> {
+        let mut climb = vec![0.0; top + 1];
+        for w in 1..=top {
+            let back = if w > MISMATCH_COST { climb[w - 2] * climb[w - 1] } else { 0.0 };
+            climb[w] = self.u / (1.0 - (1.0 - self.u) * back);
+        }
+        climb
+    }
+
+    /// The chance that a walk starting at 0 goes up and reaches `score` before it is back
+    /// at 0 or below.
+    pub fn reach_probability(&self, score: usize) -> Result<f64, ChanceError> {
+        if score == 0 {
+            return Err(ChanceError::Zero("score"));
+        }
+        let reach = self.climb(score - 1)[1..].iter().fold(self.u, |p, c| p * c);
+        if reach < f64::MIN_POSITIVE {
+            return Err(ChanceError::ScoreTooHigh(score));
+        }
+        Ok(reach)
+    }
+
+    /// The chance that one side of an extension sets a new best score before it has dropped
+    /// `drop` points below its current best.
+    ///
+    /// Put the best score at height `drop` and the stop at height 0: this is one climb.
+    pub fn new_best_probability(&self, drop: usize) -> Result<f64, ChanceError> {
+        if drop == 0 {
+            return Err(ChanceError::Zero("drop"));
+        }
+        Ok(self.climb(drop)[drop])
+    }
+
+    /// lambda for the score gained on one side of an extension that stops once it has
+    /// dropped `drop` points. Always above `lambda`, and closer to it for larger drops.
+    pub fn lambda_with_drop(&self, drop: usize) -> Result<f64, ChanceError> {
+        Ok(-self.new_best_probability(drop)?.ln())
+    }
+
+    /// Of the excursions that reach `score`, the fraction that a search needing `k` matches
+    /// in a row could report: the run of k is completed, and the score is at `score` or
+    /// above at that moment or later in the same excursion.
+    ///
+    /// The run may be completed after `score` was first reached, so the walk is followed
+    /// until the excursion ends and not only to its first arrival at `score`.
+    pub fn seed_probability(&self, k: usize, score: usize) -> Result<SeedProbability, ChanceError> {
+        if k == 0 {
+            return Err(ChanceError::Zero("k-mer size"));
+        }
+        if self.u.powf(k as f64) < f64::MIN_POSITIVE {
+            return Err(ChanceError::SeedTooRare(k));
+        }
+        let reach = ReachFrom::new(self, score)?;
+        let not_converged = ChanceError::NotConverged { k, score };
+        // Going s points above `score` has a chance of about e^(-lambda s); 28 nats is 7e-13.
+        let mut margin = (28.0 / self.lambda()).ceil() as usize + k;
+        loop {
+            let top = score.max(k) + margin;
+            if top.saturating_mul(k) > MAX_STORED {
+                return Err(not_converged);
+            }
+            let found = SeedEquations { u: self.u, k, top, reach: &reach }.solve();
+            if found.high - found.low <= TOLERANCE * found.low && found.residual <= TOLERANCE {
+                return Ok(found);
+            }
+            margin *= 2;
+        }
+    }
+}
+
+/// The score drop at which an extension with give-up margin `xdrop` stops.
+///
+/// `search::xdrop_walk` stops when best - score > xdrop, and with +1/-2 scoring scores are
+/// whole numbers, so a margin of 8 stops at a drop of 9.
+pub fn stopping_drop(xdrop: f64) -> usize {
+    xdrop.floor() as usize + 1
+}
+
+/// The chance of reaching `score` from each height, divided by the chance of reaching it
+/// from a fresh start, so that rare scores do not underflow.
+struct ReachFrom {
+    /// Index w holds height w, for 0..=score.
+    by_height: Vec<f64>,
+}
+
+impl ReachFrom {
+    fn new(walk: &ChanceWalk, score: usize) -> Result<Self, ChanceError> {
+        let start = walk.reach_probability(score)?;
+        let climb = walk.climb(score);
+        let mut by_height = vec![0.0; score + 1];
+        by_height[score] = 1.0 / start;
+        for w in (1..score).rev() {
+            by_height[w] = by_height[w + 1] * climb[w];
+        }
+        Ok(Self { by_height })
+    }
+
+    fn at(&self, height: usize) -> f64 {
+        self.by_height[height.min(self.by_height.len() - 1)]
+    }
+
+    fn certain(&self) -> f64 {
+        self.by_height[self.by_height.len() - 1]
+    }
+}
+
+/// The equations for g(w), the chance that a walk at score w whose last step was a mismatch
+/// still completes a run of k and is then at S or above. Dividing by the chance of reaching
+/// S at all (as `ReachFrom` does) makes g(0) the seed probability.
+///
+/// Look at the next run. Either it has k matches, and `reach` takes over at w + k. Or it has
+/// j < k matches and a mismatch, and the walk is at w + j - 2 with nothing gained:
+///
+/// g(w) = u^k reach(w + k) + (1-u) sum over j < k of u^j g(w + j - 2),  g(w <= 0) = 0.
+struct SeedEquations<'a> {
+    u: f64,
+    k: usize,
+    /// The highest score that gets an equation.
+    top: usize,
+    reach: &'a ReachFrom,
+}
+
+/// One equation after substitution: g(w) = low + ups[0] g(w+1) + ups[1] g(w+2) + ...
+/// `high` replaces `low` when everything above `top` counts as finding a seed.
+#[derive(Clone)]
+struct Row {
+    low: f64,
+    high: f64,
+    ups: Vec<f64>,
+}
+
+impl SeedEquations<'_> {
+    /// The chance of j matches and then a mismatch.
+    fn run_then_mismatch(&self, j: usize) -> f64 {
+        (1.0 - self.u) * self.u.powi(j as i32)
+    }
+
+    fn seeded(&self, w: usize) -> f64 {
+        self.u.powi(self.k as i32) * self.reach.at(w + self.k)
+    }
+
+    /// The longest run without a seed, k - 1, minus the mismatch: how far up g(w) refers.
+    fn width(&self) -> usize {
+        (self.k - 1).saturating_sub(MISMATCH_COST)
+    }
+
+    /// Substitute the two rows below into the equation for w, then solve it for g(w).
+    ///
+    /// `leaves` is the chance of leaving the equations (a seed, the end, or above `top`).
+    /// All chances out of w add up to 1, so 1 - stay is `leaves` plus the ups. Adding them
+    /// up avoids subtracting two nearly equal numbers when u is close to 2/3.
+    fn row(&self, w: usize, below: [&Row; 2], leaves_below: [f64; 2]) -> (Row, f64) {
+        // steps[i] is the coefficient of g(w - 2 + i).
+        let mut steps: Vec<f64> = (0..self.width() + 3)
+            .map(|j| if j < self.k { self.run_then_mismatch(j) } else { 0.0 })
+            .collect();
+        let mut leaves = self.u.powi(self.k as i32);
+        let mut low = self.seeded(w);
+        let mut high = low;
+        for (i, step) in steps.iter_mut().enumerate().skip(3) {
+            if w + i - MISMATCH_COST > self.top {
+                leaves += *step;
+                high += *step * self.reach.certain();
+                *step = 0.0;
+            }
+        }
+        for i in 0..MISMATCH_COST {
+            let share = steps[i];
+            low += share * below[i].low;
+            high += share * below[i].high;
+            leaves += share * leaves_below[i];
+            for (up, coefficient) in below[i].ups.iter().enumerate() {
+                steps[i + 1 + up] += share * coefficient;
+            }
+        }
+        let not_stay = leaves + steps[3..].iter().sum::<f64>();
+        let ups = steps[3..].iter().map(|s| s / not_stay).collect();
+        (Row { low: low / not_stay, high: high / not_stay, ups }, leaves / not_stay)
+    }
+
+    /// Every row from 1 to `top`, each in terms of higher scores only.
+    fn eliminate(&self) -> Vec<Row> {
+        // Scores 0 and below: the excursion is over, nothing is found and all leave.
+        let ended = Row { low: 0.0, high: 0.0, ups: vec![0.0; self.width()] };
+        let mut rows = vec![ended.clone(), ended];
+        let mut leaves = vec![1.0, 1.0];
+        for w in 1..=self.top {
+            let (row, leaving) = self.row(w, [&rows[w - 1], &rows[w]], [leaves[w - 1], leaves[w]]);
+            rows.push(row);
+            leaves.push(leaving);
+        }
+        rows.split_off(MISMATCH_COST)
+    }
+
+    /// g(0), g(1), ..., g(top), with g(0) = 0 because a walk back at 0 has ended.
+    fn back_substitute(&self, rows: &[Row], constant: impl Fn(&Row) -> f64) -> Vec<f64> {
+        let mut g = vec![0.0; self.top + 1];
+        for (i, row) in rows.iter().enumerate().rev() {
+            let above = &g[i + 2..];
+            let from_above: f64 = row.ups.iter().zip(above).map(|(c, v)| c * v).sum();
+            g[i + 1] = constant(row) + from_above;
+        }
+        g
+    }
+
+    /// The right side of the equation at w, with `above` standing in for g above `top`.
+    fn right_side(&self, w: usize, g: &[f64], above: f64) -> f64 {
+        let unseeded: f64 = (0..self.k)
+            .filter(|j| w + j > MISMATCH_COST)
+            .map(|j| self.run_then_mismatch(j) * g.get(w + j - MISMATCH_COST).unwrap_or(&above))
+            .sum();
+        self.seeded(w) + unseeded
+    }
+
+    fn residual(&self, g: &[f64], above: f64) -> f64 {
+        (1..=self.top)
+            .map(|w| (g[w] / self.right_side(w, g, above) - 1.0).abs())
+            .fold(0.0, f64::max)
+    }
+
+    fn solve(&self) -> SeedProbability {
+        let rows = self.eliminate();
+        let low = self.back_substitute(&rows, |row| row.low);
+        let high = self.back_substitute(&rows, |row| row.high);
+        let certain = self.reach.certain();
+        SeedProbability {
+            low: self.right_side(0, &low, 0.0),
+            high: self.right_side(0, &high, certain),
+            highest_score: self.top,
+            residual: self.residual(&low, 0.0).max(self.residual(&high, certain)),
+        }
+    }
+}

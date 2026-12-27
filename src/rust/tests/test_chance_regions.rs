@@ -1,0 +1,322 @@
+//! Checks `chance_regions` against calculations that share none of its equations.
+//!
+//! `follow` moves the chances of every (score, current run of matches) state one position
+//! at a time until no walk is left. It uses only the scoring rule and the definition of a
+//! seed, so agreement with it is evidence that the equations are the right ones.
+
+use approx::assert_relative_eq;
+use rstest::rstest;
+
+use crate::chance_regions::{stopping_drop, ChanceError, ChanceWalk};
+use crate::evalue::karlin_altschul_k_theory;
+use crate::search::{karlin_altschul_lambda, DEFAULT_XDROP};
+
+/// What became of all excursions from a fresh start, as chances per start.
+#[derive(Debug, Default)]
+struct Followed {
+    reached: f64,
+    /// Seeded, and at the score or above at or after the seed was completed.
+    seeded: f64,
+    /// Seeded no later than the first arrival at the score.
+    seeded_on_arrival: f64,
+    /// Walks not yet ended, or too high to follow, when the calculation stopped.
+    unresolved: f64,
+}
+
+/// Where a walk is: its score, the matches since its last mismatch (at most k), whether it
+/// has had k in a row and whether it has reached the score.
+type State = (usize, usize, bool, bool);
+
+struct Follower {
+    u: f64,
+    k: usize,
+    score: usize,
+    top: usize,
+}
+
+impl Follower {
+    fn index(&self, (w, run, seeded, reached): State) -> usize {
+        ((w * (self.k + 1) + run) * 2 + seeded as usize) * 2 + reached as usize
+    }
+
+    fn state(&self, index: usize) -> State {
+        let (rest, reached) = (index / 2, index % 2 == 1);
+        let (rest, seeded) = (rest / 2, rest % 2 == 1);
+        (rest / (self.k + 1), rest % (self.k + 1), seeded, reached)
+    }
+
+    fn step_up(&self, (w, run, seeded, reached): State) -> State {
+        let run = (run + 1).min(self.k);
+        (w + 1, run, seeded || run == self.k, reached || w + 1 >= self.score)
+    }
+
+    /// Add the chance `p` of arriving in `to`, counting events the first time they happen.
+    fn arrive(&self, from: State, to: State, p: f64, next: &mut [f64], out: &mut Followed) {
+        if to.3 && !from.3 {
+            out.reached += p;
+            out.seeded_on_arrival += if to.2 { p } else { 0.0 };
+        }
+        if to.2 && to.0 >= self.score {
+            out.seeded += p;
+        } else if to.0 > self.top {
+            out.unresolved += p;
+        } else {
+            next[self.index(to)] += p;
+        }
+    }
+
+    fn run(&self) -> Followed {
+        let mut out = Followed::default();
+        let mut now = vec![0.0; self.index((self.top + 1, 0, false, false))];
+        let mut next = now.clone();
+        let start = (0, 0, false, false);
+        self.arrive(start, self.step_up(start), self.u, &mut now, &mut out);
+        while now.iter().sum::<f64>() > 1e-18 {
+            next.fill(0.0);
+            for (index, &p) in now.iter().enumerate().filter(|(_, p)| **p > 0.0) {
+                let from = self.state(index);
+                self.arrive(from, self.step_up(from), p * self.u, &mut next, &mut out);
+                if from.0 > 2 {
+                    let down = (from.0 - 2, 0, from.2, from.3);
+                    self.arrive(from, down, p * (1.0 - self.u), &mut next, &mut out);
+                }
+            }
+            std::mem::swap(&mut now, &mut next);
+        }
+        out.unresolved += now.iter().sum::<f64>();
+        out
+    }
+}
+
+fn follow(u: f64, k: usize, score: usize) -> Followed {
+    let above = (32.0 / karlin_altschul_lambda(u, 2.0)).ceil() as usize;
+    Follower { u, k, score, top: score.max(k) + above }.run()
+}
+
+/// The mean number of positions from one fresh start to the next: 1 for the first step,
+/// plus, for each later position, the chance that the excursion is still going.
+fn mean_positions_per_start(u: f64) -> f64 {
+    let top = (45.0 / karlin_altschul_lambda(u, 2.0)).ceil() as usize;
+    let mut now = vec![0.0; top + 3];
+    now[1] = u;
+    let mut mean = 1.0;
+    loop {
+        let going: f64 = now.iter().sum();
+        if going < 1e-18 {
+            return mean;
+        }
+        mean += going;
+        let mut next = vec![0.0; top + 3];
+        for w in 1..=top {
+            next[w + 1] += u * now[w];
+            next[w.saturating_sub(2)] += (1.0 - u) * now[w];
+        }
+        next[0] = 0.0;
+        now = next;
+    }
+}
+
+/// At u = 0.5 the equation u e^lambda + (1-u) e^(-2 lambda) = 1 has e^lambda equal to the
+/// golden ratio, 1.6180, so lambda = 0.481212 and K = 0.163119.
+#[test]
+fn lambda_and_k_at_one_half() {
+    let walk = ChanceWalk::new(0.5).unwrap();
+    let golden = (1.0 + 5f64.sqrt()) / 2.0;
+    assert_relative_eq!(walk.lambda(), golden.ln(), max_relative = 1e-14);
+    assert_relative_eq!(walk.lambda(), 0.48121182505960347, max_relative = 1e-14);
+    assert_relative_eq!(walk.k_unseeded(), 0.16311896062463216, max_relative = 1e-13);
+}
+
+/// From nearly no matches to just under 2/3, lambda solves its equation and agrees with
+/// the bisection in `search`, and K agrees with the formula in `evalue`.
+#[test]
+fn lambda_and_k_agree_with_the_code_search_uses() {
+    for u in [1e-6, 0.05, 0.1, 0.25, 0.3, 0.45, 0.5, 0.55, 0.6, 0.65, 0.666] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let lambda = walk.lambda();
+        let one = u * lambda.exp() + (1.0 - u) * (-2.0 * lambda).exp();
+        println!("u {u} lambda {lambda} K {}", walk.k_unseeded());
+        assert_relative_eq!(one, 1.0, max_relative = 1e-14);
+        assert_relative_eq!(lambda, karlin_altschul_lambda(u, 2.0), max_relative = 1e-10);
+        let k = karlin_altschul_k_theory(u, 2.0).unwrap();
+        assert_relative_eq!(walk.k_unseeded(), k, max_relative = 1e-9);
+        let x = (-lambda).exp();
+        let k_disc = (1.0 - u) * (1.0 - x.powi(3)) * (3.0 * u / x - 2.0);
+        assert_relative_eq!(walk.k_unseeded(), k_disc, max_relative = 1e-9);
+    }
+}
+
+/// K counted instead of derived. One excursion can start every `mean_positions_per_start`
+/// positions, and each reaches S with `reach_probability`, so the regions per position
+/// divided by e^(-lambda S) must approach K as S grows.
+#[test]
+fn k_matches_a_count_of_excursions_at_high_scores() {
+    for (u, score) in [(0.1, 30), (0.3, 40), (0.5, 80), (0.55, 100), (0.6, 160)] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let per_position = walk.reach_probability(score).unwrap() / mean_positions_per_start(u);
+        let counted = per_position * (walk.lambda() * score as f64).exp();
+        println!("u {u} counted {counted} formula {}", walk.k_unseeded());
+        assert_relative_eq!(counted, walk.k_unseeded(), max_relative = 1e-10);
+    }
+}
+
+/// Small scores by hand at u = 1/2. To reach 2: match, match (from 1 a mismatch ends it).
+/// To reach 3: after two matches at 2, a mismatch gives 0, so again only matches, 1/8.
+/// To reach 4: from 3 a mismatch gives 1, and two matches bring it back to 3, so the chance
+/// from 3 is 1/2 + 1/2 * 1/4 of itself = 4/7, and the total is 1/8 * 4/7 = 1/14.
+#[test]
+fn reach_probability_by_hand() {
+    let walk = ChanceWalk::new(0.5).unwrap();
+    for (score, expected) in [(1, 0.5), (2, 0.25), (3, 0.125), (4, 1.0 / 14.0)] {
+        let reach = walk.reach_probability(score).unwrap();
+        assert_relative_eq!(reach, expected, max_relative = 1e-15);
+    }
+}
+
+/// The 18 cases of the calibration study: u = 0.50, 0.55 and 0.60 at scores 30, 42 and 72.
+/// Running each u as its own test lets them run at the same time.
+#[rstest]
+#[case(0.50, 30)]
+#[case(0.55, 42)]
+#[case(0.60, 72)]
+fn seed_probability_matches_following_every_walk(#[case] u: f64, #[case] score: usize) {
+    let walk = ChanceWalk::new(u).unwrap();
+    for k in 18..=23 {
+        let found = walk.seed_probability(k, score).unwrap();
+        let followed = follow(u, k, score);
+        println!("u {u} S {score} k {k} {found:?} {followed:?}");
+        assert!(followed.unresolved < 1e-9 * followed.seeded);
+        let expected = followed.seeded / followed.reached;
+        assert_relative_eq!(found.low, expected, max_relative = 1e-8);
+        assert!(found.high >= found.low && found.high - found.low <= 1e-9 * found.low);
+        assert!(found.residual <= 1e-9);
+    }
+}
+
+/// Short k, scores below k (the seed itself then passes the score) and few matches.
+#[test]
+fn seed_probability_matches_at_the_edges() {
+    for (u, k, score) in [
+        (0.5, 1, 20),
+        (0.5, 2, 10),
+        (0.5, 3, 4),
+        (0.5, 4, 4),
+        (0.5, 5, 6),
+        (0.5, 10, 3),
+        (0.6, 20, 1),
+        (0.05, 4, 9),
+        (0.1, 5, 12),
+        (0.63, 12, 40),
+    ] {
+        let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
+        let followed = follow(u, k, score);
+        println!("u {u} k {k} S {score} {found:?} {followed:?}");
+        assert_relative_eq!(found.low, followed.seeded / followed.reached, max_relative = 1e-7);
+    }
+}
+
+/// Every walk that reaches 1 has had one match, and every walk that reaches 4 opened with
+/// three matches (a mismatch at 1 or 2 ends it), so k = 1 and k = 3 are always found.
+#[test]
+fn a_seed_no_walk_can_avoid_is_always_found() {
+    let walk = ChanceWalk::new(0.5).unwrap();
+    for (k, score) in [(1, 1), (1, 20), (3, 4), (3, 30)] {
+        assert_relative_eq!(walk.seed_probability(k, score).unwrap().low, 1.0, epsilon = 1e-9);
+    }
+}
+
+/// k = 5, S = 6: four matches, a mismatch, four matches reaches 6 with no run of five.
+/// One more match completes the run at 7. A calculation that stops at the first arrival at
+/// 6 misses that walk, so it finds too few seeds.
+#[test]
+fn a_seed_completed_after_the_score_is_reached_counts() {
+    let followed = follow(0.5, 5, 6);
+    let on_arrival = followed.seeded_on_arrival / followed.reached;
+    let found = ChanceWalk::new(0.5).unwrap().seed_probability(5, 6).unwrap();
+    println!("on arrival {on_arrival}, at any time {}", found.low);
+    assert_relative_eq!(on_arrival, 0.859_375, max_relative = 1e-9);
+    assert_relative_eq!(found.low, 0.930_677_525_815_73, max_relative = 1e-9);
+    assert_relative_eq!(found.low, followed.seeded / followed.reached, max_relative = 1e-9);
+}
+
+/// A chance of about 1e-190 to reach the score at all, and u within 0.001 of 2/3, where
+/// lambda is 0.004 and thousands of scores are needed.
+#[test]
+fn rare_scores_and_almost_no_drift_still_have_tight_bounds() {
+    for (u, k, score) in [(0.1, 5, 190), (0.6, 23, 2000), (0.666, 18, 72), (0.6665, 23, 500)] {
+        let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
+        println!("u {u} k {k} S {score} {found:?}");
+        assert!(found.low > 0.0 && found.high <= 1.0 + 1e-9);
+        assert!(found.high - found.low <= 1e-9 * found.low && found.residual <= 1e-9);
+    }
+}
+
+/// One side of an extension at u = 1/2. A drop of 1 or 2 leaves no room for a mismatch, so
+/// the next match must come at once: 1/2. A drop of 3 is the 4/7 worked out above.
+#[test]
+fn new_best_probability_by_hand() {
+    let walk = ChanceWalk::new(0.5).unwrap();
+    for (drop, expected) in [(1, 0.5), (2, 0.5), (3, 4.0 / 7.0)] {
+        let next = walk.new_best_probability(drop).unwrap();
+        assert_relative_eq!(next, expected, max_relative = 1e-15);
+        assert_relative_eq!(walk.lambda_with_drop(drop).unwrap(), -expected.ln());
+    }
+}
+
+/// The chance of a new best score, followed step by step: the walk starts at its best, a
+/// new best is one above it, and the stop is `drop` below it.
+fn follow_to_new_best(u: f64, drop: usize) -> f64 {
+    let mut now = vec![0.0; drop + 1];
+    now[0] = 1.0;
+    let mut new_best = 0.0;
+    while now.iter().sum::<f64>() > 1e-18 {
+        let mut next = vec![0.0; drop + 1];
+        for (below, p) in now.iter().enumerate() {
+            match below {
+                0 => new_best += u * p,
+                _ => next[below - 1] += u * p,
+            }
+            if below + 2 < drop {
+                next[below + 2] += (1.0 - u) * p;
+            }
+        }
+        now = next;
+    }
+    new_best
+}
+
+/// Search gives up at a drop of 9, not 8: it stops when the drop is more than 8.0.
+#[test]
+fn lambda_with_drop_matches_following_one_side() {
+    assert_eq!(stopping_drop(DEFAULT_XDROP), 9);
+    assert_eq!(stopping_drop(7.5), 8);
+    for u in [0.1, 0.50, 0.55, 0.60, 0.65] {
+        let walk = ChanceWalk::new(u).unwrap();
+        for drop in [1, 2, 3, 8, 9, 30] {
+            let followed = -follow_to_new_best(u, drop).ln();
+            println!("u {u} drop {drop} {followed} lambda {}", walk.lambda());
+            let lambda = walk.lambda_with_drop(drop).unwrap();
+            assert_relative_eq!(lambda, followed, max_relative = 1e-12);
+            assert!(lambda >= walk.lambda() * (1.0 - 1e-12));
+        }
+    }
+}
+
+#[test]
+fn unsupported_input_is_an_error() {
+    for u in [0.0, -0.1, 2.0 / 3.0, 0.905, 1.0, f64::INFINITY] {
+        assert_eq!(ChanceWalk::new(u), Err(ChanceError::MatchProbability(u)));
+    }
+    assert!(ChanceWalk::new(f64::NAN).is_err());
+    let walk = ChanceWalk::new(0.5).unwrap();
+    assert_eq!(walk.reach_probability(0), Err(ChanceError::Zero("score")));
+    assert_eq!(walk.seed_probability(0, 9), Err(ChanceError::Zero("k-mer size")));
+    assert_eq!(walk.lambda_with_drop(0), Err(ChanceError::Zero("drop")));
+    assert_eq!(walk.reach_probability(2000), Err(ChanceError::ScoreTooHigh(2000)));
+    assert_eq!(walk.seed_probability(1100, 9), Err(ChanceError::SeedTooRare(1100)));
+    let almost = ChanceWalk::new(0.666_666_6).unwrap();
+    assert_eq!(
+        almost.seed_probability(20, 40),
+        Err(ChanceError::NotConverged { k: 20, score: 40 })
+    );
+}
