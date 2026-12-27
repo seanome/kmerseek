@@ -11,9 +11,10 @@ low, so a chance hit looks better than it is.
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
 | `alphabet_order.py` | the one order in which every figure and ranked table shows the alphabets |
-| `choose_settings.py` | ranks the settings of each alphabet by how close they are to 1 without a reading above 1.25 |
+| `choose_settings.py` | ranks the settings of each alphabet by how close they are to 1, with at most 2 of 40 readings above 1.25 |
 | `choose_per_ksize.py` | the same ranking at each k-mer size, and one joined score table |
 | `plot_per_ksize.py` | draws the best setting of each alphabet at each k-mer size |
+| `plot_formula_vs_fitted.py` | draws K from the formula beside K fitted, for all 12 settings of every alphabet |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

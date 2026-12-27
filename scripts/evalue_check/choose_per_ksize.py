@@ -11,7 +11,7 @@ import csv
 import sys
 
 from alphabet_order import rank as place
-from choose_settings import COLUMNS, ranked
+from choose_settings import COLUMNS, passes, ranked
 
 
 def main(scores_out, chosen_out, *tables):
@@ -33,9 +33,9 @@ def main(scores_out, chosen_out, *tables):
                 for rank, (setting, summary) in enumerate(settings, 1):
                     above, distance, low, high, group, sure = summary
                     numbers = (f"{v:.3f}" for v in (distance, low, high, group))
-                    passes = "yes" if above == 0 else "no"
+                    verdict = "yes" if passes(above) else "no"
                     name = setting.split(".")[1:]
-                    chosen_rows.append((ksize, alphabet, rank, *name, passes, *numbers, above, sure))
+                    chosen_rows.append((ksize, alphabet, rank, *name, verdict, *numbers, above, sure))
         chosen.writerows(sorted(chosen_rows, key=lambda r: (place(r[1]), int(r[0]), r[2])))
 
 

@@ -71,7 +71,7 @@ def main(tools, scores, chosen, prefix):
             labels.append(f"{alphabet}, k = {best['ksize']}")
     draw_headings(ax, headings)
     ax.plot([], [], "D", color="black", mfc="white", mew=0.8, ms=3.2,
-            label="open = a length group is above 1.25")  # fmt: skip
+            label="open = more than 2 of 40 readings above 1.25")  # fmt: skip
     ax.plot([], [], "<", color="black", mfc="white", mew=0.8, ms=4, label=f"below {LEFT}")
     ax.set_xscale("log")
     ax.set_xlim(LEFT, RIGHT)

@@ -18,6 +18,8 @@ import make_queries as mq  # noqa: E402
 import alphabet_order  # noqa: E402
 import at_each_score  # noqa: E402
 import choose_per_ksize  # noqa: E402
+import choose_settings  # noqa: E402
+import plot_formula_vs_fitted  # noqa: E402
 import step_average  # noqa: E402
 
 FASTA = (
@@ -215,20 +217,53 @@ def test_settings_are_ranked_within_each_ksize(tmp_path):
     tables = []
     for ksize, near_reading, far_reading in (("5", 0.9, 0.5), ("6", 1.3, 0.5)):
         path = tmp_path / f"k{ksize}.tsv"
-        rows = [f"{near}\tpooled\t{near_reading}\t0.1\n", f"{far}\tpooled\t{far_reading}\t0.1\n"]
+        rows = [f"{near}\tpooled\t{near_reading}\t0.1\n"] * 3 + [f"{far}\tpooled\t{far_reading}\t0.1\n"]
         path.write_text(header + "".join(rows))
         tables.append(f"{ksize}={path}")
     scores, chosen = tmp_path / "scores.tsv", tmp_path / "chosen.tsv"
     choose_per_ksize.main(scores, chosen, *tables)
-    assert len(scores.read_text().splitlines()) == 5
+    assert len(scores.read_text().splitlines()) == 9
     rows = [line.split("\t") for line in chosen.read_text().splitlines()[1:]]
-    # At k = 5 both pass and 0.9 is nearer 1; at k = 6 a reading of 1.3 is above the 1.25 limit.
+    # At k = 5 both pass and 0.9 is nearer 1; at k = 6 three readings of 1.3 are one too many above 1.25.
     assert [(r[0], r[2], r[4], r[6]) for r in rows] == [
         ("5", "1", "closed-form", "yes"),
         ("5", "2", "fitted", "yes"),
         ("6", "1", "fitted", "yes"),
         ("6", "2", "closed-form", "no"),
     ]
+
+
+@pytest.mark.parametrize(("above", "verdict"), [(0, True), (2, True), (3, False)])
+def test_two_of_forty_readings_may_be_above_the_limit(above, verdict):
+    rows = [{"setting": "gbmr4.a", "group": "pooled", "reading": "1.3", "standard_error": "0.1"}] * above
+    rows += [{"setting": "gbmr4.a", "group": "pooled", "reading": "1", "standard_error": "0.1"}] * (40 - above)
+    [(_, summary)] = choose_settings.ranked(rows)["gbmr4"]
+    assert summary[0] == above
+    assert choose_settings.passes(summary[0]) is verdict
+
+
+def test_the_nearest_passing_setting_comes_first():
+    def setting(name, *readings):
+        return [
+            {"setting": f"gbmr4.{name}", "group": "pooled", "reading": r, "standard_error": "0.1"}
+            for r in readings
+        ]
+
+    rows = setting("none_above", "0.5", "0.5", "0.5") + setting("three_above", "1.26", "1.26", "1.26")
+    rows += setting("two_above", "1.3", "1.3", "1")
+    assert [name for name, _ in choose_settings.ranked(rows)["gbmr4"]] == [
+        "gbmr4.two_above",
+        "gbmr4.none_above",
+        "gbmr4.three_above",
+    ]
+
+
+def test_every_ksize_from_human_to_swissprot_has_a_row():
+    sizes = [
+        {"alphabet": "sdm12", "human": "4", "swissprot": "5"},
+        {"alphabet": "protein20", "human": "4", "swissprot": "4"},
+    ]
+    assert plot_formula_vs_fitted.pairs(sizes) == {"protein20": [4], "sdm12": [4, 5]}
 
 
 def test_alphabets_are_shown_in_one_order():
