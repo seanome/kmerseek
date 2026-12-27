@@ -28,8 +28,8 @@ STYLE = {
     "D": (LENGTH_SCALED, True, "D: region-length-scaled, SEG mask"),
 }
 SETTINGS = {
-    "hp": "HP (hp_lehninger2), k = 15",
     "gbmr4": "gbmr4, k = 10",
+    "hp": "HP (hp_lehninger2), k = 15",
 }
 SPECIES = {"ecoli": "E. coli", "yeast": "yeast"}
 CUTOFF = 10.0
@@ -48,7 +48,8 @@ def draw(ax, table, alphabet, database):
             }
             groups = [ratio for group, ratio in cells.items() if group != "pooled"]
             face = colour if masked else "white"
-            first = block == 0 and alphabet == "hp" and database == "ecoli"
+            spec = ax.get_subplotspec()
+            first = block == 0 and spec.is_first_row() and spec.is_first_col()
             ax.plot(
                 cells["pooled"], y, "D", ms=4.8, mfc=face, mec=colour, mew=0.9, zorder=2,
                 label=label if first else None,
@@ -70,7 +71,6 @@ def draw(ax, table, alphabet, database):
     ax.axvline(LIMIT, color="black", lw=0.6, ls="--", zorder=0)
     ax.set_yticks(ticks, kinds)
     ax.set_ylim(len(kinds) * 5.5 - 1.5, -1)
-    ax.set_xlim(left=0)
     ax.set_title(f"{SETTINGS[alphabet]}; database {SPECIES[database]}", fontsize=7)
 
 
@@ -90,6 +90,8 @@ def main():
     for row, database in zip(axs, databases):
         for ax, alphabet in zip(row, alphabets):
             draw(ax, table, alphabet, database)
+    # After every panel: a limit set earlier would hide marks of the panels drawn later.
+    axs[0][0].set_xlim(left=0)
     for ax in axs[-1]:
         ax.set_xlabel(
             "pairs found at E ≤ 10 over pairs expected\n"

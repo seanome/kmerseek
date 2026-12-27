@@ -14,6 +14,11 @@ import membrane_and_related as mr  # noqa: E402
 # DSPP's low-complexity stretch, as in the tests of src/rust/seg.rs.
 DSPP = "ITDSDSQRESDSSDSNSSDSDSSESNSSDDSSDSDSDSDSSSDSDSSSDSSDSSSDSTIQ"
 
+READINGS = (
+    Path(__file__).resolve().parents[2]
+    / "docs/evalue_check/mask_before_rule_readings.tsv"
+)
+
 
 def test_entropy_by_hand():
     # 8 S and 4 D: the value that src/rust/seg.rs checks.
@@ -120,3 +125,14 @@ def test_expected_by_residues_counts_long_targets_more():
     assert expected["pooled"] == [0.5, 0.75]
     assert expected["under 150"] == [0.5, 0.75]
     assert expected["500 and more"] == [0.0, 0.0]
+
+
+def test_gbmr4_comes_before_hp_and_tied_highest_readings_are_all_named():
+    lines = list(mt.options(mt.read(READINGS)))
+    settings = [line.split(" | ")[0].strip("| ") for line in lines[2:332]]
+    assert settings == ["gbmr4"] * 165 + ["hp"] * 165
+    tied = "ecoli, real, membrane pairs, E ≤ 0.1, 300 to 499"
+    assert lines[334] == (
+        "C: 255 of 330 rows moved closer to 1; the highest reading after is 3.95 "
+        f"(gbmr4, {tied}; hp, {tied})."
+    )

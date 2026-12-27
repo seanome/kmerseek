@@ -4,10 +4,10 @@
     python mask_tables.py control ROOT      C against B and D against A on random proteins
     python mask_tables.py verdict ROOT [--databases ecoli]
     python mask_tables.py options ROOT      one row per group, one column per option
-    python mask_tables.py readings ROOT --chosen hp=A gbmr4=A > READINGS.tsv
+    python mask_tables.py readings ROOT --chosen gbmr4=A hp=A > READINGS.tsv
 
 ROOT is the table that `readings` wrote, or the folder of the searches: one folder per alphabet
-(hp, gbmr4), each with the folders A, B, C and D. An option passes when every group of every query
+(gbmr4, hp), each with the folders A, B, C and D. An option passes when every group of every query
 kind and cutoff reads at most 1.25, on every database given.
 """
 
@@ -22,7 +22,8 @@ from found_over_expected import CUTOFFS, GROUPS
 OPTIONS = "ABCD"
 LIMIT = 1.25
 AGREE = 0.05
-ALPHABETS = ("hp", "gbmr4")
+# Olga's fixed order: 4 to 8 letters before 2 to 3.
+ALPHABETS = ("gbmr4", "hp")
 READINGS = ("alphabet", "option", "database", "query_kind", "cutoff", "group", "queries",
             "pairs", "expected", "found_over_expected", "chosen")  # fmt: skip
 # (database, query kind, file, class) in the order of the tables.
@@ -204,16 +205,19 @@ def options(table):
         for o, answer in zip("BCD", answers):
             moved[o] += answer == "yes"
             if o not in highest or r[o][3] > highest[o][0]:
-                highest[o] = r[o][3], key
+                highest[o] = r[o][3], [key]
+            elif r[o][3] == highest[o][0]:
+                highest[o][1].append(key)
         rows.append((*key[:3], f"{key[3]:g}", key[4], r["A"][0], *(r[o][1] for o in OPTIONS),
                      *(f"{r[o][3]:.2f}" for o in OPTIONS), ", ".join(answers)))  # fmt: skip
     yield from markdown(header, rows)
     yield ""
     for o in "BCD":
-        ratio, (alphabet, database, kind, cutoff, group) = highest[o]
+        ratio, where = highest[o]
+        named = "; ".join(f"{a}, {d}, {k}, E ≤ {c:g}, {g}" for a, d, k, c, g in where)
         yield (
             f"{o}: {moved[o]} of {len(rows)} rows moved closer to 1; the highest reading after is "
-            f"{ratio:.2f} ({alphabet}, {database}, {kind}, E ≤ {cutoff:g}, {group})."
+            f"{ratio:.2f} ({named})."
         )
 
 

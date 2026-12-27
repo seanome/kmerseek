@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No default changes after a test of `--seg-mask` with `--pr-same-from region-scaled` for hp_lehninger2 (k=15) and gbmr4 (k=10): with the mask, pairs of two membrane proteins with no shared annotation under hp_lehninger2 still come up 1.5 times as often as their E-values promise at E <= 10 (2.1 times without it). [The measurements](docs/evalue_check/mask_before_rule_results.md).
+- No default changes after a test of `--seg-mask` with `--pr-same-from region-scaled` for gbmr4 (k=10) and hp_lehninger2 (k=15): with the mask, pairs of two membrane proteins with no shared annotation under hp_lehninger2 still come up 1.5 times as often as their E-values promise at E <= 10 (2.1 times without it). [The measurements](docs/evalue_check/mask_before_rule_results.md).
 
 ## 0.6.1
 
