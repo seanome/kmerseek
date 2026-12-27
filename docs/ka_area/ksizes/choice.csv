@@ -1,4 +1,5 @@
 alphabet,groups,residues_above_1.25,score_length_above_1.25,score_length_closer,score_length_further,score_length_lifted_above_1.25,rule_picks,default
+protein20.k6,45,2,2,5,7,0,residues,score-length
 hp_kyte_doolittle2.k18,45,0,0,25,14,0,score-length,score-length
 hp_kyte_doolittle2.k20,45,0,0,26,17,0,score-length,score-length
 hp_lehninger2.k19,45,1,2,25,16,1,residues,residues
@@ -11,4 +12,3 @@ hp_thomas_dill2.k18,45,0,0,25,15,0,score-length,score-length
 hp_thomas_dill2.k21,45,0,0,20,21,0,residues,score-length
 hp_thomas_dill_no_c2.k18,45,0,0,24,17,0,score-length,score-length
 hp_thomas_dill_no_c2.k21,45,0,0,22,20,0,score-length,score-length
-protein20.k6,45,2,2,5,7,0,residues,score-length

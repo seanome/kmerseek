@@ -227,3 +227,25 @@ def test_area_tables_writes_nothing_when_a_run_does_not_fit(tmp_path):
         run = make_area_tables(tmp_path / name, tmp_path / f"{name}_out")
         assert (run.returncode, run.stderr.strip()) == (1, message)
         assert not (tmp_path / f"{name}_out").exists()
+
+
+def test_alphabets_are_in_one_order():
+    names = [a for group in at.ALPHABET_GROUPS for a in group]
+    source = (HERE.parents[1] / "src/rust/alphabets.rs").read_text()
+    assert len(set(names)) == len(names) == 24
+    assert [a for a in names if f'"{a}"' not in source] == []
+    given = ["hp_thomas_dill2", "hp_lehninger2.k23", "gbmr4", "hp_lehninger2.k19", "protein20"]
+    assert sorted(given, key=at.alphabet_rank) == [
+        "protein20", "gbmr4", "hp_lehninger2.k19", "hp_lehninger2.k23", "hp_thomas_dill2",
+    ]  # fmt: skip
+    with pytest.raises(SystemExit, match="hp_new2 is not in ALPHABET_GROUPS"):
+        at.alphabet_rank("hp_new2")
+
+
+@pytest.mark.parametrize("path", sorted((HERE.parents[1] / "docs/ka_area").rglob("*.csv")), ids=lambda p: "/".join(p.parts[-2:]))
+def test_committed_tables_are_in_that_order(path):
+    if path.name == "bcl2_places.csv":
+        return  # one alphabet, not named in the table
+    with open(path, newline="") as f:
+        names = [row[0] for row in csv.reader(f)][1:]
+    assert names and names == sorted(names, key=at.alphabet_rank)

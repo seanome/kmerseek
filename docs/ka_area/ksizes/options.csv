@@ -1,4 +1,274 @@
 alphabet,option,database,query_kind,cutoff,group,queries,pairs,found_over_expected,chosen
+protein20.k6,residues,ecoli,shuffled E. coli,10.0,pooled,551,753,0.1367,no
+protein20.k6,residues,ecoli,shuffled E. coli,10.0,under 150,119,52,0.0437,no
+protein20.k6,residues,ecoli,shuffled E. coli,10.0,150 to 299,199,207,0.1040,no
+protein20.k6,residues,ecoli,shuffled E. coli,10.0,300 to 499,168,308,0.1833,no
+protein20.k6,residues,ecoli,shuffled E. coli,10.0,500 and more,65,186,0.2862,no
+protein20.k6,residues,ecoli,shuffled E. coli,1.0,pooled,551,446,0.8094,no
+protein20.k6,residues,ecoli,shuffled E. coli,1.0,under 150,119,52,0.4370,no
+protein20.k6,residues,ecoli,shuffled E. coli,1.0,150 to 299,199,178,0.8945,no
+protein20.k6,residues,ecoli,shuffled E. coli,1.0,300 to 499,168,185,1.1012,no
+protein20.k6,residues,ecoli,shuffled E. coli,1.0,500 and more,65,31,0.4769,no
+protein20.k6,residues,ecoli,shuffled E. coli,0.1,pooled,551,20,0.3630,no
+protein20.k6,residues,ecoli,shuffled E. coli,0.1,under 150,119,7,0.5882,no
+protein20.k6,residues,ecoli,shuffled E. coli,0.1,150 to 299,199,7,0.3518,no
+protein20.k6,residues,ecoli,shuffled E. coli,0.1,300 to 499,168,5,0.2976,no
+protein20.k6,residues,ecoli,shuffled E. coli,0.1,500 and more,65,1,0.1538,no
+protein20.k6,residues,ecoli,shuffled yeast,10.0,pooled,759,1126,0.1484,no
+protein20.k6,residues,ecoli,shuffled yeast,10.0,under 150,119,30,0.0252,no
+protein20.k6,residues,ecoli,shuffled yeast,10.0,150 to 299,152,106,0.0697,no
+protein20.k6,residues,ecoli,shuffled yeast,10.0,300 to 499,195,241,0.1236,no
+protein20.k6,residues,ecoli,shuffled yeast,10.0,500 and more,293,749,0.2556,no
+protein20.k6,residues,ecoli,shuffled yeast,1.0,pooled,759,543,0.7154,no
+protein20.k6,residues,ecoli,shuffled yeast,1.0,under 150,119,30,0.2521,no
+protein20.k6,residues,ecoli,shuffled yeast,1.0,150 to 299,152,98,0.6447,no
+protein20.k6,residues,ecoli,shuffled yeast,1.0,300 to 499,195,202,1.0359,no
+protein20.k6,residues,ecoli,shuffled yeast,1.0,500 and more,293,213,0.7270,no
+protein20.k6,residues,ecoli,shuffled yeast,0.1,pooled,759,25,0.3294,no
+protein20.k6,residues,ecoli,shuffled yeast,0.1,under 150,119,3,0.2521,no
+protein20.k6,residues,ecoli,shuffled yeast,0.1,150 to 299,152,4,0.2632,no
+protein20.k6,residues,ecoli,shuffled yeast,0.1,300 to 499,195,16,0.8205,no
+protein20.k6,residues,ecoli,shuffled yeast,0.1,500 and more,293,2,0.0683,no
+protein20.k6,residues,ecoli,random on random,10.0,pooled,551,684,0.1241,no
+protein20.k6,residues,ecoli,random on random,10.0,under 150,119,46,0.0387,no
+protein20.k6,residues,ecoli,random on random,10.0,150 to 299,199,192,0.0965,no
+protein20.k6,residues,ecoli,random on random,10.0,300 to 499,168,257,0.1530,no
+protein20.k6,residues,ecoli,random on random,10.0,500 and more,65,189,0.2908,no
+protein20.k6,residues,ecoli,random on random,1.0,pooled,551,569,1.0327,no
+protein20.k6,residues,ecoli,random on random,1.0,under 150,119,46,0.3866,no
+protein20.k6,residues,ecoli,random on random,1.0,150 to 299,199,187,0.9397,no
+protein20.k6,residues,ecoli,random on random,1.0,300 to 499,168,238,1.4167,no
+protein20.k6,residues,ecoli,random on random,1.0,500 and more,65,98,1.5077,no
+protein20.k6,residues,ecoli,random on random,0.1,pooled,551,41,0.7441,no
+protein20.k6,residues,ecoli,random on random,0.1,under 150,119,13,1.0924,no
+protein20.k6,residues,ecoli,random on random,0.1,150 to 299,199,16,0.8040,no
+protein20.k6,residues,ecoli,random on random,0.1,300 to 499,168,11,0.6548,no
+protein20.k6,residues,ecoli,random on random,0.1,500 and more,65,1,0.1538,no
+protein20.k6,residues,ecoli,reversed yeast,10.0,pooled,759,1293,0.1704,no
+protein20.k6,residues,ecoli,reversed yeast,10.0,under 150,119,50,0.0420,no
+protein20.k6,residues,ecoli,reversed yeast,10.0,150 to 299,152,137,0.0901,no
+protein20.k6,residues,ecoli,reversed yeast,10.0,300 to 499,195,313,0.1605,no
+protein20.k6,residues,ecoli,reversed yeast,10.0,500 and more,293,793,0.2706,no
+protein20.k6,residues,ecoli,reversed yeast,1.0,pooled,759,635,0.8366,no
+protein20.k6,residues,ecoli,reversed yeast,1.0,under 150,119,47,0.3950,no
+protein20.k6,residues,ecoli,reversed yeast,1.0,150 to 299,152,130,0.8553,no
+protein20.k6,residues,ecoli,reversed yeast,1.0,300 to 499,195,247,1.2667,no
+protein20.k6,residues,ecoli,reversed yeast,1.0,500 and more,293,211,0.7201,no
+protein20.k6,residues,ecoli,reversed yeast,0.1,pooled,759,38,0.5007,no
+protein20.k6,residues,ecoli,reversed yeast,0.1,under 150,119,5,0.4202,no
+protein20.k6,residues,ecoli,reversed yeast,0.1,150 to 299,152,9,0.5921,no
+protein20.k6,residues,ecoli,reversed yeast,0.1,300 to 499,195,16,0.8205,no
+protein20.k6,residues,ecoli,reversed yeast,0.1,500 and more,293,8,0.2730,no
+protein20.k6,residues,ecoli,real unannotated,10.0,pooled,759,1311,0.1738,no
+protein20.k6,residues,ecoli,real unannotated,10.0,under 150,119,35,0.0294,no
+protein20.k6,residues,ecoli,real unannotated,10.0,150 to 299,152,157,0.1038,no
+protein20.k6,residues,ecoli,real unannotated,10.0,300 to 499,195,258,0.1330,no
+protein20.k6,residues,ecoli,real unannotated,10.0,500 and more,293,861,0.2966,no
+protein20.k6,residues,ecoli,real unannotated,1.0,pooled,759,635,0.8416,no
+protein20.k6,residues,ecoli,real unannotated,1.0,under 150,119,34,0.2859,no
+protein20.k6,residues,ecoli,real unannotated,1.0,150 to 299,152,146,0.9650,no
+protein20.k6,residues,ecoli,real unannotated,1.0,300 to 499,195,205,1.0571,no
+protein20.k6,residues,ecoli,real unannotated,1.0,500 and more,293,250,0.8611,no
+protein20.k6,residues,ecoli,real unannotated,0.1,pooled,759,30,0.3976,no
+protein20.k6,residues,ecoli,real unannotated,0.1,under 150,119,3,0.2523,no
+protein20.k6,residues,ecoli,real unannotated,0.1,150 to 299,152,8,0.5288,no
+protein20.k6,residues,ecoli,real unannotated,0.1,300 to 499,195,12,0.6188,no
+protein20.k6,residues,ecoli,real unannotated,0.1,500 and more,293,7,0.2411,no
+protein20.k6,residues,yeast,shuffled E. coli,10.0,pooled,551,523,0.0949,no
+protein20.k6,residues,yeast,shuffled E. coli,10.0,under 150,119,62,0.0521,no
+protein20.k6,residues,yeast,shuffled E. coli,10.0,150 to 299,199,274,0.1377,no
+protein20.k6,residues,yeast,shuffled E. coli,10.0,300 to 499,168,174,0.1036,no
+protein20.k6,residues,yeast,shuffled E. coli,10.0,500 and more,65,13,0.0200,no
+protein20.k6,residues,yeast,shuffled E. coli,1.0,pooled,551,5,0.0091,no
+protein20.k6,residues,yeast,shuffled E. coli,1.0,under 150,119,3,0.0252,no
+protein20.k6,residues,yeast,shuffled E. coli,1.0,150 to 299,199,2,0.0101,no
+protein20.k6,residues,yeast,shuffled E. coli,1.0,300 to 499,168,0,0.0000,no
+protein20.k6,residues,yeast,shuffled E. coli,1.0,500 and more,65,0,0.0000,no
+protein20.k6,residues,yeast,shuffled E. coli,0.1,pooled,551,0,0.0000,no
+protein20.k6,residues,yeast,shuffled E. coli,0.1,under 150,119,0,0.0000,no
+protein20.k6,residues,yeast,shuffled E. coli,0.1,150 to 299,199,0,0.0000,no
+protein20.k6,residues,yeast,shuffled E. coli,0.1,300 to 499,168,0,0.0000,no
+protein20.k6,residues,yeast,shuffled E. coli,0.1,500 and more,65,0,0.0000,no
+protein20.k6,residues,yeast,random on random,10.0,pooled,551,1079,0.1958,no
+protein20.k6,residues,yeast,random on random,10.0,under 150,119,56,0.0471,no
+protein20.k6,residues,yeast,random on random,10.0,150 to 299,199,307,0.1543,no
+protein20.k6,residues,yeast,random on random,10.0,300 to 499,168,410,0.2440,no
+protein20.k6,residues,yeast,random on random,10.0,500 and more,65,306,0.4708,no
+protein20.k6,residues,yeast,random on random,1.0,pooled,551,869,1.5771,no
+protein20.k6,residues,yeast,random on random,1.0,under 150,119,56,0.4706,no
+protein20.k6,residues,yeast,random on random,1.0,150 to 299,199,286,1.4372,no
+protein20.k6,residues,yeast,random on random,1.0,300 to 499,168,375,2.2321,no
+protein20.k6,residues,yeast,random on random,1.0,500 and more,65,152,2.3385,no
+protein20.k6,residues,yeast,random on random,0.1,pooled,551,40,0.7260,no
+protein20.k6,residues,yeast,random on random,0.1,under 150,119,11,0.9244,no
+protein20.k6,residues,yeast,random on random,0.1,150 to 299,199,14,0.7035,no
+protein20.k6,residues,yeast,random on random,0.1,300 to 499,168,14,0.8333,no
+protein20.k6,residues,yeast,random on random,0.1,500 and more,65,1,0.1538,no
+protein20.k6,residues,yeast,reversed E. coli,10.0,pooled,551,600,0.1089,no
+protein20.k6,residues,yeast,reversed E. coli,10.0,under 150,119,82,0.0689,no
+protein20.k6,residues,yeast,reversed E. coli,10.0,150 to 299,199,322,0.1618,no
+protein20.k6,residues,yeast,reversed E. coli,10.0,300 to 499,168,177,0.1054,no
+protein20.k6,residues,yeast,reversed E. coli,10.0,500 and more,65,19,0.0292,no
+protein20.k6,residues,yeast,reversed E. coli,1.0,pooled,551,3,0.0054,no
+protein20.k6,residues,yeast,reversed E. coli,1.0,under 150,119,2,0.0168,no
+protein20.k6,residues,yeast,reversed E. coli,1.0,150 to 299,199,1,0.0050,no
+protein20.k6,residues,yeast,reversed E. coli,1.0,300 to 499,168,0,0.0000,no
+protein20.k6,residues,yeast,reversed E. coli,1.0,500 and more,65,0,0.0000,no
+protein20.k6,residues,yeast,reversed E. coli,0.1,pooled,551,0,0.0000,no
+protein20.k6,residues,yeast,reversed E. coli,0.1,under 150,119,0,0.0000,no
+protein20.k6,residues,yeast,reversed E. coli,0.1,150 to 299,199,0,0.0000,no
+protein20.k6,residues,yeast,reversed E. coli,0.1,300 to 499,168,0,0.0000,no
+protein20.k6,residues,yeast,reversed E. coli,0.1,500 and more,65,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,10.0,pooled,551,590,0.1078,no
+protein20.k6,residues,yeast,real unannotated,10.0,under 150,119,77,0.0648,no
+protein20.k6,residues,yeast,real unannotated,10.0,150 to 299,199,324,0.1639,no
+protein20.k6,residues,yeast,real unannotated,10.0,300 to 499,168,156,0.0937,no
+protein20.k6,residues,yeast,real unannotated,10.0,500 and more,65,33,0.0513,no
+protein20.k6,residues,yeast,real unannotated,1.0,pooled,551,3,0.0055,no
+protein20.k6,residues,yeast,real unannotated,1.0,under 150,119,2,0.0168,no
+protein20.k6,residues,yeast,real unannotated,1.0,150 to 299,199,1,0.0051,no
+protein20.k6,residues,yeast,real unannotated,1.0,300 to 499,168,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,1.0,500 and more,65,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,0.1,pooled,551,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,0.1,under 150,119,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,0.1,150 to 299,199,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,0.1,300 to 499,168,0,0.0000,no
+protein20.k6,residues,yeast,real unannotated,0.1,500 and more,65,0,0.0000,no
+protein20.k6,score-length,ecoli,shuffled E. coli,10.0,pooled,551,753,0.1367,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,10.0,under 150,119,52,0.0437,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,10.0,150 to 299,199,207,0.1040,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,10.0,300 to 499,168,308,0.1833,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,10.0,500 and more,65,186,0.2862,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,1.0,pooled,551,433,0.7858,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,1.0,under 150,119,52,0.4370,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,1.0,150 to 299,199,178,0.8945,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,1.0,300 to 499,168,177,1.0536,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,1.0,500 and more,65,26,0.4000,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,0.1,pooled,551,20,0.3630,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,0.1,under 150,119,7,0.5882,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,0.1,150 to 299,199,7,0.3518,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,0.1,300 to 499,168,5,0.2976,yes
+protein20.k6,score-length,ecoli,shuffled E. coli,0.1,500 and more,65,1,0.1538,yes
+protein20.k6,score-length,ecoli,shuffled yeast,10.0,pooled,759,1124,0.1481,yes
+protein20.k6,score-length,ecoli,shuffled yeast,10.0,under 150,119,30,0.0252,yes
+protein20.k6,score-length,ecoli,shuffled yeast,10.0,150 to 299,152,106,0.0697,yes
+protein20.k6,score-length,ecoli,shuffled yeast,10.0,300 to 499,195,241,0.1236,yes
+protein20.k6,score-length,ecoli,shuffled yeast,10.0,500 and more,293,747,0.2549,yes
+protein20.k6,score-length,ecoli,shuffled yeast,1.0,pooled,759,528,0.6957,yes
+protein20.k6,score-length,ecoli,shuffled yeast,1.0,under 150,119,30,0.2521,yes
+protein20.k6,score-length,ecoli,shuffled yeast,1.0,150 to 299,152,98,0.6447,yes
+protein20.k6,score-length,ecoli,shuffled yeast,1.0,300 to 499,195,200,1.0256,yes
+protein20.k6,score-length,ecoli,shuffled yeast,1.0,500 and more,293,200,0.6826,yes
+protein20.k6,score-length,ecoli,shuffled yeast,0.1,pooled,759,26,0.3426,yes
+protein20.k6,score-length,ecoli,shuffled yeast,0.1,under 150,119,4,0.3361,yes
+protein20.k6,score-length,ecoli,shuffled yeast,0.1,150 to 299,152,4,0.2632,yes
+protein20.k6,score-length,ecoli,shuffled yeast,0.1,300 to 499,195,16,0.8205,yes
+protein20.k6,score-length,ecoli,shuffled yeast,0.1,500 and more,293,2,0.0683,yes
+protein20.k6,score-length,ecoli,random on random,10.0,pooled,551,684,0.1241,yes
+protein20.k6,score-length,ecoli,random on random,10.0,under 150,119,46,0.0387,yes
+protein20.k6,score-length,ecoli,random on random,10.0,150 to 299,199,192,0.0965,yes
+protein20.k6,score-length,ecoli,random on random,10.0,300 to 499,168,257,0.1530,yes
+protein20.k6,score-length,ecoli,random on random,10.0,500 and more,65,189,0.2908,yes
+protein20.k6,score-length,ecoli,random on random,1.0,pooled,551,569,1.0327,yes
+protein20.k6,score-length,ecoli,random on random,1.0,under 150,119,46,0.3866,yes
+protein20.k6,score-length,ecoli,random on random,1.0,150 to 299,199,187,0.9397,yes
+protein20.k6,score-length,ecoli,random on random,1.0,300 to 499,168,238,1.4167,yes
+protein20.k6,score-length,ecoli,random on random,1.0,500 and more,65,98,1.5077,yes
+protein20.k6,score-length,ecoli,random on random,0.1,pooled,551,42,0.7623,yes
+protein20.k6,score-length,ecoli,random on random,0.1,under 150,119,14,1.1765,yes
+protein20.k6,score-length,ecoli,random on random,0.1,150 to 299,199,16,0.8040,yes
+protein20.k6,score-length,ecoli,random on random,0.1,300 to 499,168,11,0.6548,yes
+protein20.k6,score-length,ecoli,random on random,0.1,500 and more,65,1,0.1538,yes
+protein20.k6,score-length,ecoli,reversed yeast,10.0,pooled,759,1293,0.1704,yes
+protein20.k6,score-length,ecoli,reversed yeast,10.0,under 150,119,50,0.0420,yes
+protein20.k6,score-length,ecoli,reversed yeast,10.0,150 to 299,152,137,0.0901,yes
+protein20.k6,score-length,ecoli,reversed yeast,10.0,300 to 499,195,313,0.1605,yes
+protein20.k6,score-length,ecoli,reversed yeast,10.0,500 and more,293,793,0.2706,yes
+protein20.k6,score-length,ecoli,reversed yeast,1.0,pooled,759,624,0.8221,yes
+protein20.k6,score-length,ecoli,reversed yeast,1.0,under 150,119,47,0.3950,yes
+protein20.k6,score-length,ecoli,reversed yeast,1.0,150 to 299,152,130,0.8553,yes
+protein20.k6,score-length,ecoli,reversed yeast,1.0,300 to 499,195,243,1.2462,yes
+protein20.k6,score-length,ecoli,reversed yeast,1.0,500 and more,293,204,0.6962,yes
+protein20.k6,score-length,ecoli,reversed yeast,0.1,pooled,759,39,0.5138,yes
+protein20.k6,score-length,ecoli,reversed yeast,0.1,under 150,119,6,0.5042,yes
+protein20.k6,score-length,ecoli,reversed yeast,0.1,150 to 299,152,9,0.5921,yes
+protein20.k6,score-length,ecoli,reversed yeast,0.1,300 to 499,195,16,0.8205,yes
+protein20.k6,score-length,ecoli,reversed yeast,0.1,500 and more,293,8,0.2730,yes
+protein20.k6,score-length,ecoli,real unannotated,10.0,pooled,759,1308,0.1734,yes
+protein20.k6,score-length,ecoli,real unannotated,10.0,under 150,119,35,0.0294,yes
+protein20.k6,score-length,ecoli,real unannotated,10.0,150 to 299,152,157,0.1038,yes
+protein20.k6,score-length,ecoli,real unannotated,10.0,300 to 499,195,258,0.1330,yes
+protein20.k6,score-length,ecoli,real unannotated,10.0,500 and more,293,858,0.2955,yes
+protein20.k6,score-length,ecoli,real unannotated,1.0,pooled,759,628,0.8324,yes
+protein20.k6,score-length,ecoli,real unannotated,1.0,under 150,119,35,0.2943,yes
+protein20.k6,score-length,ecoli,real unannotated,1.0,150 to 299,152,146,0.9650,yes
+protein20.k6,score-length,ecoli,real unannotated,1.0,300 to 499,195,204,1.0520,yes
+protein20.k6,score-length,ecoli,real unannotated,1.0,500 and more,293,243,0.8370,yes
+protein20.k6,score-length,ecoli,real unannotated,0.1,pooled,759,31,0.4109,yes
+protein20.k6,score-length,ecoli,real unannotated,0.1,under 150,119,4,0.3364,yes
+protein20.k6,score-length,ecoli,real unannotated,0.1,150 to 299,152,8,0.5288,yes
+protein20.k6,score-length,ecoli,real unannotated,0.1,300 to 499,195,12,0.6188,yes
+protein20.k6,score-length,ecoli,real unannotated,0.1,500 and more,293,7,0.2411,yes
+protein20.k6,score-length,yeast,shuffled E. coli,10.0,pooled,551,519,0.0942,yes
+protein20.k6,score-length,yeast,shuffled E. coli,10.0,under 150,119,62,0.0521,yes
+protein20.k6,score-length,yeast,shuffled E. coli,10.0,150 to 299,199,274,0.1377,yes
+protein20.k6,score-length,yeast,shuffled E. coli,10.0,300 to 499,168,170,0.1012,yes
+protein20.k6,score-length,yeast,shuffled E. coli,10.0,500 and more,65,13,0.0200,yes
+protein20.k6,score-length,yeast,shuffled E. coli,1.0,pooled,551,9,0.0163,yes
+protein20.k6,score-length,yeast,shuffled E. coli,1.0,under 150,119,7,0.0588,yes
+protein20.k6,score-length,yeast,shuffled E. coli,1.0,150 to 299,199,2,0.0101,yes
+protein20.k6,score-length,yeast,shuffled E. coli,1.0,300 to 499,168,0,0.0000,yes
+protein20.k6,score-length,yeast,shuffled E. coli,1.0,500 and more,65,0,0.0000,yes
+protein20.k6,score-length,yeast,shuffled E. coli,0.1,pooled,551,0,0.0000,yes
+protein20.k6,score-length,yeast,shuffled E. coli,0.1,under 150,119,0,0.0000,yes
+protein20.k6,score-length,yeast,shuffled E. coli,0.1,150 to 299,199,0,0.0000,yes
+protein20.k6,score-length,yeast,shuffled E. coli,0.1,300 to 499,168,0,0.0000,yes
+protein20.k6,score-length,yeast,shuffled E. coli,0.1,500 and more,65,0,0.0000,yes
+protein20.k6,score-length,yeast,random on random,10.0,pooled,551,1079,0.1958,yes
+protein20.k6,score-length,yeast,random on random,10.0,under 150,119,56,0.0471,yes
+protein20.k6,score-length,yeast,random on random,10.0,150 to 299,199,307,0.1543,yes
+protein20.k6,score-length,yeast,random on random,10.0,300 to 499,168,410,0.2440,yes
+protein20.k6,score-length,yeast,random on random,10.0,500 and more,65,306,0.4708,yes
+protein20.k6,score-length,yeast,random on random,1.0,pooled,551,869,1.5771,yes
+protein20.k6,score-length,yeast,random on random,1.0,under 150,119,56,0.4706,yes
+protein20.k6,score-length,yeast,random on random,1.0,150 to 299,199,286,1.4372,yes
+protein20.k6,score-length,yeast,random on random,1.0,300 to 499,168,375,2.2321,yes
+protein20.k6,score-length,yeast,random on random,1.0,500 and more,65,152,2.3385,yes
+protein20.k6,score-length,yeast,random on random,0.1,pooled,551,40,0.7260,yes
+protein20.k6,score-length,yeast,random on random,0.1,under 150,119,11,0.9244,yes
+protein20.k6,score-length,yeast,random on random,0.1,150 to 299,199,14,0.7035,yes
+protein20.k6,score-length,yeast,random on random,0.1,300 to 499,168,14,0.8333,yes
+protein20.k6,score-length,yeast,random on random,0.1,500 and more,65,1,0.1538,yes
+protein20.k6,score-length,yeast,reversed E. coli,10.0,pooled,551,599,0.1087,yes
+protein20.k6,score-length,yeast,reversed E. coli,10.0,under 150,119,83,0.0697,yes
+protein20.k6,score-length,yeast,reversed E. coli,10.0,150 to 299,199,322,0.1618,yes
+protein20.k6,score-length,yeast,reversed E. coli,10.0,300 to 499,168,175,0.1042,yes
+protein20.k6,score-length,yeast,reversed E. coli,10.0,500 and more,65,19,0.0292,yes
+protein20.k6,score-length,yeast,reversed E. coli,1.0,pooled,551,4,0.0073,yes
+protein20.k6,score-length,yeast,reversed E. coli,1.0,under 150,119,3,0.0252,yes
+protein20.k6,score-length,yeast,reversed E. coli,1.0,150 to 299,199,1,0.0050,yes
+protein20.k6,score-length,yeast,reversed E. coli,1.0,300 to 499,168,0,0.0000,yes
+protein20.k6,score-length,yeast,reversed E. coli,1.0,500 and more,65,0,0.0000,yes
+protein20.k6,score-length,yeast,reversed E. coli,0.1,pooled,551,0,0.0000,yes
+protein20.k6,score-length,yeast,reversed E. coli,0.1,under 150,119,0,0.0000,yes
+protein20.k6,score-length,yeast,reversed E. coli,0.1,150 to 299,199,0,0.0000,yes
+protein20.k6,score-length,yeast,reversed E. coli,0.1,300 to 499,168,0,0.0000,yes
+protein20.k6,score-length,yeast,reversed E. coli,0.1,500 and more,65,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,10.0,pooled,551,591,0.1080,yes
+protein20.k6,score-length,yeast,real unannotated,10.0,under 150,119,77,0.0648,yes
+protein20.k6,score-length,yeast,real unannotated,10.0,150 to 299,199,325,0.1644,yes
+protein20.k6,score-length,yeast,real unannotated,10.0,300 to 499,168,156,0.0937,yes
+protein20.k6,score-length,yeast,real unannotated,10.0,500 and more,65,33,0.0513,yes
+protein20.k6,score-length,yeast,real unannotated,1.0,pooled,551,4,0.0073,yes
+protein20.k6,score-length,yeast,real unannotated,1.0,under 150,119,3,0.0252,yes
+protein20.k6,score-length,yeast,real unannotated,1.0,150 to 299,199,1,0.0051,yes
+protein20.k6,score-length,yeast,real unannotated,1.0,300 to 499,168,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,1.0,500 and more,65,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,0.1,pooled,551,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,0.1,under 150,119,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,0.1,150 to 299,199,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,0.1,300 to 499,168,0,0.0000,yes
+protein20.k6,score-length,yeast,real unannotated,0.1,500 and more,65,0,0.0000,yes
 hp_kyte_doolittle2.k18,residues,ecoli,shuffled E. coli,10.0,pooled,551,3633,0.6593,no
 hp_kyte_doolittle2.k18,residues,ecoli,shuffled E. coli,10.0,under 150,119,489,0.4109,no
 hp_kyte_doolittle2.k18,residues,ecoli,shuffled E. coli,10.0,150 to 299,199,1342,0.6744,no
@@ -3239,273 +3509,3 @@ hp_thomas_dill_no_c2.k21,score-length,yeast,real unannotated,0.1,under 150,119,1
 hp_thomas_dill_no_c2.k21,score-length,yeast,real unannotated,0.1,150 to 299,199,20,1.0119,yes
 hp_thomas_dill_no_c2.k21,score-length,yeast,real unannotated,0.1,300 to 499,168,6,0.3603,yes
 hp_thomas_dill_no_c2.k21,score-length,yeast,real unannotated,0.1,500 and more,65,5,0.7765,yes
-protein20.k6,residues,ecoli,shuffled E. coli,10.0,pooled,551,753,0.1367,no
-protein20.k6,residues,ecoli,shuffled E. coli,10.0,under 150,119,52,0.0437,no
-protein20.k6,residues,ecoli,shuffled E. coli,10.0,150 to 299,199,207,0.1040,no
-protein20.k6,residues,ecoli,shuffled E. coli,10.0,300 to 499,168,308,0.1833,no
-protein20.k6,residues,ecoli,shuffled E. coli,10.0,500 and more,65,186,0.2862,no
-protein20.k6,residues,ecoli,shuffled E. coli,1.0,pooled,551,446,0.8094,no
-protein20.k6,residues,ecoli,shuffled E. coli,1.0,under 150,119,52,0.4370,no
-protein20.k6,residues,ecoli,shuffled E. coli,1.0,150 to 299,199,178,0.8945,no
-protein20.k6,residues,ecoli,shuffled E. coli,1.0,300 to 499,168,185,1.1012,no
-protein20.k6,residues,ecoli,shuffled E. coli,1.0,500 and more,65,31,0.4769,no
-protein20.k6,residues,ecoli,shuffled E. coli,0.1,pooled,551,20,0.3630,no
-protein20.k6,residues,ecoli,shuffled E. coli,0.1,under 150,119,7,0.5882,no
-protein20.k6,residues,ecoli,shuffled E. coli,0.1,150 to 299,199,7,0.3518,no
-protein20.k6,residues,ecoli,shuffled E. coli,0.1,300 to 499,168,5,0.2976,no
-protein20.k6,residues,ecoli,shuffled E. coli,0.1,500 and more,65,1,0.1538,no
-protein20.k6,residues,ecoli,shuffled yeast,10.0,pooled,759,1126,0.1484,no
-protein20.k6,residues,ecoli,shuffled yeast,10.0,under 150,119,30,0.0252,no
-protein20.k6,residues,ecoli,shuffled yeast,10.0,150 to 299,152,106,0.0697,no
-protein20.k6,residues,ecoli,shuffled yeast,10.0,300 to 499,195,241,0.1236,no
-protein20.k6,residues,ecoli,shuffled yeast,10.0,500 and more,293,749,0.2556,no
-protein20.k6,residues,ecoli,shuffled yeast,1.0,pooled,759,543,0.7154,no
-protein20.k6,residues,ecoli,shuffled yeast,1.0,under 150,119,30,0.2521,no
-protein20.k6,residues,ecoli,shuffled yeast,1.0,150 to 299,152,98,0.6447,no
-protein20.k6,residues,ecoli,shuffled yeast,1.0,300 to 499,195,202,1.0359,no
-protein20.k6,residues,ecoli,shuffled yeast,1.0,500 and more,293,213,0.7270,no
-protein20.k6,residues,ecoli,shuffled yeast,0.1,pooled,759,25,0.3294,no
-protein20.k6,residues,ecoli,shuffled yeast,0.1,under 150,119,3,0.2521,no
-protein20.k6,residues,ecoli,shuffled yeast,0.1,150 to 299,152,4,0.2632,no
-protein20.k6,residues,ecoli,shuffled yeast,0.1,300 to 499,195,16,0.8205,no
-protein20.k6,residues,ecoli,shuffled yeast,0.1,500 and more,293,2,0.0683,no
-protein20.k6,residues,ecoli,random on random,10.0,pooled,551,684,0.1241,no
-protein20.k6,residues,ecoli,random on random,10.0,under 150,119,46,0.0387,no
-protein20.k6,residues,ecoli,random on random,10.0,150 to 299,199,192,0.0965,no
-protein20.k6,residues,ecoli,random on random,10.0,300 to 499,168,257,0.1530,no
-protein20.k6,residues,ecoli,random on random,10.0,500 and more,65,189,0.2908,no
-protein20.k6,residues,ecoli,random on random,1.0,pooled,551,569,1.0327,no
-protein20.k6,residues,ecoli,random on random,1.0,under 150,119,46,0.3866,no
-protein20.k6,residues,ecoli,random on random,1.0,150 to 299,199,187,0.9397,no
-protein20.k6,residues,ecoli,random on random,1.0,300 to 499,168,238,1.4167,no
-protein20.k6,residues,ecoli,random on random,1.0,500 and more,65,98,1.5077,no
-protein20.k6,residues,ecoli,random on random,0.1,pooled,551,41,0.7441,no
-protein20.k6,residues,ecoli,random on random,0.1,under 150,119,13,1.0924,no
-protein20.k6,residues,ecoli,random on random,0.1,150 to 299,199,16,0.8040,no
-protein20.k6,residues,ecoli,random on random,0.1,300 to 499,168,11,0.6548,no
-protein20.k6,residues,ecoli,random on random,0.1,500 and more,65,1,0.1538,no
-protein20.k6,residues,ecoli,reversed yeast,10.0,pooled,759,1293,0.1704,no
-protein20.k6,residues,ecoli,reversed yeast,10.0,under 150,119,50,0.0420,no
-protein20.k6,residues,ecoli,reversed yeast,10.0,150 to 299,152,137,0.0901,no
-protein20.k6,residues,ecoli,reversed yeast,10.0,300 to 499,195,313,0.1605,no
-protein20.k6,residues,ecoli,reversed yeast,10.0,500 and more,293,793,0.2706,no
-protein20.k6,residues,ecoli,reversed yeast,1.0,pooled,759,635,0.8366,no
-protein20.k6,residues,ecoli,reversed yeast,1.0,under 150,119,47,0.3950,no
-protein20.k6,residues,ecoli,reversed yeast,1.0,150 to 299,152,130,0.8553,no
-protein20.k6,residues,ecoli,reversed yeast,1.0,300 to 499,195,247,1.2667,no
-protein20.k6,residues,ecoli,reversed yeast,1.0,500 and more,293,211,0.7201,no
-protein20.k6,residues,ecoli,reversed yeast,0.1,pooled,759,38,0.5007,no
-protein20.k6,residues,ecoli,reversed yeast,0.1,under 150,119,5,0.4202,no
-protein20.k6,residues,ecoli,reversed yeast,0.1,150 to 299,152,9,0.5921,no
-protein20.k6,residues,ecoli,reversed yeast,0.1,300 to 499,195,16,0.8205,no
-protein20.k6,residues,ecoli,reversed yeast,0.1,500 and more,293,8,0.2730,no
-protein20.k6,residues,ecoli,real unannotated,10.0,pooled,759,1311,0.1738,no
-protein20.k6,residues,ecoli,real unannotated,10.0,under 150,119,35,0.0294,no
-protein20.k6,residues,ecoli,real unannotated,10.0,150 to 299,152,157,0.1038,no
-protein20.k6,residues,ecoli,real unannotated,10.0,300 to 499,195,258,0.1330,no
-protein20.k6,residues,ecoli,real unannotated,10.0,500 and more,293,861,0.2966,no
-protein20.k6,residues,ecoli,real unannotated,1.0,pooled,759,635,0.8416,no
-protein20.k6,residues,ecoli,real unannotated,1.0,under 150,119,34,0.2859,no
-protein20.k6,residues,ecoli,real unannotated,1.0,150 to 299,152,146,0.9650,no
-protein20.k6,residues,ecoli,real unannotated,1.0,300 to 499,195,205,1.0571,no
-protein20.k6,residues,ecoli,real unannotated,1.0,500 and more,293,250,0.8611,no
-protein20.k6,residues,ecoli,real unannotated,0.1,pooled,759,30,0.3976,no
-protein20.k6,residues,ecoli,real unannotated,0.1,under 150,119,3,0.2523,no
-protein20.k6,residues,ecoli,real unannotated,0.1,150 to 299,152,8,0.5288,no
-protein20.k6,residues,ecoli,real unannotated,0.1,300 to 499,195,12,0.6188,no
-protein20.k6,residues,ecoli,real unannotated,0.1,500 and more,293,7,0.2411,no
-protein20.k6,residues,yeast,shuffled E. coli,10.0,pooled,551,523,0.0949,no
-protein20.k6,residues,yeast,shuffled E. coli,10.0,under 150,119,62,0.0521,no
-protein20.k6,residues,yeast,shuffled E. coli,10.0,150 to 299,199,274,0.1377,no
-protein20.k6,residues,yeast,shuffled E. coli,10.0,300 to 499,168,174,0.1036,no
-protein20.k6,residues,yeast,shuffled E. coli,10.0,500 and more,65,13,0.0200,no
-protein20.k6,residues,yeast,shuffled E. coli,1.0,pooled,551,5,0.0091,no
-protein20.k6,residues,yeast,shuffled E. coli,1.0,under 150,119,3,0.0252,no
-protein20.k6,residues,yeast,shuffled E. coli,1.0,150 to 299,199,2,0.0101,no
-protein20.k6,residues,yeast,shuffled E. coli,1.0,300 to 499,168,0,0.0000,no
-protein20.k6,residues,yeast,shuffled E. coli,1.0,500 and more,65,0,0.0000,no
-protein20.k6,residues,yeast,shuffled E. coli,0.1,pooled,551,0,0.0000,no
-protein20.k6,residues,yeast,shuffled E. coli,0.1,under 150,119,0,0.0000,no
-protein20.k6,residues,yeast,shuffled E. coli,0.1,150 to 299,199,0,0.0000,no
-protein20.k6,residues,yeast,shuffled E. coli,0.1,300 to 499,168,0,0.0000,no
-protein20.k6,residues,yeast,shuffled E. coli,0.1,500 and more,65,0,0.0000,no
-protein20.k6,residues,yeast,random on random,10.0,pooled,551,1079,0.1958,no
-protein20.k6,residues,yeast,random on random,10.0,under 150,119,56,0.0471,no
-protein20.k6,residues,yeast,random on random,10.0,150 to 299,199,307,0.1543,no
-protein20.k6,residues,yeast,random on random,10.0,300 to 499,168,410,0.2440,no
-protein20.k6,residues,yeast,random on random,10.0,500 and more,65,306,0.4708,no
-protein20.k6,residues,yeast,random on random,1.0,pooled,551,869,1.5771,no
-protein20.k6,residues,yeast,random on random,1.0,under 150,119,56,0.4706,no
-protein20.k6,residues,yeast,random on random,1.0,150 to 299,199,286,1.4372,no
-protein20.k6,residues,yeast,random on random,1.0,300 to 499,168,375,2.2321,no
-protein20.k6,residues,yeast,random on random,1.0,500 and more,65,152,2.3385,no
-protein20.k6,residues,yeast,random on random,0.1,pooled,551,40,0.7260,no
-protein20.k6,residues,yeast,random on random,0.1,under 150,119,11,0.9244,no
-protein20.k6,residues,yeast,random on random,0.1,150 to 299,199,14,0.7035,no
-protein20.k6,residues,yeast,random on random,0.1,300 to 499,168,14,0.8333,no
-protein20.k6,residues,yeast,random on random,0.1,500 and more,65,1,0.1538,no
-protein20.k6,residues,yeast,reversed E. coli,10.0,pooled,551,600,0.1089,no
-protein20.k6,residues,yeast,reversed E. coli,10.0,under 150,119,82,0.0689,no
-protein20.k6,residues,yeast,reversed E. coli,10.0,150 to 299,199,322,0.1618,no
-protein20.k6,residues,yeast,reversed E. coli,10.0,300 to 499,168,177,0.1054,no
-protein20.k6,residues,yeast,reversed E. coli,10.0,500 and more,65,19,0.0292,no
-protein20.k6,residues,yeast,reversed E. coli,1.0,pooled,551,3,0.0054,no
-protein20.k6,residues,yeast,reversed E. coli,1.0,under 150,119,2,0.0168,no
-protein20.k6,residues,yeast,reversed E. coli,1.0,150 to 299,199,1,0.0050,no
-protein20.k6,residues,yeast,reversed E. coli,1.0,300 to 499,168,0,0.0000,no
-protein20.k6,residues,yeast,reversed E. coli,1.0,500 and more,65,0,0.0000,no
-protein20.k6,residues,yeast,reversed E. coli,0.1,pooled,551,0,0.0000,no
-protein20.k6,residues,yeast,reversed E. coli,0.1,under 150,119,0,0.0000,no
-protein20.k6,residues,yeast,reversed E. coli,0.1,150 to 299,199,0,0.0000,no
-protein20.k6,residues,yeast,reversed E. coli,0.1,300 to 499,168,0,0.0000,no
-protein20.k6,residues,yeast,reversed E. coli,0.1,500 and more,65,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,10.0,pooled,551,590,0.1078,no
-protein20.k6,residues,yeast,real unannotated,10.0,under 150,119,77,0.0648,no
-protein20.k6,residues,yeast,real unannotated,10.0,150 to 299,199,324,0.1639,no
-protein20.k6,residues,yeast,real unannotated,10.0,300 to 499,168,156,0.0937,no
-protein20.k6,residues,yeast,real unannotated,10.0,500 and more,65,33,0.0513,no
-protein20.k6,residues,yeast,real unannotated,1.0,pooled,551,3,0.0055,no
-protein20.k6,residues,yeast,real unannotated,1.0,under 150,119,2,0.0168,no
-protein20.k6,residues,yeast,real unannotated,1.0,150 to 299,199,1,0.0051,no
-protein20.k6,residues,yeast,real unannotated,1.0,300 to 499,168,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,1.0,500 and more,65,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,0.1,pooled,551,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,0.1,under 150,119,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,0.1,150 to 299,199,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,0.1,300 to 499,168,0,0.0000,no
-protein20.k6,residues,yeast,real unannotated,0.1,500 and more,65,0,0.0000,no
-protein20.k6,score-length,ecoli,shuffled E. coli,10.0,pooled,551,753,0.1367,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,10.0,under 150,119,52,0.0437,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,10.0,150 to 299,199,207,0.1040,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,10.0,300 to 499,168,308,0.1833,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,10.0,500 and more,65,186,0.2862,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,1.0,pooled,551,433,0.7858,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,1.0,under 150,119,52,0.4370,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,1.0,150 to 299,199,178,0.8945,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,1.0,300 to 499,168,177,1.0536,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,1.0,500 and more,65,26,0.4000,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,0.1,pooled,551,20,0.3630,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,0.1,under 150,119,7,0.5882,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,0.1,150 to 299,199,7,0.3518,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,0.1,300 to 499,168,5,0.2976,yes
-protein20.k6,score-length,ecoli,shuffled E. coli,0.1,500 and more,65,1,0.1538,yes
-protein20.k6,score-length,ecoli,shuffled yeast,10.0,pooled,759,1124,0.1481,yes
-protein20.k6,score-length,ecoli,shuffled yeast,10.0,under 150,119,30,0.0252,yes
-protein20.k6,score-length,ecoli,shuffled yeast,10.0,150 to 299,152,106,0.0697,yes
-protein20.k6,score-length,ecoli,shuffled yeast,10.0,300 to 499,195,241,0.1236,yes
-protein20.k6,score-length,ecoli,shuffled yeast,10.0,500 and more,293,747,0.2549,yes
-protein20.k6,score-length,ecoli,shuffled yeast,1.0,pooled,759,528,0.6957,yes
-protein20.k6,score-length,ecoli,shuffled yeast,1.0,under 150,119,30,0.2521,yes
-protein20.k6,score-length,ecoli,shuffled yeast,1.0,150 to 299,152,98,0.6447,yes
-protein20.k6,score-length,ecoli,shuffled yeast,1.0,300 to 499,195,200,1.0256,yes
-protein20.k6,score-length,ecoli,shuffled yeast,1.0,500 and more,293,200,0.6826,yes
-protein20.k6,score-length,ecoli,shuffled yeast,0.1,pooled,759,26,0.3426,yes
-protein20.k6,score-length,ecoli,shuffled yeast,0.1,under 150,119,4,0.3361,yes
-protein20.k6,score-length,ecoli,shuffled yeast,0.1,150 to 299,152,4,0.2632,yes
-protein20.k6,score-length,ecoli,shuffled yeast,0.1,300 to 499,195,16,0.8205,yes
-protein20.k6,score-length,ecoli,shuffled yeast,0.1,500 and more,293,2,0.0683,yes
-protein20.k6,score-length,ecoli,random on random,10.0,pooled,551,684,0.1241,yes
-protein20.k6,score-length,ecoli,random on random,10.0,under 150,119,46,0.0387,yes
-protein20.k6,score-length,ecoli,random on random,10.0,150 to 299,199,192,0.0965,yes
-protein20.k6,score-length,ecoli,random on random,10.0,300 to 499,168,257,0.1530,yes
-protein20.k6,score-length,ecoli,random on random,10.0,500 and more,65,189,0.2908,yes
-protein20.k6,score-length,ecoli,random on random,1.0,pooled,551,569,1.0327,yes
-protein20.k6,score-length,ecoli,random on random,1.0,under 150,119,46,0.3866,yes
-protein20.k6,score-length,ecoli,random on random,1.0,150 to 299,199,187,0.9397,yes
-protein20.k6,score-length,ecoli,random on random,1.0,300 to 499,168,238,1.4167,yes
-protein20.k6,score-length,ecoli,random on random,1.0,500 and more,65,98,1.5077,yes
-protein20.k6,score-length,ecoli,random on random,0.1,pooled,551,42,0.7623,yes
-protein20.k6,score-length,ecoli,random on random,0.1,under 150,119,14,1.1765,yes
-protein20.k6,score-length,ecoli,random on random,0.1,150 to 299,199,16,0.8040,yes
-protein20.k6,score-length,ecoli,random on random,0.1,300 to 499,168,11,0.6548,yes
-protein20.k6,score-length,ecoli,random on random,0.1,500 and more,65,1,0.1538,yes
-protein20.k6,score-length,ecoli,reversed yeast,10.0,pooled,759,1293,0.1704,yes
-protein20.k6,score-length,ecoli,reversed yeast,10.0,under 150,119,50,0.0420,yes
-protein20.k6,score-length,ecoli,reversed yeast,10.0,150 to 299,152,137,0.0901,yes
-protein20.k6,score-length,ecoli,reversed yeast,10.0,300 to 499,195,313,0.1605,yes
-protein20.k6,score-length,ecoli,reversed yeast,10.0,500 and more,293,793,0.2706,yes
-protein20.k6,score-length,ecoli,reversed yeast,1.0,pooled,759,624,0.8221,yes
-protein20.k6,score-length,ecoli,reversed yeast,1.0,under 150,119,47,0.3950,yes
-protein20.k6,score-length,ecoli,reversed yeast,1.0,150 to 299,152,130,0.8553,yes
-protein20.k6,score-length,ecoli,reversed yeast,1.0,300 to 499,195,243,1.2462,yes
-protein20.k6,score-length,ecoli,reversed yeast,1.0,500 and more,293,204,0.6962,yes
-protein20.k6,score-length,ecoli,reversed yeast,0.1,pooled,759,39,0.5138,yes
-protein20.k6,score-length,ecoli,reversed yeast,0.1,under 150,119,6,0.5042,yes
-protein20.k6,score-length,ecoli,reversed yeast,0.1,150 to 299,152,9,0.5921,yes
-protein20.k6,score-length,ecoli,reversed yeast,0.1,300 to 499,195,16,0.8205,yes
-protein20.k6,score-length,ecoli,reversed yeast,0.1,500 and more,293,8,0.2730,yes
-protein20.k6,score-length,ecoli,real unannotated,10.0,pooled,759,1308,0.1734,yes
-protein20.k6,score-length,ecoli,real unannotated,10.0,under 150,119,35,0.0294,yes
-protein20.k6,score-length,ecoli,real unannotated,10.0,150 to 299,152,157,0.1038,yes
-protein20.k6,score-length,ecoli,real unannotated,10.0,300 to 499,195,258,0.1330,yes
-protein20.k6,score-length,ecoli,real unannotated,10.0,500 and more,293,858,0.2955,yes
-protein20.k6,score-length,ecoli,real unannotated,1.0,pooled,759,628,0.8324,yes
-protein20.k6,score-length,ecoli,real unannotated,1.0,under 150,119,35,0.2943,yes
-protein20.k6,score-length,ecoli,real unannotated,1.0,150 to 299,152,146,0.9650,yes
-protein20.k6,score-length,ecoli,real unannotated,1.0,300 to 499,195,204,1.0520,yes
-protein20.k6,score-length,ecoli,real unannotated,1.0,500 and more,293,243,0.8370,yes
-protein20.k6,score-length,ecoli,real unannotated,0.1,pooled,759,31,0.4109,yes
-protein20.k6,score-length,ecoli,real unannotated,0.1,under 150,119,4,0.3364,yes
-protein20.k6,score-length,ecoli,real unannotated,0.1,150 to 299,152,8,0.5288,yes
-protein20.k6,score-length,ecoli,real unannotated,0.1,300 to 499,195,12,0.6188,yes
-protein20.k6,score-length,ecoli,real unannotated,0.1,500 and more,293,7,0.2411,yes
-protein20.k6,score-length,yeast,shuffled E. coli,10.0,pooled,551,519,0.0942,yes
-protein20.k6,score-length,yeast,shuffled E. coli,10.0,under 150,119,62,0.0521,yes
-protein20.k6,score-length,yeast,shuffled E. coli,10.0,150 to 299,199,274,0.1377,yes
-protein20.k6,score-length,yeast,shuffled E. coli,10.0,300 to 499,168,170,0.1012,yes
-protein20.k6,score-length,yeast,shuffled E. coli,10.0,500 and more,65,13,0.0200,yes
-protein20.k6,score-length,yeast,shuffled E. coli,1.0,pooled,551,9,0.0163,yes
-protein20.k6,score-length,yeast,shuffled E. coli,1.0,under 150,119,7,0.0588,yes
-protein20.k6,score-length,yeast,shuffled E. coli,1.0,150 to 299,199,2,0.0101,yes
-protein20.k6,score-length,yeast,shuffled E. coli,1.0,300 to 499,168,0,0.0000,yes
-protein20.k6,score-length,yeast,shuffled E. coli,1.0,500 and more,65,0,0.0000,yes
-protein20.k6,score-length,yeast,shuffled E. coli,0.1,pooled,551,0,0.0000,yes
-protein20.k6,score-length,yeast,shuffled E. coli,0.1,under 150,119,0,0.0000,yes
-protein20.k6,score-length,yeast,shuffled E. coli,0.1,150 to 299,199,0,0.0000,yes
-protein20.k6,score-length,yeast,shuffled E. coli,0.1,300 to 499,168,0,0.0000,yes
-protein20.k6,score-length,yeast,shuffled E. coli,0.1,500 and more,65,0,0.0000,yes
-protein20.k6,score-length,yeast,random on random,10.0,pooled,551,1079,0.1958,yes
-protein20.k6,score-length,yeast,random on random,10.0,under 150,119,56,0.0471,yes
-protein20.k6,score-length,yeast,random on random,10.0,150 to 299,199,307,0.1543,yes
-protein20.k6,score-length,yeast,random on random,10.0,300 to 499,168,410,0.2440,yes
-protein20.k6,score-length,yeast,random on random,10.0,500 and more,65,306,0.4708,yes
-protein20.k6,score-length,yeast,random on random,1.0,pooled,551,869,1.5771,yes
-protein20.k6,score-length,yeast,random on random,1.0,under 150,119,56,0.4706,yes
-protein20.k6,score-length,yeast,random on random,1.0,150 to 299,199,286,1.4372,yes
-protein20.k6,score-length,yeast,random on random,1.0,300 to 499,168,375,2.2321,yes
-protein20.k6,score-length,yeast,random on random,1.0,500 and more,65,152,2.3385,yes
-protein20.k6,score-length,yeast,random on random,0.1,pooled,551,40,0.7260,yes
-protein20.k6,score-length,yeast,random on random,0.1,under 150,119,11,0.9244,yes
-protein20.k6,score-length,yeast,random on random,0.1,150 to 299,199,14,0.7035,yes
-protein20.k6,score-length,yeast,random on random,0.1,300 to 499,168,14,0.8333,yes
-protein20.k6,score-length,yeast,random on random,0.1,500 and more,65,1,0.1538,yes
-protein20.k6,score-length,yeast,reversed E. coli,10.0,pooled,551,599,0.1087,yes
-protein20.k6,score-length,yeast,reversed E. coli,10.0,under 150,119,83,0.0697,yes
-protein20.k6,score-length,yeast,reversed E. coli,10.0,150 to 299,199,322,0.1618,yes
-protein20.k6,score-length,yeast,reversed E. coli,10.0,300 to 499,168,175,0.1042,yes
-protein20.k6,score-length,yeast,reversed E. coli,10.0,500 and more,65,19,0.0292,yes
-protein20.k6,score-length,yeast,reversed E. coli,1.0,pooled,551,4,0.0073,yes
-protein20.k6,score-length,yeast,reversed E. coli,1.0,under 150,119,3,0.0252,yes
-protein20.k6,score-length,yeast,reversed E. coli,1.0,150 to 299,199,1,0.0050,yes
-protein20.k6,score-length,yeast,reversed E. coli,1.0,300 to 499,168,0,0.0000,yes
-protein20.k6,score-length,yeast,reversed E. coli,1.0,500 and more,65,0,0.0000,yes
-protein20.k6,score-length,yeast,reversed E. coli,0.1,pooled,551,0,0.0000,yes
-protein20.k6,score-length,yeast,reversed E. coli,0.1,under 150,119,0,0.0000,yes
-protein20.k6,score-length,yeast,reversed E. coli,0.1,150 to 299,199,0,0.0000,yes
-protein20.k6,score-length,yeast,reversed E. coli,0.1,300 to 499,168,0,0.0000,yes
-protein20.k6,score-length,yeast,reversed E. coli,0.1,500 and more,65,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,10.0,pooled,551,591,0.1080,yes
-protein20.k6,score-length,yeast,real unannotated,10.0,under 150,119,77,0.0648,yes
-protein20.k6,score-length,yeast,real unannotated,10.0,150 to 299,199,325,0.1644,yes
-protein20.k6,score-length,yeast,real unannotated,10.0,300 to 499,168,156,0.0937,yes
-protein20.k6,score-length,yeast,real unannotated,10.0,500 and more,65,33,0.0513,yes
-protein20.k6,score-length,yeast,real unannotated,1.0,pooled,551,4,0.0073,yes
-protein20.k6,score-length,yeast,real unannotated,1.0,under 150,119,3,0.0252,yes
-protein20.k6,score-length,yeast,real unannotated,1.0,150 to 299,199,1,0.0051,yes
-protein20.k6,score-length,yeast,real unannotated,1.0,300 to 499,168,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,1.0,500 and more,65,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,0.1,pooled,551,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,0.1,under 150,119,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,0.1,150 to 299,199,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,0.1,300 to 499,168,0,0.0000,yes
-protein20.k6,score-length,yeast,real unannotated,0.1,500 and more,65,0,0.0000,yes

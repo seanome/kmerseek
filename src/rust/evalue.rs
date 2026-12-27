@@ -93,8 +93,8 @@ pub struct CalibrationDefaults {
 /// The calibration defaults of `alphabet`, the index's moltype, e.g. `hp_lehninger2`. The
 /// only place that names an alphabet; one that is not named gets the general default.
 ///
-/// Measured with E. coli as the database, k = 15 for the two-class `hp_` alphabets and 10 for
-/// `gbmr4`. In the four named here `score-length` brings chance pairs found over expected
+/// Measured with E. coli as the database, k = 10 for `gbmr4` and 15 for the two-class
+/// `hp_` alphabets. In the four named here `score-length` brings chance pairs found over expected
 /// closer to 1 in more groups of queries than it moves away, but lifts one to four groups
 /// above 1.25 that `residues` keeps below it, so they count `residues`. In `gbmr4` and
 /// `hp_pbotc_1st_ed2` those groups hold 15 to 18 pairs where 11.9 are expected, which chance
@@ -103,7 +103,7 @@ pub struct CalibrationDefaults {
 #[must_use]
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let area = match alphabet {
-        "hp_lehninger2" | "hp_lehninger_c_nonpolar2" | "hp_pbotc_1st_ed2" | "gbmr4" => {
+        "gbmr4" | "hp_lehninger2" | "hp_lehninger_c_nonpolar2" | "hp_pbotc_1st_ed2" => {
             KaArea::Residues
         }
         _ => KaArea::ScoreLength,
@@ -1471,7 +1471,7 @@ mod tests {
     #[test]
     fn calibration_defaults_by_alphabet() {
         use crate::alphabets::Alphabet::{self, *};
-        let residues = [HpLehninger2, HpLehningerCNonpolar2, HpPBotC1stEd2, Gbmr4];
+        let residues = [Gbmr4, HpLehninger2, HpLehningerCNonpolar2, HpPBotC1stEd2];
         assert_eq!(Alphabet::all().len(), 24);
         for &alphabet in Alphabet::all() {
             let expected =

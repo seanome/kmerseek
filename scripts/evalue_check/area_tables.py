@@ -2,7 +2,7 @@
 """Put the counts of run_checks.sbatch side by side for each count of places (--ka-area).
 
     python area_tables.py --residues DIR [--one-floor DIR] --score-length DIR --out DIR \
-        --alphabets hp_lehninger2 protein20 --chosen residues score-length
+        --alphabets protein20 hp_lehninger2 --chosen score-length residues
 
 Each DIR holds ALPHABET.AREA.DATABASE/, one run_checks.sbatch folder each: --residues the runs
 with --ka-area residues, --score-length those with score-length. --one-floor holds score-length
@@ -13,7 +13,8 @@ compared. Runs of one alphabet with different KSIZE in settings.txt are refused;
 a settings.txt, made before run_checks.sbatch wrote one, are not checked for it.
 
 Writes into --out: options.csv (every count), choice.csv (the rule of `choose` on E. coli),
-fits.csv and region_lengths.csv, which leaves out score bins that hold no region.
+fits.csv and region_lengths.csv, which leaves out score bins that hold no region. The alphabets are
+in the order of ALPHABET_GROUPS, whatever the order of --alphabets.
 """
 
 import argparse
@@ -22,6 +23,20 @@ from fractions import Fraction
 from pathlib import Path
 
 AREAS = ("residues", "score-length")
+# The order of the alphabets in every table and figure, in groups by number of letters.
+ALPHABET_GROUPS = (
+    ("protein20",),
+    ("massspec18", "uniprot18", "hsdm17", "wass14", "mmseqs12", "sdm12"),
+    (
+        "funcgroups8", "gbmr7", "dayhoff6", "aro_hyd_arg_chg_pol5", "wwmj5", "aro_hyd_chg_pol4",
+        "gbmr4", "polarity4",
+    ),
+    (
+        "hp_lehninger_hpc3", "hp_pbotc_1st_ed_hpc3", "hp_kyte_doolittle2", "hp_lehninger2",
+        "hp_lehninger_c_nonpolar2", "hp_pbotc_1st_ed2", "hp_thomas_dill2", "hp_thomas_dill_no_c2",
+    ),
+    ("cys2",),
+)  # fmt: skip
 # Found over expected above this fails: E-values are too low. A quarter over what was promised
 # was set as the limit before these runs. On docs/ka_area/options.csv any limit from 1.177 to
 # 1.457 gives every alphabet the same choice; with the tables at longer k, from 1.177 to 1.260.
@@ -48,6 +63,15 @@ KINDS = {
         ("real unannotated", "ecoli.sub8.on.yeast.classes.tsv", "unannotated"),
     ),
 }
+
+
+def alphabet_rank(name):
+    """(group, place in it, k) of an alphabet's name, which may end in its k: "hp_lehninger2.k19"."""
+    alphabet, _, k = name.partition(".k")
+    for i, group in enumerate(ALPHABET_GROUPS):
+        if alphabet in group:
+            return i, group.index(alphabet), int(k or 0)
+    raise SystemExit(f"{alphabet} is not in ALPHABET_GROUPS")
 
 
 def closer(before, after):
@@ -199,6 +223,7 @@ def main():
     if len(args.chosen) != len(args.alphabets):
         parser.error("--chosen needs one count for each of --alphabets, in the same order")
     args.chosen = dict(zip(args.alphabets, args.chosen))
+    args.alphabets.sort(key=alphabet_rank)
     args.options = [o for o in OPTIONS if getattr(args, o[1])]
     for alphabet in args.alphabets:
         check_ksizes(args, alphabet)

@@ -151,14 +151,13 @@ enum Commands {
         /// which is too many for a short query, since a region cannot start where it no longer
         /// fits, and makes its E-values too high. `score-length`: only the pairs where a region
         /// of the mean length of chance regions with the same score fits. Default: the
-        /// alphabet's own: `residues` for `hp_lehninger2`, `hp_lehninger_c_nonpolar2`,
-        /// `hp_pbotc_1st_ed2` and `gbmr4`, where some groups of unrelated queries found over
-        /// 1.25 times the chance pairs promised with `score-length` and not with `residues`, else
-        /// `score-length`. Stored in the index with the fit and printed; a search uses the
-        /// count of the fit it uses. Not stored with --ka-queries 0, which makes no fit. Use
-        /// `residues` for a database of short peptides: when chance regions are longer than
-        /// every database sequence, `score-length` counts one place for the whole database, and
-        /// E-values are far too low.
+        /// alphabet's own: `residues` for `gbmr4`, `hp_lehninger2`, `hp_lehninger_c_nonpolar2` and
+        /// `hp_pbotc_1st_ed2`, where some groups of unrelated queries found over 1.25 times the
+        /// chance pairs promised with `score-length` and not with `residues`, else `score-length`.
+        /// Stored in the index with the fit and printed; a search uses the count of the fit it
+        /// uses. Not stored with --ka-queries 0, which makes no fit. Use `residues` for a database
+        /// of short peptides: when chance regions are longer than every database sequence,
+        /// `score-length` counts one place for the whole database, and E-values are far too low.
         #[arg(long, value_enum)]
         ka_area: Option<KaArea>,
 

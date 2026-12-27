@@ -19,10 +19,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pubfig as pf  # noqa: E402
+from area_tables import alphabet_rank  # noqa: E402
 
 GROUPS = ("under 150", "150 to 299", "300 to 499", "500 and more")
-KSIZES = {"gbmr4": 10, "protein20": 5}  # k of the runs behind the tables; 15 for the rest
-SETTINGS = {a: f"{a}, k = {KSIZES.get(a, 15)}" for a in ("hp_lehninger2", "gbmr4", "protein20")}
+KSIZES = {"protein20": 5, "gbmr4": 10}  # k of the runs behind the tables; 15 for the rest
+SETTINGS = {a: f"{a}, k = {KSIZES.get(a, 15)}" for a in ("protein20", "gbmr4", "hp_lehninger2")}
 AREAS = {
     "residues": ("every position (residues)", pf.OKABE_ITO["orange"]),
     "score-length, one floor": ("where the region fits, one floor under the product", pf.OKABE_ITO["bluish_green"]),
@@ -67,12 +68,10 @@ def setting(name):
 
 
 def alphabet_positions(alphabets):
-    """x of each alphabet, two-class ones first, with a gap where the number of classes changes."""
-    size = {"gbmr4": 4, "protein20": 20}
-    classes = {a: size.get(setting(a)[0], 2) for a in alphabets}
-    ordered = sorted(alphabets, key=classes.get)
-    gaps = {2: 0, 4: 0.7, 20: 1.4}
-    return {a: i + gaps[classes[a]] for i, a in enumerate(ordered)}
+    """x of each alphabet, in the order of area_tables.py, with a gap between its groups."""
+    ordered = sorted(alphabets, key=alphabet_rank)
+    groups = sorted({alphabet_rank(a)[0] for a in ordered})
+    return {a: i + 0.7 * groups.index(alphabet_rank(a)[0]) for i, a in enumerate(ordered)}
 
 
 # lambda x score of the two regions the test scores: 14 and 40, lambda = ln of the golden ratio
@@ -213,7 +212,7 @@ def plot_short(rows, stem):
 def plot_lengths(rows, database, query_length, stem):
     """l(x) over the scores chance regions reach, with a query that is shorter than some."""
     fig, ax = pf.figure(pf.ONE_COLUMN_MM, 80)
-    colours = (pf.OKABE_ITO["vermillion"], pf.OKABE_ITO["reddish_purple"], "black")
+    colours = ("black", pf.OKABE_ITO["reddish_purple"], pf.OKABE_ITO["vermillion"])
     for colour, setting in zip(colours, SETTINGS):
         for measured, fill in ((True, colour), (False, "white")):
             points = [

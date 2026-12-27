@@ -15,7 +15,7 @@ result.
 | `ksizes_uniref50/` | the same at the UniRef50 sizes of the two-class alphabets, on E. coli |
 | `min_shared_kmers_1/` | `options.csv` for `protein20`, k = 5, on E. coli with `SEARCH_ARGS="--min-shared-kmers 1"`, which counts pairs that share a single k-mer too |
 
-The first four files are at k = 15 for the two-class alphabets, 10 for `gbmr4` and 5 for `protein20`. In the
+The first four files are at k = 5 for `protein20`, 10 for `gbmr4` and 15 for the two-class alphabets. In the
 two `ksizes` folders the alphabet's name ends in its k, as in `hp_lehninger2.k19`; draw them with
 `plot_area_tables.py --only-short`. Their runs have
 `INDEX_ARGS="--ka-area COUNT --ka-queries 5000 --ka-reference-shuffles 5"` and the build of commit
@@ -25,7 +25,7 @@ The counts, in the column `option`:
 
 - `residues`: m x n, as in kmerseek 0.6.1. A build of commit 9bb0c9c gives search rows (sorted)
   byte-identical to those of commit 84cda78, and so are the fits' 20 columns that both write (this
-  version adds three): 39 files, `hp_lehninger2`, `gbmr4` and `protein20` on both proteomes and
+  version adds three): 39 files, `protein20`, `gbmr4` and `hp_lehninger2` on both proteomes and
   their random databases, on Sherlock.
 - `score-length`: `--ka-area score-length`, built at commit fa50cd1.
 - `score-length, one floor`: the same with `max(1, query places x database places)`, built at
