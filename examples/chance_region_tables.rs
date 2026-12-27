@@ -12,10 +12,14 @@ use std::path::Path;
 
 use anyhow::{bail, Context, Result};
 use kmerseek::alphabets::Alphabet;
-use kmerseek::chance_regions::ChanceWalk;
+use kmerseek::chance_regions::{mismatches_allowed, ChanceWalk};
 use kmerseek::hash_functions::residue_encoder;
 
 const AMINO_ACIDS: &[u8] = b"ACDEFGHIKLMNPQRSTVWY";
+
+/// The bar in `mismatches_allowed.tsv`: about what an exact run of 18 matches is worth in a
+/// two-letter alphabet with evenly used letters, where each match is worth 1 bit.
+const REGION_BITS: f64 = 18.0;
 
 /// Alphabets from most to fewest letters, cys2 last, as in the project's other figures.
 const ALPHABETS: [&str; 24] = [
@@ -55,7 +59,11 @@ fn main() -> Result<()> {
     write_lambda_and_k(out)?;
     write_seed_probabilities(out)?;
     write_drops(out)?;
-    write_alphabets(&count_amino_acids(proteins)?, out)
+    let counts = count_amino_acids(proteins)?;
+    write_alphabets(&counts, out)?;
+    write_scores_for_bits(&counts, out)?;
+    write_mismatches(&counts, out)?;
+    write_search_sizes(&counts, out)
 }
 
 fn table(out: &Path, name: &str, header: &str) -> Result<BufWriter<File>> {
@@ -125,6 +133,47 @@ fn match_probability(counts: &BTreeMap<u8, u64>, alphabet: &str) -> f64 {
         *classes.entry(encode(residue)).or_default() += count;
     }
     classes.values().map(|&n| (n as f64 / total as f64).powi(2)).sum()
+}
+
+/// The score needed for 10 to 40 bits, which is also the shortest region that can get there.
+fn write_scores_for_bits(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
+    let mut file = table(out, "score_for_bits.tsv", "alphabet\tu\tbits\tscore")?;
+    for name in ALPHABETS {
+        let u = match_probability(counts, name);
+        // An alphabet without a positive lambda has no score for any bits.
+        let Ok(walk) = ChanceWalk::new(u) else { continue };
+        for bits in 10..=40 {
+            writeln!(file, "{name}\t{u:.6}\t{bits}\t{}", walk.score_for_bits(bits.into())?)?;
+        }
+    }
+    Ok(())
+}
+
+/// Mismatches that still leave `REGION_BITS`, for regions of 1 to 60 positions.
+fn write_mismatches(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
+    let header = "alphabet\tbits\tscore\tlength\tmismatches_allowed";
+    let mut file = table(out, "mismatches_allowed.tsv", header)?;
+    for name in ["protein20", "dayhoff6", "gbmr4", "hp_lehninger2"] {
+        let score =
+            ChanceWalk::new(match_probability(counts, name))?.score_for_bits(REGION_BITS)?;
+        for length in 1..=60 {
+            let allowed =
+                mismatches_allowed(length, score).map_or(String::new(), |x| x.to_string());
+            writeln!(file, "{name}\t{REGION_BITS}\t{score}\t{length}\t{allowed}")?;
+        }
+    }
+    Ok(())
+}
+
+/// The bits at which a query of 250 residues expects one chance region: log2(m n).
+fn write_search_sizes(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
+    let header = "target\tquery_residues\ttarget_residues\tbits_for_one_chance_region";
+    let mut file = table(out, "search_size.tsv", header)?;
+    for (name, residues) in [("one_protein", 250), ("ecoli_proteins", counts.values().sum())] {
+        let bits = (250.0 * residues as f64).log2();
+        writeln!(file, "{name}\t250\t{residues}\t{bits:.2}")?;
+    }
+    Ok(())
 }
 
 fn write_alphabets(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {

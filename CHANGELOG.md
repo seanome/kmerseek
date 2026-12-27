@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New library module `chance_regions`: for +1/-2 scoring, how often a chance region that reaches a score also holds a run of k matches, and how much an extension that gives up early makes high scores rarer. Search output does not change. [What chance alone produces on one diagonal](docs/chance_regions/README.md).
+- New library module `chance_regions`: for +1/-2 scoring, how often a chance region that reaches a score also holds a run of k matches, and how much an extension that gives up early makes high scores rarer, and how short a region can be, and how many mismatches it can hold, for a given number of bits. Search output does not change. [What chance alone produces on one diagonal](docs/chance_regions/README.md).
 
 ## 0.6.1
 

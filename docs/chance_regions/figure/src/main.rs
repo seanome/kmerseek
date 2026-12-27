@@ -1,4 +1,4 @@
-//! Draws the four-panel figure of `docs/chance_regions` as SVG and PNG.
+//! Draws the two figures of `docs/chance_regions`, each as SVG and PNG.
 //!
 //! cargo run --release --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 
@@ -37,7 +37,6 @@ impl Panel {
     }
 }
 
-#[derive(Default)]
 struct Svg(String);
 
 impl Svg {
@@ -315,14 +314,130 @@ fn drops(svg: &mut Svg, folder: &Path) -> Result<()> {
     Ok(())
 }
 
-fn save(svg: &str, folder: &Path) -> Result<()> {
-    let base = folder.join("chance_regions_ecoli");
+/// One colour per alphabet, the same in both panels of the short-region figure.
+const BY_ALPHABET: [(&str, &str); 4] = [
+    ("protein20", "#1e3d6b"),
+    ("dayhoff6", "#2d8a8f"),
+    ("gbmr4", "#b5651d"),
+    ("hp_lehninger2", "#7a4f9a"),
+];
+const SHORT_HEIGHT: f64 = 530.0;
+
+fn key_by_alphabet(svg: &mut Svg, folder: &Path) -> Result<()> {
+    let table = rows(folder, "mismatches_allowed.tsv")?;
+    for (i, (name, colour)) in BY_ALPHABET.iter().enumerate() {
+        let x = 18.0 + 290.0 * i as f64;
+        svg.line((x, 24.0), (x + 26.0, 24.0), colour, 3.0);
+        let row = table.iter().find(|row| row[0] == *name).context("alphabet not in the table")?;
+        let label = format!("{name}: {} positions or more", row[2]);
+        svg.text((x + 33.0, 29.0), 15, "start", "", &label);
+    }
+    Ok(())
+}
+
+/// Panel a: how many mismatches a region of each length can hold at 18 bits.
+fn mismatches(svg: &mut Svg, folder: &Path) -> Result<()> {
+    let panel = Panel {
+        x: (0.0, 61.0),
+        y: (0.0, 20.0),
+        left: 80.0,
+        top: 145.0,
+        width: 460.0,
+        height: 290.0,
+    };
+    svg.heading(
+        &panel,
+        "a",
+        "Short regions can count, with few or no mismatches",
+        [
+            "Most mismatches a region can hold and still be worth 18 bits.",
+            "Dots: the shortest region that gets there (length in the key).",
+        ],
+    );
+    let ticks: Vec<f64> = (0..=6).map(|t| 10.0 * f64::from(t)).collect();
+    let titles = ("Region length (positions)", "Mismatches allowed");
+    svg.axes(&panel, (&ticks, &[0.0, 5.0, 10.0, 15.0, 20.0]), titles, "");
+    let table = rows(folder, "mismatches_allowed.tsv")?;
+    for (name, colour) in BY_ALPHABET {
+        let mut points: Vec<Point> = Vec::new();
+        for row in table.iter().filter(|row| row[0] == name && !row[4].is_empty()) {
+            let (length, allowed) = (number(row, 3)?, number(row, 4)?);
+            // Steps, because a region cannot hold part of a mismatch.
+            if let Some(&(_, before)) = points.last() {
+                points.push((length, before));
+            }
+            points.push((length, allowed));
+        }
+        svg.curve(&panel, &points, colour);
+        let shortest = *points.first().context("no region is long enough")?;
+        svg.dot(panel.at(shortest), 5.0, colour, colour);
+    }
+    Ok(())
+}
+
+/// Panel b: the shortest region that can be worth a number of bits.
+fn shortest_regions(svg: &mut Svg, folder: &Path) -> Result<()> {
+    let panel = Panel {
+        x: (9.0, 41.0),
+        y: (0.0, 60.0),
+        left: 690.0,
+        top: 145.0,
+        width: 460.0,
+        height: 290.0,
+    };
+    svg.heading(
+        &panel,
+        "b",
+        "Searching less lets shorter regions count",
+        [
+            "Shortest region, with no mismatch, worth that many bits.",
+            "Grey: where 250 residues against 1 protein or E. coli expect 1 chance region.",
+        ],
+    );
+    let titles = ("Bits needed", "Shortest region (positions)");
+    let ticks = [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0];
+    svg.axes(&panel, (&ticks, &[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0]), titles, "");
+    let sizes = rows(folder, "search_size.tsv")?;
+    for (row, label) in sizes.iter().zip(["1 protein", "E. coli"]) {
+        let bits = number(row, 3)?;
+        let top = panel.at((bits, 57.0));
+        svg.line(panel.at((bits, 0.0)), top, QUIET, 1.6);
+        svg.text((top.0 - 7.0, top.1 + 8.0), 15, "end", "", label);
+    }
+    let bar = panel.at((18.0, 46.0));
+    svg.line(panel.at((18.0, 0.0)), bar, INK, 1.6);
+    svg.text((bar.0 + 7.0, bar.1 + 8.0), 15, "start", "", "18 bits, panel a");
+    let table = rows(folder, "score_for_bits.tsv")?;
+    for (name, colour) in BY_ALPHABET {
+        let mut points = Vec::new();
+        for row in table.iter().filter(|row| row[0] == name) {
+            points.push((number(row, 2)?, number(row, 3)?));
+        }
+        svg.curve(&panel, &points, colour);
+        for &point in &points {
+            svg.dot(panel.at(point), 2.6, colour, colour);
+        }
+    }
+    Ok(())
+}
+
+fn page(height: f64) -> Svg {
+    Svg(format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" width="{WIDTH}" height="{height}" font-family="Arial, Helvetica, sans-serif" fill="{INK}"><rect width="100%" height="100%" fill="#ffffff"/>
+"##
+    ))
+}
+
+fn save(mut page: Svg, height: f64, folder: &Path, name: &str) -> Result<()> {
+    page.0.push_str("</svg>\n");
+    let svg = page.0.as_str();
+    let base = folder.join(name);
     fs::write(base.with_extension("svg"), svg)?;
     let mut options = usvg::Options::default();
     options.fontdb_mut().load_system_fonts();
     let tree = usvg::Tree::from_str(svg, &options)?;
     let scale = 1.6;
-    let size = ((WIDTH * scale) as u32, (HEIGHT * scale) as u32);
+    let size = ((WIDTH * scale) as u32, (height * scale) as u32);
     let mut image = tiny_skia::Pixmap::new(size.0, size.1).context("empty image")?;
     let zoom = tiny_skia::Transform::from_scale(scale as f32, scale as f32);
     resvg::render(&tree, zoom, &mut image.as_mut());
@@ -333,15 +448,15 @@ fn save(svg: &str, folder: &Path) -> Result<()> {
 fn main() -> Result<()> {
     let folder = std::env::args().nth(1).context("usage: chance-region-figure TABLE_FOLDER")?;
     let folder = Path::new(&folder);
-    let mut svg = Svg::default();
-    let _ = writeln!(
-        svg.0,
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" height="{HEIGHT}" font-family="Arial, Helvetica, sans-serif" fill="{INK}"><rect width="100%" height="100%" fill="#ffffff"/>"##
-    );
+    let mut svg = page(HEIGHT);
     late_seed(&mut svg);
     lambda(&mut svg, folder)?;
     seeds(&mut svg, folder)?;
     drops(&mut svg, folder)?;
-    svg.0.push_str("</svg>\n");
-    save(&svg.0, folder)
+    save(svg, HEIGHT, folder, "chance_regions_ecoli")?;
+    let mut svg = page(SHORT_HEIGHT);
+    key_by_alphabet(&mut svg, folder)?;
+    mismatches(&mut svg, folder)?;
+    shortest_regions(&mut svg, folder)?;
+    save(svg, SHORT_HEIGHT, folder, "short_regions_ecoli")
 }

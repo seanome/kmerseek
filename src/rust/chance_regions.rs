@@ -61,6 +61,12 @@ pub enum ChanceError {
     /// The give-up margin is negative, not a number, or above any real protein's length.
     #[error("the give-up margin must be from 0 to 100000, got {0}")]
     Margin(f64),
+    /// The bits asked for are not a number above 0.
+    #[error("bits must be a number above 0, got {0}")]
+    Bits(f64),
+    /// The score is so low that the bits formula, made for high scores, does not hold.
+    #[error("the bits formula does not hold for a score as low as {0} at this match chance")]
+    ScoreTooLow(usize),
     /// The chance u^k of k matches in a row is too small for a 64-bit float.
     #[error("the chance of {0} matches in a row is too small to represent")]
     SeedTooRare(usize),
@@ -147,6 +153,31 @@ impl ChanceWalk {
         self.one_minus_x * (2.0 * self.one_minus_x - self.drift) / self.x()
     }
 
+    /// The bits of a region that scores `score`: (lambda S - ln K) / ln 2, with this model's
+    /// own lambda and K. Searching m x n positions expects m n / 2^bits such regions. The
+    /// formula is for high scores. Close to u = 2/3 it is far too generous for low ones.
+    pub fn bits(&self, score: usize) -> f64 {
+        (self.lambda() * score as f64 - self.k_unseeded().ln()) / std::f64::consts::LN_2
+    }
+
+    /// The lowest score worth at least `bits`. It is also the length of the shortest region
+    /// that can be worth `bits`, one without a mismatch.
+    ///
+    /// An error when lambda times that score is below 1: chance regions have then not become
+    /// even e times rarer, so the score is not yet high in the formula's sense.
+    pub fn score_for_bits(&self, bits: f64) -> Result<usize, ChanceError> {
+        if !(bits > 0.0 && bits.is_finite()) {
+            return Err(ChanceError::Bits(bits));
+        }
+        let score = (bits * std::f64::consts::LN_2 + self.k_unseeded().ln()) / self.lambda();
+        let score = score.ceil().max(1.0) as usize;
+        check_size("score", score)?;
+        if self.lambda() * (score as f64) < 1.0 {
+            return Err(ChanceError::ScoreTooLow(score));
+        }
+        Ok(score)
+    }
+
     /// `fall[w]`: the chance that a walk at score w falls to 0 or below before it reaches
     /// w + 1, for w in 0..=top. `fall[0]` is 1 because a walk at 0 has ended.
     ///
@@ -222,6 +253,14 @@ impl ChanceWalk {
             margin *= 2;
         }
     }
+}
+
+/// The most mismatches a region of `length` positions can hold and still score `score`, or
+/// `None` when even a region without mismatches is too short.
+///
+/// Turning a match into a mismatch loses the +1 and costs 2 more, so each one costs 3.
+pub fn mismatches_allowed(length: usize, score: usize) -> Option<usize> {
+    Some(length.checked_sub(score)? / (1 + MISMATCH_COST))
 }
 
 /// The chance that at least one of two independent events of chance `a` and `b` happens.

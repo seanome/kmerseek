@@ -7,7 +7,7 @@
 use approx::assert_relative_eq;
 use rstest::rstest;
 
-use crate::chance_regions::{stopping_drop, ChanceError, ChanceWalk};
+use crate::chance_regions::{mismatches_allowed, stopping_drop, ChanceError, ChanceWalk};
 use crate::evalue::karlin_altschul_k_theory;
 use crate::search::{karlin_altschul_lambda, DEFAULT_XDROP};
 
@@ -356,4 +356,62 @@ fn unsupported_input_is_an_error() {
         almost.seed_probability(20, 40),
         Err(ChanceError::NotConverged { k: 20, score: 40 })
     );
+}
+
+/// At u = 1/2 and 30 bits: (30 ln 2 + ln 0.163119) / 0.481212 = (20.794 - 1.813) / 0.481212
+/// = 39.4, so the score must be 40. In 60 positions, 54 matches and 6 mismatches score 42, and
+/// 53 and 7 score 39.
+#[test]
+fn score_and_mismatches_for_thirty_bits_by_hand() {
+    let walk = ChanceWalk::new(0.5).unwrap();
+    assert_eq!(walk.score_for_bits(30.0), Ok(40));
+    // 18 bits: (12.477 - 1.813) / 0.481212 = 22.2.
+    assert_eq!(walk.score_for_bits(18.0), Ok(23));
+    assert_eq!(mismatches_allowed(60, 40), Some(6));
+    assert_eq!(mismatches_allowed(40, 40), Some(0));
+    assert_eq!(mismatches_allowed(39, 40), None);
+    for bits in [0.0, -1.0, f64::INFINITY] {
+        assert_eq!(walk.score_for_bits(bits), Err(ChanceError::Bits(bits)));
+    }
+    let almost = ChanceWalk::new(0.666_66).unwrap();
+    assert_eq!(almost.score_for_bits(30.0), Err(ChanceError::ScoreTooLow(1)));
+}
+
+/// The bits agree with the E-value code search uses, and trying every score and every number
+/// of mismatches finds the same limits.
+#[test]
+fn score_and_mismatches_match_trying_every_one() {
+    for u in [0.061201, 0.235321, 0.403180, 0.507572, 0.6] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let k = karlin_altschul_k_theory(u, 2.0).unwrap();
+        let expected = (walk.lambda() * 40.0 - k.ln()) / 2f64.ln();
+        assert_relative_eq!(walk.bits(40), expected, max_relative = 1e-9);
+        for bits in 10..=40 {
+            let bits = f64::from(bits);
+            let score = walk.score_for_bits(bits).unwrap();
+            assert_eq!(Some(score), (1..500).find(|&s| walk.bits(s) >= bits), "u {u} bits {bits}");
+            for length in 1..=120usize {
+                let tried = (0..=length).rev().find(|x| length - x >= 2 * x + score);
+                assert_eq!(mismatches_allowed(length, score), tried, "length {length}");
+            }
+        }
+    }
+}
+
+/// Counting excursions at the low scores of the short-region figure gives the same bits as
+/// the formula, to within 0.05 bits, over the range of u of the 23 supported alphabets.
+#[test]
+fn bits_of_short_regions_match_a_count_of_excursions() {
+    let mut largest: f64 = 0.0;
+    for u in [0.061201, 0.145791, 0.235321, 0.301629, 0.403180, 0.439031, 0.507572, 0.515676] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let positions = mean_positions_per_start(u);
+        for bits in 10..=40 {
+            let score = walk.score_for_bits(f64::from(bits)).unwrap();
+            let counted = -(walk.reach_probability(score).unwrap() / positions).log2();
+            largest = largest.max((counted - walk.bits(score)).abs());
+        }
+    }
+    println!("largest difference {largest} bits");
+    assert!(largest < 0.05, "{largest}");
 }

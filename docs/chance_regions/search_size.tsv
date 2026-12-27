@@ -1,0 +1,3 @@
+target	query_residues	target_residues	bits_for_one_chance_region
+one_protein	250	250	15.93
+ecoli_proteins	250	1354168	28.33

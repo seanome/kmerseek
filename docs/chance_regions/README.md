@@ -47,6 +47,27 @@ score is raised until they agree to 1 part in 10⁹.
 - With the amino acid frequencies of the *E. coli* proteins, 23 alphabets have a positive λ.
   cys2 has u = 0.977 and none (`alphabets.tsv`).
 
+## How short can a region be?
+
+![Two panels: mismatches allowed against region length at 18 bits for four alphabets; shortest region against the bits needed](short_regions_ecoli.png)
+
+A region that scores S is worth (λS − ln K) / ln 2 bits, and a search of m × n positions
+expects m n / 2^bits chance regions that good. Turned around, u gives the score needed for
+a number of bits, and a region of L positions can then hold (L − S) / 3 mismatches, rounded
+down. Turning a match into a mismatch loses its +1 and costs 2 more, hence the 3.
+
+The figure uses 18 bits, about what an exact run of 18 matches is worth in a two-letter
+alphabet, where each match is worth close to 1 bit. The shortest region worth 18 bits has 5
+positions in protein20, 9 in dayhoff6, 15 in gbmr4 and 24 in hp_lehninger2. It is 24 and not
+18 there because this scoring lets a region hold mismatches, so each point is worth less
+(0.66 bits).
+
+18 bits is not a cutoff that kmerseek uses. A query of 250 residues against one protein of 250
+expects 0.24 chance regions that good. Against the 1,354,168 residues of the *E. coli*
+proteins it expects about 1,300, and 28.3 bits are needed to expect only one
+(`search_size.tsv`). These are values of this model, not of the `region_ka_bits` column,
+which counts u for each region and corrects for the database.
+
 ## What this does not say
 
 - The seed probability has no give-up margin. The λ with a stop covers one side of one
