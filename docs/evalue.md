@@ -221,7 +221,7 @@ every alphabet but `gbmr4`, `hp_lehninger2`, `hp_lehninger_c_nonpolar2` and `hp_
 
 ```
 E = K × places × e^(−r_database × x)
-places = max(1, m − ℓ(x) + 1) × max(1, Σ over database sequences t of (n_t − ℓ(x) + 1)⁺)
+places = max(1, m − ℓ(x) + 1) × max(1, Σ over database sequences t of max(0, n_t − ℓ(x) + 1))
 ```
 
 - `x`: the region's score in nats, λ_region × S, before r_database.
@@ -230,7 +230,7 @@ places = max(1, m − ℓ(x) + 1) × max(1, Σ over database sequences t of (n_t
   same x, query and database get the same E-value, whatever their lengths.
 - `m`, `n_t`: the lengths of the query and of database sequence t. The index stores how many
   sequences it has of each length.
-- `(a)⁺`: a, or 0 when a is negative.
+- `max(0, …)`: a database sequence too short for the region has no place, not a negative number.
 - `max(1, …)`: at least one place in the query and one in the database. ℓ(x) is a mean, so
   shorter regions with the same score exist, and one can turn up in a query shorter than ℓ(x).
 
@@ -331,16 +331,16 @@ find fewer than half either way, so the pairs the search drops are not the reaso
 
 ![Chance pairs found over expected for queries under 150 residues, every alphabet and count](images/ka_area_short_queries.png)
 
-Orange counts every position; blue is `score-length`. Green is `score-length` with one floor
-under the product, `max(1, query places × database places)`, tried first and not in kmerseek. ℓ(x)
-grows with the score and passes 51 residues at x = 13.5 in `hp_lehninger2`. There a query of 51
-residues has no place left, and one floor also throws away the database's million places. A grey
-cross marks a group in which no pair was found. In all six two-class (`hp_`) alphabets AFILMV are in
+Orange counts every position (`residues`); blue counts only the places where the region fits
+(`score-length`). A grey cross marks a group in which no pair was found. In all six two-class (`hp_`) alphabets AFILMV are in
 the hydrophobic class and DEHKNQRST in the polar one; C, G, P, W and Y change sides
 ([table](../README.md#alphabets)).
 
-One random query of 51 residues has a 43-residue chance region that got E = 4.5e-9 with one floor and
-gets 0.0049 with a floor on each side. It is residues 8 to 50 of the random copy of LOMR_ECOLI (P77184)
+**Why the query and the database each count at least one place.** ℓ(x) grows with the score and passes
+51 residues at x = 13.5 in `hp_lehninger2`, so a query of 51 residues has no place left above that. One
+`max(1, …)` around the whole product would then count one place in all and throw away the database's
+million places. One random query of 51 residues has a 43-residue chance region that would get
+E = 4.5e-9 that way, and gets 0.0049 with a `max(1, …)` on each side. It is residues 8 to 50 of the random copy of LOMR_ECOLI (P77184)
 against 188 to 230 of the random copy of CSGG_ECOLI (P0AEA2). In `hp_lehninger2` (h: AFGILMPVWY; p: the rest) 40 of the 43
 positions agree, and 5 of the 43 residues are the same:
 

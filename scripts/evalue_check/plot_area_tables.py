@@ -24,9 +24,10 @@ from area_tables import alphabet_rank  # noqa: E402
 GROUPS = ("under 150", "150 to 299", "300 to 499", "500 and more")
 KSIZES = {"protein20": 5, "gbmr4": 10}  # k of the runs behind the tables; 15 for the rest
 SETTINGS = {a: f"{a}, k = {KSIZES.get(a, 15)}" for a in ("protein20", "gbmr4", "hp_lehninger2")}
+# The counts --ka-area offers. options.csv also has "score-length, one floor", which kmerseek does
+# not offer, so it is not drawn.
 AREAS = {
     "residues": ("every position (residues)", pf.OKABE_ITO["orange"]),
-    "score-length, one floor": ("where the region fits, one floor under the product", pf.OKABE_ITO["bluish_green"]),
     "score-length": ("where the region fits (score-length)", pf.OKABE_ITO["blue"]),
 }
 KINDS = {
@@ -35,6 +36,7 @@ KINDS = {
 }
 
 MAX_X = 30  # nats; chance regions score less
+TOP = 10  # of the ratio axes: above every ratio drawn, with room for the panel's label
 
 
 def reference_lines(ax):
@@ -129,7 +131,7 @@ def plot_ratios(rows, database, stem):
     for i, setting in enumerate(settings):
         for ax, cutoff in zip(axs[i], cutoffs):
             reference_lines(ax)
-            for shift, (area, (name, colour)) in zip((-0.22, 0, 0.22), AREAS.items()):
+            for shift, (area, (name, colour)) in zip((-0.13, 0.13), AREAS.items()):
                 for kind, nudge in zip(KINDS, (-0.04, 0.04)):
                     label, marker = KINDS[kind]
                     y = {
@@ -143,8 +145,8 @@ def plot_ratios(rows, database, stem):
                     x = [j + shift + nudge for j in range(len(GROUPS))]
                     draw_ratios(ax, x, [y[g] for g in GROUPS], marker, colour, f"{name}: {label}")
             ax.set_yscale("log")
-            ax.set_ylim(lowest, 100)
-            ticks = [t for t in (0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30) if t > lowest]
+            ax.set_ylim(lowest, TOP)
+            ticks = [t for t in (0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 5) if t > lowest]
             ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
             ax.minorticks_off()
             ax.set_xticks(
@@ -180,21 +182,19 @@ def plot_short(rows, stem):
         if r["group"] == "under 150"
     }
     lowest = bottom(value for key, value in ratio.items() if key[3] in KINDS)
-    ticks = [t for t in (0.001, 0.01, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30, 100) if t > lowest]
+    ticks = [t for t in (0.001, 0.01, 0.1, 0.25, 0.5, 1, 2, 5) if t > lowest]
     for i, database in enumerate(databases):
         for ax, cutoff in zip(axs[i], cutoffs):
             reference_lines(ax)
-            for shift, (area, (name, colour)) in zip((-0.25, 0, 0.25), AREAS.items()):
-                if not any(r["option"] == area for r in rows):
-                    continue
-                for kind, nudge in zip(KINDS, (-0.05, 0.05)):
+            for shift, (area, (name, colour)) in zip((-0.17, 0.17), AREAS.items()):
+                for kind, nudge in zip(KINDS, (-0.07, 0.07)):
                     label, marker = KINDS[kind]
                     y = [ratio[database, cutoff, area, kind, a] for a in places]
                     x = [at + shift + nudge for at in places.values()]
                     draw_ratios(ax, x, y, marker, colour, f"{name}: {label}", ms=2.5)
             ax.set_yscale("log")
             ax.set_yticks(ticks, [f"{t:g}" for t in ticks])
-            ax.set_ylim(lowest, 1000)
+            ax.set_ylim(lowest, TOP)
             ax.minorticks_off()
             labels = ["{}, k = {}".format(*setting(a)) for a in places]
             ax.set_xticks(list(places.values()), labels, rotation=90)
