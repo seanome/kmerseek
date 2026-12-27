@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draw how `kmerseek search` fits r_database and K before a search: the steps as boxes
 (top panel), and one real fit (bottom panel) from a survival CSV written by
-`kmerseek index --ka-survival-out` with `--ka-null database`.
+`kmerseek index --ka-survival-out` with `--ka-null database` and `--ka-area residues` (the
+default of most alphabets is the other count, whose fit is not this line).
 
     python scripts/plot_ka_fit_steps.py docs/images/ka_fit_curves/scope40_database.csv \\
         -o docs/images/ka_fit_steps.png --subtitle "SCOPe40, hp_thomas_dill2 k = 12, C = 2, X = 8"
@@ -10,6 +11,7 @@
 import argparse
 import csv
 import math
+import sys
 
 import matplotlib
 
@@ -69,6 +71,9 @@ def load(path):
         return [a - (at_least[i + 1] if i + 1 < len(at_least) else 0) for i, a in enumerate(at_least)]
 
     meta = rows[0]
+    if meta.get("ka_area") == "score-length":
+        # Its places change with x, so K x residues x residues is not the line it fitted.
+        sys.exit(f"{path}: draw a fit made with --ka-area residues, not score-length")
     window = [float(r["x"]) for r in rows if r["in_fit"] == "true"]
     # With --ka-reference-shuffles N the reference searched N times as many queries;
     # divide its counts by N so the two curves share a scale.

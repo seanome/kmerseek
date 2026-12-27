@@ -16,9 +16,10 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    calibration_defaults, database_places, fit_area, fit_bins, fit_bins_with_reference, make_decoy,
+    query_places, run_evalue, run_evalue_midp, run_evalue_step, score_bin, search_area, AreaFit,
+    DecoyNull, EllTable, EvalueSource, KaArea, KaCalibration, RegionBins, ScoreFit,
+    ScoreLengthCalibration, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -162,10 +163,11 @@ pub struct ExtensionParams {
 }
 
 /// The two constants of the E-value a search runs with: E = K m n e^(-lambda
-/// r_database S), lambda the closed form at the region's `pr_same`.
+/// r_database S), lambda the closed form at the region's `pr_same`. With a
+/// `KaArea::ScoreLength` fit the places a region could start stand in for m n.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct KaParams {
-    /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
+    /// Karlin-Altschul K, the fraction of the counted places that start a region. It
     /// depends on the alphabet, the seed length, the penalty, the give-up margin and the
     /// database, so it is fitted on the index in use.
     pub k: f64,
@@ -184,6 +186,12 @@ impl KaParams {
     /// against a database of `n`: K m n e^(-lambda S).
     pub fn evalue(&self, lambda: f64, score: f64, m: f64, n: f64) -> f64 {
         self.k * m * n * (-lambda * score).exp()
+    }
+
+    /// E-value of raw score `score` at this pair's `lambda` when a region could start in
+    /// `places` places (`evalue::search_area`): K places e^(-lambda S).
+    pub fn evalue_in_places(&self, lambda: f64, score: f64, places: f64) -> f64 {
+        self.k * places * (-lambda * score).exp()
     }
 }
 
@@ -208,6 +216,9 @@ pub struct KaCalibrationReport {
     /// is read against. Zero under a null that has no reference.
     pub n_reference_queries: usize,
     pub n_reference_regions: usize,
+    /// What a `KaArea::ScoreLength` fit counted places with. None when `fitted` counts
+    /// `KaArea::Residues`: asked for, or because no `score-length` fit could be made.
+    pub score_length: Option<ScoreLengthCalibration>,
 }
 
 /// What a calibration run is asked for; see `ProteinSearcher::calibrate_ka`.
@@ -235,6 +246,8 @@ pub struct KaCalibrationSettings {
     pub n_queries: usize,
     /// Seed of the sampler that picks them.
     pub seed: u64,
+    /// How the fit counts the places where a chance region could start.
+    pub area: KaArea,
 }
 
 /// Where the r_database and K in use came from; see `ProteinSearcher::resolve_ka`.
@@ -336,6 +349,11 @@ pub(crate) fn class_sequence(sketch: &ProteinSketch) -> Option<&[u8]> {
         encoded
     };
     sequence.map(str::as_bytes)
+}
+
+/// The length of `class_sequence`, m in the E-values; 0 when there is none.
+fn class_length(sketch: &ProteinSketch) -> f64 {
+    class_sequence(sketch).map_or(0, <[u8]>::len) as f64
 }
 
 /// Where `MatchedRegion::pr_same` is counted from: the query-target pair's two whole
@@ -1120,7 +1138,8 @@ pub struct MatchedRegion {
     /// residues (`ProteinSearcher::db_n_residues`), the same n as `run_evalue`. K is
     /// `KaParams::k`, fitted on the index for the alphabet, penalty, give-up margin and
     /// `--scaled` in use, with the same n: K absorbs the scaled factor, so a K measured at
-    /// one `--scaled` does not carry to another. For a chain it is the sum
+    /// one `--scaled` does not carry to another. With a K fitted on `KaArea::ScoreLength`,
+    /// `evalue::search_area` stands in for m * n. For a chain it is the sum
     /// P-value times the number of targets (see `chain_regions`). None without extension,
     /// without DB context, when the region's own pr_same gives no positive lambda (then no
     /// score is surprising and there is no number to report), or when there is no K.
@@ -1403,7 +1422,15 @@ pub struct PreparedQuery<'a> {
     db_frequency: HashMap<u64, usize>,
     /// Signatures in the database, the N of `idf`.
     total_signatures: usize,
+    /// `evalue::search_area` of this query by score bin, each filled in when a region first
+    /// needs it. Summing over the database's sequence lengths once per region instead would
+    /// cost thousands of steps per region. Empty when places are counted as m n.
+    places: Vec<OnceLock<f64>>,
 }
+
+/// Score bins whose places `PreparedQuery::places` keeps: x up to 256 nats. A region that
+/// scores higher (about 92 identical residues in `protein20`) has its places summed each time.
+const CACHED_PLACES_BINS: usize = 512;
 
 impl PreparedQuery<'_> {
     /// How many database signatures contain `hash`; `None` if none does or the query does
@@ -1468,6 +1495,15 @@ pub struct ProteinSearcher {
     /// are left out: 0.47 of the real count at hp k=8 on the 25-protein test set, which made
     /// every run E-value half what it should be.
     db_n_residues: f64,
+    /// Each database sequence length and how many sequences have it
+    /// (`ProteomeIndex::sequence_length_counts`), for `evalue::search_area`. None for an index
+    /// that stores none.
+    length_counts: Option<Vec<(u32, u64)>>,
+    /// The mean lengths of chance regions that go with the K `resolve_ka` returned last, when
+    /// that K counts `KaArea::ScoreLength` places. None for a K that counts m n.
+    ell_table: Option<EllTable>,
+    /// The count the last `resolve_ka` was asked to fit with, for `search_area_line`.
+    asked_area: KaArea,
     /// How many k-mer hashes each target's sketch holds, by target index: its protein ID list
     /// count, which equals the `target_mins.len()` `compare` uses for the chance overlap.
     /// Counted on first use, since it reads every protein ID list and only
@@ -1539,8 +1575,20 @@ pub fn sort_results(results: &mut [SearchResult]) {
     });
 }
 
+/// `path` as one word of a shell command: in single quotes when it holds a character the shell
+/// could read as something else, such as a space.
+fn shell_quoted(path: &str) -> String {
+    let plain = |c: char| c.is_alphanumeric() || "/._-+=:@%,".contains(c);
+    if !path.is_empty() && path.chars().all(plain) {
+        return path.to_string();
+    }
+    format!("'{}'", path.replace('\'', r"'\''"))
+}
+
 impl ProteinSearcher {
     /// Extend every matched region past its exact seed with these parameters. Off by default.
+    /// A K in them is used with the count of places the last `resolve_ka` set, so take it
+    /// from there, and prepare queries (`prepare_query`) after that call.
     pub fn set_extension(&mut self, params: Option<ExtensionParams>) {
         self.extension = params;
     }
@@ -1641,6 +1689,7 @@ impl ProteinSearcher {
         settings: KaCalibrationSettings,
     ) -> IndexResult<KaCalibrationReport> {
         let previous = self.extension;
+        let previous_ell = self.ell_table.take();
         // K = 1 and r_database = 1, so a region's `ka_bits` x ln 2 is lambda S.
         self.extension = Some(ExtensionParams {
             scoring: settings.scoring,
@@ -1650,34 +1699,49 @@ impl ProteinSearcher {
         });
         let report = self.run_calibration(settings);
         self.extension = previous;
+        self.ell_table = previous_ell;
         report
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
-            settings;
+        let KaCalibrationSettings {
+            scoring,
+            null,
+            reference,
+            reference_shuffles,
+            n_queries,
+            seed,
+            area,
+        } = settings;
         let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
-        let bins = self.calibration_bins(&queries);
+        let region_bins = self.calibration_bins(&queries);
+        let bins = &region_bins.counts;
         // For the database null the fit stops where the counts rise above the same queries
         // shuffled (`reference`), each of them `reference_shuffles` times.
         let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
             let (shuffled, _) =
                 self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
-            let reference_bins = self.calibration_bins(&shuffled);
+            let reference_bins = self.calibration_bins(&shuffled).counts;
             (
-                fit_bins_with_reference(&bins, &reference_bins),
+                fit_bins_with_reference(bins, &reference_bins),
                 shuffled.len(),
                 reference_bins.n_regions() as usize,
             )
         } else {
-            (fit_bins(&bins), 0, 0)
+            (fit_bins(bins), 0, 0)
         };
         let n_queries = queries.len();
         let query_residues: u64 =
             queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
         let database_residues = self.db_n_residues as u64;
         let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
-        let fitted = fit.map(|fit| KaCalibration {
+        let by_places = match &fit {
+            Some(fit) if area == KaArea::ScoreLength => {
+                self.fit_by_places(fit, &region_bins, &queries)
+            }
+            _ => None,
+        };
+        let mut fitted = fit.map(|fit| KaCalibration {
             scoring,
             null,
             seed,
@@ -1703,6 +1767,14 @@ impl ProteinSearcher {
             reference_lambda: fit.reference_lambda,
             reference: (null == DecoyNull::Database).then_some(reference),
         });
+        let score_length = by_places.map(|(places_fit, score_length)| {
+            if let Some(fitted) = &mut fitted {
+                fitted.k = places_fit.k;
+                fitted.r_database = places_fit.r_database;
+                fitted.rms_residual = places_fit.rms_residual;
+            }
+            score_length
+        });
         Ok(KaCalibrationReport {
             fitted,
             match_probability,
@@ -1710,7 +1782,35 @@ impl ProteinSearcher {
             n_regions: bins.n_regions() as usize,
             n_reference_queries,
             n_reference_regions,
+            score_length,
         })
+    }
+
+    /// K and r_database fitted with `KaArea::ScoreLength` places, on the bins `fit` was read
+    /// from, and the mean region lengths they go with. The bins are chosen by raw counts; each
+    /// is then divided by its places, `search_area` summed over `queries` at the bin's mean
+    /// region length. None when the index stores no sequence lengths, or `EllTable::new` or
+    /// `fit_area` finds too little to work with.
+    fn fit_by_places(
+        &self,
+        fit: &ScoreFit,
+        regions: &RegionBins,
+        queries: &[(String, ProteinSketch)],
+    ) -> Option<(AreaFit, ScoreLengthCalibration)> {
+        let length_counts = self.length_counts.as_ref()?;
+        let ell = EllTable::new(regions, fit.score_lo, fit.score_hi)?;
+        let query_lengths: Vec<f64> = queries.iter().map(|(_, q)| class_length(q)).collect();
+        // The sum of `search_area` over the queries; the database's factor is the same in each.
+        let places_in = |bin: i64| -> f64 {
+            let ell = ell.ell(bin);
+            let queries: f64 = query_lengths.iter().map(|&m| query_places(m, ell)).sum();
+            queries * database_places(length_counts, ell)
+        };
+        let points: Vec<(i64, f64, f64)> =
+            fit.window.iter().map(|&(bin, n)| (bin, n as f64, places_in(bin))).collect();
+        let places_fit = fit_area(&points)?;
+        let places = fit.survival.par_iter().map(|&(bin, _)| (bin, places_in(bin))).collect();
+        Some((places_fit, ScoreLengthCalibration { ell, places }))
     }
 
     /// The calibration queries, each with the md5 of the database entry it came from, and
@@ -1776,7 +1876,8 @@ impl ProteinSearcher {
     /// in units of `BIN_WIDTH`, a query's own database entry excluded. The searcher runs
     /// with K = 1 and r_database 1 during calibration, so a region's `ka_bits` x ln 2 is
     /// exactly lambda S with the closed-form lambda of the region's `pr_same`.
-    fn calibration_bins(&self, queries: &[(String, ProteinSketch)]) -> ScoreBins {
+    /// Each region's length is added to its bin too, for `EllTable`.
+    fn calibration_bins(&self, queries: &[(String, ProteinSketch)]) -> RegionBins {
         let filters = Self::calibration_filters();
         // One result per stored sequence (`candidate_results` adds no repeated-name copies),
         // so a sequence held by several entries counts its regions once.
@@ -1791,15 +1892,16 @@ impl ProteinSearcher {
                 let prepared = self.prepare_query(query);
                 self.candidate_results(&prepared, &filters, queries.len())
                     .filter(|r| &r.target_md5 != source_md5)
-                    .fold(ScoreBins::default, |mut bins, r| {
+                    .fold(RegionBins::default, |mut bins, r| {
                         for region in &r.matched_regions {
-                            bins.add(region.ka_bits * std::f64::consts::LN_2 / BIN_WIDTH);
+                            let x = region.ka_bits * std::f64::consts::LN_2;
+                            bins.add(x / BIN_WIDTH, region.length);
                         }
                         bins
                     })
-                    .reduce(ScoreBins::default, ScoreBins::merge)
+                    .reduce(RegionBins::default, RegionBins::merge)
             })
-            .reduce(ScoreBins::default, ScoreBins::merge)
+            .reduce(RegionBins::default, RegionBins::merge)
     }
 
     /// The calibration query for one target, built the way a search query would be, or
@@ -1846,11 +1948,17 @@ impl ProteinSearcher {
     /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
     /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
     /// printed.
+    ///
+    /// The searcher keeps the count of places that K was fitted with and uses it in every
+    /// `region_ka_evalue` until the next call, so pass the K on to `set_extension`. An
+    /// `explicit` K comes with no count and is used with m n.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
         settings: KaCalibrationSettings,
     ) -> IndexResult<(Option<KaParams>, KaSource)> {
+        self.ell_table = None;
+        self.asked_area = settings.area;
         if let Some(params) = explicit {
             let source =
                 if params.r_database == 1.0 { KaSource::Given } else { KaSource::GivenFit };
@@ -1859,6 +1967,11 @@ impl ProteinSearcher {
         let stored = self.index.ka_calibration(settings.scoring)?;
         let stored_rule_differs = stored.is_some() && !self.stored_fits_apply();
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
+            let ell_table = self.index.ka_ell_table(&stored)?;
+            if ell_table.is_some() && self.length_counts.is_none() {
+                return Err(self.no_lengths_error(&stored));
+            }
+            self.ell_table = ell_table;
             return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored))));
         }
         let ExtensionScoring { mismatch_penalty, xdrop } = settings.scoring;
@@ -1879,7 +1992,14 @@ impl ProteinSearcher {
             };
             return Ok((None, KaSource::Unfitted(reason)));
         }
+        if settings.area == KaArea::ScoreLength && self.length_counts.is_none() {
+            // A fit made now would count m n without saying why.
+            if let Some(stored) = self.index.ka_calibrations()?.first() {
+                return Err(self.no_lengths_error(stored));
+            }
+        }
         let report = self.calibrate_ka(settings)?;
+        self.ell_table = report.score_length.map(|score_length| score_length.ell);
         match report.fitted {
             Some(fit) => Ok((Some(fit.ka_params()), KaSource::Fitted(Box::new(fit)))),
             // decoy_from_target needs a stored raw sequence, so no queries at all means the
@@ -1902,6 +2022,87 @@ impl ProteinSearcher {
                 Ok((None, KaSource::Unfitted(reason)))
             }
         }
+    }
+
+    /// How the K that `resolve_ka` returned with `source` counts the places where a region
+    /// could start, for the search log. None when there is no K. On an index made by kmerseek
+    /// 0.6.1 or earlier it gives the command for the count new indexes in its alphabet use,
+    /// when that is another one.
+    pub fn search_area_line(&self, source: &KaSource) -> IndexResult<Option<String>> {
+        let line = match source {
+            KaSource::Unfitted(_) => return Ok(None),
+            KaSource::Given | KaSource::GivenFit => {
+                "Search area: residues (--ka-k comes with no count of places, so m x n is used)"
+            }
+            _ if self.ell_table.is_some() => {
+                "Search area: score-length (the places where a chance region of the same score \
+                 fits)"
+            }
+            KaSource::Fitted(_) if self.asked_area == KaArea::ScoreLength => {
+                "Search area: residues (the index counts score-length places, but the fit made \
+                 now could not)"
+            }
+            KaSource::Fitted(_) => "Search area: residues (the fit made now counts m x n places)",
+            KaSource::Index(fit) if self.index.stores_ka_area(fit)? => {
+                "Search area: residues (the index's fit counts m x n places)"
+            }
+            KaSource::Index(fit) => {
+                let line = "Search area: residues (the index does not say how its fit counts \
+                            places, so it was made by kmerseek 0.6.1 or earlier: m x n)";
+                return Ok(Some(match calibration_defaults(self.index.moltype()).area {
+                    KaArea::Residues => line.to_string(),
+                    KaArea::ScoreLength => format!(
+                        "{line}. To count only the places where a chance region fits, run {}",
+                        self.score_length_command(fit)
+                    ),
+                }));
+            }
+        };
+        Ok(Some(line.to_string()))
+    }
+
+    /// Why an index with the `KaArea::ScoreLength` fit `stored` cannot count places, and what
+    /// to run.
+    fn no_lengths_error(&self, stored: &KaCalibration) -> IndexError {
+        IndexError::CorruptIndex(format!(
+            "the index at {} holds a score-length fit but no usable sequence lengths; to count \
+             them again, run {}, or rebuild it with `kmerseek index`",
+            self.index.path().display(),
+            self.score_length_command(stored)
+        ))
+    }
+
+    /// The command that makes `fit`, one of this index's, again with `KaArea::ScoreLength` and
+    /// changes nothing else. It names every setting stored with the fit, because the new fit
+    /// takes the old one's place and `kmerseek calibrate` uses its defaults for the rest. The
+    /// number of reference shuffles is not stored, so the text says to repeat it.
+    fn score_length_command(&self, fit: &KaCalibration) -> String {
+        let reference = fit.reference.map_or(String::new(), |r| format!(" --ka-reference {r}"));
+        let shuffles = fit.reference.map_or("", |_| {
+            " (add --ka-reference-shuffles if the fit was made with more than 1: the index does \
+             not store it)"
+        });
+        format!(
+            "`kmerseek calibrate --target {} --extend-mismatch-penalty {} --extend-xdrop {} \
+             --ka-queries {} --ka-seed {} --ka-null {}{reference} --ka-area score-length`{shuffles}",
+            shell_quoted(&self.index.path().display().to_string()),
+            fit.scoring.mismatch_penalty,
+            fit.scoring.xdrop,
+            fit.n_queries,
+            fit.seed,
+            fit.null,
+        )
+    }
+
+    /// Make sure the index stores its sequence lengths, which a `KaArea::ScoreLength` fit
+    /// needs. One made by kmerseek 0.6.1 or earlier has none: they are counted on every stored
+    /// sequence and stored, which needs the index open read-write.
+    pub fn ensure_sequence_lengths(&mut self) -> IndexResult<()> {
+        if self.length_counts.is_none() {
+            self.index.count_and_store_length_counts()?;
+            self.length_counts = self.index.sequence_length_counts();
+        }
+        Ok(())
     }
 
     /// Create a searcher over an index built in this process.
@@ -1937,6 +2138,7 @@ impl ProteinSearcher {
             kmer_protein_index: kmer_protein_index.clone(),
         };
         let database_classes = stored_database_classes(&index);
+        let length_counts = index.sequence_length_counts();
         let index_rule = index.pr_same_rule()?;
         // An index whose rule is region-database but which holds no usable composition
         // starts on the default rule, `RegionLengthScaled`, with its stored fits not in use
@@ -1958,6 +2160,9 @@ impl ProteinSearcher {
             total_queries: 0,
             db_n_kmers,
             db_n_residues,
+            length_counts,
+            ell_table: None,
+            asked_area: KaArea::Residues,
             extension: None,
             pr_same_scope,
             database_classes,
@@ -2016,6 +2221,10 @@ impl ProteinSearcher {
             },
             db_frequency: self.query_db_frequency(query),
             total_signatures: self.stats.total_signatures,
+            places: match self.ell_table {
+                Some(_) => std::iter::repeat_with(OnceLock::new).take(CACHED_PLACES_BINS).collect(),
+                None => Vec::new(),
+            },
         }
     }
 
@@ -2526,7 +2735,7 @@ impl ProteinSearcher {
         measure_runs(&mut result.matched_regions, query.sketch, target);
         self.set_pr_same(&mut result.matched_regions, query.sketch, target, classes.as_ref());
         // Query length for both E-values, in the positions matches are counted on.
-        let m = class_sequence(query.sketch).map_or(0, <[u8]>::len) as f64;
+        let m = class_length(query.sketch);
 
         // Karlin-Altschul bits and E-value per region, on its own pr_same (`set_pr_same`).
         // Only meaningful with a mismatch penalty, which is the score's mismatch term.
@@ -2555,17 +2764,7 @@ impl ProteinSearcher {
                     _ => classes.pr_same,
                 };
                 let ka_lambda = lambda(pair_pr_same);
-                let n = self.db_n_residues;
-                for region in result.matched_regions.iter_mut() {
-                    let matches = region.length as f64 - region.n_mismatches as f64;
-                    let raw =
-                        matches - params.scoring.mismatch_penalty * region.n_mismatches as f64;
-                    let region_lambda = region.pr_same.map_or(0.0, lambda);
-                    if region_lambda > 0.0 && ka.k > 0.0 {
-                        region.ka_bits = ka.bits(region_lambda, raw);
-                        region.ka_evalue = Some(ka.evalue(region_lambda, raw, m, n));
-                    }
-                }
+                self.score_extended(&mut result.matched_regions, query, params.scoring, ka);
                 if params.chain_max_gap > 0 && ka_lambda > 0.0 && ka.k > 0.0 {
                     let moltype = query.sketch.moltype().to_string();
                     let pair = ChainContext {
@@ -2637,6 +2836,52 @@ impl ProteinSearcher {
         result.pr_same_from = self.pr_same_scope;
 
         Some(result)
+    }
+
+    /// Fill `ka_bits` and `ka_evalue` on every region whose own `pr_same` gives a positive
+    /// lambda, with places counted the way `ka` was fitted (`ell_table`).
+    fn score_extended(
+        &self,
+        regions: &mut [MatchedRegion],
+        query: &PreparedQuery<'_>,
+        scoring: ExtensionScoring,
+        ka: KaParams,
+    ) {
+        let (m, n) = (class_length(query.sketch), self.db_n_residues);
+        let penalty = scoring.mismatch_penalty;
+        for region in regions.iter_mut() {
+            let matches = region.length as f64 - region.n_mismatches as f64;
+            let raw = matches - penalty * region.n_mismatches as f64;
+            let closed_form = region.pr_same.map_or(0.0, |p| karlin_altschul_lambda(p, penalty));
+            let lambda = closed_form * ka.r_database;
+            let has_evalue = lambda > 0.0 && ka.k > 0.0; // false for a NaN too
+            if !has_evalue {
+                continue;
+            }
+            region.ka_bits = ka.bits(lambda, raw);
+            region.ka_evalue = Some(match &self.ell_table {
+                None => ka.evalue(lambda, raw, m, n),
+                // The bins `ell` was read from hold x without r_database.
+                Some(ell) => {
+                    ka.evalue_in_places(lambda, raw, self.places(query, ell, closed_form * raw))
+                }
+            });
+        }
+    }
+
+    /// Places where a chance region of normalised score `x` = lambda S could start between
+    /// `query` and the database, at the mean length `ell` gives for that score.
+    fn places(&self, query: &PreparedQuery<'_>, ell: &EllTable, x: f64) -> f64 {
+        let bin = score_bin(x);
+        let count = || {
+            // INVARIANT: `resolve_ka` sets `ell_table` only when the lengths are known.
+            let length_counts = self.length_counts.as_deref().expect("lengths with ell_table");
+            search_area(class_length(query.sketch), length_counts, ell.ell(bin))
+        };
+        match usize::try_from(bin).ok().and_then(|bin| query.places.get(bin)) {
+            Some(kept) => *kept.get_or_init(count),
+            None => count(),
+        }
     }
 
     /// Set `pr_same` on every region of one pair, by `self.pr_same_scope`. With any of the
@@ -3684,9 +3929,11 @@ pub struct ChainContext<'a> {
 /// divides it by the summed `n_shared`. Its E-value is the sum P-value times the number
 /// of targets: each member's normalised score is lambda S_i - ln(K m n_t) with n_t the
 /// target length, so for a single region this reduces to the per-region E within the
-/// approximation n = N n_t. So a chained row's `evalue` uses N n_t for the database size
-/// and an unchained row's uses the database's residues n; the two are close but not the
-/// same formula.
+/// approximation n = N n_t, when K and r_database come from a `KaArea::Residues` fit. So a
+/// chained row's `evalue` uses N n_t for the database size and an unchained row's uses the
+/// database's residues n; the two are close but not the same formula. An unchained row of a
+/// `KaArea::ScoreLength` fit counts fewer places, and a chain, which keeps m n_t with that
+/// fit's smaller r_database, gets a higher E-value, more so with each member (`docs/evalue.md`).
 ///
 /// Members must each have a positive normalised score: the sum statistic assumes it, and
 /// a member at or below 0 lowers the sum, which would give the chain a worse E-value than
@@ -3706,7 +3953,8 @@ pub struct ChainContext<'a> {
 /// that keeps a pair by that value keeps it with chaining too. The comparison is between the
 /// E-values the rows are written with, which use different search sizes (N n_t for the chain, n
 /// for a single region, above): for a target longer than the mean a chain has to beat its
-/// member by that ratio to be made, and for a shorter one it can be made a little weaker.
+/// member by that ratio to be made, and for a shorter one it can be made a little weaker. With
+/// a `KaArea::ScoreLength` fit it has to beat it by more, so fewer chains are made.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -4320,7 +4568,7 @@ mod tests {
         assert_eq!(copy.db_n_targets, 1);
         assert_eq!(original.db_n_targets, 1);
         // The fit counts the stored sequence's regions once, not once per name.
-        let bins = searcher.calibration_bins(&[(String::new(), query.clone())]);
+        let bins = searcher.calibration_bins(&[(String::new(), query.clone())]).counts;
         assert_eq!(bins.n_regions(), original.matched_regions.len() as u64);
         assert_eq!(copy.target_md5, original.target_md5);
         assert_eq!(copy.n_intersecting_hashes, original.n_intersecting_hashes);
@@ -5571,7 +5819,7 @@ mod tests {
         // An index that stores no rule, as kmerseek 0.5.1 wrote it.
         index.drop_pr_same_rule()?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), None)?;
         let mut searcher = ProteinSearcher::new(index)?;
         let settings = KaCalibrationSettings {
             scoring,
@@ -5580,6 +5828,7 @@ mod tests {
             reference_shuffles: 1,
             n_queries: 0,
             seed: 1,
+            area: KaArea::Residues,
         };
         assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
         let (ka, _) = searcher.resolve_ka(None, settings)?;
@@ -6038,6 +6287,9 @@ mod tests {
             total_queries: 0,
             db_n_kmers: 0,
             db_n_residues: 0.0,
+            length_counts: None,
+            ell_table: None,
+            asked_area: KaArea::Residues,
             target_n_hashes: OnceLock::new(),
             extension: None,
             pr_same_scope: PrSameScope::default(),
@@ -8016,6 +8268,7 @@ mod tests {
 #[cfg(test)]
 mod ka_calibration_tests {
     use super::*;
+    use crate::evalue::ScoreBins;
     use crate::tests::test_fixtures::{TEST_BLC2_FASTA, TEST_FASTA_GZ};
     use approx::assert_relative_eq;
     use needletail::parse_fastx_file;
@@ -8029,6 +8282,7 @@ mod ka_calibration_tests {
             reference_shuffles: 1,
             n_queries,
             seed: 1,
+            area: KaArea::Residues,
         }
     }
 
@@ -8087,7 +8341,7 @@ mod ka_calibration_tests {
                 }
             }
         }
-        let bins = searcher.calibration_bins(&queries);
+        let bins = searcher.calibration_bins(&queries).counts;
         assert!(bins.n_regions() > BINS_TEST_MIN_REGIONS, "{}", bins.n_regions());
         assert_eq!(bins, scores.into_iter().collect::<ScoreBins>());
         Ok(())
@@ -8160,7 +8414,7 @@ mod ka_calibration_tests {
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Fitted(Box::new(fit.clone())));
 
-        searcher.index().put_ka_calibration(&fit)?;
+        searcher.index().put_ka_calibration(&fit, None)?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Index(Box::new(fit.clone())));
@@ -8204,6 +8458,7 @@ mod ka_calibration_tests {
             reference_shuffles: shuffles,
             n_queries: 25,
             seed: 1,
+            area: KaArea::Residues,
         };
         let one = searcher.calibrate_ka(settings(1))?;
         let four = searcher.calibrate_ka(settings(4))?;
@@ -8228,6 +8483,206 @@ mod ka_calibration_tests {
         assert_relative_eq!(k1, 0.011522349930672795 * per_residue, epsilon = 1e-12);
         assert_relative_eq!(r4, 0.8464263063538485, epsilon = 1e-12);
         assert_relative_eq!(k4, 0.015400688613533853 * per_residue, epsilon = 1e-12);
+        Ok(())
+    }
+
+    /// A `score-length` fit of the 25 BCL2-family proteins, ready to score regions.
+    fn searcher_with_score_length_fit() -> Result<(TempDir, ProteinSearcher, KaParams)> {
+        let (dir, mut searcher) = searcher_on_first25()?;
+        let settings =
+            KaCalibrationSettings { area: KaArea::ScoreLength, ..shuffled_settings(2.0, 25) };
+        let (ka, source) = searcher.resolve_ka(None, settings)?;
+        assert_eq!(
+            searcher.search_area_line(&source)?.as_deref(),
+            Some(
+                "Search area: score-length (the places where a chance region of the same score \
+                 fits)"
+            )
+        );
+        Ok((dir, searcher, ka.expect("25 queries fill the bins")))
+    }
+
+    /// `score-length` reads the same bins as `residues`: the region counts, the window and the
+    /// curve do not change, only K, r_database and the residual do. Longer chance regions fit
+    /// in fewer places, so part of the fall in the counts comes from the places, and
+    /// r_database, the part left to the score, goes down from 0.847. Both numbers are worked out
+    /// again below from the counts and places of the eight bins: the textbook least-squares
+    /// slope and height of ln(count / places), then r_database = -slope / 0.5 and
+    /// K = e^height / (1 - e^slope).
+    #[test]
+    fn score_length_fit_reads_the_same_bins() -> Result<()> {
+        let (_dir, mut searcher) = searcher_on_first25()?;
+        let residues = searcher.calibrate_ka(shuffled_settings(2.0, 25))?;
+        let settings =
+            KaCalibrationSettings { area: KaArea::ScoreLength, ..shuffled_settings(2.0, 25) };
+        let by_length = searcher.calibrate_ka(settings)?;
+        assert_eq!(residues.score_length, None);
+        let (old, new) = (residues.fitted.unwrap(), by_length.fitted.unwrap());
+        assert_eq!((new.score_lo, new.score_hi, &new.survival), (15, 22, &old.survival));
+        assert_relative_eq!(new.r_database, 0.819_129_446_544_823_6, epsilon = 1e-12);
+        assert_relative_eq!(new.k, 0.012_920_660_019_701_6, epsilon = 1e-12);
+        let at_least = |bin: i64| new.survival.iter().find(|s| s.0 == bin).map_or(0, |s| s.1);
+        let places = by_length.score_length.unwrap().places;
+        let places_in = |bin: i64| places.iter().find(|p| p.0 == bin).unwrap().1;
+        let y: Vec<f64> = (15..=22)
+            .map(|b| ((at_least(b) - at_least(b + 1)) as f64 / places_in(b)).ln())
+            .collect();
+        // The bins are 15 to 22: their mean is 18.5 and their squared distances from it sum to 42.
+        let slope = (0..8).map(|i| (i as f64 - 3.5) * y[i]).sum::<f64>() / 42.0;
+        let height = y.iter().sum::<f64>() / 8.0 - slope * 18.5;
+        assert_relative_eq!(new.r_database, -slope / 0.5, epsilon = 1e-9);
+        assert_relative_eq!(new.k, height.exp() / (1.0 - slope.exp()), epsilon = 1e-9);
+        let expected = KaCalibration {
+            k: new.k,
+            r_database: new.r_database,
+            rms_residual: new.rms_residual,
+            ..old
+        };
+        assert_eq!(new, expected);
+        Ok(())
+    }
+
+    /// When no `score-length` fit can be made, the `residues` one is kept whole, no table goes
+    /// with it, and the search log says which count is used. Here the sequence lengths are
+    /// missing and the index holds no fit that could name the command to count them.
+    #[test]
+    fn score_length_falls_back_to_the_residues_fit() -> Result<()> {
+        let (_dir, mut searcher) = searcher_on_first25()?;
+        let residues = searcher.calibrate_ka(shuffled_settings(2.0, 25))?;
+        searcher.length_counts = None;
+        let settings =
+            KaCalibrationSettings { area: KaArea::ScoreLength, ..shuffled_settings(2.0, 25) };
+        assert_eq!(searcher.calibrate_ka(settings)?, residues);
+        let (ka, source) = searcher.resolve_ka(None, settings)?;
+        assert_eq!(ka, residues.fitted.map(|fit| fit.ka_params()));
+        assert_eq!(searcher.ell_table, None);
+        assert_eq!(
+            searcher.search_area_line(&source)?.as_deref(),
+            Some(
+                "Search area: residues (the index counts score-length places, but the fit made \
+                 now could not)"
+            )
+        );
+        Ok(())
+    }
+
+    /// Sequence lengths that cannot be decoded do not keep the index from opening, and
+    /// counting them again brings back the ones that were saved.
+    #[test]
+    fn unreadable_lengths_are_counted_again() -> Result<()> {
+        let (dir, searcher) = searcher_on_first25()?;
+        let saved = searcher.length_counts.clone();
+        searcher.index().cut_length_counts()?;
+        drop(searcher);
+        let index = ProteomeIndex::open_for_calibration(dir.path().join("index"))?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        assert_eq!(searcher.length_counts, None);
+        searcher.ensure_sequence_lengths()?;
+        assert_eq!(searcher.length_counts, saved);
+        assert!(saved.is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn paths_are_quoted_for_the_shell_when_needed() {
+        assert_eq!(shell_quoted("/data/bcl2.k12.rocksdb"), "/data/bcl2.k12.rocksdb");
+        assert_eq!(shell_quoted("/data/my index"), "'/data/my index'");
+        assert_eq!(shell_quoted("Ced's"), r"'Ced'\''s'");
+    }
+
+    /// The E-value depends on a region's score, not on its length: 18 matches and 2 mismatches
+    /// over 20 positions, and 138 and 62 over 200, both score 14 and get one E-value.
+    ///
+    /// The same score in the first 51 of BCL-2's 239 residues, a query as short as the random
+    /// one in `evalue::tests::query_shorter_than_the_mean_region_keeps_the_database`. Chance
+    /// regions that score 14 are shorter than that, those that score 40 longer. At 40 the query
+    /// counts one place and the database keeps all the places it has at that length.
+    ///
+    /// `docs/images/ka_area_bcl2_places.png` draws the lengths and places of this index, with
+    /// one floor under the query's places and one under the database's, from
+    /// `docs/ka_area/bcl2_places.csv`, which this test checks row by row.
+    #[test]
+    fn same_x_same_evalue() -> Result<()> {
+        let (_dir, searcher, ka) = searcher_with_score_length_fit()?;
+        let mut reader = parse_fastx_file(TEST_BLC2_FASTA)?;
+        let record = reader.next().expect("one record")?;
+        let sequence = String::from_utf8(record.seq().to_vec())?;
+        let sketch =
+            |seq: &str| ProteinSketch::from_protein_sequence("BCL2", seq, 12, 1, "hp_lehninger2");
+        let (whole, short) = (sketch(&sequence)?, sketch(&sequence[..51])?);
+        let hits = searcher.search(std::slice::from_ref(&whole), &SearchFilters::default())?;
+        let region = |length: u32, n_mismatches: u32| {
+            let pr_same = Some(0.5);
+            MatchedRegion { length, n_mismatches, pr_same, ..hits[0].matched_regions[0].clone() }
+        };
+        let evalues = |query: &ProteinSketch| {
+            let mut regions = [region(20, 2), region(200, 62), region(40, 0)];
+            let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: DEFAULT_XDROP };
+            searcher.score_extended(&mut regions, &searcher.prepare_query(query), scoring, ka);
+            regions.map(|r| r.ka_evalue.unwrap())
+        };
+        // ln of the golden ratio is lambda at pr_same 0.5 and penalty 2.
+        let lambda = ((1.0 + 5f64.sqrt()) / 2.0).ln();
+        let ell = |score: f64| searcher.ell_table.as_ref().unwrap().ell(score_bin(lambda * score));
+        let lengths = searcher.length_counts.as_ref().unwrap();
+        let by_hand = |query_places: f64, score: f64| {
+            let starts = |n: u32| (f64::from(n) - ell(score) + 1.0).max(0.0);
+            let database: f64 = lengths.iter().map(|&(n, c)| c as f64 * starts(n)).sum();
+            assert!(database > 1.0, "{database}");
+            ka.k * query_places * database * (-ka.r_database * lambda * score).exp()
+        };
+
+        assert!(ell(14.0) < 51.0 && 51.0 < ell(40.0), "{} {}", ell(14.0), ell(40.0));
+        let whole = evalues(&whole);
+        assert_eq!(whole[0], whole[1]);
+        assert_relative_eq!(whole[0], by_hand(240.0 - ell(14.0), 14.0), max_relative = 1e-9);
+        assert_relative_eq!(whole[2], by_hand(240.0 - ell(40.0), 40.0), max_relative = 1e-9);
+        let short = evalues(&short);
+        assert_relative_eq!(short[0], by_hand(52.0 - ell(14.0), 14.0), max_relative = 1e-9);
+        assert_relative_eq!(short[2], by_hand(1.0, 40.0), max_relative = 1e-9);
+
+        let drawn = include_str!("../../docs/ka_area/bcl2_places.csv");
+        assert_eq!(drawn.lines().skip(1).count(), 45);
+        for row in drawn.lines().skip(1) {
+            let fields: Vec<&str> = row.split(',').collect();
+            let number = |i: usize| fields[i].parse::<f64>().unwrap();
+            let ell = searcher.ell_table.as_ref().unwrap().ell(score_bin(number(0)));
+            assert_relative_eq!(number(1), ell, max_relative = 1e-9);
+            assert_relative_eq!(number(3), query_places(239.0, ell), max_relative = 1e-9);
+            assert_relative_eq!(number(4), query_places(51.0, ell), max_relative = 1e-9);
+            assert_relative_eq!(number(5), database_places(lengths, ell), max_relative = 1e-9);
+        }
+        Ok(())
+    }
+
+    /// Places are kept per query for the score bins below `CACHED_PLACES_BINS` (256 nats) and
+    /// counted each time above them. With one mean length for every score, 36, both ways give
+    /// the places at 36 residues. A calibration in between leaves the table as it was.
+    #[test]
+    fn places_above_the_kept_bins_and_after_a_calibration() -> Result<()> {
+        let (_dir, mut searcher, _) = searcher_with_score_length_fit()?;
+        let before = searcher.ell_table.clone();
+        assert!(before.is_some());
+        searcher.calibrate_ka(shuffled_settings(2.0, 25))?;
+        assert_eq!(searcher.ell_table, before);
+
+        let mut bins = RegionBins::default();
+        (0..30).for_each(|_| bins.add(20.5, 36));
+        let flat = EllTable::new(&bins, 20, 20).unwrap();
+        let mut reader = parse_fastx_file(TEST_BLC2_FASTA)?;
+        let record = reader.next().expect("one record")?;
+        let sequence = String::from_utf8(record.seq().to_vec())?;
+        let query =
+            ProteinSketch::from_protein_sequence("BCL2", &sequence, 12, 1, "hp_lehninger2")?;
+        let prepared = searcher.prepare_query(&query);
+        let lengths = searcher.length_counts.as_ref().unwrap();
+        let starts = |n: f64| (n - 35.0).max(0.0);
+        let database: f64 = lengths.iter().map(|&(n, c)| c as f64 * starts(f64::from(n))).sum();
+        let by_hand = starts(239.0) * database;
+        assert!(database > 1.0 && by_hand > database, "{by_hand}");
+        for x in [10.0, 255.9, 256.0, 300.0] {
+            assert_eq!(searcher.places(&prepared, &flat, x), by_hand, "x = {x}");
+        }
         Ok(())
     }
 
@@ -8305,7 +8760,7 @@ mod ka_calibration_tests {
             chain_max_gap: 0,
             chain_max_shift: 0,
         });
-        let bins = searcher.calibration_bins(&queries);
+        let bins = searcher.calibration_bins(&queries).counts;
         // 64 regions from 25 shuffled queries at k = 5, in half-nat bins 6 to 18. Extension
         // walks the raw residues for protein20, so some regions score above their exact run.
         let expected: ScoreBins = [

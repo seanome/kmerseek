@@ -1394,6 +1394,9 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
             "hp",
             "--ka-queries",
             "25",
+            // The numbers below are those of the m x n count, as is a search with --ka-k.
+            "--ka-area",
+            "residues",
         ])
         .assert()
         .success()
@@ -1493,6 +1496,9 @@ fn test_cli_ka_r_database_reproduces_the_stored_fit() -> Result<(), Box<dyn std:
             "hp",
             "--ka-queries",
             "25",
+            // The numbers below are those of the m x n count, as is a search with --ka-k.
+            "--ka-area",
+            "residues",
             "--ka-survival-out",
             survival.to_str().unwrap(),
         ])
@@ -1642,6 +1648,9 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             n_queries,
             "--ka-null",
             null,
+            // The numbers below are those of the m x n count.
+            "--ka-area",
+            "residues",
             "--ka-survival-out",
             survival.to_str().unwrap(),
         ]);
@@ -1735,6 +1744,9 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "database_residues",
             "bin_width",
             "pr_same_from",
+            "ka_area",
+            "mean_region_length",
+            "mean_region_length_from",
         ]
     );
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
@@ -1752,8 +1764,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     // got there. The line is written at full precision so its tail can be plotted on a log
     // axis.
     assert_eq!((&rows[28][1], &rows[28][2], &rows[28][3]), ("1", "0.09476199040546565", ""));
-    // Fit constants repeat on every row; the last is the rule the fit was made with, the
-    // default, as the index was built without --pr-same-from.
+    // Fit constants repeat on every row; the last ones are the rule and the count of places
+    // the fit was made with. A `residues` fit uses no mean region length.
     let constants = |r: &csv::StringRecord| r.iter().skip(5).map(str::to_owned).collect::<Vec<_>>();
     assert!(rows.iter().all(|r| constants(r) == constants(&rows[0])));
     assert_eq!(
@@ -1773,7 +1785,10 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "1566",
             "9288",
             "0.5",
-            "region"
+            "region",
+            "residues",
+            "",
+            ""
         ]
     );
     Ok(())
@@ -2022,6 +2037,376 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
         .assert()
         .failure()
         .stderr(predicate::str::contains("--extend-mismatch-penalty must be above 0 (got -1)"));
+    Ok(())
+}
+
+/// `kmerseek index` of the 25 BCL-2-like proteins at hp_lehninger2 k = 12, fitted on 25
+/// queries, with `extra` arguments.
+fn index_first25(index_path: &str, extra: &[&str]) -> assert_cmd::assert::Assert {
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_lehninger2", "--ka-queries", "25"])
+        .args(extra)
+        .assert()
+        .success()
+}
+
+/// CED-9 searched against `index_path`, with `extra` arguments.
+fn search_ced9(
+    index_path: &str,
+    out: &std::path::Path,
+    extra: &[&str],
+) -> assert_cmd::assert::Assert {
+    kmerseek()
+        .args(["search", "--query", TEST_CED9_FASTA, "--target", index_path])
+        .args(["--output", out.to_str().unwrap(), "--max-evalue", "inf"])
+        .args(extra)
+        .assert()
+}
+
+/// What a search says of an index made by kmerseek 0.6.1 or earlier.
+const RESIDUES_LINE: &str = "Search area: residues (the index does not say how its fit counts \
+                             places, so it was made by kmerseek 0.6.1 or earlier: m x n)";
+
+/// How places are counted is chosen when a fit is made, so `kmerseek search` has no
+/// `--ka-area`. On `calibrate` it is kept when left out and replaced when given.
+#[test]
+fn ka_area_flag_only_on_index_and_calibrate() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
+    let index_path = index_path.to_str().unwrap();
+    // The default of hp_lehninger2, then the count asked for.
+    index_first25(index_path, &[])
+        .stderr(predicate::str::contains("  Search area: residues (E-values count"));
+    let by_length = temp_dir.path().join("score_length.db");
+    index_first25(by_length.to_str().unwrap(), &["--ka-area", "score-length"])
+        .stderr(predicate::str::contains("  Search area: score-length (E-values count the"));
+    search_ced9(index_path, &out, &["--ka-area", "score-length"])
+        .failure()
+        .stderr(predicate::str::contains("unexpected argument '--ka-area'"));
+    let calibrate = |extra: &[&str]| {
+        kmerseek()
+            .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+            .args(extra)
+            .assert()
+            .success()
+    };
+    let (by_length, residues) = ("  Search area: score-length (", "  Search area: residues (");
+    calibrate(&["--ka-area", "score-length"]).stderr(predicate::str::contains(by_length));
+    calibrate(&[]).stderr(predicate::str::contains(by_length));
+    calibrate(&["--ka-area", "residues"]).stderr(predicate::str::contains(residues));
+    calibrate(&[]).stderr(predicate::str::contains(residues));
+    search_ced9(index_path, &out, &[])
+        .success()
+        .stderr(predicate::str::contains("Search area: residues (the index's fit counts m x n"))
+        .stderr(predicate::str::contains(RESIDUES_LINE).not());
+    calibrate(&["--ka-area", "score-length"]).stderr(predicate::str::contains(by_length));
+    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(by_length));
+    // A fit made during the search counts as the stored fit does.
+    search_ced9(index_path, &out, &["--extend-mismatch-penalty", "3", "--ka-queries", "25"])
+        .success()
+        .stderr(predicate::str::contains("(fitted now: 25 database queries"))
+        .stderr(predicate::str::contains(by_length));
+    Ok(())
+}
+
+/// An index as kmerseek 0.6.1 wrote it, without sequence lengths or a count for its fit, is
+/// searched with m n and says so once. New indexes in `hp_lehninger2` count m n too, so the
+/// line suggests no other count. `kmerseek calibrate --ka-area score-length` counts its
+/// sequence lengths and stores that count.
+#[test]
+fn old_index_reads_as_residues() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
+    let index_path = index_path.to_str().unwrap();
+    index_first25(index_path, &["--ka-area", "residues"]);
+    search_ced9(index_path, &out, &[]).success();
+    let before = sorted_lines(&out)?;
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_search_area_keys()?;
+    search_ced9(index_path, &out, &[])
+        .success()
+        .stderr(predicate::str::contains(RESIDUES_LINE).count(1))
+        .stderr(predicate::str::contains("kmerseek calibrate").not());
+    assert_eq!(sorted_lines(&out)?, before);
+
+    let calibrate = ["calibrate", "--target", index_path, "--ka-queries", "25"];
+    kmerseek()
+        .args(calibrate)
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Search area: residues ("))
+        .stderr(predicate::str::contains("not divided by places").not());
+    kmerseek()
+        .args(calibrate)
+        .args(["--ka-area", "score-length"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Counting the lengths of 25 stored sequences"))
+        .stderr(predicate::str::contains("region counts not divided by places").count(1))
+        .stderr(predicate::str::contains("Search area: score-length ("));
+    search_ced9(index_path, &out, &[])
+        .success()
+        .stderr(predicate::str::contains("Search area: score-length ("));
+    assert_ne!(sorted_lines(&out)?, before);
+    Ok(())
+}
+
+/// In an alphabet whose new indexes count `score-length`, a search on an old index prints the
+/// command that moves its fit to that count and keeps the rest: the penalty and give-up margin,
+/// here 3 and 9 instead of the default 2 and 8, and the queries, seed and null of the fit.
+#[test]
+fn old_index_prints_a_command_that_keeps_its_scoring() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "12", "--alphabet", "hp_thomas_dill2", "--ka-queries", "20"])
+        .args(["--ka-seed", "7", "--ka-null", "shuffled", "--ka-area", "residues"])
+        .args(["--extend-mismatch-penalty", "3", "--extend-xdrop", "9"])
+        .assert()
+        .success();
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_search_area_keys()?;
+    let command = format!(
+        "calibrate --target {index_path} --extend-mismatch-penalty 3 --extend-xdrop 9 \
+         --ka-queries 20 --ka-seed 7 --ka-null shuffled --ka-area score-length"
+    );
+    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(format!(
+        "{RESIDUES_LINE}. To count only the places where a chance region fits, run `kmerseek \
+         {command}`"
+    )));
+    kmerseek().args(command.split(' ')).assert().success();
+    let fits = crate::ProteomeIndex::open_for_search(index_path)?.ka_calibrations()?;
+    let settings: Vec<_> = fits
+        .iter()
+        .map(|f| (f.scoring.mismatch_penalty, f.scoring.xdrop, f.n_queries, f.seed, f.null))
+        .collect();
+    assert_eq!(settings, [(3.0, 9.0, 20, 7, crate::evalue::DecoyNull::Shuffled)]);
+    search_ced9(index_path, &out, &[])
+        .success()
+        .stderr(predicate::str::contains("Search area: score-length ("));
+    Ok(())
+}
+
+/// A refused fit leaves nothing in the index that says which count was asked for, so the
+/// message names the flag to pass again. Without it `kmerseek calibrate` counts `residues`.
+#[test]
+fn refused_score_length_fit_says_how_to_keep_the_count() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let index_path = temp_dir.path().join("t.db");
+    let index_path = index_path.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path, "--ksize", "12"])
+        .args(["--alphabet", "hp", "--ka-queries", "1", "--ka-area", "score-length"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran \
+             out, --ka-queries when both did. A search will have to fit its own r_database and K \
+             or be given --ka-k. Give `kmerseek calibrate` --ka-area score-length again to count \
+             places that way: without it, it counts `residues`.",
+        ));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("Search area: residues ("));
+
+    // Refused again, now with a stored fit, which stays: the message must not say it is gone.
+    let one_query = ["calibrate", "--target", index_path, "--ka-queries", "1"];
+    let kept = "The fit the index already holds for this penalty and give-up margin is \
+                unchanged, and searches use it.";
+    kmerseek()
+        .args(one_query)
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(format!("{kept}\n")));
+    kmerseek().args(one_query).args(["--ka-area", "score-length"]).assert().success().stderr(
+        predicate::str::contains(format!(
+            "{kept} Give `kmerseek calibrate` --ka-area score-length again to count places that \
+             way: without it, it counts `residues`."
+        )),
+    );
+    Ok(())
+}
+
+/// An alphabet without a choice of its own in `calibration_defaults` counts `score-length`.
+/// Without the sequence lengths that count needs, the search stops and names the command that
+/// counts them again, and that command repairs the index.
+#[test]
+fn ka_area_general_default_needs_sequence_lengths() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
+    let index_path = index_path.to_str().unwrap();
+    let by_length = "Search area: score-length (";
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
+        .args(["--ksize", "7", "--alphabet", "dayhoff6", "--ka-queries", "25"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(by_length));
+    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(by_length));
+
+    crate::ProteomeIndex::open_for_calibration(index_path)?.drop_length_counts()?;
+    search_ced9(index_path, &out, &[])
+        .failure()
+        .stderr(predicate::str::contains("no usable sequence lengths"))
+        .stderr(predicate::str::contains(format!(
+            "run `kmerseek calibrate --target {index_path} --extend-mismatch-penalty 2 \
+             --extend-xdrop 8 --ka-queries 25 --ka-seed 1 --ka-null database --ka-reference \
+             shuffled-dipeptide --ka-area score-length` (add --ka-reference-shuffles if"
+        )));
+    // At a penalty the index has no fit for, the search would fit one, with the same lengths.
+    search_ced9(index_path, &out, &["--extend-mismatch-penalty", "3"])
+        .failure()
+        .stderr(predicate::str::contains("no usable sequence lengths"));
+    kmerseek()
+        .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
+        .args(["--ka-area", "score-length"])
+        .assert()
+        .success();
+    search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(by_length));
+    Ok(())
+}
+
+/// The `--ka-survival-out` CSV of a `score-length` fit gives each bin's mean region length and
+/// where it came from, and a fitted curve that follows the counts over the bins of the fit.
+#[test]
+fn survival_csv_of_a_score_length_fit() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let (index_path, csv_path) = (temp_dir.path().join("t.db"), temp_dir.path().join("fit.csv"));
+    let extra = ["--ka-null", "shuffled", "--ka-survival-out", csv_path.to_str().unwrap()];
+    index_first25(
+        index_path.to_str().unwrap(),
+        &[&extra[..], &["--ka-area", "score-length"]].concat(),
+    );
+    let mut reader = csv::Reader::from_path(&csv_path)?;
+    let header = reader.headers()?.clone();
+    let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
+    let get = |row: &csv::StringRecord, name: &str| {
+        row[header.iter().position(|h| h == name).unwrap()].to_string()
+    };
+    assert!(rows.iter().all(|row| get(row, "ka_area") == "score-length"));
+    let sources: std::collections::BTreeSet<String> =
+        rows.iter().map(|row| get(row, "mean_region_length_from")).collect();
+    assert_eq!(sources, ["above", "below", "own"].map(String::from).into());
+    let in_fit = rows.iter().filter(|row| get(row, "in_fit") == "true").map(|row| {
+        let number = |name: &str| get(row, name).parse::<f64>().unwrap();
+        let fitted = number("fitted_n_regions_at_least");
+        (number("x"), number("n_regions_at_least"), fitted, number("mean_region_length"))
+    });
+    // x, regions at or above it, the same by the fit, mean region length: read off this test's
+    // own CSV, so they only show a change. `search::ka_calibration_tests::
+    // score_length_fit_reads_the_same_bins` works K and r_database out by hand, for another fit
+    // of the same proteins.
+    let expected = [
+        (7.0, 2489.0, 2506.028_241_522_357, 20.936_170_212_765_96),
+        (7.5, 1596.0, 1641.673_873_404_242_8, 24.401_119_402_985_074),
+        (8.0, 1060.0, 1077.816_386_281_969_7, 26.291_545_189_504_372),
+        (8.5, 717.0, 706.691_686_894_625_5, 29.128_404_669_260_7),
+        (9.0, 460.0, 463.776_976_542_325_9, 30.849_710_982_658_96),
+        (9.5, 287.0, 303.758_890_458_851_3, 33.056_603_773_584_904),
+        (10.0, 181.0, 198.654_539_600_002_75, 36.676_470_588_235_3),
+        (10.5, 113.0, 130.202_103_260_366_3, 39.720_930_232_558_14),
+    ];
+    assert_eq!(in_fit.clone().count(), 8);
+    for (row, wanted) in in_fit.zip(expected) {
+        assert_eq!((row.0, row.1), (wanted.0, wanted.1));
+        assert_relative_eq!(row.2, wanted.2, max_relative = 1e-9);
+        assert_relative_eq!(row.3, wanted.3, max_relative = 1e-12);
+    }
+    Ok(())
+}
+
+/// The lines of a file in sorted order: a parallel search writes its rows in any order.
+fn sorted_lines(path: &std::path::Path) -> std::io::Result<Vec<String>> {
+    let mut lines: Vec<String> = std::fs::read_to_string(path)?.lines().map(String::from).collect();
+    lines.sort();
+    Ok(lines)
+}
+
+/// `--ka-area residues` gives the fit and the E-values kmerseek 0.6.1 gave: the numbers here
+/// are from a build of commit 84cda78 on the same files. They are compared to 12 digits, since
+/// the last bits of exp() differ between processors. On one machine the two builds' search rows
+/// were identical byte for byte, and so were the fits' columns that both write, also on the
+/// E. coli and yeast proteomes (`docs/ka_area/README.md`).
+#[test]
+fn residues_matches_before() -> Result<(), Box<dyn std::error::Error>> {
+    struct Before {
+        setting: [&'static str; 4],
+        r_database: f64,
+        k: f64,
+        regions: usize,
+        lowest_ka_evalue: f64,
+        ka_bits: f64,
+    }
+    let before = [
+        Before {
+            setting: ["--alphabet", "hp_lehninger2", "--ksize", "12"],
+            r_database: 0.8918656458391961,
+            k: 0.01336623715891442,
+            regions: 329,
+            lowest_ka_evalue: 0.7371434385643179,
+            ka_bits: 4750.757935839892,
+        },
+        Before {
+            setting: ["--alphabet", "gbmr4", "--ksize", "8"],
+            r_database: 0.8467915772843717,
+            k: 0.040100350829935114,
+            regions: 1390,
+            lowest_ka_evalue: 0.2631887820916697,
+            ka_bits: 17227.397976053886,
+        },
+    ];
+    for (i, before) in before.iter().enumerate() {
+        let temp_dir = tempdir()?;
+        let (index_path, out) = (temp_dir.path().join("t.db"), temp_dir.path().join("out.csv"));
+        kmerseek()
+            .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path.to_str().unwrap()])
+            .args(["--ka-queries", "25", "--ka-area", "residues"])
+            .args(before.setting)
+            .assert()
+            .success();
+        let fits = crate::ProteomeIndex::open_for_search(&index_path)?.ka_calibrations()?;
+        assert_relative_eq!(fits[0].r_database, before.r_database, max_relative = 1e-12);
+        assert_relative_eq!(fits[0].k, before.k, max_relative = 1e-12);
+
+        search_ced9(index_path.to_str().unwrap(), &out, &before.setting[..2]).success();
+        let mut reader = csv::Reader::from_path(&out)?;
+        let header = reader.headers()?.clone();
+        let column = |name: &str| header.iter().position(|h| h == name).unwrap();
+        let (evalue, bits) = (column("region_ka_evalue"), column("region_ka_bits"));
+        let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
+        assert_eq!(rows.len(), before.regions, "setting {i}");
+        let evalues = rows.iter().map(|r| r[evalue].parse::<f64>().unwrap());
+        let lowest = evalues.fold(f64::INFINITY, f64::min);
+        assert_relative_eq!(lowest, before.lowest_ka_evalue, max_relative = 1e-12);
+        let total_bits: f64 = rows.iter().map(|r| r[bits].parse::<f64>().unwrap()).sum();
+        assert_relative_eq!(total_bits, before.ka_bits, max_relative = 1e-12);
+    }
+    Ok(())
+}
+
+/// `--ka-k` comes with no count of places, so a search with it counts m n even on an index
+/// whose own fit is `score-length`, and says so.
+#[test]
+fn ka_k_uses_residues() -> Result<(), Box<dyn std::error::Error>> {
+    let temp_dir = tempdir()?;
+    let out = temp_dir.path().join("out.csv");
+    let paths = ["score-length", "residues"].map(|area| {
+        let path = temp_dir.path().join(format!("{area}.db"));
+        index_first25(path.to_str().unwrap(), &["--ka-area", area]);
+        path
+    });
+    let rows = paths.map(|path| {
+        search_ced9(path.to_str().unwrap(), &out, &["--ka-k", "0.03"])
+            .success()
+            .stderr(predicate::str::contains("Search area: residues (--ka-k comes with no count"));
+        sorted_lines(&out).unwrap()
+    });
+    // The header and the 329 regions `residues_matches_before` counts for this search.
+    assert_eq!(rows[0].len(), 330);
+    assert_eq!(rows[0], rows[1]);
     Ok(())
 }
 
