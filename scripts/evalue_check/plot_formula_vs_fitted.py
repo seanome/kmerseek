@@ -91,24 +91,23 @@ def rule_key(ax, rule):
     """Header over the two columns of a rule: its name, and what lambda is derived from."""
     ax.set_axis_off()
     ax.set_xlim(-0.75, 1.75)
-    ax.set_ylim(-2.6, 8.4)
-    ax.plot([-0.75, 1.75], [-2.4, -2.4], color="black", lw=0.8, clip_on=False)
+    ax.set_ylim(-4.4, 8.4)
+    ax.plot([-0.75, 1.75], [-4.2, -4.2], color="black", lw=0.8, clip_on=False)
     ax.text(0.5, 7.5, rule, ha="center", va="baseline", fontsize=7, fontweight="bold")
     for y, line in zip((6.0, 4.7), RULES[rule].split("\n"), strict=True):
         ax.text(0.5, y, line, ha="center", va="baseline", fontsize=6)
-    if rule == "region-length-scaled":
-        # The weight is alpha / (agreeing positions + alpha): region_pr_same_and_protein_share.
-        steps = [i / 50 for i in range(51)]
-        weights = [0.1 + 2.4 / (1 + 8 * s) for s in steps]
-        ax.fill_between([0.1 + s for s in steps], 0.1, weights, color=USED, lw=0)
-        ax.text(0.05, 1.3, "weight of\nproteins", ha="right", va="center", fontsize=5)
-        ax.text(0.6, -1.2, "matched region length \u2192", ha="center", va="baseline", fontsize=5)
-        return
-    whole = USED if rule == "region-scaled" else UNUSED
+    whole = UNUSED if rule == "region-database" else USED
     for y, name in ((1.7, "query"), (0.6, "target")):
         row(ax, y, name, whole)
         ax.plot((0.45, 0.75), [y, y], color=USED, lw=4, solid_capstyle="butt", zorder=2)
     ax.text(0.6, 2.6, "matched region", ha="center", va="baseline", fontsize=5)
+    if rule == "region-length-scaled":
+        # The weight is alpha / (agreeing positions + alpha): region_pr_same_and_protein_share.
+        steps = [i / 50 for i in range(51)]
+        weights = [-2.4 + 2.1 / (1 + 8 * s) for s in steps]
+        ax.fill_between([0.1 + s for s in steps], -2.4, weights, color=USED, lw=0)
+        ax.text(0.05, -1.5, "weight of\nproteins", ha="right", va="center", fontsize=5)
+        ax.text(0.6, -3.5, "matched region length \u2192", ha="center", va="baseline", fontsize=5)
     if rule == "region-database":
         row(ax, -0.7, "database", USED)
         for y, end in ((-1.15, 0.8), (-1.6, 0.95)):
@@ -148,7 +147,7 @@ def panels():
     """The figure, and its six panels under the headers of the rules and of masking."""
     fig = plt.figure(figsize=(pf.TWO_COLUMN_MM / 25.4, 170 / 25.4), layout="constrained")
     fig.get_layout_engine().set(w_pad=0.01, wspace=0)
-    grid = fig.add_gridspec(3, len(WIDTHS), width_ratios=WIDTHS, height_ratios=(0.165, 0.028, 1))
+    grid = fig.add_gridspec(3, len(WIDTHS), width_ratios=WIDTHS, height_ratios=(0.195, 0.028, 1))
     axs = []
     for i, rule in enumerate(RULES):
         rule_key(fig.add_subplot(grid[0, 3 * i : 3 * i + 2]), rule)
