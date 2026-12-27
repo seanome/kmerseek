@@ -1,29 +1,38 @@
 # Starting the E-value fit at the score of the seed
 
 The seed is one full matching k-mer. `--ka-fit-from seed` fits the line that sets E-values only on
-scores of at least the seed. Here it is compared with the default, scored as
-[decision_rule.md](decision_rule.md) says. All results so far are on E. coli. Yeast has not been checked, and four alphabets are
-unfinished: gbmr7, hp_lehninger_hpc3, hp_pbotc_1st_ed_hpc3 and cys2 (gbmr4 also lacks k = 7).
+scores of at least the seed. It is not the random number that `--ka-seed` sets. Here the option is
+compared with the default, scored as [decision_rule.md](decision_rule.md) says. All results so far
+are on E. coli. Yeast has not been checked, and four alphabets are unfinished: gbmr7,
+hp_lehninger_hpc3, hp_pbotc_1st_ed_hpc3 and cys2 (gbmr4 also lacks k = 7).
 Their searches ran out of memory at 16 GB.
 
 The option was called `one-kmer` until 2026-12-27, and the searches here were run with that name.
 Their folders and `settings.txt` files on Sherlock keep it: a folder named `one-kmer` holds runs of
 what is now `seed`. No index stores the name, and the scripts here read those folders as they are.
 
-## 36 alphabet and k-mer size pairs, E. coli
+A reading here is pairs found over pairs expected at E-values just above 1 or just below 1. PRs 190
+to 193 and 196 use the same word for the ratio among all pairs at E <= 10, 1 or 0.1, so counts of
+readings above 1.25 cannot be compared between those PRs and this one.
+
+The searches used a test build that also has PR 192's `--ka-area score-length` and PR 196's
+`--ka-constants`, so they are not results of this branch alone.
+
+## 37 alphabet and k-mer size pairs, E. coli
 
 ![Distance from 1 and readings above 1.25 for each setting, default fit and fit from the seed](figures/compare_ecoli_all.png)
 
 Alphabets are in the order of `scripts/evalue_check/alphabet_order.py`. Each row has six settings: three lambda rules, each without and with the mask.
 
-20 alphabets were run, at 36 pairs. Of their 216 settings, 215 are in the tables: 199 come out the
-same, 9 are better and 6 worse by the decision rule, and one has no default fit to compare
-with. The missing one is hsdm17 at k = 4 with region-database and the mask. There K cannot be fitted with
-either fit (fewer than 4 score bins held 30 regions each). polarity4 at k = 12 is reported
-separately below, and is not in the figure.
+20 alphabets were run, at 37 pairs. Of their 222 settings, 221 are in the tables: 199 come out the
+same, 9 are better and 12 worse by the decision rule, and one has no default fit to compare
+with. Of the 12 worse, 8 are polarity4 settings whose default fit finds almost no chance pairs
+(k = 9 and 12, below). The missing one is hsdm17 at k = 4 with region-database and the mask. There K cannot be fitted with
+either fit (fewer than 4 score bins held 30 regions each). polarity4 at k = 12
+is also described separately below.
 
-The option acts in two ways, and only the first is what it was made for. With polarity4 k = 12
-counted, 22 settings get another fit (`fits_ecoli.tsv`):
+The option acts in two ways, and only the first is what it was made for. 22 of the 221
+settings get another fit (`fits_ecoli.tsv`):
 
 - In 8, all polarity4 at k = 9 and 12, the default fit starts below the score of one k-mer.
   r_database goes from between 0.17 and 0.37 to between 0.71 and 0.79. The distance from 1 falls from about 3.5 to
@@ -60,7 +69,7 @@ The settings that change belong to four alphabets:
   the mask the distance goes from 0.343 to 0.345.
 
 No alphabet here meets the decision rule's test for a new default, better in most of its settings.
-polarity4 has 18 settings with k = 12 counted: 3 better, 11 worse and 4 the same.
+polarity4 has 18 settings: 3 better, 11 worse and 4 the same.
 
 Most readings above 1.25 stay as they were. They belong mainly to the alphabets with 4 to 20
 letters, and there, outside polarity4, gbmr4 and funcgroups8, the option changed no setting.
@@ -70,14 +79,32 @@ far from 1 (3.615) with either fit. Its fit already starts above one k-mer, but 
 scores fall in the fitted range, so the line runs through a staircase (rms 1.11). PR 196's `auto`
 uses the closed form when fewer than 4 do.
 
+## Added afterwards: 95% of readings at most 1.25
+
+Olga set this limit on 2026-12-27, after the results above were read. It does not replace the
+decision rule or its verdict. A setting passes with at most 2 of its 40 readings above 1.25, and
+among passing settings the smallest distance from 1 comes first.
+
+With the default 74 of 221 settings pass, and with `seed` 75. The extra one is
+hp_lehninger_c_nonpolar2, k = 22, region-database without the mask, which has no default fit. No
+setting that passed stops passing, and the first setting of every pair is the same with either fit.
+
+71 of the 74 are two-letter alphabets, where all 72 settings pass with `seed`. The other 3 are
+protein20 at k = 5 (2 settings) and uniprot18 at k = 4 (1), and their distances from 1 are large
+(1.215 and 2.533 for the first settings): they pass because few chance pairs are found, not because
+E-values are right. No setting of polarity4, gbmr4 or funcgroups8 passes with either fit; the fewest
+readings above 1.25 there are 7 of 40 (default) and 9 (`seed`). `pass_95_percent_ecoli.tsv` has a
+row for each pair and fit, made by `scripts/evalue_check/pass_95_percent.py`.
+
 ## polarity4, k = 12, E. coli
 
 ![Chance pairs found over expected, polarity4 k = 12 on E. coli, default fit and fit from the seed](figures/found_over_expected_polarity4_k12_ecoli.png)
 
-Rule region-length-scaled, no mask. With the default, E-values are far too high: 0.9% to 1.8%
-of the expected chance pairs are found at E-values above 1 (shuffled and reversed queries).
-With `seed`, 74% to 110%. Random sequences on a random database do not change:
-`seed` gives the same fit there.
+Rule region-length-scaled, no mask. With the default, E-values are far too high.
+Shuffled and reversed queries read 0.009 to 0.018 at E-values above 1 and 0.000 to 0.003 below 1.
+With `seed` they read 0.74 to 1.10 above 1. Below 1, shuffled and reversed yeast still read 0.54
+and 0.62, and shuffled E. coli 1.02. Random sequences on a random database read 1.26 above 1 and
+1.38 below 1, both over the limit. The option does not change them: `seed` gives the same fit there.
 
 | Rule | Mask | Readings above 1.25 of 40, default | from the seed | Distance from 1, default | from the seed |
 |---|---|---|---|---|---|

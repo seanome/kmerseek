@@ -1,0 +1,75 @@
+alphabet	ksize	ka_fit_from	settings	settings_passing	first_lambda_rule	first_mask	first_above_limit	first_distance
+protein20	4	every-score	6	0				
+protein20	4	seed	6	0				
+protein20	5	every-score	6	2	region-database	masked	2	1.215
+protein20	5	seed	6	2	region-database	masked	2	1.215
+massspec18	4	every-score	6	0				
+massspec18	4	seed	6	0				
+massspec18	5	every-score	6	0				
+massspec18	5	seed	6	0				
+uniprot18	4	every-score	6	1	region-scaled	plain	2	2.533
+uniprot18	4	seed	6	1	region-scaled	plain	2	2.533
+hsdm17	4	every-score	5	0				
+hsdm17	4	seed	5	0				
+wass14	5	every-score	6	0				
+wass14	5	seed	6	0				
+mmseqs12	4	every-score	6	0				
+mmseqs12	4	seed	6	0				
+mmseqs12	5	every-score	6	0				
+mmseqs12	5	seed	6	0				
+sdm12	4	every-score	6	0				
+sdm12	4	seed	6	0				
+sdm12	5	every-score	6	0				
+sdm12	5	seed	6	0				
+funcgroups8	6	every-score	6	0				
+funcgroups8	6	seed	6	0				
+funcgroups8	8	every-score	6	0				
+funcgroups8	8	seed	6	0				
+dayhoff6	5	every-score	6	0				
+dayhoff6	5	seed	6	0				
+dayhoff6	6	every-score	6	0				
+dayhoff6	6	seed	6	0				
+aro_hyd_arg_chg_pol5	6	every-score	6	0				
+aro_hyd_arg_chg_pol5	6	seed	6	0				
+aro_hyd_arg_chg_pol5	7	every-score	6	0				
+aro_hyd_arg_chg_pol5	7	seed	6	0				
+wwmj5	8	every-score	6	0				
+wwmj5	8	seed	6	0				
+wwmj5	9	every-score	6	0				
+wwmj5	9	seed	6	0				
+aro_hyd_chg_pol4	7	every-score	6	0				
+aro_hyd_chg_pol4	7	seed	6	0				
+aro_hyd_chg_pol4	8	every-score	6	0				
+aro_hyd_chg_pol4	8	seed	6	0				
+gbmr4	10	every-score	6	0				
+gbmr4	10	seed	6	0				
+polarity4	8	every-score	6	0				
+polarity4	8	seed	6	0				
+polarity4	9	every-score	6	0				
+polarity4	9	seed	6	0				
+polarity4	12	every-score	6	0				
+polarity4	12	seed	6	0				
+hp_kyte_doolittle2	18	every-score	6	6	region-scaled	plain	1	0.089
+hp_kyte_doolittle2	18	seed	6	6	region-scaled	plain	1	0.089
+hp_kyte_doolittle2	20	every-score	6	6	region-scaled	masked	0	0.160
+hp_kyte_doolittle2	20	seed	6	6	region-scaled	masked	0	0.160
+hp_lehninger2	19	every-score	6	6	region-scaled	masked	1	0.142
+hp_lehninger2	19	seed	6	6	region-scaled	masked	1	0.142
+hp_lehninger2	23	every-score	6	6	region-scaled	plain	0	0.280
+hp_lehninger2	23	seed	6	6	region-scaled	plain	0	0.280
+hp_lehninger_c_nonpolar2	20	every-score	6	6	region-scaled	masked	1	0.215
+hp_lehninger_c_nonpolar2	20	seed	6	6	region-scaled	masked	1	0.215
+hp_lehninger_c_nonpolar2	22	every-score	6	5	region-scaled	masked	1	0.240
+hp_lehninger_c_nonpolar2	22	seed	6	6	region-scaled	masked	1	0.240
+hp_pbotc_1st_ed2	19	every-score	6	6	region-scaled	masked	1	0.145
+hp_pbotc_1st_ed2	19	seed	6	6	region-scaled	masked	1	0.145
+hp_pbotc_1st_ed2	22	every-score	6	6	region-database	masked	0	0.248
+hp_pbotc_1st_ed2	22	seed	6	6	region-database	masked	0	0.248
+hp_thomas_dill2	18	every-score	6	6	region-database	plain	0	0.177
+hp_thomas_dill2	18	seed	6	6	region-database	plain	0	0.177
+hp_thomas_dill2	21	every-score	6	6	region-scaled	masked	0	0.282
+hp_thomas_dill2	21	seed	6	6	region-scaled	masked	0	0.282
+hp_thomas_dill_no_c2	18	every-score	6	6	region-scaled	masked	0	0.170
+hp_thomas_dill_no_c2	18	seed	6	6	region-scaled	masked	0	0.170
+hp_thomas_dill_no_c2	21	every-score	6	6	region-scaled	plain	0	0.249
+hp_thomas_dill_no_c2	21	seed	6	6	region-scaled	plain	0	0.249
