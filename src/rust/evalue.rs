@@ -840,13 +840,24 @@ fn rms_residual(points: &[(i64, u64)], slope: f64, intercept: f64) -> f64 {
 /// line is then read off the highest `FIT_WINDOW` bins that made it in, the ones nearest
 /// the scores that decide a hit. None when fewer than `MIN_FIT_POINTS` bins qualify.
 pub fn fit_scores(scores: &[f64]) -> Option<ScoreFit> {
-    fit_bins(&scores.iter().copied().collect())
+    fit_bins(&scores.iter().copied().collect(), i64::MIN)
 }
 
-/// `fit_scores` on scores already counted per bin.
-pub fn fit_bins(bins: &ScoreBins) -> Option<ScoreFit> {
-    let usable: Vec<(i64, u64)> =
-        tail_bins(&bins.per_bin()).into_iter().filter(|&(_, c)| c >= MIN_BIN_COUNT).collect();
+/// The bin that holds the score of one matching k-mer, `ksize` times `lambda`, in units of
+/// `BIN_WIDTH`. `lambda` is the one at the database's match probability. A region holds at
+/// least one k-mer, so its raw score is at least `ksize`; it lands in a lower bin only when
+/// its own pair's lambda is smaller, which pairs with a skewed composition have.
+pub fn one_kmer_bin(ksize: u32, lambda: f64) -> i64 {
+    (f64::from(ksize) * lambda / BIN_WIDTH).floor() as i64
+}
+
+/// `fit_scores` on scores already counted per bin, leaving out the bins below `lowest_bin`.
+/// The survival curve keeps every bin.
+pub fn fit_bins(bins: &ScoreBins, lowest_bin: i64) -> Option<ScoreFit> {
+    let usable: Vec<(i64, u64)> = tail_bins(&bins.per_bin())
+        .into_iter()
+        .filter(|&(s, c)| s >= lowest_bin && c >= MIN_BIN_COUNT)
+        .collect();
     if usable.len() < MIN_FIT_POINTS {
         return None;
     }
@@ -899,18 +910,32 @@ const REFERENCE_BASE: usize = 8;
 /// which the step test could not.
 /// The line is then read off the highest `FIT_WINDOW` accepted bins, as in `fit_scores`.
 pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<ScoreFit> {
-    fit_bins_with_reference(&scores.iter().copied().collect(), &reference.iter().copied().collect())
+    fit_bins_with_reference(
+        &scores.iter().copied().collect(),
+        &reference.iter().copied().collect(),
+        i64::MIN,
+    )
 }
 
-/// `fit_scores_with_reference` on scores already counted per bin.
-pub fn fit_bins_with_reference(bins: &ScoreBins, reference: &ScoreBins) -> Option<ScoreFit> {
+/// `fit_scores_with_reference` on scores already counted per bin, leaving the bins below
+/// `lowest_bin` out of the line and out of the baseline. The survival curves keep every bin.
+///
+/// `FitFrom::OneKmer` passes `one_kmer_bin`. Below it real sequences can have up to 1.9 times the
+/// regions of their shuffled copies, a ratio that falls with the score and then levels off
+/// (`polarity4` at k = 13 on E. coli). A baseline fitted on the falling part takes the
+/// level part for related pairs and ends the fit below one k-mer.
+pub fn fit_bins_with_reference(
+    bins: &ScoreBins,
+    reference: &ScoreBins,
+    lowest_bin: i64,
+) -> Option<ScoreFit> {
     let reference_bins: std::collections::HashMap<i64, u64> =
         reference.per_bin().into_iter().collect();
     let usable: Vec<(i64, u64, u64)> = tail_bins(&bins.per_bin())
         .into_iter()
         .filter_map(|(s, c)| {
             let r = *reference_bins.get(&s)?;
-            (c >= MIN_BIN_COUNT && r >= MIN_BIN_COUNT).then_some((s, c, r))
+            (s >= lowest_bin && c >= MIN_BIN_COUNT && r >= MIN_BIN_COUNT).then_some((s, c, r))
         })
         .collect();
     if usable.len() < MIN_FIT_POINTS {
@@ -1155,6 +1180,28 @@ impl std::fmt::Display for DecoyNull {
             DecoyNull::Reversed => write!(f, "reversed"),
             DecoyNull::Shuffled => write!(f, "shuffled"),
             DecoyNull::ShuffledDipeptide => write!(f, "shuffled-dipeptide"),
+        }
+    }
+}
+
+/// The lowest scores a calibration fits its line on (`--ka-fit-from`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum FitFrom {
+    /// Every score bin from the tallest one up.
+    #[default]
+    EveryScore,
+    /// Only bins from the one that holds the score of one matching k-mer.
+    /// Lower bins are left out of the line and of the baseline that finds relatives.
+    OneKmer,
+}
+
+impl FitFrom {
+    /// The lowest bin the fit may read, for an index of k-mer size `ksize` whose database
+    /// has the closed-form `lambda`.
+    pub fn lowest_bin(self, ksize: u32, lambda: f64) -> i64 {
+        match self {
+            FitFrom::EveryScore => i64::MIN,
+            FitFrom::OneKmer => one_kmer_bin(ksize, lambda),
         }
     }
 }
@@ -2052,6 +2099,54 @@ mod tests {
         );
     }
 
+    /// One matching k-mer of `polarity4` at k = 13 on E. coli (lambda 0.899) scores 11.69,
+    /// inside bin 23, x = 11.5 to 12. A score on a bin's lower edge is in that bin, and no
+    /// positive lambda leaves every bin in.
+    #[test]
+    fn test_one_kmer_bin_holds_the_score_of_one_kmer() {
+        assert_eq!(one_kmer_bin(13, 0.899), 23);
+        assert_eq!(one_kmer_bin(12, 0.5), 12);
+        assert_eq!(one_kmer_bin(12, 0.0), 0);
+    }
+
+    /// Regions per bin of the 200 calibration proteins and of their shuffled copies,
+    /// `polarity4` at k = 13 on E. coli, bins 8 (x = 4, the peak) to 41, from
+    /// `docs/evalue_check/fit_curve_polarity4_ecoli.csv` in kmerseek PR 198. Drawn in
+    /// `docs/images/evalue_fit_below_one_kmer_ecoli_polarity4.png` (k = 12, four draws).
+    /// Without a lowest bin the fit reads bins 17 to 24, six of them below the bin of one
+    /// k-mer. From `one_kmer_bin` it reads bins 28 to 35 and the slope doubles.
+    #[test]
+    fn test_fit_from_one_kmer_does_not_take_a_ratio_that_levels_off_for_relatives() {
+        const REAL: [u64; 34] = [
+            50662, 42332, 41486, 47116, 45677, 41996, 37438, 32488, 26459, 22091, 18565, 14724,
+            12572, 10721, 9237, 7732, 6818, 5549, 4773, 3752, 3141, 2216, 1566, 1096, 698, 480,
+            333, 229, 168, 107, 69, 41, 34, 24,
+        ];
+        const SHUFFLED: [u64; 34] = [
+            25062, 21712, 21956, 25963, 26294, 26204, 23769, 21336, 19211, 16337, 14426, 12300,
+            11074, 9897, 8619, 7678, 6545, 5426, 4619, 3566, 2942, 2074, 1497, 981, 654, 434, 277,
+            199, 109, 86, 51, 31, 17, 16,
+        ];
+        let bins = |counts: &[u64]| -> ScoreBins {
+            (8i64..)
+                .zip(counts)
+                .flat_map(|(b, &n)| std::iter::repeat_n(b as f64, n as usize))
+                .collect()
+        };
+        let (real, shuffled) = (bins(&REAL), bins(&SHUFFLED));
+        let read = |fit: &ScoreFit| {
+            let r_database = (1000.0 * fit.lambda / BIN_WIDTH).round() / 1000.0;
+            (fit.score_lo, fit.score_hi, fit.bend_score, r_database)
+        };
+        let every_bin = fit_bins_with_reference(&real, &shuffled, i64::MIN).unwrap();
+        assert_eq!(read(&every_bin), (17, 24, Some(25), 0.337));
+        let from_one_kmer =
+            fit_bins_with_reference(&real, &shuffled, one_kmer_bin(13, 0.899)).unwrap();
+        assert_eq!(read(&from_one_kmer), (28, 35, Some(36), 0.757));
+        assert_eq!(from_one_kmer.survival, every_bin.survival);
+        assert_eq!(from_one_kmer.reference_survival, every_bin.reference_survival);
+    }
+
     /// A chance curve whose scores decay by e^-0.9 per bin from a peak at bin 5, with a
     /// spike at bin 0 (every region with no score) and, in the real curve
     /// only, homologs from bin 12 on. The fit reads the decay it was built with, 0.9, off
@@ -2112,10 +2207,10 @@ mod tests {
         assert_eq!(merged.n_regions(), scores.len() as u64 - 3);
         assert_eq!(merged.per_bin(), bin_counts(&scores));
         assert_eq!(merged.survival(), survival_counts(&scores));
-        assert_eq!(fit_bins(&merged), fit_scores(&scores));
-        assert!(fit_bins(&merged).is_some());
+        assert_eq!(fit_bins(&merged, i64::MIN), fit_scores(&scores));
+        assert!(fit_bins(&merged, i64::MIN).is_some());
         assert_eq!(
-            fit_bins_with_reference(&merged, &whole),
+            fit_bins_with_reference(&merged, &whole, i64::MIN),
             fit_scores_with_reference(&scores, &scores)
         );
         assert_eq!(ScoreBins::default().per_bin(), Vec::new());
