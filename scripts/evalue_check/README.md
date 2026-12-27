@@ -4,6 +4,10 @@ These scripts search shuffled, random and reversed proteins, where every hit is 
 the pairs found by the pairs the E-values promise. 1 is right. Above 1 means the E-values are too
 low, so a chance hit looks better than it is.
 
+The pairs are counted after kmerseek's `--min-shared-kmers` filter, which is 2 by default. A pair
+that shares one k-mer is dropped whatever its E-value, so the ratio can be lower than the E-values
+alone would give. `SEARCH_ARGS="--min-shared-kmers 1"` for `run_checks.sbatch` removes this filter.
+
 | File | What it does |
 |---|---|
 | `make_queries.py` | every 8th protein of a proteome, then shuffled, random and reversed copies, and a random database |
