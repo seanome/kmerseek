@@ -2234,7 +2234,8 @@ fn test_cli_search_warns_on_an_index_without_a_stored_rule(
 /// `--ka-fit-from one-kmer` reaches the fit in `calibrate` and in `search`. The two r_database
 /// values, 0.651 and 0.679, are those of `test_fit_from_one_kmer_reads_no_bin_below_it`:
 /// `polarity4` at k = 9 on the 25 proteins, where one k-mer scores in the bin at x 9.0.
-/// A search that uses a fit stored in the index says that the option did nothing.
+/// A search that uses a fit stored in the index says that the option had no effect on it, and
+/// that the index does not record which one the fit was made with.
 #[test]
 fn test_cli_ka_fit_from_one_kmer() -> Result<(), Box<dyn std::error::Error>> {
     const EVERY_SCORE: &str = "r_database 0.651 per nat";
@@ -2242,7 +2243,9 @@ fn test_cli_ka_fit_from_one_kmer() -> Result<(), Box<dyn std::error::Error>> {
     const LEFT_OUT: &str = "Scores below x 9.0, one matching k-mer, were left out \
                             (--ka-fit-from one-kmer). That can leave the fit few bins with no \
                             related sequences involved.";
-    const NOT_USED: &str = "--ka-fit-from one-kmer was not used: the index already holds a fit.";
+    const NOT_USED: &str = "--ka-fit-from one-kmer had no effect on this search: it uses the \
+                            fit stored in the index, which does not record the --ka-fit-from \
+                            it was made with.";
     let temp_dir = tempdir()?;
     let db = temp_dir.path().join("polarity4.db");
     let db = db.to_str().unwrap();
@@ -2271,6 +2274,11 @@ fn test_cli_ka_fit_from_one_kmer() -> Result<(), Box<dyn std::error::Error>> {
     run("search", &one_kmer).stderr(contains(EVERY_SCORE)).stderr(contains(NOT_USED));
     run("calibrate", &one_kmer).stderr(contains(ONE_KMER)).stderr(contains(LEFT_OUT));
     run("search", &[]).stderr(contains(ONE_KMER)).stderr(contains(NOT_USED).not());
+    // The stored fit is now a one-kmer fit, so the note must not say that one-kmer was not used.
+    run("search", &one_kmer)
+        .stderr(contains(ONE_KMER))
+        .stderr(contains(NOT_USED))
+        .stderr(contains("was not used").not());
     Ok(())
 }
 
