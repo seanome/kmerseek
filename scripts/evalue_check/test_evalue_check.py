@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 
 import closed_form_control as cfc  # noqa: E402
 import found_over_expected as foe  # noqa: E402
+import alphabet_order  # noqa: E402
 import make_alphabet_tables as mat  # noqa: E402
 import make_correction_tables as mct  # noqa: E402
 import make_queries as mq  # noqa: E402
@@ -251,7 +252,7 @@ def test_uncorrected_reads_the_plain_evalue_of_a_ka_step_row_only():
 def test_every_alphabet_has_one_place_in_the_fixed_order():
     with open(HERE / "alphabets.tsv") as f:
         known = [line.split()[0] for line in f]
-    listed = [name for group in mt.ALPHABET_GROUPS for name in group]
+    listed = alphabet_order.ORDER
     assert sorted(listed) == sorted(known) and len(listed) == 24
     mixed = ["cys2", "hp_lehninger2", "hp_lehninger2_k19", "gbmr4", "protein20", "sdm12"]
     assert sorted(mixed, key=mt.place) == [

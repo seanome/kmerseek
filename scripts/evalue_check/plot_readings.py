@@ -18,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import pubfig as pf  # noqa: E402
+from alphabet_order import GROUPS  # noqa: E402
 from make_tables import LIMIT, place  # noqa: E402
 from matplotlib.colors import to_rgb  # noqa: E402
 
@@ -31,6 +32,12 @@ NO_LINE = "exact runs, no line"  # in the column scored_with
 TITLES = {"ecoli": "E. coli database", "yeast": "Yeast database"}
 
 
+def group_of(setting):
+    """The size group of a setting's alphabet, from alphabet_order.py."""
+    alphabet = re.sub(r"_k\d+$", "", setting)
+    return next(name for name, group in GROUPS if alphabet in group)
+
+
 def pale(colour):
     """A solid tint, so that dots on top of each other do not add up to the full colour."""
     return tuple(1 - 0.28 * (1 - c) for c in to_rgb(colour))
@@ -40,7 +47,7 @@ def heights(settings):
     """Height of each setting's line, with a gap between groups of alphabet sizes."""
     at, out, previous = 0.0, {}, None
     for setting in sorted(settings, key=place):
-        if previous and place(previous)[0] != place(setting)[0]:
+        if previous and group_of(previous) != group_of(setting):
             at -= 0.6
         out[setting], previous = at, setting
         at -= 1
