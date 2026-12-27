@@ -24,10 +24,11 @@ from plot_other_tools import LIMIT, read  # noqa: E402
 from plot_per_ksize import spaced  # noqa: E402
 
 LEFT, RIGHT = 0.05, 5
+LAMBDA = r"$\lambda_{\mathrm{pair}}$"  # one lambda for each matched region of a protein pair
 RULES = {
-    "region-scaled": "Lambda derived from matched region\nand both proteins",
-    "region-length-scaled": "Lambda derived from matched region and both\nproteins, which count less for long regions",
-    "region-database": "Lambda derived from matched region\nand database",
+    "region-scaled": f"{LAMBDA} derived from matched region\nand both proteins",
+    "region-length-scaled": f"{LAMBDA} derived from matched region and both\nproteins, which count less for long regions",
+    "region-database": f"{LAMBDA} derived from matched region\nand database",
 }
 MASKS = (("plain", "no masking"), ("masked", "masked"))
 USED, USED_LESS, UNUSED = "#009E73", "#A6DCCB", "#999999"  # green: lambda comes from these residues
@@ -80,34 +81,45 @@ def draw(ax, y, dots):
             ax.plot(x, y, "o", ms=6, mfc="none", mec="black", mew=0.7, zorder=4, clip_on=False)
 
 
-def protein(ax, y, colour, x=(0, 1), region=None):
-    """A protein as a line, with the matched region as a box."""
-    ax.plot(x, [y, y], color=colour, lw=1.2, solid_capstyle="butt", zorder=1)
-    if region:
+def matched_pair(ax, x, region, whole, names=True):
+    """The query and the target as lines, with the region where they match as a box on each."""
+    for y, name in ((1.1, "query"), (0, "target")):
+        ax.plot(x, [y, y], color=whole, lw=1.2, solid_capstyle="butt", zorder=1)
         ax.plot(region, [y, y], color=USED, lw=4, solid_capstyle="butt", zorder=2)
+        if names:
+            ax.text(x[0] - 0.04, y, name, ha="right", va="center", fontsize=5)
 
 
 def rule_key(ax, rule):
     """Header over the two columns of a rule: its name, and what lambda is derived from."""
     ax.set_axis_off()
     ax.set_xlim(-0.75, 1.75)
-    ax.set_ylim(-1.9, 5.6)
-    ax.plot([-0.75, 1.75], [-1.7, -1.7], color="black", lw=0.8, clip_on=False)
-    ax.text(0.5, 5.4, rule, ha="center", va="top", fontsize=7, fontweight="bold")
-    ax.text(0.5, 3.9, RULES[rule], ha="center", va="top", fontsize=6)
-    if rule == "region-length-scaled":
-        protein(ax, 0.7, USED, (-0.55, 0.4), (-0.2, 0.0))
-        protein(ax, -0.5, USED, (-0.55, 0.4), (-0.2, 0.0))
-        protein(ax, 0.7, USED_LESS, (0.6, 1.55), (0.75, 1.4))
-        protein(ax, -0.5, USED_LESS, (0.6, 1.55), (0.75, 1.4))
-        return
-    whole = USED if rule == "region-scaled" else UNUSED
-    x, region = ((0, 1), (0.35, 0.65)) if rule == "region-scaled" else ((-0.55, 0.4), (-0.2, 0.1))
-    protein(ax, 0.7, whole, x, region)
-    protein(ax, -0.5, whole, x, region)
-    if rule == "region-database":
-        for i, end in enumerate((1.5, 1.2, 1.4, 1.05)):
-            protein(ax, 1.0 - 0.6 * i, USED, (0.65, end))
+    ax.set_ylim(-2.6, 8.4)
+    ax.plot([-0.75, 1.75], [-2.4, -2.4], color="black", lw=0.8, clip_on=False)
+    ax.text(0.5, 7.5, rule, ha="center", va="baseline", fontsize=7, fontweight="bold")
+    for y, line in zip((6.0, 4.7), RULES[rule].split("\n"), strict=True):
+        ax.text(0.5, y, line, ha="center", va="baseline", fontsize=6)
+    if rule == "region-scaled":
+        matched_pair(ax, (0, 1.1), (0.4, 0.7), USED)
+        labels = {0.55: ("matched region", "whole proteins count")}
+    elif rule == "region-length-scaled":
+        matched_pair(ax, (-0.4, 0.5), (-0.05, 0.13), USED)
+        matched_pair(ax, (0.75, 1.65), (0.88, 1.52), USED_LESS, names=False)
+        labels = {
+            0.05: ("short matched region", "whole proteins count"),
+            1.2: ("long matched region", "whole proteins count less"),
+        }
+    else:
+        matched_pair(ax, (-0.4, 0.5), (-0.1, 0.2), UNUSED)
+        for i, end in enumerate((1.6, 1.3, 1.5, 1.15)):
+            ax.plot([0.8, end], [1.3 - 0.5 * i] * 2, color=USED, lw=1.2, solid_capstyle="butt")
+        labels = {
+            0.05: ("matched region", "rest of proteins not used"),
+            1.2: ("database", "all its proteins count"),
+        }
+    for x, (above, below) in labels.items():
+        ax.text(x, 2.2, above, ha="center", va="baseline", fontsize=5)
+        ax.text(x, -1.7, below, ha="center", va="baseline", fontsize=5)
 
 
 def icon(outline):
@@ -143,7 +155,7 @@ def panels():
     """The figure, and its six panels under the headers of the rules and of masking."""
     fig = plt.figure(figsize=(pf.TWO_COLUMN_MM / 25.4, 170 / 25.4), layout="constrained")
     fig.get_layout_engine().set(w_pad=0.01, wspace=0)
-    grid = fig.add_gridspec(3, len(WIDTHS), width_ratios=WIDTHS, height_ratios=(0.105, 0.028, 1))
+    grid = fig.add_gridspec(3, len(WIDTHS), width_ratios=WIDTHS, height_ratios=(0.165, 0.028, 1))
     axs = []
     for i, rule in enumerate(RULES):
         rule_key(fig.add_subplot(grid[0, 3 * i : 3 * i + 2]), rule)
@@ -163,10 +175,8 @@ def legend(ax):
     ax.plot([], [], color="black", lw=0.8, label="1 = E-values are right")
     ax.plot([], [], color=pf.OKABE_ITO["orange"], lw=1, ls="--", label="1.25 limit")
     ax.plot([], [], "<", ms=3.2, color="black", mew=0, label=f"below {LEFT} (points right: above {RIGHT})")
-    ax.plot([], [], color=USED, lw=4, label="matched region, in two proteins (lines)")
-    ax.plot([], [], color=USED, lw=1.2, label="green: lambda derived from these residues")
-    ax.plot([], [], color=USED_LESS, lw=1.2, label="pale green: these count less")
-    ax.plot([], [], color=UNUSED, lw=1.2, label="grey: not used")
+    ax.plot([], [], color=USED, lw=4, label="matched region")
+    ax.plot([], [], color=USED, lw=1.2, label=f"green: {LAMBDA} derived from these residues")
     ax.plot([], [], color="black", lw=1.2, ls=(0, (0.6, 0.8)), label="masked: repetitive stretch left out")
 
 
