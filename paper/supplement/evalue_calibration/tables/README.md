@@ -1,10 +1,17 @@
 # Tables for the supplementary figures on E-value calibration (kmerseek)
 
-Every number here is **measured kmerseek output of 25 December 2026** unless its column or its file note says **COMPUTED**.
+This guide covers only the original tables, from the searches of 25 December 2026. Later tables in this folder are described elsewhere:
+
+- `part_b_*`: [part_b_status.md](part_b_status.md)
+- `gbmr7_*`: [../gbmr7.md](../gbmr7.md)
+- `stop_*`, `stopping.md` and the `*-search.tsv` lists: [../stopping.md](../stopping.md)
+- `alphabets.csv` (the k-mer size for each alphabet) and `new_calibrations.csv` (the commits used): [../README.md](../README.md)
+
+Every number in the original tables is **measured kmerseek output of 25 December 2026** unless its column or its file note says **COMPUTED**.
 Binary: kmerseek 0.6.1, commit `3eb942c`. Proteomes: UniProt UP000000625 (E. coli K-12, 4,403 entries) and UP000002311 (yeast, 6,067 entries), fetched that day.
 kmerseek's database size n counts each different sequence once: 1,345,532 residues (E. coli), 2,916,182 (yeast).
 
-Three kmerseek settings were measured: HP (`hp_lehninger2`, k = 15), `gbmr4` (k = 10), `protein20` (k = 5). No other alphabet was measured.
+Three kmerseek settings were measured in the original searches: HP (`hp_lehninger2`, k = 15), `gbmr4` (k = 10), `protein20` (k = 5).
 
 **Found over expected** = query-target pairs whose lowest region E-value is at or below the cutoff, divided by cutoff x number of queries searched. 1 means the E-values are right; above 1 means they are too low.
 For real queries this count includes true relatives; the count among pairs with no shared annotation is in `homolog-labels/`.
