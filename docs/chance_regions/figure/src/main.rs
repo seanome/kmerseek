@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use resvg::{tiny_skia, usvg};
 
 const WIDTH: f64 = 1200.0;
@@ -121,7 +121,13 @@ impl Svg {
 fn rows(folder: &Path, name: &str) -> Result<Vec<Vec<String>>> {
     let path = folder.join(name);
     let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
-    Ok(text.lines().skip(1).map(|l| l.split('\t').map(String::from).collect()).collect())
+    let mut lines = text.lines().map(|l| l.split('\t').map(String::from).collect::<Vec<_>>());
+    let columns = lines.next().with_context(|| format!("{name} is empty"))?.len();
+    let rows: Vec<_> = lines.collect();
+    if let Some(row) = rows.iter().find(|row| row.len() != columns) {
+        bail!("{name} has {columns} columns, but not in the row {row:?}");
+    }
+    Ok(rows)
 }
 
 fn number(row: &[String], column: usize) -> Result<f64> {
@@ -144,7 +150,7 @@ fn late_seed(svg: &mut Svg) {
         "A seed can be completed after the score is reached",
         [
             "Here a seed is 5 matches in a row (k = 5) and the score needed is 6; u = 0.5.",
-            "Counting seeds only up to the arrival at 6 finds 85.9%, not 93.1%.",
+            "93.1% of walks that reach 6 hold a seed, 85.9% already on arrival.",
         ],
     );
     let ticks: Vec<f64> = (0..=10).map(f64::from).collect();
@@ -177,12 +183,11 @@ fn lambda(svg: &mut Svg, folder: &Path) -> Result<()> {
     let alphabets = rows(folder, "alphabets.tsv")?;
     let without: Vec<&str> =
         alphabets.iter().filter(|row| row[4] != "supported").map(|row| row[0].as_str()).collect();
-    let title = format!(
-        "{} of {} alphabets have a positive λ, not {}",
-        alphabets.len() - without.len(),
-        alphabets.len(),
-        without.join(", ")
-    );
+    let with = alphabets.len() - without.len();
+    let mut title = format!("{with} of {} alphabets have a positive λ", alphabets.len());
+    if !without.is_empty() {
+        title += &format!(", not {}", without.join(", "));
+    }
     svg.heading(
         &panel,
         "b",
@@ -234,8 +239,8 @@ fn lambda(svg: &mut Svg, folder: &Path) -> Result<()> {
     let hp: Vec<&Vec<String>> = alphabets.iter().filter(|r| r[0].starts_with("hp_")).collect();
     let mut hp_u = hp.iter().map(|row| number(row, 1)).collect::<Result<Vec<f64>>>()?;
     hp_u.sort_by(f64::total_cmp);
-    let (lowest, highest) = (hp_u[0], hp_u[hp_u.len() - 1]);
-    let at = panel.at((lowest, 0.36));
+    let (lowest, highest) = hp_u.first().zip(hp_u.last()).context("no hp_ alphabets")?;
+    let at = panel.at((*lowest, 0.36));
     let count = format!("{} hydrophobic-polar", hp.len());
     svg.text((at.0 - 6.0, at.1), 15, "end", "", &count);
     let range = format!("(HP) alphabets {lowest:.3}–{highest:.3}");
@@ -254,7 +259,7 @@ fn scores_by_u(seeds: &[Vec<String>], lambdas: &[Vec<String>]) -> Result<String>
         sizes.push(number(lambda, 1)? * number(seed, 1)?);
     }
     let mean = sizes.iter().sum::<f64>() / sizes.len() as f64;
-    Ok(format!("Scores: {} (λS near {mean:.0}).", scores.join(", ")))
+    Ok(format!("Scores S: {} (λS near {mean:.0}).", scores.join(", ")))
 }
 
 /// Panel c: seed probability against k.
@@ -272,7 +277,7 @@ fn seeds(svg: &mut Svg, folder: &Path) -> Result<()> {
     svg.heading(
         &panel,
         "c",
-        "Most chance regions of a two-letter alphabet hold no seed",
+        "At k = 18 or more, most chance regions hold no seed",
         [
             "An upper limit on what search finds: giving up early loses some, most at u = 0.6.",
             &scores,
@@ -295,6 +300,13 @@ fn seeds(svg: &mut Svg, folder: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The search's default give-up margin, and the score drop at which it then stops.
+fn default_stop(folder: &Path) -> Result<(f64, f64)> {
+    let table = rows(folder, "give_up_margin.tsv")?;
+    let row = table.first().context("give_up_margin.tsv is empty")?;
+    Ok((number(row, 0)?, number(row, 1)?))
+}
+
 /// Panel d: how much larger lambda is when the extension gives up after a drop.
 fn drops(svg: &mut Svg, folder: &Path) -> Result<()> {
     let panel = Panel {
@@ -305,29 +317,30 @@ fn drops(svg: &mut Svg, folder: &Path) -> Result<()> {
         width: 460.0,
         height: 290.0,
     };
+    let (margin, stop) = default_stop(folder)?;
+    let rule =
+        format!("Search stops when the score has dropped by {stop} (give-up margin {margin:.1}).");
     svg.heading(
         &panel,
         "d",
         "Giving up early makes high scores rarer than λ says",
-        [
-            "One side of one extension. 0% means the stop changes nothing.",
-            "Search stops when the score has dropped by 9 (give-up margin 8.0).",
-        ],
+        ["One side of one extension. 0% means the stop changes nothing.", &rule],
     );
     let titles = ("Score drop at which the extension stops", "Increase in λ");
     svg.axes(
         &panel,
-        (&[6.0, 9.0, 15.0, 20.0, 25.0, 30.0], &[0.0, 10.0, 20.0, 30.0, 40.0]),
+        (&[6.0, stop, 15.0, 20.0, 25.0, 30.0], &[0.0, 10.0, 20.0, 30.0, 40.0]),
         titles,
         "%",
     );
-    svg.line(panel.at((9.0, 0.0)), panel.at((9.0, 37.0)), QUIET, 1.6);
+    svg.line(panel.at((stop, 0.0)), panel.at((stop, 37.0)), QUIET, 1.6);
+    let note = panel.at((stop, 35.0));
     svg.text(
-        (panel.at((9.0, 35.0)).0 + 8.0, panel.at((9.0, 35.0)).1),
+        (note.0 + 8.0, note.1),
         15,
         "start",
         "",
-        "kmerseek stops at 9 (values in the key)",
+        &format!("kmerseek stops at {stop} (values in the key)"),
     );
     let table = rows(folder, "lambda_with_drop.tsv")?;
     let mut notes = Vec::new();
@@ -342,8 +355,8 @@ fn drops(svg: &mut Svg, folder: &Path) -> Result<()> {
         for &point in points.iter() {
             svg.dot(panel.at(point), 1.3 + width / 2.0, colour, colour);
         }
-        let at_nine = points.iter().find(|p| p.0 == 9.0).context("no drop of 9")?;
-        notes.push(format!(": +{:.1}%", at_nine.1));
+        let at_stop = points.iter().find(|p| p.0 == stop).context("no such drop")?;
+        notes.push(format!(": +{:.1}%", at_stop.1));
     }
     let notes = notes.try_into().expect("one note per match probability");
     svg.key_by_u(&panel, notes);
@@ -365,7 +378,7 @@ fn key_by_alphabet(svg: &mut Svg, folder: &Path) -> Result<()> {
         let x = 18.0 + 290.0 * i as f64;
         svg.line((x, 24.0), (x + 26.0, 24.0), colour, 3.0);
         let row = table.iter().find(|row| row[0] == *name).context("alphabet not in the table")?;
-        let label = format!("{name}: {} positions or more", row[2]);
+        let label = format!("{name}: {}+ positions for {} bits", row[2], row[1]);
         svg.text((x + 33.0, 29.0), 15, "start", "", &label);
     }
     Ok(())
@@ -387,15 +400,17 @@ fn mismatches(svg: &mut Svg, folder: &Path) -> Result<()> {
         width: 460.0,
         height: 290.0,
     };
-    let worth = format!(
-        "Most mismatches a region can hold and still be worth {} bits.",
-        region_bits(folder)?
-    );
+    let bits = region_bits(folder)?;
+    let title = format!("Short regions with few mismatches can be worth {bits} bits");
+    let worth = format!("Most mismatches a region can hold and still be worth {bits} bits.");
     svg.heading(
         &panel,
         "a",
-        "Short regions can count, with few or no mismatches",
-        [&worth, "Dots: the shortest region that gets there (length in the key)."],
+        &title,
+        [
+            &worth,
+            "Dots: shortest region (length in the key). One more bit: half as many by chance.",
+        ],
     );
     let ticks: Vec<f64> = (0..=6).map(|t| 10.0 * f64::from(t)).collect();
     let titles = ("Region length (positions)", "Mismatches allowed");
@@ -434,14 +449,15 @@ fn shortest_regions(svg: &mut Svg, folder: &Path) -> Result<()> {
         "Searching less lets shorter regions count",
         [
             "Shortest region, with no mismatch, worth that many bits.",
-            "Grey: where 250 residues against 1 protein or E. coli expect 1 chance region.",
+            "Grey: 250 residues expect 1 chance region in a protein of 250, or in E. coli.",
         ],
     );
     let titles = ("Bits needed", "Shortest region (positions)");
     let ticks = [10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0];
     svg.axes(&panel, (&ticks, &[0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0]), titles, "");
     let sizes = rows(folder, "search_size.tsv")?;
-    for (row, label) in sizes.iter().zip(["1 protein", "E. coli"]) {
+    for (name, label) in [("one_protein", "1 protein"), ("protein_file", "E. coli")] {
+        let row = sizes.iter().find(|row| row[0] == name).with_context(|| format!("no {name}"))?;
         let bits = number(row, 3)?;
         let top = panel.at((bits, 57.0));
         svg.line(panel.at((bits, 0.0)), top, QUIET, 1.6);
@@ -452,12 +468,25 @@ fn shortest_regions(svg: &mut Svg, folder: &Path) -> Result<()> {
     svg.line(panel.at((bits, 0.0)), bar, INK, 1.6);
     svg.text((bar.0 + 7.0, bar.1 + 8.0), 15, "start", "", &format!("{bits} bits, panel a"));
     let table = rows(folder, "score_for_bits.tsv")?;
+    let alphabets = rows(folder, "alphabets.tsv")?;
     for (name, colour) in BY_ALPHABET {
-        let mut points = Vec::new();
-        for row in table.iter().filter(|row| row[0] == name) {
+        let mut points: Vec<Point> = Vec::new();
+        // No score is written where the bits formula does not hold.
+        for row in table.iter().filter(|row| row[0] == name && !row[3].is_empty()) {
             points.push((number(row, 2)?, number(row, 3)?));
         }
-        svg.curve(&panel, &points, colour, LINE);
+        let (first, last) = points.first().zip(points.last()).context("alphabet has no scores")?;
+        // Steps, because a score is a whole number: S points are worth (lambda S - ln K) / ln 2
+        // bits, and from there on S + 1 are needed.
+        let row = alphabets.iter().find(|row| row[0] == name).context("alphabet not in table")?;
+        let (lambda, k) = (number(row, 2)?, number(row, 3)?);
+        let mut steps = vec![*first];
+        for score in first.1 as usize..last.1 as usize {
+            let bits = (lambda * score as f64 - k.ln()) / std::f64::consts::LN_2;
+            steps.extend([(bits, score as f64), (bits, score as f64 + 1.0)]);
+        }
+        steps.push(*last);
+        svg.curve(&panel, &steps, colour, LINE);
         for &point in &points {
             svg.dot(panel.at(point), 2.6, colour, colour);
         }
@@ -476,7 +505,6 @@ fn save(mut page: Svg, height: f64, folder: &Path, name: &str) -> Result<()> {
     page.0.push_str("</svg>\n");
     let svg = page.0.as_str();
     let base = folder.join(name);
-    fs::write(base.with_extension("svg"), svg)?;
     let mut options = usvg::Options::default();
     options.fontdb_mut().load_system_fonts();
     let families = [
@@ -493,6 +521,8 @@ fn save(mut page: Svg, height: f64, folder: &Path, name: &str) -> Result<()> {
     let mut image = tiny_skia::Pixmap::new(size.0, size.1).context("empty image")?;
     let zoom = tiny_skia::Transform::from_scale(scale as f32, scale as f32);
     resvg::render(&tree, zoom, &mut image.as_mut());
+    // Written last, so that a missing font leaves both existing files as they are.
+    fs::write(base.with_extension("svg"), svg)?;
     save_png(&image, &base.with_extension("png"))
 }
 

@@ -8,8 +8,10 @@
 
 set -e
 
-if ! cargo fmt --all -- --check --quiet; then
+if ! cargo fmt --all -- --check --quiet ||
+    ! cargo fmt --manifest-path docs/chance_regions/figure/Cargo.toml -- --check --quiet; then
     echo ""
-    echo "cargo fmt found unformatted code. Run 'cargo fmt --all' and re-commit."
+    echo "cargo fmt found unformatted code. Run 'cargo fmt --all', and for the figure program"
+    echo "'cargo fmt --manifest-path docs/chance_regions/figure/Cargo.toml', then re-commit."
     exit 1
 fi

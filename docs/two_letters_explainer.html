@@ -1708,7 +1708,7 @@ function drawChainPanel(step) {
     s += '<text x="' + (x0 + mw / 2) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="12" fill="#fff">' + reg.matches + ' matches</text>';
     if (w - mw > 70) s += '<text x="' + (x0 + mw + (w - mw) / 2) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="12" fill="#fff">' + reg.mism + ' mismatches</text>'; else s += '<text class="an" x="' + (x0 + w + 6) + '" y="' + (y + 20) + '">' + reg.mism + ' mism.</text>';
     if (step === 3) {
-      s += '<text class="lab" x="' + x0 + '" y="' + (y + 52) + '">found by the walk in Figure 1: it grew out of a shared 12-mer seed and stopped when the score fell more than X below its best</text>';
+      s += '<text class="lab" x="' + x0 + '" y="' + (y + 52) + '">found by the walk in Figure 1: grown from a shared 12-mer seed until the score fell more than X below its best</text>';
       s += '<text class="lab" x="' + x0 + '" y="' + (y + 72) + '">match rate ' + fx(reg.matches / total, 2) + ' against a chance rate of ' + fx(pr, 2) + ': about ' + Math.round(pr * total) + ' of the matches were free</text>';
     } else {
       var Sw = state.Sfrom === 'slider' ? S : reg.matches - C * reg.mism, smax = Math.max(reg.matches, 10), xs2 = function (v) { return x0 + Math.max(0, v) / smax * w; }, y2 = 150;

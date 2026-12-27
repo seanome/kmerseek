@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 530" width="1200" height="530" font-family="Arial, Helvetica, Liberation Sans, sans-serif" fill="#1b2a33"><rect width="100%" height="100%" fill="#ffffff"/>
 <line x1="18.0" y1="24.0" x2="44.0" y2="24.0" stroke="#1e3d6b" stroke-width="3"/>
-<text x="51.0" y="29.0" font-size="15" text-anchor="start" >protein20: 5 positions or more</text>
+<text x="51.0" y="29.0" font-size="15" text-anchor="start" >protein20: 5+ positions for 18 bits</text>
 <line x1="308.0" y1="24.0" x2="334.0" y2="24.0" stroke="#2d8a8f" stroke-width="3"/>
-<text x="341.0" y="29.0" font-size="15" text-anchor="start" >dayhoff6: 9 positions or more</text>
+<text x="341.0" y="29.0" font-size="15" text-anchor="start" >dayhoff6: 9+ positions for 18 bits</text>
 <line x1="598.0" y1="24.0" x2="624.0" y2="24.0" stroke="#b5651d" stroke-width="3"/>
-<text x="631.0" y="29.0" font-size="15" text-anchor="start" >gbmr4: 15 positions or more</text>
+<text x="631.0" y="29.0" font-size="15" text-anchor="start" >gbmr4: 15+ positions for 18 bits</text>
 <line x1="888.0" y1="24.0" x2="914.0" y2="24.0" stroke="#7a4f9a" stroke-width="3"/>
-<text x="921.0" y="29.0" font-size="15" text-anchor="start" >hp_lehninger2: 24 positions or more</text>
+<text x="921.0" y="29.0" font-size="15" text-anchor="start" >hp_lehninger2: 24+ positions for 18 bits</text>
 <text x="18.0" y="67.0" font-size="22" text-anchor="start" font-weight="bold">a</text>
-<text x="44.0" y="67.0" font-size="19" text-anchor="start" font-weight="bold">Short regions can count, with few or no mismatches</text>
+<text x="44.0" y="67.0" font-size="19" text-anchor="start" font-weight="bold">Short regions with few mismatches can be worth 18 bits</text>
 <text x="44.0" y="90.0" font-size="15" text-anchor="start" fill="#55636b">Most mismatches a region can hold and still be worth 18 bits.</text>
-<text x="44.0" y="109.0" font-size="15" text-anchor="start" fill="#55636b">Dots: the shortest region that gets there (length in the key).</text>
+<text x="44.0" y="109.0" font-size="15" text-anchor="start" fill="#55636b">Dots: shortest region (length in the key). One more bit: half as many by chance.</text>
 <line x1="80.0" y1="435.0" x2="540.0" y2="435.0" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="71.0" y="440.0" font-size="15" text-anchor="end" >0</text>
 <line x1="80.0" y1="362.5" x2="540.0" y2="362.5" stroke="#e3e8ea" stroke-width="1.2"/>
@@ -49,7 +49,7 @@
 <text x="628.0" y="67.0" font-size="22" text-anchor="start" font-weight="bold">b</text>
 <text x="654.0" y="67.0" font-size="19" text-anchor="start" font-weight="bold">Searching less lets shorter regions count</text>
 <text x="654.0" y="90.0" font-size="15" text-anchor="start" fill="#55636b">Shortest region, with no mismatch, worth that many bits.</text>
-<text x="654.0" y="109.0" font-size="15" text-anchor="start" fill="#55636b">Grey: where 250 residues against 1 protein or E. coli expect 1 chance region.</text>
+<text x="654.0" y="109.0" font-size="15" text-anchor="start" fill="#55636b">Grey: 250 residues expect 1 chance region in a protein of 250, or in E. coli.</text>
 <line x1="690.0" y1="435.0" x2="1150.0" y2="435.0" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="681.0" y="440.0" font-size="15" text-anchor="end" >0</text>
 <line x1="690.0" y1="386.7" x2="1150.0" y2="386.7" stroke="#e3e8ea" stroke-width="1.2"/>
@@ -87,7 +87,7 @@
 <text x="960.9" y="167.5" font-size="15" text-anchor="end" >E. coli</text>
 <line x1="819.4" y1="435.0" x2="819.4" y2="212.7" stroke="#1b2a33" stroke-width="1.6"/>
 <text x="826.4" y="220.7" font-size="15" text-anchor="start" >18 bits, panel a</text>
-<polyline points="704.4,420.5 718.8,420.5 733.1,420.5 747.5,415.7 761.9,415.7 776.2,415.7 790.6,415.7 805.0,410.8 819.4,410.8 833.8,410.8 848.1,410.8 862.5,406.0 876.9,406.0 891.2,406.0 905.6,406.0 920.0,401.2 934.4,401.2 948.8,401.2 963.1,401.2 977.5,396.3 991.9,396.3 1006.2,396.3 1020.6,396.3 1035.0,391.5 1049.4,391.5 1063.8,391.5 1078.1,391.5 1092.5,386.7 1106.9,386.7 1121.2,386.7 1135.6,386.7" fill="none" stroke="#1e3d6b" stroke-width="2.6" stroke-linejoin="round"/>
+<polyline points="704.4,420.5 735.7,420.5 735.7,415.7 793.6,415.7 793.6,410.8 851.5,410.8 851.5,406.0 909.3,406.0 909.3,401.2 967.2,401.2 967.2,396.3 1025.1,396.3 1025.1,391.5 1082.9,391.5 1082.9,386.7 1135.6,386.7" fill="none" stroke="#1e3d6b" stroke-width="2.6" stroke-linejoin="round"/>
 <circle cx="704.4" cy="420.5" r="2.6" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <circle cx="718.8" cy="420.5" r="2.6" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <circle cx="733.1" cy="420.5" r="2.6" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
@@ -119,7 +119,7 @@
 <circle cx="1106.9" cy="386.7" r="2.6" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <circle cx="1121.2" cy="386.7" r="2.6" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <circle cx="1135.6" cy="386.7" r="2.6" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
-<polyline points="704.4,410.8 718.8,406.0 733.1,406.0 747.5,401.2 761.9,401.2 776.2,396.3 790.6,396.3 805.0,391.5 819.4,391.5 833.8,386.7 848.1,386.7 862.5,381.8 876.9,381.8 891.2,377.0 905.6,377.0 920.0,372.2 934.4,372.2 948.8,367.3 963.1,367.3 977.5,362.5 991.9,362.5 1006.2,357.7 1020.6,357.7 1035.0,352.8 1049.4,352.8 1063.8,348.0 1078.1,348.0 1092.5,343.2 1106.9,343.2 1121.2,338.3 1135.6,338.3" fill="none" stroke="#2d8a8f" stroke-width="2.6" stroke-linejoin="round"/>
+<polyline points="704.4,410.8 714.7,410.8 714.7,406.0 743.7,406.0 743.7,401.2 772.7,401.2 772.7,396.3 801.8,396.3 801.8,391.5 830.8,391.5 830.8,386.7 859.8,386.7 859.8,381.8 888.8,381.8 888.8,377.0 917.8,377.0 917.8,372.2 946.8,372.2 946.8,367.3 975.8,367.3 975.8,362.5 1004.9,362.5 1004.9,357.7 1033.9,357.7 1033.9,352.8 1062.9,352.8 1062.9,348.0 1091.9,348.0 1091.9,343.2 1120.9,343.2 1120.9,338.3 1135.6,338.3" fill="none" stroke="#2d8a8f" stroke-width="2.6" stroke-linejoin="round"/>
 <circle cx="704.4" cy="410.8" r="2.6" fill="#2d8a8f" stroke="#2d8a8f" stroke-width="2.4"/>
 <circle cx="718.8" cy="406.0" r="2.6" fill="#2d8a8f" stroke="#2d8a8f" stroke-width="2.4"/>
 <circle cx="733.1" cy="406.0" r="2.6" fill="#2d8a8f" stroke="#2d8a8f" stroke-width="2.4"/>
@@ -151,7 +151,7 @@
 <circle cx="1106.9" cy="343.2" r="2.6" fill="#2d8a8f" stroke="#2d8a8f" stroke-width="2.4"/>
 <circle cx="1121.2" cy="338.3" r="2.6" fill="#2d8a8f" stroke="#2d8a8f" stroke-width="2.4"/>
 <circle cx="1135.6" cy="338.3" r="2.6" fill="#2d8a8f" stroke="#2d8a8f" stroke-width="2.4"/>
-<polyline points="704.4,396.3 718.8,391.5 733.1,386.7 747.5,381.8 761.9,377.0 776.2,372.2 790.6,372.2 805.0,367.3 819.4,362.5 833.8,357.7 848.1,352.8 862.5,348.0 876.9,343.2 891.2,338.3 905.6,333.5 920.0,328.7 934.4,328.7 948.8,323.8 963.1,319.0 977.5,314.2 991.9,309.3 1006.2,304.5 1020.6,299.7 1035.0,294.8 1049.4,290.0 1063.8,290.0 1078.1,285.2 1092.5,280.3 1106.9,275.5 1121.2,270.7 1135.6,265.8" fill="none" stroke="#b5651d" stroke-width="2.6" stroke-linejoin="round"/>
+<polyline points="704.4,396.3 711.6,396.3 711.6,391.5 727.6,391.5 727.6,386.7 743.6,386.7 743.6,381.8 759.6,381.8 759.6,377.0 775.6,377.0 775.6,372.2 791.6,372.2 791.6,367.3 807.6,367.3 807.6,362.5 823.7,362.5 823.7,357.7 839.7,357.7 839.7,352.8 855.7,352.8 855.7,348.0 871.7,348.0 871.7,343.2 887.7,343.2 887.7,338.3 903.7,338.3 903.7,333.5 919.7,333.5 919.7,328.7 935.7,328.7 935.7,323.8 951.7,323.8 951.7,319.0 967.8,319.0 967.8,314.2 983.8,314.2 983.8,309.3 999.8,309.3 999.8,304.5 1015.8,304.5 1015.8,299.7 1031.8,299.7 1031.8,294.8 1047.8,294.8 1047.8,290.0 1063.8,290.0 1063.8,285.2 1079.8,285.2 1079.8,280.3 1095.9,280.3 1095.9,275.5 1111.9,275.5 1111.9,270.7 1127.9,270.7 1127.9,265.8 1135.6,265.8" fill="none" stroke="#b5651d" stroke-width="2.6" stroke-linejoin="round"/>
 <circle cx="704.4" cy="396.3" r="2.6" fill="#b5651d" stroke="#b5651d" stroke-width="2.4"/>
 <circle cx="718.8" cy="391.5" r="2.6" fill="#b5651d" stroke="#b5651d" stroke-width="2.4"/>
 <circle cx="733.1" cy="386.7" r="2.6" fill="#b5651d" stroke="#b5651d" stroke-width="2.4"/>
@@ -183,7 +183,7 @@
 <circle cx="1106.9" cy="275.5" r="2.6" fill="#b5651d" stroke="#b5651d" stroke-width="2.4"/>
 <circle cx="1121.2" cy="270.7" r="2.6" fill="#b5651d" stroke="#b5651d" stroke-width="2.4"/>
 <circle cx="1135.6" cy="265.8" r="2.6" fill="#b5651d" stroke="#b5651d" stroke-width="2.4"/>
-<polyline points="704.4,381.8 718.8,372.2 733.1,367.3 747.5,357.7 761.9,348.0 776.2,343.2 790.6,333.5 805.0,328.7 819.4,319.0 833.8,314.2 848.1,304.5 862.5,299.7 876.9,290.0 891.2,285.2 905.6,275.5 920.0,270.7 934.4,261.0 948.8,256.2 963.1,246.5 977.5,241.7 991.9,232.0 1006.2,227.2 1020.6,217.5 1035.0,212.7 1049.4,203.0 1063.8,198.2 1078.1,188.5 1092.5,183.7 1106.9,174.0 1121.2,169.2 1135.6,159.5" fill="none" stroke="#7a4f9a" stroke-width="2.6" stroke-linejoin="round"/>
+<polyline points="704.4,381.8 704.6,381.8 704.6,377.0 714.1,377.0 714.1,372.2 723.6,372.2 723.6,367.3 733.2,367.3 733.2,362.5 742.7,362.5 742.7,357.7 752.2,357.7 752.2,352.8 761.7,352.8 761.7,348.0 771.3,348.0 771.3,343.2 780.8,343.2 780.8,338.3 790.3,338.3 790.3,333.5 799.9,333.5 799.9,328.7 809.4,328.7 809.4,323.8 818.9,323.8 818.9,319.0 828.4,319.0 828.4,314.2 838.0,314.2 838.0,309.3 847.5,309.3 847.5,304.5 857.0,304.5 857.0,299.7 866.5,299.7 866.5,294.8 876.1,294.8 876.1,290.0 885.6,290.0 885.6,285.2 895.1,285.2 895.1,280.3 904.6,280.3 904.6,275.5 914.2,275.5 914.2,270.7 923.7,270.7 923.7,265.8 933.2,265.8 933.2,261.0 942.7,261.0 942.7,256.2 952.3,256.2 952.3,251.3 961.8,251.3 961.8,246.5 971.3,246.5 971.3,241.7 980.8,241.7 980.8,236.8 990.4,236.8 990.4,232.0 999.9,232.0 999.9,227.2 1009.4,227.2 1009.4,222.3 1019.0,222.3 1019.0,217.5 1028.5,217.5 1028.5,212.7 1038.0,212.7 1038.0,207.8 1047.5,207.8 1047.5,203.0 1057.1,203.0 1057.1,198.2 1066.6,198.2 1066.6,193.3 1076.1,193.3 1076.1,188.5 1085.6,188.5 1085.6,183.7 1095.2,183.7 1095.2,178.8 1104.7,178.8 1104.7,174.0 1114.2,174.0 1114.2,169.2 1123.7,169.2 1123.7,164.3 1133.3,164.3 1133.3,159.5 1135.6,159.5" fill="none" stroke="#7a4f9a" stroke-width="2.6" stroke-linejoin="round"/>
 <circle cx="704.4" cy="381.8" r="2.6" fill="#7a4f9a" stroke="#7a4f9a" stroke-width="2.4"/>
 <circle cx="718.8" cy="372.2" r="2.6" fill="#7a4f9a" stroke="#7a4f9a" stroke-width="2.4"/>
 <circle cx="733.1" cy="367.3" r="2.6" fill="#7a4f9a" stroke="#7a4f9a" stroke-width="2.4"/>

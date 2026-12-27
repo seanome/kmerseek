@@ -1,19 +1,21 @@
 //! Writes the tables behind `docs/chance_regions/`.
 //!
-//! cargo run --no-default-features --example chance_region_tables -- PROTEINS.fasta OUT_DIR
+//! cargo run --no-default-features --example chance_region_tables -- docs/chance_regions
 //!
-//! The proteins give one thing only: how often each amino acid occurs, and from that the
-//! chance `u` that two unrelated residues fall in the same class of each alphabet.
+//! It reads `amino_acid_counts.tsv` in that folder: how often each amino acid occurs in a set
+//! of proteins. That gives the chance `u` that two unrelated residues fall in the same class
+//! of each alphabet, and the number of residues that a search goes through.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::{BufWriter, Write};
+use std::fmt::Write;
+use std::fs;
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use kmerseek::alphabets::Alphabet;
-use kmerseek::chance_regions::{mismatches_allowed, ChanceWalk};
+use kmerseek::chance_regions::{mismatches_allowed, stopping_drop, ChanceError, ChanceWalk};
 use kmerseek::hash_functions::residue_encoder;
+use kmerseek::search::DEFAULT_XDROP;
 
 const AMINO_ACIDS: &[u8] = b"ACDEFGHIKLMNPQRSTVWY";
 
@@ -51,86 +53,84 @@ const ALPHABETS: [&str; 24] = [
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [proteins, out] = args.as_slice() else {
-        bail!("usage: chance_region_tables PROTEINS.fasta OUT_DIR");
+    let [folder] = args.as_slice() else {
+        bail!("usage: chance_region_tables FOLDER, which holds amino_acid_counts.tsv");
     };
-    // Counted first, so that unusable proteins leave the existing tables as they are.
-    let counts = count_amino_acids(proteins)?;
-    let out = Path::new(out);
-    fs::create_dir_all(out)?;
-    write_lambda_and_k(out)?;
-    write_seed_probabilities(out)?;
-    write_drops(out)?;
-    write_alphabets(&counts, out)?;
-    write_scores_for_bits(&counts, out)?;
-    write_mismatches(&counts, out)?;
-    write_search_sizes(&counts, out)
-}
-
-fn table(out: &Path, name: &str, header: &str) -> Result<BufWriter<File>> {
-    let mut file = BufWriter::new(File::create(out.join(name))?);
-    writeln!(file, "{header}")?;
-    Ok(file)
-}
-
-fn write_lambda_and_k(out: &Path) -> Result<()> {
-    let mut file = table(out, "lambda_and_k.tsv", "u\tlambda\tk_unseeded")?;
-    for step in 1..=133 {
-        let u = step as f64 / 200.0;
-        let walk = ChanceWalk::new(u)?;
-        writeln!(file, "{u}\t{:.12}\t{:.12}", walk.lambda(), walk.k_unseeded())?;
+    let folder = Path::new(folder);
+    let listed = ALPHABETS.len();
+    ensure!(listed == Alphabet::all().len(), "{listed} alphabets listed, not all of kmerseek's");
+    let counts = read_counts(&folder.join("amino_acid_counts.tsv"))?;
+    // Every table is worked out before the first is written, so that an error cannot leave
+    // tables from two protein sets side by side.
+    let tables = [
+        ("lambda_and_k.tsv", lambda_and_k()?),
+        ("seed_probability.tsv", seed_probabilities()?),
+        ("lambda_with_drop.tsv", drops()?),
+        ("give_up_margin.tsv", give_up_margin()?),
+        ("alphabets.tsv", alphabets(&counts)?),
+        ("score_for_bits.tsv", scores_for_bits(&counts)?),
+        ("mismatches_allowed.tsv", mismatches(&counts)?),
+        ("search_size.tsv", search_sizes(&counts)?),
+    ];
+    for (name, table) in tables {
+        fs::write(folder.join(name), table).with_context(|| name.to_string())?;
     }
-    // A `BufWriter` that is dropped hides a failed write.
-    file.flush()?;
     Ok(())
 }
 
-fn write_seed_probabilities(out: &Path) -> Result<()> {
-    let header = "u\tscore\tk\tlow\thigh\thighest_score\tresidual";
-    let mut file = table(out, "seed_probability.tsv", header)?;
+/// The count of each of the 20 amino acids, from a table with the columns amino_acid, count.
+fn read_counts(path: &Path) -> Result<BTreeMap<u8, u64>> {
+    let text = fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    let mut counts = BTreeMap::new();
+    for line in text.lines().skip(1) {
+        let (residue, count) = line.split_once('\t').with_context(|| format!("no tab: {line}"))?;
+        counts.insert(*residue.as_bytes().first().context("no amino acid")?, count.parse()?);
+    }
+    ensure!(counts.keys().eq(AMINO_ACIDS), "{} needs one row per amino acid", path.display());
+    ensure!(counts.values().any(|&count| count > 0), "{} counts nothing", path.display());
+    Ok(counts)
+}
+
+fn lambda_and_k() -> Result<String> {
+    let mut table = String::from("u\tlambda\tk_unseeded\n");
+    for step in 1..=133 {
+        let u = step as f64 / 200.0;
+        let walk = ChanceWalk::new(u)?;
+        writeln!(table, "{u}\t{:.12}\t{:.12}", walk.lambda(), walk.k_unseeded())?;
+    }
+    Ok(table)
+}
+
+fn seed_probabilities() -> Result<String> {
+    let mut table = String::from("u\tscore\tk\tlow\thigh\thighest_score\tresidual\n");
     for (u, score) in [(0.50, 30), (0.55, 42), (0.60, 72)] {
         for k in 18..=23 {
             let p = ChanceWalk::new(u)?.seed_probability(k, score)?;
             writeln!(
-                file,
+                table,
                 "{u}\t{score}\t{k}\t{:.12}\t{:.12}\t{}\t{:.1e}",
                 p.low, p.high, p.highest_score, p.residual
             )?;
         }
     }
-    file.flush()?;
-    Ok(())
+    Ok(table)
 }
 
-fn write_drops(out: &Path) -> Result<()> {
-    let mut file = table(out, "lambda_with_drop.tsv", "u\tdrop\tlambda\tlambda_with_drop")?;
+fn drops() -> Result<String> {
+    let mut table = String::from("u\tdrop\tlambda\tlambda_with_drop\n");
     for u in [0.50, 0.55, 0.60] {
         let walk = ChanceWalk::new(u)?;
         for drop in 1..=30 {
             let stopped = walk.lambda_with_drop(drop)?;
-            writeln!(file, "{u}\t{drop}\t{:.12}\t{stopped:.12}", walk.lambda())?;
+            writeln!(table, "{u}\t{drop}\t{:.12}\t{stopped:.12}", walk.lambda())?;
         }
     }
-    file.flush()?;
-    Ok(())
+    Ok(table)
 }
 
-/// Counts of the 20 amino acids, in upper or lower case, which `kmerseek index` treats alike
-/// too. Every other letter (X, U, B, ...) is left out.
-fn count_amino_acids(path: &str) -> Result<BTreeMap<u8, u64>> {
-    let mut counts: BTreeMap<u8, u64> = AMINO_ACIDS.iter().map(|&aa| (aa, 0)).collect();
-    let mut reader = needletail::parse_fastx_file(path).with_context(|| path.to_string())?;
-    while let Some(record) = reader.next() {
-        for residue in record?.seq().iter() {
-            if let Some(count) = counts.get_mut(&residue.to_ascii_uppercase()) {
-                *count += 1;
-            }
-        }
-    }
-    if counts.values().all(|&count| count == 0) {
-        bail!("{path} holds none of the 20 amino acids");
-    }
-    Ok(counts)
+/// The search's default give-up margin and the drop at which an extension then stops.
+fn give_up_margin() -> Result<String> {
+    Ok(format!("give_up_margin\tdrop\n{DEFAULT_XDROP}\t{}\n", stopping_drop(DEFAULT_XDROP)?))
 }
 
 /// The chance that two residues drawn from `counts` fall in the same class.
@@ -145,65 +145,64 @@ fn match_probability(counts: &BTreeMap<u8, u64>, alphabet: &str) -> f64 {
 }
 
 /// The score needed for 10 to 40 bits, which is also the shortest region that can get there.
-fn write_scores_for_bits(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
-    let mut file = table(out, "score_for_bits.tsv", "alphabet\tu\tbits\tscore")?;
+/// Left empty where the formula for bits does not hold.
+fn scores_for_bits(counts: &BTreeMap<u8, u64>) -> Result<String> {
+    let mut table = String::from("alphabet\tu\tbits\tscore\n");
     for name in ALPHABETS {
         let u = match_probability(counts, name);
         // An alphabet without a positive lambda has no score for any bits.
         let Ok(walk) = ChanceWalk::new(u) else { continue };
         for bits in 10..=40 {
-            writeln!(file, "{name}\t{u:.6}\t{bits}\t{}", walk.score_for_bits(bits.into())?)?;
+            let score = match walk.score_for_bits(bits.into()) {
+                Ok(score) => score.to_string(),
+                Err(ChanceError::ScoreTooLow(_) | ChanceError::BitsTooHigh(_)) => String::new(),
+                Err(error) => return Err(error).with_context(|| name.to_string()),
+            };
+            writeln!(table, "{name}\t{u:.6}\t{bits}\t{score}")?;
         }
     }
-    file.flush()?;
-    Ok(())
+    Ok(table)
 }
 
 /// Mismatches that still leave `REGION_BITS`, for regions of 1 to 60 positions.
-fn write_mismatches(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
-    let header = "alphabet\tbits\tscore\tlength\tmismatches_allowed";
-    let mut file = table(out, "mismatches_allowed.tsv", header)?;
+fn mismatches(counts: &BTreeMap<u8, u64>) -> Result<String> {
+    let mut table = String::from("alphabet\tbits\tscore\tlength\tmismatches_allowed\n");
     for name in ["protein20", "dayhoff6", "gbmr4", "hp_lehninger2"] {
-        let score =
-            ChanceWalk::new(match_probability(counts, name))?.score_for_bits(REGION_BITS)?;
+        let score = ChanceWalk::new(match_probability(counts, name))
+            .and_then(|walk| walk.score_for_bits(REGION_BITS))
+            .with_context(|| format!("{name} at {REGION_BITS} bits"))?;
         for length in 1..=60 {
             let allowed =
                 mismatches_allowed(length, score).map_or(String::new(), |x| x.to_string());
-            writeln!(file, "{name}\t{REGION_BITS}\t{score}\t{length}\t{allowed}")?;
+            writeln!(table, "{name}\t{REGION_BITS}\t{score}\t{length}\t{allowed}")?;
         }
     }
-    file.flush()?;
-    Ok(())
+    Ok(table)
 }
 
 /// The bits at which a query of 250 residues expects one chance region: log2(m n).
-fn write_search_sizes(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
-    let header = "target\tquery_residues\ttarget_residues\tbits_for_one_chance_region";
-    let mut file = table(out, "search_size.tsv", header)?;
-    for (name, residues) in [("one_protein", 250), ("ecoli_proteins", counts.values().sum())] {
+fn search_sizes(counts: &BTreeMap<u8, u64>) -> Result<String> {
+    let mut table =
+        String::from("target\tquery_residues\ttarget_residues\tbits_for_one_chance_region\n");
+    for (name, residues) in [("one_protein", 250), ("protein_file", counts.values().sum())] {
         let bits = (250.0 * residues as f64).log2();
-        writeln!(file, "{name}\t250\t{residues}\t{bits:.2}")?;
+        writeln!(table, "{name}\t250\t{residues}\t{bits:.2}")?;
     }
-    file.flush()?;
-    Ok(())
+    Ok(table)
 }
 
-fn write_alphabets(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
-    if ALPHABETS.len() != Alphabet::all().len() {
-        bail!("{} alphabets listed, kmerseek has {}", ALPHABETS.len(), Alphabet::all().len());
-    }
-    let mut file = table(out, "alphabets.tsv", "alphabet\tu\tlambda\tk_unseeded\tstatus")?;
+fn alphabets(counts: &BTreeMap<u8, u64>) -> Result<String> {
+    let mut table = String::from("alphabet\tu\tlambda\tk_unseeded\tstatus\n");
     for name in ALPHABETS {
         Alphabet::from_moltype(name).with_context(|| format!("no alphabet {name}"))?;
         let u = match_probability(counts, name);
         match ChanceWalk::new(u) {
             Ok(walk) => {
                 let (lambda, k) = (walk.lambda(), walk.k_unseeded());
-                writeln!(file, "{name}\t{u:.6}\t{lambda:.6}\t{k:.6}\tsupported")?
+                writeln!(table, "{name}\t{u:.6}\t{lambda:.6}\t{k:.6}\tsupported")?
             }
-            Err(_) => writeln!(file, "{name}\t{u:.6}\t\t\tunsupported: u is 2/3 or more")?,
+            Err(_) => writeln!(table, "{name}\t{u:.6}\t\t\tunsupported: u is 2/3 or more")?,
         }
     }
-    file.flush()?;
-    Ok(())
+    Ok(table)
 }

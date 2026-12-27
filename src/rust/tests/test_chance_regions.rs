@@ -1,4 +1,5 @@
-//! Checks `chance_regions` against calculations that share none of its equations.
+//! Checks `chance_regions`, the seed probability and the stop at a drop by calculations that
+//! share none of its equations.
 //!
 //! `follow` moves the chances of every (score, current run of matches) state one position
 //! at a time until no walk is left. It uses only the scoring rule and the definition of a
@@ -221,7 +222,9 @@ fn seed_probability_matches_following_every_walk(#[case] u: f64, #[case] score: 
         let expected = followed.seeded / followed.reached;
         assert_relative_eq!(found.low, expected, epsilon = 0.0, max_relative = 1e-8);
         assert!(found.high >= found.low && found.high - found.low <= 1e-9 * found.low);
-        assert!(found.residual <= 1e-9);
+        assert_relative_eq!(found.high, expected, epsilon = 0.0, max_relative = 1e-8);
+        // Rounding leaves something: over 100 equations are never all met exactly.
+        assert!(found.residual > 0.0 && found.residual < 1e-12, "{}", found.residual);
     }
 }
 
@@ -271,6 +274,8 @@ fn a_seed_completed_after_the_score_is_reached_counts() {
     let on_arrival = followed.seeded_on_arrival / followed.reached;
     let found = ChanceWalk::new(0.5).unwrap().seed_probability(5, 6).unwrap();
     println!("on arrival {on_arrival}, at any time {}", found.low);
+    // 55/64 on arrival. Both values are what `follow` gives, written out so that a change in
+    // either calculation shows.
     assert_relative_eq!(on_arrival, 0.859_375, epsilon = 0.0, max_relative = 1e-9);
     assert_relative_eq!(found.low, 0.930_677_525_815_73, epsilon = 0.0, max_relative = 1e-9);
     assert_relative_eq!(
@@ -295,7 +300,7 @@ fn seed_probability_matches_following_walks_next_to_two_thirds() {
     }
 }
 
-/// A score of 190 at u = 0.1, which about 1 walk in 10^190 reaches. 60 matches in a row are
+/// A score of 190 at u = 0.1, which about 1 walk in 10^189 reaches. 60 matches in a row are
 /// then not certain: 98.7% of those walks have them.
 #[test]
 fn seed_probability_matches_following_walks_to_a_rare_score() {
@@ -440,6 +445,9 @@ fn unsupported_input_is_an_error() {
     assert_eq!(walk.reach_probability(0), Err(ChanceError::Zero("score")));
     assert_eq!(walk.seed_probability(0, 9), Err(ChanceError::Zero("k-mer size")));
     assert_eq!(walk.lambda_with_drop(0), Err(ChanceError::Zero("drop")));
+    assert_eq!(walk.new_best_probability(0), Err(ChanceError::Zero("drop")));
+    assert!(matches!(walk.score_for_bits(f64::NAN), Err(ChanceError::Bits(_))));
+    assert!(matches!(stopping_drop(f64::NAN), Err(ChanceError::Margin(_))));
     assert_eq!(walk.reach_probability(2000), Err(ChanceError::ScoreTooHigh(2000)));
     assert_eq!(walk.seed_probability(1100, 9), Err(ChanceError::SeedTooRare(1100)));
     assert_eq!(walk.reach_probability(usize::MAX), Err(ChanceError::TooLarge("score")));
@@ -456,6 +464,11 @@ fn unsupported_input_is_an_error() {
     assert_eq!(
         almost.seed_probability(400, 100_000),
         Err(ChanceError::NotConverged { k: 400, score: 100_000 })
+    );
+    // Here equations are solved, up to the largest system, and the bounds still disagree.
+    assert_eq!(
+        ChanceWalk::new(0.66666).unwrap().seed_probability(60, 30),
+        Err(ChanceError::NotConverged { k: 60, score: 30 })
     );
 }
 
@@ -500,6 +513,15 @@ fn score_and_mismatches_match_trying_every_one() {
     }
 }
 
+/// The bits formula is refused while lambda times the score is below 1. At u = 0.65,
+/// lambda = 0.04961: score 20 gives 0.992 and score 21 gives 1.042.
+#[test]
+fn bits_of_a_score_that_is_not_yet_high_are_refused() {
+    let walk = ChanceWalk::new(0.65).unwrap();
+    assert_eq!(walk.score_for_bits(walk.bits(20)), Err(ChanceError::ScoreTooLow(20)));
+    assert_eq!(walk.score_for_bits(walk.bits(21)), Ok(21));
+}
+
 /// Asking for exactly the bits of a score gives that score back, also where the division
 /// rounds to just above or below a whole number.
 #[test]
@@ -507,7 +529,11 @@ fn score_for_bits_undoes_bits() {
     for u in ALPHABET_U.into_iter().chain([0.6]) {
         let walk = ChanceWalk::new(u).unwrap();
         for score in (10..=400).chain(99_000..=99_050) {
-            assert_eq!(walk.score_for_bits(walk.bits(score)), Ok(score), "u {u}");
+            let bits = walk.bits(score);
+            assert_eq!(walk.score_for_bits(bits), Ok(score), "u {u}");
+            // The next larger number takes one more point.
+            let more = f64::from_bits(bits.to_bits() + 1);
+            assert_eq!(walk.score_for_bits(more), Ok(score + 1), "u {u}");
         }
     }
 }
@@ -595,26 +621,85 @@ fn found(steps: &[bool], k: usize, score: i64, margin: i64) -> bool {
     regions.iter().any(|region| points(region) >= score)
 }
 
-/// The seed probability is an upper limit on what search finds, because the give-up margin
-/// cuts some regions short. The shares found at a margin of 8 are those in
-/// `docs/chance_regions/README.md`; 400,000 excursions per case, drawn by a separate program,
-/// gave 17.5%, 14.8% and 4.7%. The tolerance is 4 standard errors of the 20,000 drawn here.
-#[rstest]
-#[case(0.50, 30, 0.175)]
-#[case(0.55, 42, 0.148)]
-#[case(0.60, 72, 0.047)]
-fn the_give_up_margin_loses_regions(#[case] u: f64, #[case] score: usize, #[case] share: f64) {
-    let (k, drawn, walk) = (18, 20_000, ChanceWalk::new(u).unwrap());
+/// The share of `drawn` excursions that reach `score` in which an extension with the search's
+/// default give-up margin finds a region of that score, from a seed of `k`.
+fn share_found(u: f64, k: usize, score: usize, drawn: usize) -> f64 {
+    let walk = ChanceWalk::new(u).unwrap();
     let to_score = walk.reach_probability(score).unwrap();
-    // Reaching the score passes every height w, so P(score from w) = P(score) / P(w).
+    // Reaching the score passes every height w, so Pr(score from w) = Pr(score) / Pr(w).
     let reach: Vec<f64> = (0..=score)
         .map(|w| if w == 0 { 0.0 } else { to_score / walk.reach_probability(w).unwrap() })
         .collect();
     let mut draws = Draws(1);
+    let margin = DEFAULT_XDROP as i64;
     let count = (0..drawn)
-        .filter(|_| found(&draw_excursion(u, score, &reach, &mut draws), k, score as i64, 8))
+        .filter(|_| found(&draw_excursion(u, score, &reach, &mut draws), k, score as i64, margin))
         .count();
-    let (here, limit) = (count as f64 / drawn as f64, walk.seed_probability(k, score).unwrap().low);
+    count as f64 / drawn as f64
+}
+
+/// Prints the shares in `docs/chance_regions/README.md`. Too slow for every test run.
+#[test]
+#[ignore = "draws 1.2 million walks; its command is in docs/chance_regions/README.md"]
+fn shares_found_with_the_give_up_margin() {
+    for (u, score) in [(0.50, 30), (0.55, 42), (0.60, 72)] {
+        println!("u {u} score {score}: {:.2}% found", 100.0 * share_found(u, 18, score, 400_000));
+    }
+}
+
+/// The columns of a table in `docs/chance_regions/`, without its header.
+fn published(name: &str) -> Vec<Vec<f64>> {
+    let path = format!("{}/docs/chance_regions/{name}", env!("CARGO_MANIFEST_DIR"));
+    let text = std::fs::read_to_string(path).unwrap();
+    text.lines()
+        .skip(1)
+        .map(|line| line.split('\t').map(|entry| entry.parse().unwrap()).collect())
+        .collect()
+}
+
+/// The tables behind the figures hold what the module computes, so a change here cannot leave
+/// them out of date. They have 12 decimals.
+#[test]
+fn the_published_tables_match_the_module() {
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-11, "table {a}, module {b}");
+    let lambdas = published("lambda_and_k.tsv");
+    assert_eq!(lambdas.len(), 133);
+    for row in lambdas {
+        let walk = ChanceWalk::new(row[0]).unwrap();
+        near(row[1], walk.lambda());
+        near(row[2], walk.k_unseeded());
+    }
+    let seeds = published("seed_probability.tsv");
+    assert_eq!(seeds.len(), 18);
+    for row in seeds {
+        let walk = ChanceWalk::new(row[0]).unwrap();
+        let p = walk.seed_probability(row[2] as usize, row[1] as usize).unwrap();
+        near(row[3], p.low);
+        near(row[4], p.high);
+    }
+    let drops = published("lambda_with_drop.tsv");
+    assert_eq!(drops.len(), 90);
+    for row in drops {
+        let walk = ChanceWalk::new(row[0]).unwrap();
+        near(row[2], walk.lambda());
+        near(row[3], walk.lambda_with_drop(row[1] as usize).unwrap());
+    }
+    let margin = published("give_up_margin.tsv");
+    assert_eq!(margin, [[DEFAULT_XDROP, stopping_drop(DEFAULT_XDROP).unwrap() as f64]]);
+}
+
+/// The seed probability is an upper limit on what search finds, because the give-up margin
+/// cuts some regions short. The shares found at a margin of 8 are those in
+/// `docs/chance_regions/README.md`, which `shares_found_with_the_give_up_margin` prints. The
+/// tolerance is 4 standard errors of the 20,000 drawn here.
+#[rstest]
+#[case(0.50, 30, 0.174)]
+#[case(0.55, 42, 0.148)]
+#[case(0.60, 72, 0.047)]
+fn the_give_up_margin_loses_regions(#[case] u: f64, #[case] score: usize, #[case] share: f64) {
+    let (k, drawn) = (18, 20_000);
+    let here = share_found(u, k, score, drawn);
+    let limit = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap().low;
     println!("u {u}: {here} found, seed probability {limit}");
     assert!((here - share).abs() < 4.0 * (share * (1.0 - share) / drawn as f64).sqrt());
     assert!(here < limit);

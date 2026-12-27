@@ -1,1 +1,2 @@
-target/
+# The repository ignores Cargo.lock, but the lint job builds this package with --locked.
+!Cargo.lock

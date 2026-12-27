@@ -2,7 +2,7 @@
 <text x="18.0" y="37.0" font-size="22" text-anchor="start" font-weight="bold">a</text>
 <text x="44.0" y="37.0" font-size="19" text-anchor="start" font-weight="bold">A seed can be completed after the score is reached</text>
 <text x="44.0" y="60.0" font-size="15" text-anchor="start" fill="#55636b">Here a seed is 5 matches in a row (k = 5) and the score needed is 6; u = 0.5.</text>
-<text x="44.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">Counting seeds only up to the arrival at 6 finds 85.9%, not 93.1%.</text>
+<text x="44.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">93.1% of walks that reach 6 hold a seed, 85.9% already on arrival.</text>
 <line x1="80.0" y1="405.0" x2="540.0" y2="405.0" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="71.0" y="410.0" font-size="15" text-anchor="end" >0</text>
 <line x1="80.0" y1="332.5" x2="540.0" y2="332.5" stroke="#e3e8ea" stroke-width="1.2"/>
@@ -117,9 +117,9 @@
 <text x="908.8" y="378.9" font-size="15" text-anchor="end" >8 hydrophobic-polar</text>
 <text x="908.8" y="396.9" font-size="15" text-anchor="end" >(HP) alphabets 0.489–0.516</text>
 <text x="18.0" y="547.0" font-size="22" text-anchor="start" font-weight="bold">c</text>
-<text x="44.0" y="547.0" font-size="19" text-anchor="start" font-weight="bold">Most chance regions of a two-letter alphabet hold no seed</text>
+<text x="44.0" y="547.0" font-size="19" text-anchor="start" font-weight="bold">At k = 18 or more, most chance regions hold no seed</text>
 <text x="44.0" y="570.0" font-size="15" text-anchor="start" fill="#55636b">An upper limit on what search finds: giving up early loses some, most at u = 0.6.</text>
-<text x="44.0" y="589.0" font-size="15" text-anchor="start" fill="#55636b">Scores: 30 for u = 0.5, 42 for u = 0.55, 72 for u = 0.6 (λS near 14).</text>
+<text x="44.0" y="589.0" font-size="15" text-anchor="start" fill="#55636b">Scores S: 30 for u = 0.5, 42 for u = 0.55, 72 for u = 0.6 (λS near 14).</text>
 <line x1="80.0" y1="915.0" x2="540.0" y2="915.0" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="71.0" y="920.0" font-size="15" text-anchor="end" >0%</text>
 <line x1="80.0" y1="818.3" x2="540.0" y2="818.3" stroke="#e3e8ea" stroke-width="1.2"/>
