@@ -6,13 +6,14 @@
 #SBATCH --output=../logs/%x_%j.log
 # score_both.sbatch LIST: at_each_score.py on both sides of every alphabet and size of LIST.
 # The before side is a folder of links to the runs PR 198 made; at_each_score.py leaves out
-# those not finished yet.
+# those not finished yet. combined_human_k_mem64 holds the reruns of settings that ran out of memory
+# in combined_human_k, so it comes later in the list and its links win.
 set -euo pipefail
 E=$ROOT/evalue-3-fit-stability; name=$(basename "$1" .txt)
 links=$E/links/$name.$SLURM_JOB_ID
 while read -r a k _; do
     mkdir -p "$links/before_k$k/ecoli" "$links/after_k$k/ecoli"
-    for d in combined_human_k combined_swissprot_k combined_range_k$k combined_uniref50_k evalue-3-fit-stability/before_extra/k$k; do
+    for d in combined_human_k combined_human_k_mem64 combined_swissprot_k combined_range_k$k combined_uniref50_k evalue-3-fit-stability/before_extra/k$k; do
         for s in "$ROOT/$d/ecoli/$a".*.fitted.*; do
             [[ -e $s ]] && grep -qx "KSIZE=$k" "$s/settings.txt" || continue
             ln -sfn "$s" "$links/before_k$k/ecoli/"
