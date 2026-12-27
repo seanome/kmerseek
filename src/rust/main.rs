@@ -145,12 +145,13 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
-        /// The lowest scores the line is fitted on. `every-score` (default): every score from
-        /// the most common one up. `one-kmer`: only scores of at least one matching k-mer (k
-        /// times the database's lambda, rounded down to a score bin). Below that, real
+        /// The lowest scores the line is fitted on. `every-score` (default): every score
+        /// above the most common one. `one-kmer`: only scores of at least one matching k-mer (k
+        /// times the database's average lambda, rounded down to a score bin). Below that, real
         /// sequences can have more regions than shuffled ones without being related, which can
         /// end the fit too low, as with `polarity4` at k = 12 on E. coli. Changes K and
-        /// r_database, so also E-values. The index does not store which was used.
+        /// r_database, so also E-values, and not always for the better: see
+        /// docs/validation/evalue-fit-from-one-kmer. The index does not store which was used.
         #[arg(long, value_enum, default_value_t)]
         ka_fit_from: FitFrom,
 
@@ -1167,6 +1168,18 @@ fn main() -> IndexResult<()> {
                     if let Some(warning) = short_fit_warning(fit) {
                         eprintln!("  {warning}");
                     }
+                }
+                match &source {
+                    KaSource::Fitted(fit) => {
+                        if let Some(note) = ka_fit_from.fit_note(searcher.index().ksize(), fit) {
+                            eprintln!("  {note}");
+                        }
+                    }
+                    KaSource::Index(_) if ka_fit_from == FitFrom::OneKmer => eprintln!(
+                        "  --ka-fit-from one-kmer was not used: the index already holds a fit. \
+                         `kmerseek calibrate --ka-fit-from one-kmer` replaces it."
+                    ),
+                    _ => {}
                 }
                 searcher.set_extension(Some(ExtensionParams {
                     scoring,

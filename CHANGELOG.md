@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `--ka-fit-from one-kmer` on `kmerseek index`, `calibrate` and `search` fits K and r_database only on scores of at least one matching k-mer. The default, `every-score`, is the fit of 0.6.1. With `polarity4` and `funcgroups8` on E. coli the default fit can stop below one k-mer, with an `r_database` about half of what higher scores give.
+- `--ka-fit-from one-kmer` on `kmerseek index`, `calibrate` and `search` fits K and r_database only on scores of at least one matching k-mer. The default, `every-score`, is the fit of 0.6.1. With `polarity4` at k = 9 and 12 on E. coli the default fit can stop below one k-mer, with an `r_database` of 0.17 to 0.37 where higher scores give 0.71 to 0.79. For most alphabets the option changes nothing, and none was better in most of its settings ([comparison](docs/validation/evalue-fit-from-one-kmer/README.md)).
 
 ## 0.6.1
 

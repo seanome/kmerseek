@@ -8261,6 +8261,7 @@ mod ka_calibration_tests {
     /// `FitFrom::OneKmer` leaves out the bins below `one_kmer_bin`, for both kinds of
     /// calibration query. With `polarity4` at k = 9 on the 25 proteins, one k-mer scores in
     /// bin 18, x = 9 to 9.5, and the default fit starts one bin lower.
+    /// Drawn in `docs/validation/evalue-fit-from-one-kmer/README.md`, "The test case".
     #[test]
     fn test_fit_from_one_kmer_reads_no_bin_below_it() -> Result<()> {
         const KSIZE: u32 = 9;

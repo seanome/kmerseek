@@ -14,7 +14,7 @@ import at_each_score
 at_each_score.ALL_SETS = {
     "random on random": ("ecoli.sub8.random", "yeast.random_db"),
     "shuffled E. coli on yeast": ("ecoli.sub8.shuffled", "yeast"),
-    "reversed E. coli": ("ecoli.sub8.reversed", "yeast"),
+    "reversed E. coli on yeast": ("ecoli.sub8.reversed", "yeast"),
 }
 
 if __name__ == "__main__":

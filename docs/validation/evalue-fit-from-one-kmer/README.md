@@ -9,14 +9,25 @@ Their searches ran out of memory at 16 GB.
 
 ![Distance from 1 and readings above 1.25 for each setting, default fit and one-kmer fit](figures/compare_ecoli_all.png)
 
-Each row has six settings: three lambda rules, each without and with the mask. Where the
-default fit already starts at or above the score of one k-mer, the option changes nothing.
+Each row has six settings: three lambda rules, each without and with the mask.
 
 20 alphabets were run, at 36 pairs. Of their 216 settings, 215 are in the tables: 199 come out the
 same, 9 are better and 6 worse by the decision rule, and one has no default fit to compare
 with. The missing one is hsdm17 at k = 4 with region-database and the mask. There K cannot be fitted with
 either fit (fewer than 4 score bins held 30 regions each). polarity4 at k = 12 is reported
 separately below, and is not in the figure.
+
+The option acts in two ways, and only the first is what it was made for. With polarity4 k = 12
+counted, 22 settings get another fit (`fits_ecoli.tsv`):
+
+- In 8, all polarity4 at k = 9 and 12, the default fit starts below the score of one k-mer.
+  r_database goes from between 0.17 and 0.37 to between 0.71 and 0.79. The distance from 1 falls from about 3.5 to
+  between 0.19 and 0.62 in all 8, and readings above 1.25 rise by 1 to 4.
+- In 13, the default fit was already read above that score, and the option still moves it. Related sequences are
+  taken to begin where real over shuffled counts leave a line through the eight lowest bins in
+  use. Leaving out low bins shifts that line. By the decision rule 9 of these are better and 4
+  worse, and no distance changes by more than 0.08.
+- In 1, the default gives no fit (hp_lehninger_c_nonpolar2, below).
 
 The settings that change belong to four alphabets:
 
@@ -34,7 +45,9 @@ The settings that change belong to four alphabets:
   With region-database the distance also shrinks (0.173 to 0.159 without the mask, 0.180 to 0.168
   with it). With region-scaled and the mask it grows, from 0.153 to 0.211.
 - hp_lehninger_c_nonpolar2, k = 22, region-database: without the mask the default fit is refused
-  (fewer than 4 usable score bins), and `one-kmer` gives one, with no reading above 1.25. With
+  because the line rises with the score, and `one-kmer` gives one, with no reading above 1.25.
+  The default reads x = 6.5 to 10, where the counts still go up and down. kmerseek's message
+  names too few score bins, which is not the reason here. With
   the mask the distance goes from 0.343 to 0.345.
 
 No alphabet here meets the decision rule's test for a new default, better in most of its settings.
@@ -52,7 +65,7 @@ uses the closed form when fewer than 4 do.
 
 ![Chance pairs found over expected, polarity4 k = 12 on E. coli, default fit and one-kmer fit](figures/found_over_expected_polarity4_k12_ecoli.png)
 
-Rule region-length-scaled, no mask. With the default, E-values are far too high: 0.8% to 1.8%
+Rule region-length-scaled, no mask. With the default, E-values are far too high: 0.9% to 1.8%
 of the expected chance pairs are found at E-values above 1 (shuffled and reversed queries).
 With `one-kmer`, 74% to 110%. Random sequences on a random database do not change, because
 their fit already started above one k-mer.
@@ -76,6 +89,14 @@ used, for region-length-scaled with and without the mask.
 
 Tables: `polarity4_k12_ecoli_before.tsv` (from PR 198), `polarity4_k12_ecoli_after.tsv`,
 `compare_ecoli_polarity4_k12.tsv`, `compare_ecoli_quick.tsv` (15 pairs), `compare_ecoli_long.tsv`
-(21 pairs). The test build is commit 0de5b264 on
+(21 pairs), and `fits_ecoli.tsv`, the r_database and fitted scores of every search on both sides. The test build is commit 0de5b264 on
 `claude/evalue-from-one-kmer-combined`. Scripts: `scripts/evalue_check/`, run in a folder
 that also holds PR 198's scripts of that name.
+
+## The test case, 25 proteins
+
+![Regions per score bin for 25 BCL-2-like proteins and their shuffled copies, polarity4 k = 9, with the scores both fits read](figures/fit_from_one_kmer_test_polarity4_k9_25_proteins.png)
+
+`test_fit_from_one_kmer_reads_no_bin_below_it` uses these counts
+(`polarity4_k9_25_proteins_counts.tsv`). The default reads the bins from x = 8.5, and `one-kmer`
+those from x = 9. Ten real regions between x = 22 and 79 are not drawn.

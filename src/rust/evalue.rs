@@ -480,10 +480,12 @@ pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<Sc
 /// `fit_scores_with_reference` on scores already counted per bin, leaving the bins below
 /// `lowest_bin` out of the line and out of the baseline. The survival curves keep every bin.
 ///
-/// `FitFrom::OneKmer` passes `one_kmer_bin`. Below it real sequences can have up to 1.9 times the
+/// `FitFrom::OneKmer` passes `one_kmer_bin`. Below it real sequences can have about twice the
 /// regions of their shuffled copies, a ratio that falls with the score and then levels off
 /// (`polarity4` at k = 13 on E. coli). A baseline fitted on the falling part takes the
-/// level part for related pairs and ends the fit below one k-mer.
+/// level part for related pairs and ends the fit too low. The baseline is the lowest
+/// `REFERENCE_BASE` usable bins, so a higher `lowest_bin` moves it, and with it the bin where
+/// relatives begin, even when the line was read above `lowest_bin` already.
 pub fn fit_bins_with_reference(
     bins: &ScoreBins,
     reference: &ScoreBins,
@@ -745,7 +747,7 @@ impl std::fmt::Display for DecoyNull {
 /// The lowest scores a calibration fits its line on (`--ka-fit-from`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
 pub enum FitFrom {
-    /// Every score bin from the tallest one up.
+    /// Every score bin above the tallest one.
     #[default]
     EveryScore,
     /// Only bins from the one that holds the score of one matching k-mer.
@@ -761,6 +763,24 @@ impl FitFrom {
             FitFrom::EveryScore => i64::MIN,
             FitFrom::OneKmer => one_kmer_bin(ksize, lambda),
         }
+    }
+
+    /// The line to print after a fit made under `one-kmer`: the scores it left out, and, when
+    /// it has fewer than `FIT_WINDOW` bins, that this can be why. None under `every-score`.
+    pub fn fit_note(self, ksize: u32, fit: &KaCalibration) -> Option<String> {
+        if self == FitFrom::EveryScore {
+            return None;
+        }
+        let lowest_x = one_kmer_bin(ksize, fit.lambda_analytic) as f64 * fit.bin_width;
+        let short = if fit.n_fit_points() < FIT_WINDOW as i64 {
+            " That can leave the fit few bins with no related sequences involved."
+        } else {
+            ""
+        };
+        Some(format!(
+            "Scores below x {lowest_x:.1}, one matching k-mer, were left out \
+             (--ka-fit-from one-kmer).{short}"
+        ))
     }
 
     /// What to add to the message of a refused fit: under `one-kmer` the bins that were too
@@ -975,6 +995,9 @@ pub fn calibrate_index(
             eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone())));
             if let Some(warning) = short_fit_warning(fit) {
                 eprintln!("  {warning}");
+            }
+            if let Some(note) = settings.fit_from.fit_note(searcher.index().ksize(), fit) {
+                eprintln!("  {note}");
             }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             searcher.index().put_ka_calibration(fit)?;

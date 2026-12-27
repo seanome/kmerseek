@@ -153,11 +153,18 @@ How the fit works:
    score of one matching k-mer, x = k λ at the database's match probability, take no part
    in either line. A region holds at least one k-mer, so it scores lower than that only
    when its pair has a smaller λ_pair than the database average. There real
-   sequences can have up to 1.9 times the regions of their shuffled copies (`polarity4`,
+   sequences can have about twice the regions of their shuffled copies (`polarity4`,
    k = 13, E. coli), a ratio that falls and then levels off, and the level part looks like
    relatives to the test above. The figure shows where the default reads its fit:
 
    ![Regions of real over shuffled proteins by score, polarity4 k = 12 on E. coli, with the scores 0.6.1 fits](images/evalue_fit_below_one_kmer_ecoli_polarity4.png)
+
+   The option can also move a fit that was already read above one k-mer. The line that finds
+   relatives runs through the eight lowest bins in use, so leaving out low bins shifts it, and
+   the place where relatives seem to begin shifts too. With `gbmr4`, k = 10, on E. coli
+   (`region-scaled`, `--seg-mask`) the fit moves from x 15.0 to 19.0 up to 16.5 to 20.5 and
+   r_database from 0.765 to 0.704. [What it does to E-values](validation/evalue-fit-from-one-kmer/README.md)
+   is measured for each alphabet: no alphabet was better in most of its settings.
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
