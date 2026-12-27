@@ -194,3 +194,14 @@ def test_other_tools_reading_is_one_for_right_evalues():
     assert pooled[:2] == ("pooled", 200)
     assert pooled[6] == pytest.approx(1.0, abs=0.06)  # above E = 1
     assert pooled[8] == pytest.approx(1.0, abs=0.06)  # below E = 1
+
+
+def test_both_messages_of_a_missing_fit_are_known():
+    in_search = "  Karlin-Altschul: no fit (mismatch penalty 2, give-up margin 8: 200 calibration"
+    in_index = "  NOTE: the index holds no Karlin-Altschul fit for --pr-same-from region-scaled, so"
+    fitted = "  Karlin-Altschul: K 0.1797, r_database 0.994 (stored in the index: 200 database"
+    assert [at_each_score.has_no_fit(log) for log in (in_search, in_index, fitted)] == [
+        True,
+        True,
+        False,
+    ]

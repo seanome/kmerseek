@@ -80,6 +80,11 @@ def reading(regions, n_queries, low, high):
     return len(weights), sum(weights) / total, math.sqrt(sum(w * w for w in weights)) / total
 
 
+def has_no_fit(log):
+    """Whether a search log says K could not be fitted, during the search or in the index."""
+    return "Karlin-Altschul: no fit" in log or "holds no Karlin-Altschul fit" in log
+
+
 def rows_of(base, queries, left_out):
     log = Path(f"{base}.log").read_text()
     r_database = float(re.search(r"r_database ([\d.]+)", log).group(1))
@@ -109,7 +114,7 @@ def main(combined_dir, queries_dir, *settings):
     own = own_pairs(fasta["ecoli.sub8.shuffled"], fasta["ecoli.sub8"], fasta["ecoli"])
     for setting in settings:
         logs = (Path(combined_dir) / setting).glob("*.on.*.log")
-        if any("Karlin-Altschul: no fit" in log.read_text() for log in logs):
+        if any(has_no_fit(log.read_text()) for log in logs):
             print(f"left out, K could not be fitted: {setting}", file=sys.stderr)
             continue
         for kind, (queries, database) in ALL_SETS.items():
