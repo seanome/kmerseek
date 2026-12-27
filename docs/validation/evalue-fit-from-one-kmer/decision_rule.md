@@ -19,6 +19,8 @@ fitted K (`--ka-constants fitted`, PR 196).
   query-length groups. 1 is right. Above 1, E-values are too low.
 - A reading passes at 1.25 or less. A setting's distance from 1 is the mean of |ln reading|
   over its eight readings of all queries together, as in `choose_settings.py`.
+  Added 2026-12-27: that script counts a reading below 0.01 as 0.01, since a reading of 0
+  would make the distance infinite.
 
 `one-kmer` is better for a setting when it has fewer readings above 1.25, or as many and a
 smaller distance. It is worth being the default for an alphabet when it is better in most of

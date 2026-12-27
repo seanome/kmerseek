@@ -79,6 +79,9 @@ With `one-kmer`, 74% to 110%. Random sequences on a random database do not chang
 | region-database | no | 8 | 11 | 3.515 | 0.620 |
 | region-database | yes | 7 | 10 | 3.516 | 0.535 |
 
+The distance counts a reading below 0.01 as 0.01. With the default, 4 to 6 of the 8 readings
+behind each distance are that low, so most of each default distance comes from this floor.
+
 The decision rule counts readings above 1.25 before it looks at the distance, so by the rule
 as written `one-kmer` is worse in all six settings, by one to three readings. A fit that finds almost no
 chance pairs cannot exceed 1.25 on those queries, so the rule favours it. The rule was not
