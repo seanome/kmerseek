@@ -8244,6 +8244,30 @@ mod ka_calibration_tests {
         Ok((temp_dir, ProteinSearcher::new(index)?))
     }
 
+    /// Calibration leaves out the bins below `one_kmer_bin`, for both kinds of calibration
+    /// query. With `polarity4` at k = 9 on the 25 proteins, one k-mer scores in
+    /// bin 18, x = 9 to 9.5. Fitted on every bin, both windows start at bin 17 (r_database 0.651 and
+    /// 0.668, from the same run with the lowest bin at `i64::MIN`).
+    #[test]
+    fn test_calibrate_ka_reads_no_bin_below_one_kmer() -> Result<()> {
+        const KSIZE: u32 = 9;
+        let temp_dir = TempDir::new()?;
+        let index = ProteomeIndex::new(temp_dir.path().join("index"), KSIZE, 1, "polarity4", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+        index.put_pr_same_rule(PrSameScope::Region)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        for (null, r_database) in
+            [(DecoyNull::Database, 0.679), (DecoyNull::ShuffledDipeptide, 0.757)]
+        {
+            let settings = KaCalibrationSettings { null, ..shuffled_settings(2.0, 25) };
+            let fit = searcher.calibrate_ka(settings)?.fitted.expect("7 bins hold 30 regions");
+            assert_eq!(one_kmer_bin(KSIZE, fit.lambda_analytic), 18, "{null:?}");
+            assert_eq!((fit.score_lo, fit.score_hi), (18, 24), "{null:?}");
+            assert_relative_eq!(fit.r_database, r_database, epsilon = 5e-4);
+        }
+        Ok(())
+    }
+
     /// Notebook 342's protein20 scoring: mismatch penalty 0.14, give-up margin 0.57.
     fn nb342_protein20_settings() -> KaCalibrationSettings {
         let mut settings = shuffled_settings(0.14, 25);

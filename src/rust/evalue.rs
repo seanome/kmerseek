@@ -405,8 +405,9 @@ pub fn fit_scores(scores: &[f64]) -> Option<ScoreFit> {
 }
 
 /// The bin that holds the score of one matching k-mer, `ksize` times `lambda`, in units of
-/// `BIN_WIDTH`. A region in a lower bin is a k-mer extended through mismatches or in a pair
-/// whose own lambda is small, and does not show how chance scores decay.
+/// `BIN_WIDTH`. `lambda` is the one at the database's match probability. A region holds at
+/// least one k-mer, so its raw score is at least `ksize`; it lands in a lower bin only when
+/// its own pair's lambda is smaller, which pairs with a skewed composition have.
 pub fn one_kmer_bin(ksize: u32, lambda: f64) -> i64 {
     (f64::from(ksize) * lambda / BIN_WIDTH).floor() as i64
 }
@@ -1437,8 +1438,8 @@ mod tests {
     /// `polarity4` at k = 13 on E. coli, bins 8 (x = 4, the peak) to 41, from
     /// `docs/evalue_check/fit_curve_polarity4_ecoli.csv` in kmerseek PR 198. Drawn in
     /// `docs/images/evalue_fit_below_one_kmer_ecoli_polarity4.png` (k = 12, four draws).
-    /// Without a lowest bin the fit reads bins 17 to 24, six of them below the bin of one k-mer. From
-    /// `one_kmer_bin` it reads bins 28 to 35 and the slope doubles.
+    /// Without a lowest bin the fit reads bins 17 to 24, six of them below the bin of one
+    /// k-mer. From `one_kmer_bin` it reads bins 28 to 35 and the slope doubles.
     #[test]
     fn test_fit_from_one_kmer_does_not_take_a_ratio_that_levels_off_for_relatives() {
         const REAL: [u64; 34] = [

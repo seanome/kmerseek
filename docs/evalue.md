@@ -149,9 +149,13 @@ How the fit works:
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
    Bins below the one that holds the score of one matching k-mer, x = k λ at the database's
-   match probability, take no part in either line. Regions that low are k-mers extended through mismatches or
-   from pairs with a small λ_pair, and there real sequences can have up to 1.9 times the
-   regions of their shuffled copies (`polarity4`, k = 13, E. coli).
+   match probability, take no part in either line. A region holds at least one k-mer, so it scores lower than
+   that only when its pair has a smaller λ_pair than the database average. There real
+   sequences can have up to 1.9 times the regions of their shuffled copies (`polarity4`,
+   k = 13, E. coli), a ratio that falls and then levels off, and the level part looks like
+   relatives to the test above. The figure shows where 0.6.1 read its fit:
+
+   ![Regions of real over shuffled proteins by score, polarity4 k = 12 on E. coli, with the scores 0.6.1 fits](images/evalue_fit_below_one_kmer_ecoli_polarity4.png)
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
