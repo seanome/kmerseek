@@ -350,7 +350,7 @@ What to know about single alphabets:
 - `massspec18`: at k=6 on *E. coli* the line has no reading above 1.25 and is closer to 1. At k=5
   random proteins at E ≤ 10 read up to 5.12. One default covers
   every k, so it stays on the closed form, which passed at both.
-  On yeast the line then read 1.38.
+  On yeast the line read up to 1.38 at k=6 and 7.18 at k=5.
 - `polarity4`: the line is far too cautious on real proteomes. Its middle reading with shuffled,
   reversed and unannotated queries is 0.00 on both databases, so real matches can be lost.
   `--ka-constants closed-form` gives 0.67 and 0.58 there, but fails the control and reads up to
