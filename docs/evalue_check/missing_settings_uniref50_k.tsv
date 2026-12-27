@@ -1,0 +1,21 @@
+alphabet	ksize	lambda_rule	k_from	mask	reason
+gbmr4	10	region-database	closed-form	masked	not finished
+gbmr4	10	region-database	fitted	masked	not finished
+gbmr4	10	region-length-scaled	closed-form	masked	not finished
+gbmr4	10	region-length-scaled	fitted	masked	not finished
+gbmr4	10	region-scaled	closed-form	masked	not finished
+gbmr4	10	region-scaled	fitted	masked	not finished
+hp_lehninger2	29	region-database	closed-form	plain	not recorded
+hp_lehninger2	29	region-database	closed-form	masked	not recorded
+hp_lehninger2	29	region-database	fitted	plain	not recorded
+hp_lehninger2	29	region-database	fitted	masked	not recorded
+hp_lehninger2	29	region-length-scaled	fitted	plain	not recorded
+hp_lehninger2	29	region-length-scaled	fitted	masked	not recorded
+protein20	6	region-database	fitted	plain	not recorded
+protein20	6	region-database	fitted	masked	not recorded
+protein20	6	region-length-scaled	fitted	plain	not recorded
+protein20	6	region-length-scaled	fitted	masked	not recorded
+protein20	6	region-scaled	fitted	plain	not recorded
+protein20	6	region-scaled	fitted	masked	not recorded
+sdm12	6	region-database	fitted	masked	not finished
+uniprot18	6	region-database	fitted	masked	not recorded
