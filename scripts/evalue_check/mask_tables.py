@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The tables of the mask experiment, in Markdown, from the folders mask_experiment.sh wrote.
 
-    python mask_tables.py control ROOT      C against B and D against A on random proteins
+    python mask_tables.py control ROOT      with the mask against without, on random proteins
     python mask_tables.py verdict ROOT [--databases ecoli]
     python mask_tables.py options ROOT      one row per group, one column per option
     python mask_tables.py readings ROOT --chosen gbmr4=A hp=A > READINGS.tsv
 
 ROOT is the table that `readings` wrote, or the folder of the searches: one folder per alphabet
-(gbmr4, hp), each with the folders A, B, C and D. An option passes when every group of every query
+(gbmr4, hp), each with the folders A, B, C and D, which the tables call by the names in NAMES. An option passes when every group of every query
 kind and cutoff reads at most 1.25, on every database given.
 """
 
@@ -20,6 +20,15 @@ from pathlib import Path
 from found_over_expected import CUTOFFS, GROUPS
 
 OPTIONS = "ABCD"
+# mask_experiment.sh names its folders by letter; a reader of the tables needs the setting.
+NAMES = {
+    "A": "default",
+    "B": "region-scaled",
+    "C": "region-scaled with mask",
+    "D": "default with mask",
+}
+LETTERS = {name: letter for letter, name in NAMES.items()}
+SPECIES = {"ecoli": "E. coli", "yeast": "yeast"}
 LIMIT = 1.25
 AGREE = 0.05
 # Olga's fixed order: 4 to 8 letters before 2 to 3.
@@ -33,14 +42,16 @@ KINDS = tuple(
     for kind, stem, target, wanted in (
         ("random", "ecoli.sub8.random", f"{database}.random_db.tsv", "all"),
         *(
-            [("shuffled, own species", "ecoli.sub8.shuffled", "ecoli.tsv", "all")]
+            [("shuffled E. coli", "ecoli.sub8.shuffled", "ecoli.tsv", "all")]
             if database == "ecoli"
             else []
         ),
-        ("shuffled", f"{other}.sub8.shuffled", f"{database}.tsv", "all"),
-        ("reversed real", f"{other}.sub8.reversed", f"{database}.tsv", "all"),
-        ("real, membrane pairs", f"{other}.sub8", f"{database}.classes.tsv", "unannotated_membrane"),
-        ("real, other pairs", f"{other}.sub8", f"{database}.classes.tsv", "unannotated_other"),
+        (f"shuffled {SPECIES[other]}", f"{other}.sub8.shuffled", f"{database}.tsv", "all"),
+        (f"reversed {SPECIES[other]}", f"{other}.sub8.reversed", f"{database}.tsv", "all"),
+        (f"real {SPECIES[other]}, membrane pairs", f"{other}.sub8", f"{database}.classes.tsv",
+         "unannotated_membrane"),
+        (f"real {SPECIES[other]}, other pairs", f"{other}.sub8", f"{database}.classes.tsv",
+         "unannotated_other"),
     )
 )  # fmt: skip
 
@@ -62,7 +73,7 @@ def read(root):
             for row in csv.DictReader(f, delimiter="\t"):
                 key = (row["alphabet"], row["database"], row["query_kind"],
                        float(row["cutoff"]), row["group"])  # fmt: skip
-                table[key][row["option"]] = cell(row)
+                table[key][LETTERS[row["option"]]] = cell(row)
         return table
     for alphabet in ALPHABETS:
         for option in OPTIONS:
@@ -150,8 +161,8 @@ def control(table):
         verdict = "yes" if max(gaps) <= AGREE else "NO"
         rows.append((*key[:2], f"{key[3]:g}", key[4], *(r[o][1] for o in OPTIONS),
                      *(f"{r[o][3]:.3f}" for o in OPTIONS), verdict))  # fmt: skip
-    header = ["alphabet", "database", "E ≤", "group", *(f"pairs {o}" for o in OPTIONS),
-              *OPTIONS, "within 5%"]  # fmt: skip
+    header = ["alphabet", "database", "E ≤", "group", *(f"pairs, {n}" for n in NAMES.values()),
+              *NAMES.values(), "within 5%"]  # fmt: skip
     yield from markdown(header, rows)
     yield f"\nLargest gap where both searches found pairs: {worst:.3f}."
 
@@ -173,12 +184,12 @@ def verdict(table, databases):
             pooled = [cell[3] for key, cell in mine if key[4] == "pooled"]
             mean = sum(abs(ratio - 1) for ratio in pooled) / len(pooled)
             sure = [x for x in above if chance_of_count(x[1][1], x[1][2]) < 0.01]
-            rows.append((alphabet, option, len(mine), len(above),
+            rows.append((alphabet, NAMES[option], len(mine), len(above),
                          f"{sum(chance_above_limit(cell[2]) for _, cell in mine):.1f}", len(sure),
                          f"{max(cell[3] for _, cell in mine):.2f}", f"{mean:.3f}",
                          "no" if above else "yes"))  # fmt: skip
             failing += [
-                (alphabet, option, key[1], key[2], f"{key[3]:g}", key[4], cell[1],
+                (alphabet, NAMES[option], key[1], key[2], f"{key[3]:g}", key[4], cell[1],
                  f"{cell[2]:.1f}", f"{cell[3]:.2f}", f"{chance_of_count(cell[1], cell[2]):.2g}")
                 for key, cell in above
             ]  # fmt: skip
@@ -193,9 +204,10 @@ def verdict(table, databases):
 
 
 def options(table):
-    """Table 1: A is before; B, C and D are after."""
+    """One row per group: the default is before, the other three are after."""
     header = ("setting", "database", "query kind", "E ≤", "group", "queries",
-              *(f"pairs {o}" for o in OPTIONS), *OPTIONS, "closer to 1 than A: B, C, D")  # fmt: skip
+              *(f"pairs, {n}" for n in NAMES.values()), *NAMES.values(),
+              "closer to 1 than the default: " + "; ".join(NAMES[o] for o in "BCD"))  # fmt: skip
     rows, moved, highest = [], dict.fromkeys("BCD", 0), {}
     for key in keys(table):
         r = table[key]
@@ -216,7 +228,7 @@ def options(table):
         ratio, where = highest[o]
         named = "; ".join(f"{a}, {d}, {k}, E ≤ {c:g}, {g}" for a, d, k, c, g in where)
         yield (
-            f"{o}: {moved[o]} of {len(rows)} rows moved closer to 1; the highest reading after is "
+            f"{NAMES[o]}: {moved[o]} of {len(rows)} rows moved closer to 1; the highest reading after is "
             f"{ratio:.2f} ({named})."
         )
 
@@ -231,7 +243,7 @@ def readings(table, chosen):
                     continue
                 queries, pairs, expected, ratio = table[key][option]
                 yield "\t".join(
-                    (alphabet, option, *key[1:3], f"{key[3]:g}", key[4], str(queries),
+                    (alphabet, NAMES[option], *key[1:3], f"{key[3]:g}", key[4], str(queries),
                      str(pairs), f"{expected:.4f}", f"{ratio:.4f}",
                      "yes" if chosen.get(alphabet) == option else "no")
                 )  # fmt: skip

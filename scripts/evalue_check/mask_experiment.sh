@@ -8,10 +8,10 @@
 #SBATCH --output=mask_experiment_%x_%A_%a.log
 # Does masking low-complexity segments before the search let the rule region-scaled pass?
 # Four options, one array task each, through run_checks.sbatch:
-#   0 A  --pr-same-from region-length-scaled             (the default)
-#   1 B  --pr-same-from region-scaled
-#   2 C  --pr-same-from region-scaled --seg-mask
-#   3 D  --pr-same-from region-length-scaled --seg-mask
+#   0 A  --pr-same-from region-length-scaled             (the default; the tables call it default)
+#   1 B  --pr-same-from region-scaled                    (region-scaled)
+#   2 C  --pr-same-from region-scaled --seg-mask         (region-scaled with mask)
+#   3 D  --pr-same-from region-length-scaled --seg-mask  (default with mask)
 # Submit from anywhere on Sherlock:
 #   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<folder> \
 #   ALPHABET=hp_lehninger2 KSIZE=15 DATABASES="ecoli ecoli.random_db" sbatch mask_experiment.sh

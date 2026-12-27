@@ -131,8 +131,8 @@ def test_gbmr4_comes_before_hp_and_tied_highest_readings_are_all_named():
     lines = list(mt.options(mt.read(READINGS)))
     settings = [line.split(" | ")[0].strip("| ") for line in lines[2:332]]
     assert settings == ["gbmr4"] * 165 + ["hp"] * 165
-    tied = "ecoli, real, membrane pairs, E ≤ 0.1, 300 to 499"
+    tied = "ecoli, real yeast, membrane pairs, E ≤ 0.1, 300 to 499"
     assert lines[334] == (
-        "C: 255 of 330 rows moved closer to 1; the highest reading after is 3.95 "
+        "region-scaled with mask: 255 of 330 rows moved closer to 1; the highest reading after is 3.95 "
         f"(gbmr4, {tied}; hp, {tied})."
     )
