@@ -15,13 +15,13 @@
 //!
 //! What it does not cover: `seed_probability` has no give-up margin, `lambda_with_drop` is
 //! one side of one extension and not the whole two-sided search, sequences have no ends,
-//! and an excursion is not yet a reported region (search merges extensions that touch and
-//! keeps the best region of a pair). No search code calls this module.
+//! and an excursion is not yet a reported region (search merges extensions that touch). No
+//! search code calls this module.
 //!
-//! Everything comes from `climb`, the chance that a walk at score w ever reaches w + 1
-//! before it falls to 0 or below. Since the walk only rises by 1, reaching S from w means
-//! climbing each step in turn, so the chance is a product of climbs. The products only
-//! multiply and divide positive numbers, so chances like 1e-200 keep their precision.
+//! Everything comes from `fall`, the chance that a walk at score w falls to 0 or below
+//! before it ever reaches w + 1. Since the walk only rises by 1, reaching S from w means
+//! not falling at any step in turn, so the chance is a product of 1 - fall. Near u = 2/3
+//! the falls get close to 0, and keeping them instead of 1 - fall keeps their digits.
 
 use thiserror::Error;
 
@@ -34,6 +34,13 @@ const TOLERANCE: f64 = 1e-9;
 
 /// The most numbers one seed probability may keep in memory (256 MB of f64).
 const MAX_STORED: usize = 1 << 25;
+
+/// Numbers' worth of memory each score takes on top of its k coefficients.
+const STORED_PER_SCORE: usize = 12;
+
+/// The highest score or drop accepted. The longest known proteins have about 45,000
+/// residues, and a region scores at most 1 per residue.
+const MAX_SCORE: usize = 100_000;
 
 /// Why the model has no answer.
 #[derive(Debug, Clone, Copy, PartialEq, Error)]
@@ -48,6 +55,12 @@ pub enum ChanceError {
     /// The chance of reaching the score is too small for a 64-bit float.
     #[error("the chance of reaching score {0} is too small to represent")]
     ScoreTooHigh(usize),
+    /// A score or drop above any real protein's length, named in the message.
+    #[error("the {0} must be at most 100000")]
+    TooLarge(&'static str),
+    /// The give-up margin is negative, not a number, or above any real protein's length.
+    #[error("the give-up margin must be from 0 to 100000, got {0}")]
+    Margin(f64),
     /// The chance u^k of k matches in a row is too small for a 64-bit float.
     #[error("the chance of {0} matches in a row is too small to represent")]
     SeedTooRare(usize),
@@ -60,11 +73,23 @@ pub enum ChanceError {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChanceWalk {
     u: f64,
+    /// How far the average score falls per position, 2 - 3u.
+    drift: f64,
     /// 1 - e^(-lambda), kept instead of e^(-lambda) so it stays accurate as u nears 2/3.
     one_minus_x: f64,
 }
 
-/// A seed probability, bounded from both sides.
+/// `Ok` when `value` is a usable score or drop.
+fn check_size(name: &'static str, value: usize) -> Result<(), ChanceError> {
+    match value {
+        0 => Err(ChanceError::Zero(name)),
+        1..=MAX_SCORE => Ok(()),
+        _ => Err(ChanceError::TooLarge(name)),
+    }
+}
+
+/// A seed probability, bounded from both sides. The bounds are for the scores left out, not
+/// for rounding, which moves either by about 1 part in 10^12.
 ///
 /// The equations run over every score up to infinity. They are cut off at `highest_score`,
 /// and what happens above it is taken as "never finds a seed" for `low` and "always finds
@@ -84,15 +109,18 @@ pub struct SeedProbability {
 impl ChanceWalk {
     /// `u` is the chance that two unrelated positions match.
     pub fn new(u: f64) -> Result<Self, ChanceError> {
-        // Written so that NaN fails too.
+        // One rounding instead of two, so a drift close to 0 keeps its digits.
+        let drift = (-3.0f64).mul_add(u, 2.0);
+        // 3u is rounded here on purpose: the f64 nearest 2/3 lies just below it and must be
+        // refused like 2/3 itself. Written so that NaN fails too.
         if !(u > 0.0 && 3.0 * u < 2.0) {
             return Err(ChanceError::MatchProbability(u));
         }
         // x = e^(-lambda) = (sqrt((1+3u)/(1-u)) - 1) / 2 solves u/x + (1-u)x^2 = 1.
         // 1 - x is rearranged so that nothing nearly equal is subtracted near u = 2/3.
         let root = ((1.0 + 3.0 * u) / (1.0 - u)).sqrt();
-        let one_minus_x = 2.0 * (2.0 - 3.0 * u) / ((1.0 - u) * (3.0 + root));
-        Ok(Self { u, one_minus_x })
+        let one_minus_x = 2.0 * drift / ((1.0 - u) * (3.0 + root));
+        Ok(Self { u, drift, one_minus_x })
     }
 
     /// e^(-lambda), rearranged so that nothing nearly equal is subtracted near u = 0.
@@ -115,30 +143,31 @@ impl ChanceWalk {
     /// The same number as `evalue::karlin_altschul_k_theory(u, 2.0)`: from
     /// u/x + (1-u)x^2 = 1 it follows that (1-u)(1-x^3) = 1 - x.
     pub fn k_unseeded(&self) -> f64 {
-        self.one_minus_x * (3.0 * self.u / self.x() - 2.0)
+        // 3u/x - 2 = (3u - 2x)/x, and 3u - 2x = 2(1 - x) - (2 - 3u).
+        self.one_minus_x * (2.0 * self.one_minus_x - self.drift) / self.x()
     }
 
-    /// `climb[w]`: the chance to get from score w to w + 1 before falling to 0 or below, for
-    /// w in 0..=top. `climb[0]` is 0 because a walk at 0 has ended.
+    /// `fall[w]`: the chance that a walk at score w falls to 0 or below before it reaches
+    /// w + 1, for w in 0..=top. `fall[0]` is 1 because a walk at 0 has ended.
     ///
     /// From w the walk goes up with u, or down to w - 2 with 1 - u and must then climb two
-    /// steps to be back: c(w) = u + (1-u) c(w-2) c(w-1) c(w), solved for c(w).
-    fn climb(&self, top: usize) -> Vec<f64> {
-        let mut climb = vec![0.0; top + 1];
+    /// steps to be back at w. With d the chance of falling in one of those two steps,
+    /// fall(w) = (1-u) (d + (1-d) fall(w)), solved for fall(w).
+    fn fall(&self, top: usize) -> Vec<f64> {
+        let mut fall = vec![1.0; top + 1];
         for w in 1..=top {
-            let back = if w > MISMATCH_COST { climb[w - 2] * climb[w - 1] } else { 0.0 };
-            climb[w] = self.u / (1.0 - (1.0 - self.u) * back);
+            let on_the_way = if w > MISMATCH_COST { either(fall[w - 2], fall[w - 1]) } else { 1.0 };
+            let lost = (1.0 - self.u) * on_the_way;
+            fall[w] = lost / (self.u + lost);
         }
-        climb
+        fall
     }
 
     /// The chance that a walk starting at 0 goes up and reaches `score` before it is back
     /// at 0 or below.
     pub fn reach_probability(&self, score: usize) -> Result<f64, ChanceError> {
-        if score == 0 {
-            return Err(ChanceError::Zero("score"));
-        }
-        let reach = self.climb(score - 1)[1..].iter().fold(self.u, |p, c| p * c);
+        check_size("score", score)?;
+        let reach = self.fall(score - 1)[1..].iter().fold(self.u, |p, f| p * (1.0 - f));
         if reach < f64::MIN_POSITIVE {
             return Err(ChanceError::ScoreTooHigh(score));
         }
@@ -150,16 +179,18 @@ impl ChanceWalk {
     ///
     /// Put the best score at height `drop` and the stop at height 0: this is one climb.
     pub fn new_best_probability(&self, drop: usize) -> Result<f64, ChanceError> {
-        if drop == 0 {
-            return Err(ChanceError::Zero("drop"));
-        }
-        Ok(self.climb(drop)[drop])
+        Ok(1.0 - self.stop_probability(drop)?)
+    }
+
+    fn stop_probability(&self, drop: usize) -> Result<f64, ChanceError> {
+        check_size("drop", drop)?;
+        Ok(self.fall(drop)[drop])
     }
 
     /// lambda for the score gained on one side of an extension that stops once it has
     /// dropped `drop` points. Always above `lambda`, and closer to it for larger drops.
     pub fn lambda_with_drop(&self, drop: usize) -> Result<f64, ChanceError> {
-        Ok(-self.new_best_probability(drop)?.ln())
+        Ok(-(-self.stop_probability(drop)?).ln_1p())
     }
 
     /// Of the excursions that reach `score`, the fraction that a search needing `k` matches
@@ -181,7 +212,7 @@ impl ChanceWalk {
         let mut margin = (28.0 / self.lambda()).ceil() as usize + k;
         loop {
             let top = score.max(k) + margin;
-            if top.saturating_mul(k) > MAX_STORED {
+            if top.saturating_mul(k + STORED_PER_SCORE) > MAX_STORED {
                 return Err(not_converged);
             }
             let found = SeedEquations { u: self.u, k, top, reach: &reach }.solve();
@@ -193,12 +224,20 @@ impl ChanceWalk {
     }
 }
 
+/// The chance that at least one of two independent events of chance `a` and `b` happens.
+fn either(a: f64, b: f64) -> f64 {
+    a + (1.0 - a) * b
+}
+
 /// The score drop at which an extension with give-up margin `xdrop` stops.
 ///
 /// `search::xdrop_walk` stops when best - score > xdrop, and with +1/-2 scoring scores are
 /// whole numbers, so a margin of 8 stops at a drop of 9.
-pub fn stopping_drop(xdrop: f64) -> usize {
-    xdrop.floor() as usize + 1
+pub fn stopping_drop(xdrop: f64) -> Result<usize, ChanceError> {
+    if !(0.0..=MAX_SCORE as f64).contains(&xdrop) {
+        return Err(ChanceError::Margin(xdrop));
+    }
+    Ok(xdrop.floor() as usize + 1)
 }
 
 /// The chance of reaching `score` from each height, divided by the chance of reaching it
@@ -211,11 +250,11 @@ struct ReachFrom {
 impl ReachFrom {
     fn new(walk: &ChanceWalk, score: usize) -> Result<Self, ChanceError> {
         let start = walk.reach_probability(score)?;
-        let climb = walk.climb(score);
+        let fall = walk.fall(score);
         let mut by_height = vec![0.0; score + 1];
         by_height[score] = 1.0 / start;
         for w in (1..score).rev() {
-            by_height[w] = by_height[w + 1] * climb[w];
+            by_height[w] = by_height[w + 1] * (1.0 - fall[w]);
         }
         Ok(Self { by_height })
     }
@@ -340,6 +379,8 @@ impl SeedEquations<'_> {
     fn residual(&self, g: &[f64], above: f64) -> f64 {
         (1..=self.top)
             .map(|w| (g[w] / self.right_side(w, g, above) - 1.0).abs())
+            // f64::max would drop a NaN; infinity fails the tolerance instead.
+            .map(|error| if error.is_nan() { f64::INFINITY } else { error })
             .fold(0.0, f64::max)
     }
 

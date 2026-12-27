@@ -85,8 +85,9 @@ impl Default for SearchFilters {
 /// `docs/evalue.md` uses 2.
 pub const DEFAULT_MISMATCH_PENALTY: f64 = 2.0;
 
-/// The give-up margin unless `--extend-xdrop` sets another. With a penalty of 2, four
-/// disagreeing positions in a row cost 8 and end the extension.
+/// The give-up margin unless `--extend-xdrop` sets another. The
+/// extension ends when the score is more than this below its best. With a penalty of 2, four
+/// disagreeing positions in a row cost 8 and do not end it; a fifth does.
 pub const DEFAULT_XDROP: f64 = 8.0;
 
 /// The two numbers that decide how a region grows past its seed and what its score is.

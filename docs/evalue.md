@@ -33,15 +33,15 @@ about half of the true pairs at 20-30% identity still share.
 A region starts as an exact shared k-mer. From each end the search walks outward one
 residue at a time along the stored encoded sequences, adding 1 where query and target
 fall in the same class and subtracting C where they differ, and remembers the best score
-it has seen. It stops when the score has fallen X below that best, then cuts the region
-back to where the best was. Seeds on one diagonal whose walks meet are merged.
+it has seen. It stops when the score has fallen more than X below that best, then cuts
+the region back to where the best was. Seeds on one diagonal whose walks meet are merged.
 
 - `S = matches - C × mismatches`: the raw score of the region.
 - `C`: the mismatch penalty, `--extend-mismatch-penalty`. When it is not given, the
   penalty the index's fit was made for, 2 unless the index was built with another; 0
   turns extension and this score off. The benchmarks and the fitted constants use C = 2.
 - `X`: the give-up margin (BLAST's X-drop), `--extend-xdrop`, default 8. With C = 2,
-  four disagreeing positions in a row cost 8 and end the walk.
+  four disagreeing positions in a row cost 8 and the walk goes on; a fifth ends it.
 - `m`: query length in residues.
 - `n`: residues in the database, counted when the index is built. The fit below uses the
   same count for N, so K and n are in the same units.

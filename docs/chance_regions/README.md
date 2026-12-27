@@ -51,8 +51,10 @@ score is raised until they agree to 1 part in 10⁹.
 
 - The seed probability has no give-up margin. The λ with a stop covers one side of one
   extension. Neither is the score of the whole two-sided search.
-- An excursion is not a reported region. Search merges extensions that touch, keeps the
-  best region of a pair, and works on sequences that end.
+- An excursion is not a reported region. Search merges extensions that touch, can chain
+  regions (`--chain-max-gap`), and works on sequences that end.
+- Every k-mer match is assumed to be kept as a seed. An index with `--scaled` above 1, or
+  one that masks low-complexity segments, keeps only some.
 - Real positions are not independent, and two proteins do not have the database's average
   composition. Whether these numbers predict real E-value calibration is still untested.
 
@@ -63,7 +65,8 @@ The tests in `src/rust/tests/test_chance_regions.rs` do not reuse the equations:
 - Every walk is followed position by position until none is left. This gives the same seed
   probability in all 18 cases of panel c and in ten small or extreme cases.
 - K is also counted: excursions per position, times the chance of reaching a high score.
-- Small scores and drops are worked out by hand.
+- Small scores and drops are worked out by hand, and long climbs are compared with a closed
+  form.
 - `test_xdrop_walk_survives_a_drop_of_eight_and_stops_at_nine` runs the extension code that
   search uses.
 

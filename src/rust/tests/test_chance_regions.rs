@@ -251,6 +251,38 @@ fn rare_scores_and_almost_no_drift_still_have_tight_bounds() {
     }
 }
 
+/// Close to u = 2/3 the average score falls by d = 2 - 3u per position with a variance of
+/// 9 u (1-u) = 2, and lambda is 2d / 2 = d up to terms of order d^2. K, lambda times the
+/// average rise of the walk weighted by e^(lambda S), is then d * d.
+#[test]
+fn lambda_and_k_keep_their_digits_next_to_two_thirds() {
+    for below in [1e-8, 1e-10, 1e-12, 1e-14] {
+        let u = 2.0 / 3.0 - below;
+        let drift = (-3.0f64).mul_add(u, 2.0);
+        let walk = ChanceWalk::new(u).unwrap();
+        println!("drift {drift:e} lambda {:e} K {:e}", walk.lambda(), walk.k_unseeded());
+        assert_relative_eq!(walk.lambda(), drift, max_relative = 1e-7);
+        assert_relative_eq!(walk.k_unseeded(), drift * drift, max_relative = 1e-7);
+    }
+}
+
+/// The chance of reaching S has a closed form too. e^(lambda w), 1 and z^w all solve
+/// v(w) = u v(w+1) + (1-u) v(w-2), with z = -(1-u) e^(-lambda) / u. The mix that is 0 at
+/// w = 0 and w = -1 is v(w) = e^(lambda w) - 1 + c (z^w - 1), and the chance is u v(1) / v(S).
+#[test]
+fn reach_probability_matches_its_closed_form_for_long_climbs() {
+    for (u, score) in [(0.5, 30), (0.6, 2_000), (0.666, 72), (0.6666, 100_000)] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let lambda = walk.lambda();
+        let z = -(1.0 - u) * (-lambda).exp() / u;
+        let c = -(-lambda).exp_m1() / (1.0 / z - 1.0);
+        let v = |w: f64| (lambda * w).exp_m1() + c * (z.powf(w) - 1.0);
+        let reach = walk.reach_probability(score).unwrap();
+        println!("u {u} S {score} {reach:e}");
+        assert_relative_eq!(reach, u * v(1.0) / v(score as f64), max_relative = 1e-10);
+    }
+}
+
 /// One side of an extension at u = 1/2. A drop of 1 or 2 leaves no room for a mismatch, so
 /// the next match must come at once: 1/2. A drop of 3 is the 4/7 worked out above.
 #[test]
@@ -288,8 +320,8 @@ fn follow_to_new_best(u: f64, drop: usize) -> f64 {
 /// Search gives up at a drop of 9, not 8: it stops when the drop is more than 8.0.
 #[test]
 fn lambda_with_drop_matches_following_one_side() {
-    assert_eq!(stopping_drop(DEFAULT_XDROP), 9);
-    assert_eq!(stopping_drop(7.5), 8);
+    assert_eq!(stopping_drop(DEFAULT_XDROP), Ok(9));
+    assert_eq!(stopping_drop(7.5), Ok(8));
     for u in [0.1, 0.50, 0.55, 0.60, 0.65] {
         let walk = ChanceWalk::new(u).unwrap();
         for drop in [1, 2, 3, 8, 9, 30] {
@@ -314,6 +346,11 @@ fn unsupported_input_is_an_error() {
     assert_eq!(walk.lambda_with_drop(0), Err(ChanceError::Zero("drop")));
     assert_eq!(walk.reach_probability(2000), Err(ChanceError::ScoreTooHigh(2000)));
     assert_eq!(walk.seed_probability(1100, 9), Err(ChanceError::SeedTooRare(1100)));
+    assert_eq!(walk.reach_probability(usize::MAX), Err(ChanceError::TooLarge("score")));
+    assert_eq!(walk.lambda_with_drop(usize::MAX), Err(ChanceError::TooLarge("drop")));
+    for margin in [f64::INFINITY, -1.0] {
+        assert_eq!(stopping_drop(margin), Err(ChanceError::Margin(margin)));
+    }
     let almost = ChanceWalk::new(0.666_666_6).unwrap();
     assert_eq!(
         almost.seed_probability(20, 40),
