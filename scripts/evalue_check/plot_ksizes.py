@@ -1,7 +1,7 @@
 """Draw which k-mer sizes of each alphabet are scored, submitted or not started.
 
 Usage: plot_ksizes.py nullomer_ksizes.tsv at_each_score_uniref50_k.tsv \
-    human_to_swissprot_k_groups.txt out_prefix [ALPHABET ... held back]
+    chosen_settings_human_to_swissprot_k.tsv out_prefix
 """
 
 import csv
