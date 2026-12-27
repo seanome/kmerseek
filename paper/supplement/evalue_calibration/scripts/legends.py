@@ -131,13 +131,24 @@ def main():
                        "in `tables/part_b_not_run.csv`.")
         return out
 
+    # Calibration 8 keeps the fitted line where its range holds 4 raw scores or more.
+    by_line = fits[(fits.index_name == "default") & (fits.database == "E. coli")]
+    spans = ((by_line.fit_x_high_nats - by_line.fit_x_low_nats)
+             / by_line.closed_form_lambda_nats_per_score_point_computed)
+    kept, switched = by_line.alphabet[spans >= 4], by_line.alphabet[spans < 4]
+    keeps = ("It uses the closed form only where the range of the fitted line holds fewer than 4 "
+             "raw scores, and keeps the fitted line elsewhere. HP and `gbmr4` keep the fitted line "
+             "and `protein20` gets the closed form (`tables/part_b_logs/`, the files ending in "
+             "`auto.log`).")
+
     calibrations = []
     for flag, (number, name, _) in NEW.items():
         r = new.loc[flag]
         if r.exists == "yes":
             calibrations.append(
                 f"† Calibration {number} ({name}), measured by this pull request: {date}, branch "
-                f"`{r.branch}`, commit `{r.commit}`, index flag `{flag}`.")
+                f"`{r.branch}`, commit `{r.commit}`, index flag `{flag}`."
+                + (f" {keeps}" if number == 8 else ""))
         else:
             calibrations.append(f"Calibration {number} ({name}) is not shown: its branch is not in "
                                 "the repository.")
@@ -164,7 +175,9 @@ def main():
          "Figure S4 shows why it cannot be used.",
          "The three new calibrations hardly move HP at E ≤ 10: they read "
          + ", ".join(a.r(f"HP, {n}. {name}, E ≤ 10", mark) for n, name, mark in NEW.values())
-         + f", and the default on the same new shuffled queries reads {hp_base:.2f}.",
+         + f", and the default on the same new shuffled queries reads {hp_base:.2f}. "
+         "Calibration 8 keeps the fitted line for HP, so it is the default again and not a test of "
+         "the closed form on HP.",
          f"Of the {len(base)} other alphabets that could be measured, {len(low)} are below 0.8 at "
          f"E ≤ 10; the lowest are "
          + ", ".join(f"`{n}` ({v:.2f})" for n, v in base.nsmallest(3).items()) + ".",
@@ -190,6 +203,9 @@ def main():
          "have numbers only under calibration 8, which fits no line for them. Reasons: "
          "`tables/part_b_by_calibration_not_run.csv`.", *why("base")],
         ["The upper mark of each strip is E ≤ 10 and the lower mark is E ≤ 1.",
+         f"S1c, calibration 8: of the {len(by_line)} alphabets with a default fit, only "
+         f"{listed(switched)} get the closed form. The other {len(kept)} keep the fitted line, and "
+         "their numbers are the default's.",
          "`protein20` with the closed form: right E-values would read "
          f"{a.r('protein20, 3. closed form, E ≤ 10', 'formula')}, not 1, because its raw "
          "scores are whole numbers and one score point changes the E-value 16-fold.",

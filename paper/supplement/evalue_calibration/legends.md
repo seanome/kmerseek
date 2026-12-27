@@ -38,13 +38,14 @@
 - Measured: fit with the search's k-mer filter.
 - This value is above 1.25.
 - The upper mark of each strip is E ≤ 10 and the lower mark is E ≤ 1.
+- S1c, calibration 8: of the 15 alphabets with a default fit, only `dayhoff6`, `aro_hyd_chg_pol4`, `aro_hyd_arg_chg_pol5`, `wwmj5` and `funcgroups8` get the closed form. The other 10 keep the fitted line, and their numbers are the default's.
 - `protein20` with the closed form: right E-values would read 0.34, not 1, because its raw scores are whole numbers and one score point changes the E-value 16-fold.
 - Calibrations 1 to 7 use the shuffled queries of 25 December. Calibrations 8 to 10 use a new shuffle, so compare them with the new default, not with calibration 1.
 - A number in brackets after a ratio is the count of pairs found, given when it is 10 or fewer.
 
 **What to see**
 
-HP with the default calibration finds 0.69 of the pairs its E-values promise at E ≤ 10 and 0.66 at E ≤ 1. The rule `pair` brings HP to 0.98, but Figure S4 shows why it cannot be used. The three new calibrations hardly move HP at E ≤ 10: they read 0.67, 0.66, 0.68, and the default on the same new shuffled queries reads 0.67. Of the 14 other alphabets that could be measured, 12 are below 0.8 at E ≤ 10; the lowest are `polarity4` (0.00), `gbmr7` (0.00), `funcgroups8` (0.11). S1c: at E ≤ 10, the fit on shuffled sequences puts 10 of 15 alphabets between 0.8 and 1.25, and the default puts 2. The queries here are shuffled proteins too, so this comparison favours that fit. With it, `hp_lehninger_hpc3` and `hp_pbotc_1st_ed_hpc3` go above 1.25 at E ≤ 1: 1.47 and 1.69.
+HP with the default calibration finds 0.69 of the pairs its E-values promise at E ≤ 10 and 0.66 at E ≤ 1. The rule `pair` brings HP to 0.98, but Figure S4 shows why it cannot be used. The three new calibrations hardly move HP at E ≤ 10: they read 0.67, 0.66, 0.68, and the default on the same new shuffled queries reads 0.67. Calibration 8 keeps the fitted line for HP, so it is the default again and not a test of the closed form on HP. Of the 14 other alphabets that could be measured, 12 are below 0.8 at E ≤ 10; the lowest are `polarity4` (0.00), `gbmr7` (0.00), `funcgroups8` (0.11). S1c: at E ≤ 10, the fit on shuffled sequences puts 10 of 15 alphabets between 0.8 and 1.25, and the default puts 2. The queries here are shuffled proteins too, so this comparison favours that fit. With it, `hp_lehninger_hpc3` and `hp_pbotc_1st_ed_hpc3` go above 1.25 at E ≤ 1: 1.47 and 1.69.
 
 **Measured or computed, and from which table**
 
@@ -55,7 +56,7 @@ HP with the default calibration finds 0.69 of the pairs its E-values promise at 
 - Marks with †: measured, `part_b_found_over_expected.csv`, same columns.
 - S1c: measured, `part_b_by_calibration.csv`, column `found_over_expected`; the columns `rule`, `fit`, `min_shared_kmers` and `kmerseek_commit` say what was run.
 - † Part B, measured by this pull request: 2026-12-26, kmerseek 0.6.1, commit `3eb942c`. Queries: every 8th protein. `shuffle_fasta_2mer.py` made the shuffled ones (seed 1).
-- † Calibration 8 (automatic closed form), measured by this pull request: 2026-12-26, branch `claude/evalue-closed-form-k-562bfc`, commit `4cfd49b`, index flag `--ka-constants`.
+- † Calibration 8 (automatic closed form), measured by this pull request: 2026-12-26, branch `claude/evalue-closed-form-k-562bfc`, commit `4cfd49b`, index flag `--ka-constants`. It uses the closed form only where the range of the fitted line holds fewer than 4 raw scores, and keeps the fitted line elsewhere. HP and `gbmr4` keep the fitted line and `protein20` gets the closed form (`tables/part_b_logs/`, the files ending in `auto.log`).
 - † Calibration 9 (search area by score length), measured by this pull request: 2026-12-26, branch `claude/evalue-search-area-7b091c`, commit `9bb0c9c`, index flag `--ka-area`.
 - † Calibration 10 (fit with the search's k-mer filter), measured by this pull request: 2026-12-26, branch `claude/evalue-fit-kmer-filter-a58e5f`, commit `58d7f32`, index flag `--ka-min-shared-kmers`.
 
@@ -465,7 +466,7 @@ Every drawn value, printed or not, with its counts and its source row: `tables/d
 - 95% ranges: computed, (found ± 1.96 × √found) / expected.
 - Marks with †: measured, `part_b_found_over_expected.csv`, same columns.
 - † Part B, measured by this pull request: 2026-12-26, kmerseek 0.6.1, commit `3eb942c`. Queries: every 8th protein. `shuffle_fasta_2mer.py` made the shuffled ones (seed 1).
-- † Calibration 8 (automatic closed form), measured by this pull request: 2026-12-26, branch `claude/evalue-closed-form-k-562bfc`, commit `4cfd49b`, index flag `--ka-constants`.
+- † Calibration 8 (automatic closed form), measured by this pull request: 2026-12-26, branch `claude/evalue-closed-form-k-562bfc`, commit `4cfd49b`, index flag `--ka-constants`. It uses the closed form only where the range of the fitted line holds fewer than 4 raw scores, and keeps the fitted line elsewhere. HP and `gbmr4` keep the fitted line and `protein20` gets the closed form (`tables/part_b_logs/`, the files ending in `auto.log`).
 - † Calibration 9 (search area by score length), measured by this pull request: 2026-12-26, branch `claude/evalue-search-area-7b091c`, commit `9bb0c9c`, index flag `--ka-area`.
 - † Calibration 10 (fit with the search's k-mer filter), measured by this pull request: 2026-12-26, branch `claude/evalue-fit-kmer-filter-a58e5f`, commit `58d7f32`, index flag `--ka-min-shared-kmers`.
 
@@ -557,7 +558,7 @@ Short queries are the most understated. HP with the default calibration reads 0.
 - Ranges in the other panels: computed, (found ± 1.96 × √found) / expected.
 - Marks with †: measured, `part_b_found_over_expected.csv`, same columns.
 - † Part B, measured by this pull request: 2026-12-26, kmerseek 0.6.1, commit `3eb942c`. Queries: every 8th protein. `shuffle_fasta_2mer.py` made the shuffled ones (seed 1).
-- † Calibration 8 (automatic closed form), measured by this pull request: 2026-12-26, branch `claude/evalue-closed-form-k-562bfc`, commit `4cfd49b`, index flag `--ka-constants`.
+- † Calibration 8 (automatic closed form), measured by this pull request: 2026-12-26, branch `claude/evalue-closed-form-k-562bfc`, commit `4cfd49b`, index flag `--ka-constants`. It uses the closed form only where the range of the fitted line holds fewer than 4 raw scores, and keeps the fitted line elsewhere. HP and `gbmr4` keep the fitted line and `protein20` gets the closed form (`tables/part_b_logs/`, the files ending in `auto.log`).
 - † Calibration 9 (search area by score length), measured by this pull request: 2026-12-26, branch `claude/evalue-search-area-7b091c`, commit `9bb0c9c`, index flag `--ka-area`.
 - † Calibration 10 (fit with the search's k-mer filter), measured by this pull request: 2026-12-26, branch `claude/evalue-fit-kmer-filter-a58e5f`, commit `58d7f32`, index flag `--ka-min-shared-kmers`.
 
