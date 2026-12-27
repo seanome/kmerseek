@@ -43,7 +43,11 @@ The settings that change belong to four alphabets:
   a little (0.663 to 0.713, 0.325 to 0.334).
 - gbmr4, k = 10: better in three settings, each by one reading above 1.25, and the same in three.
   With region-database the distance also shrinks (0.173 to 0.159 without the mask, 0.180 to 0.168
-  with it). With region-scaled and the mask it grows, from 0.153 to 0.211.
+  with it). In those two only the fit on the random database moved, from x 16.5 to 20.5 down to
+  12.5 to 16.5. The E. coli fit is the same on both sides (r_database 0.733 and 0.725, both at
+  x 16.0 to 20.0), so only the readings of random sequences on a random database changed. The
+  other 7 of the 9 better settings have a new E. coli fit. With region-scaled and the mask the
+  distance grows, from 0.153 to 0.211.
 - hp_lehninger_c_nonpolar2, k = 22, region-database: without the mask the default fit is refused
   because the line rises with the score, and `one-kmer` gives one, with no reading above 1.25.
   The default reads x = 6.5 to 10, where the counts still go up and down. kmerseek's message
