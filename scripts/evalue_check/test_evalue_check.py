@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
+import alphabet_order  # noqa: E402
 import at_each_score  # noqa: E402
 import choose_per_ksize  # noqa: E402
 import step_average  # noqa: E402
@@ -228,3 +229,32 @@ def test_settings_are_ranked_within_each_ksize(tmp_path):
         ("6", "1", "fitted", "yes"),
         ("6", "2", "closed-form", "no"),
     ]
+
+
+def test_alphabets_are_shown_in_one_order():
+    sizes = HERE.parents[1] / "docs/evalue_check/nullomer_ksizes.tsv"
+    listed = [line.split("\t")[0] for line in sizes.read_text().splitlines()[1:]]
+    assert len(listed) == 24
+    assert list(alphabet_order.ORDER) == listed
+    heights, headings, end = alphabet_order.layout({"cys2": 1, "gbmr4": 2, "protein20": 1})
+    assert heights == {"protein20": [1], "gbmr4": [3.3, 4.3], "cys2": [6.6]}
+    assert [name for _, name in headings] == ["20 letters", "4\u20138 letters", "control"]
+    assert end == pytest.approx(7.9)
+
+
+def test_an_alphabet_that_is_not_listed_is_an_error():
+    with pytest.raises(ValueError, match="hp_new2"):
+        alphabet_order.layout({"hp_new2": 1})
+
+
+def test_ranked_table_follows_the_alphabet_order_then_ksize(tmp_path):
+    tables = []
+    for ksize, alphabets in (("20", ["hp_lehninger2"]), ("5", ["dayhoff6", "wass14"]), ("4", ["wass14"])):
+        path = tmp_path / f"k{ksize}.tsv"
+        rows = [f"{a}.region-scaled.fitted.plain\tpooled\t1\t0.1\n" for a in alphabets]
+        path.write_text("setting\tgroup\treading\tstandard_error\n" + "".join(rows))
+        tables.append(f"{ksize}={path}")
+    chosen = tmp_path / "chosen.tsv"
+    choose_per_ksize.main(tmp_path / "scores.tsv", chosen, *tables)
+    rows = [line.split("\t")[:2] for line in chosen.read_text().splitlines()[1:]]
+    assert rows == [["4", "wass14"], ["5", "wass14"], ["5", "dayhoff6"], ["20", "hp_lehninger2"]]

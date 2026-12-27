@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
+from alphabet_order import draw_headings, layout  # noqa: E402
 from plot_other_tools import LIMIT, read, span, tool_rows  # noqa: E402
 
 LEFT, RIGHT = 0.05, 2.2
@@ -54,7 +55,7 @@ def draw(ax, y, best, dots, seen):
 
 def main(tools, scores, chosen, prefix):
     rows = best_rows(scores, chosen)
-    order = sorted(rows, key=lambda a: a.startswith("hp_"))
+    heights, headings, end = layout({a: len(v) for a, v in rows.items()})
     count = sum(map(len, rows.values()))
     pf.use_style()
     fig, ax = pf.figure(pf.TWO_COLUMN_MM, min(34 + 4.1 * count, 170))
@@ -62,16 +63,13 @@ def main(tools, scores, chosen, prefix):
                label="range of DIAMOND and MMseqs2, every pair aligned")  # fmt: skip
     ax.axvline(1, color="black", lw=0.8, zorder=1, label="1 = E-values are right")
     ax.axvline(LIMIT, color=pf.OKABE_ITO["orange"], lw=1, ls="--", zorder=1, label="1.25 limit")
-    y, ticks, labels, seen = 0, [], [], set()
-    for i, alphabet in enumerate(order):
-        if i and alphabet.startswith("hp_") and not order[i - 1].startswith("hp_"):
-            y += 1
-        for best, dots in rows[alphabet]:
+    ticks, labels, seen = [], [], set()
+    for alphabet, ys in heights.items():
+        for y, (best, dots) in zip(ys, rows[alphabet], strict=True):
             draw(ax, y, best, dots, seen)
             ticks.append(y)
             labels.append(f"{alphabet}, k = {best['ksize']}")
-            y += 1
-        y += 0.4
+    draw_headings(ax, headings)
     ax.plot([], [], "D", color="black", mfc="white", mew=0.8, ms=3.2,
             label="open = a length group is above 1.25")  # fmt: skip
     ax.plot([], [], "<", color="black", mfc="white", mew=0.8, ms=4, label=f"below {LEFT}")
@@ -80,7 +78,7 @@ def main(tools, scores, chosen, prefix):
     ax.set_xticks([0.05, 0.1, 0.2, 0.5, 1, 2], ["0.05", "0.1", "0.2", "0.5", "1", "2"])
     ax.minorticks_off()
     ax.set_yticks(ticks, labels)
-    ax.set_ylim(y - 0.4, -0.8)
+    ax.set_ylim(end - 0.6, -0.5)
     ax.grid(axis="y", color="#c8c8c8", lw=0.3, zorder=0)
     ax.set_xlabel("Chance hits found / expected near E = 1\n(below 1 = E-values too high, above 1 = too low)")
     pf.shared_legend(fig, ncol=3)

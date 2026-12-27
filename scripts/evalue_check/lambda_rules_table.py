@@ -11,6 +11,8 @@ import csv
 import sys
 from pathlib import Path
 
+from alphabet_order import rank
+
 CHANCE = {
     "ecoli.sub8.random.on.ecoli.random_db": "random on random",
     "ecoli.sub8.shuffled.on.ecoli": "shuffled E. coli",
@@ -32,12 +34,14 @@ def read_rows(path):
 
 
 def runs(default_dir, other_dir):
-    """Yield (alphabet, rule, k_from, folder) for every finished run."""
+    """(alphabet, rule, k_from, folder) of every finished run, as in alphabet_order.py."""
+    found = []
     for folder in sorted(Path(default_dir).iterdir()):
         alphabet, k_from = folder.name.split(".")
-        yield alphabet, "region-length-scaled", k_from, folder
+        found.append((alphabet, "region-length-scaled", k_from, folder))
     for folder in sorted(Path(other_dir).iterdir()):
-        yield (*folder.name.split("."), folder)
+        found.append((*folder.name.split("."), folder))
+    return sorted(found, key=lambda run: rank(run[0]))
 
 
 def folder_rows(folder):

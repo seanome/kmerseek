@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
+from alphabet_order import draw_headings, layout  # noqa: E402
 
 LOOK = {
     "scored": ("bluish_green", "o"),
@@ -28,12 +29,15 @@ def main(sizes, scores, chosen, prefix):
         settings = Counter((r["alphabet"], int(r["ksize"])) for r in csv.DictReader(handle, delimiter="	"))
     pf.use_style()
     fig, ax = pf.figure(pf.TWO_COLUMN_MM, 115)
+    heights, headings, end = layout({r["alphabet"]: 1 for r in rows})
+    draw_headings(ax, headings)
     seen = {}
-    for y, row in enumerate(rows):
+    for i, row in enumerate(rows):
+        y = heights[row["alphabet"]][0]
         a, low, middle, high = row["alphabet"], *(int(row[c]) for c in ("human", "swissprot", "uniref50"))
         ax.plot([low, high], [y, y], color="#dddddd", lw=0.5, zorder=0)
         ax.plot([middle + 0.35] * 2, [y - 0.4, y + 0.4], color="black", lw=0.8, zorder=1,
-                label=None if y else "Swiss-Prot minimum is left of this line")  # fmt: skip
+                label=None if i else "Swiss-Prot minimum is left of this line")  # fmt: skip
         for k in range(low, high + 1):
             if settings[a, k] >= 11 or (k == high and a in scored):
                 status = "scored"
@@ -46,8 +50,8 @@ def main(sizes, scores, chosen, prefix):
                     mew=0.7 if marker == "x" else 0, label=None if status in seen else status)  # fmt: skip
             seen[status] = seen.get(status, 0) + 1
     print(seen)
-    ax.set_yticks(range(len(rows)), [r["alphabet"] for r in rows])
-    ax.set_ylim(len(rows) - 0.4, -0.6)
+    ax.set_yticks([ys[0] for ys in heights.values()], list(heights))
+    ax.set_ylim(end - 0.6, -0.5)
     ax.set_xticks(range(4, 30, 2))
     ax.set_xlabel("k-mer size: from the first k missing from human (left) to the first missing from UniRef50 (right)")
     pf.shared_legend(fig)

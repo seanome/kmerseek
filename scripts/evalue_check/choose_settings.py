@@ -15,6 +15,8 @@ import math
 import sys
 from collections import defaultdict
 
+from alphabet_order import in_order
+
 LIMIT = 1.25
 COLUMNS = ("alphabet", "rank", "lambda_rule", "k_from", "mask", "passes", "distance", "lowest",
            "highest", "highest_in_a_length_group", "above_limit", "surely_above_limit")  # fmt: skip
@@ -31,14 +33,14 @@ def summary(rows):
 
 
 def ranked(rows):
-    """alphabet to its [(setting, summary)], best first."""
+    """alphabet to its [(setting, summary)], best first; alphabets as in alphabet_order.py."""
     by_setting = defaultdict(list)
     for row in rows:
         by_setting[row["setting"]].append(row)
     out = defaultdict(list)
     for setting, group in by_setting.items():
         out[setting.split(".")[0]].append((setting, summary(group)))
-    return {a: sorted(s, key=lambda pair: pair[1][:2]) for a, s in out.items()}
+    return {a: sorted(s, key=lambda pair: pair[1][:2]) for a, s in ((a, out[a]) for a in in_order(out))}
 
 
 def main(path):

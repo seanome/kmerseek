@@ -1,4 +1,4 @@
-"""Draw the counts that K is fitted on, for polarity4 and gbmr4, on random and real proteins.
+"""Draw the counts that K is fitted on, for gbmr4 and polarity4, on random and real proteins.
 
 Usage: plot_fit_curves.py docs/evalue_check out_prefix
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
 
-KSIZE = {"polarity4": 13, "gbmr4": 10}
+KSIZE = {"gbmr4": 10, "polarity4": 13}  # in the order of alphabet_order.py
 # K of the closed form, from the index log of the same alphabet, k-mer size and database.
 FORMULA_K = {
     ("polarity4", "ecoli.random_db"): 0.4002,

@@ -3,17 +3,19 @@
 usage: choose_per_ksize.py SCORES_OUT CHOSEN_OUT KSIZE=at_each_score.tsv [KSIZE=... ...]
 
 The rule is that of choose_settings.py, applied to one k-mer size at a time. Both outputs are the
-usual tables with a first column `ksize`.
+usual tables with a first column `ksize`. CHOSEN_OUT is in the order of alphabet_order.py, then by
+k-mer size.
 """
 
 import csv
 import sys
 
+from alphabet_order import rank as place
 from choose_settings import COLUMNS, ranked
 
 
 def main(scores_out, chosen_out, *tables):
-    seen = set()
+    seen, chosen_rows = set(), []
     with open(scores_out, "w") as scores_file, open(chosen_out, "w") as chosen_file:
         scores = csv.writer(scores_file, delimiter="\t", lineterminator="\n")
         chosen = csv.writer(chosen_file, delimiter="\t", lineterminator="\n")
@@ -33,7 +35,8 @@ def main(scores_out, chosen_out, *tables):
                     numbers = (f"{v:.3f}" for v in (distance, low, high, group))
                     passes = "yes" if above == 0 else "no"
                     name = setting.split(".")[1:]
-                    chosen.writerow((ksize, alphabet, rank, *name, passes, *numbers, above, sure))
+                    chosen_rows.append((ksize, alphabet, rank, *name, passes, *numbers, above, sure))
+        chosen.writerows(sorted(chosen_rows, key=lambda r: (place(r[1]), int(r[0]), r[2])))
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
+from alphabet_order import draw_headings, in_order, layout  # noqa: E402
 
 LIMIT = 1.25
 LEFT = 0.02
@@ -24,7 +25,7 @@ TOOLS = [
     ("diamond_every_pair_plain", "DIAMOND, every pair, corrections off"),
     ("mmseqs_every_pair_plain", "MMseqs2, every pair, corrections off"),
 ]
-# k-mer sizes of the first round of kmerseek searches, in letter-count order.
+# k-mer sizes of the first round of kmerseek searches, as in alphabet_order.py.
 FIRST_ROUND_K = {
     "protein20": 5, "massspec18": 5, "uniprot18": 5, "hsdm17": 6, "wass14": 5,
     "mmseqs12": 6, "sdm12": 7, "funcgroups8": 9, "dayhoff6": 9,
@@ -55,12 +56,10 @@ def kmerseek_rows(readings_path, chosen_path, ksizes):
         if r["group"] == "pooled":
             pooled.setdefault(r["setting"], []).append((r["query_kind"], float(r["reading"])))
     rows = []
-    for alphabet, k in ksizes.items():
-        if alphabet not in best:
-            continue
-        b = best[alphabet]
+    for alphabet in in_order(best):
+        b, k = best[alphabet], ksizes[alphabet]
         name = ".".join([alphabet, b["lambda_rule"], b["k_from"], b["mask"]])
-        rows.append((f"{alphabet}, k = {k}", pooled[name]))
+        rows.append((alphabet, k, pooled[name]))
     return rows
 
 
@@ -89,18 +88,26 @@ def main(tools, readings, chosen, prefix, sizes=None, column=None):
         ksizes = {r["alphabet"]: r[column] for r in read(sizes)}
     pf.use_style()
     every_pair, usual, plain = (tool_rows(tools)[i : i + 2] for i in (0, 2, 4))
-    groups = [kmerseek_rows(readings, chosen, ksizes), every_pair, usual, plain]
-    fig, ax = pf.figure(pf.TWO_COLUMN_MM, 40 + 3.6 * sum(map(len, groups)))
+    kmerseek = kmerseek_rows(readings, chosen, ksizes)
+    heights, headings, end = layout({alphabet: 1 for alphabet, _, _ in kmerseek})
+    fig, ax = pf.figure(pf.TWO_COLUMN_MM, 66 + 3.6 * end)
     ax.axvspan(*span(every_pair), color="#dcdcdc", lw=0, zorder=0,
                label="range of DIAMOND and MMseqs2, every pair aligned")  # fmt: skip
     ax.axvspan(*span(usual), color="#f0f0f0", lw=0, zorder=0,
                label="range of DIAMOND and MMseqs2, usual fast search")  # fmt: skip
     ax.axvline(1, color="black", lw=0.8, zorder=1, label="1 = E-values are right")
     ax.axvline(LIMIT, color=pf.OKABE_ITO["orange"], lw=1, ls="--", zorder=1, label="1.25 limit")
-    y, ticks, labels, seen = 0, [], [], set()
-    for i, group in enumerate(groups):
+    ticks, labels, seen = [], [], set()
+    for alphabet, k, dots in kmerseek:
+        y = heights[alphabet][0]
+        draw_row(ax, y, dots, False, seen)
+        ticks.append(y)
+        labels.append(f"{alphabet}, k = {k}")
+    draw_headings(ax, headings)
+    y = end + 0.5
+    for group in (every_pair, usual, plain):
         for label, dots in group:
-            draw_row(ax, y, dots, i > 0, seen)
+            draw_row(ax, y, dots, True, seen)
             ticks.append(y)
             labels.append(label)
             y += 1
@@ -113,7 +120,7 @@ def main(tools, readings, chosen, prefix, sizes=None, column=None):
                   ["0.02", "0.05", "0.1", "0.2", "0.5", "1", "2", "5"])  # fmt: skip
     ax.minorticks_off()
     ax.set_yticks(ticks, labels)
-    ax.set_ylim(y - 0.6, -0.8)
+    ax.set_ylim(y - 1.2, -0.5)
     ax.grid(axis="y", color="#c8c8c8", lw=0.3, zorder=0)
     ax.set_xlabel("Chance hits found / expected near E = 1 (below 1 = E-values too high, above 1 = too low)")
     pf.shared_legend(fig, ncol=3)
