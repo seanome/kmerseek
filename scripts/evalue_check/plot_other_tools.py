@@ -1,6 +1,8 @@
-"""Plot found / expected chance hits for MMseqs2, DIAMOND and each kmerseek alphabet.
+"""Plot found / expected chance hits for each kmerseek alphabet, over MMseqs2 and DIAMOND in grey.
 
-Usage: plot_other_tools.py other_tools.tsv at_each_score.tsv chosen_settings.tsv out_prefix
+Usage: plot_other_tools.py other_tools.tsv at_each_score.tsv chosen_settings.tsv out_prefix \
+    [nullomer_ksizes.tsv COLUMN]
+The last two name the k-mer sizes; without them they are those of the first round.
 Every kmerseek row is the first-ranked setting of choose_settings.py. Each dot is one
 query set, all protein lengths together, in one of two E-value ranges.
 """
@@ -46,55 +48,75 @@ def tool_rows(path):
     ]  # fmt: skip
 
 
-def kmerseek_rows(readings_path, chosen_path):
+def kmerseek_rows(readings_path, chosen_path, ksizes):
     best = {r["alphabet"]: r for r in read(chosen_path) if r["rank"] == "1"}
     pooled = {}
     for r in read(readings_path):
         if r["group"] == "pooled":
             pooled.setdefault(r["setting"], []).append((r["query_kind"], float(r["reading"])))
     rows = []
-    for alphabet, k in FIRST_ROUND_K.items():
+    for alphabet, k in ksizes.items():
+        if alphabet not in best:
+            continue
         b = best[alphabet]
         name = ".".join([alphabet, b["lambda_rule"], b["k_from"], b["mask"]])
-        rows.append((f"kmerseek {alphabet}, k = {k}", pooled[name]))
+        rows.append((f"{alphabet}, k = {k}", pooled[name]))
     return rows
 
 
-def main(tools, readings, chosen, prefix):
+def span(rows):
+    values = [value for _, dots in rows for _, value in dots]
+    return min(values), max(values)
+
+
+def draw_row(ax, y, dots, grey, seen):
+    assert len(dots) == 8, dots
+    for kind, value in dots:
+        random, off = kind == "random on random", value < LEFT
+        colour = pf.GREY if grey else pf.OKABE_ITO["blue" if random else "vermillion"]
+        text = "random proteins" if random else "shuffled or reversed real proteins"
+        text = f"kmerseek, {text}"
+        label = None if grey or off or text in seen else text
+        ax.plot(max(value, LEFT), y, "<" if off else ("o" if random else "D"), color=colour,
+                ms=4 if random else 3.2, mew=0, alpha=0.85, zorder=3, clip_on=False, label=label)  # fmt: skip
+        if label:
+            seen.add(text)
+
+
+def main(tools, readings, chosen, prefix, sizes=None, column=None):
+    ksizes = FIRST_ROUND_K
+    if sizes:
+        ksizes = {r["alphabet"]: r[column] for r in read(sizes)}
     pf.use_style()
-    groups = [tool_rows(tools)[:2], tool_rows(tools)[2:4], tool_rows(tools)[4:],
-              kmerseek_rows(readings, chosen)]  # fmt: skip
-    fig, ax = pf.figure(pf.TWO_COLUMN_MM, 115)
-    ax.axvspan(LIMIT, 8, color="#F2ECE0", lw=0, zorder=0, label="above the 1.25 limit")
+    every_pair, usual, plain = (tool_rows(tools)[i : i + 2] for i in (0, 2, 4))
+    groups = [kmerseek_rows(readings, chosen, ksizes), every_pair, usual, plain]
+    fig, ax = pf.figure(pf.TWO_COLUMN_MM, 40 + 3.6 * sum(map(len, groups)))
+    ax.axvspan(*span(every_pair), color="#dcdcdc", lw=0, zorder=0,
+               label="range of DIAMOND and MMseqs2, every pair aligned")  # fmt: skip
+    ax.axvspan(*span(usual), color="#f0f0f0", lw=0, zorder=0,
+               label="range of DIAMOND and MMseqs2, usual fast search")  # fmt: skip
     ax.axvline(1, color="black", lw=0.8, zorder=1, label="1 = E-values are right")
+    ax.axvline(LIMIT, color=pf.OKABE_ITO["orange"], lw=1, ls="--", zorder=1, label="1.25 limit")
     y, ticks, labels, seen = 0, [], [], set()
-    for group in groups:
+    for i, group in enumerate(groups):
         for label, dots in group:
-            assert len(dots) == 8, (label, dots)
-            for kind, value in dots:
-                random = kind == "random on random"
-                text = "random proteins" if random else "shuffled or reversed real proteins"
-                off = value < LEFT
-                ax.plot(max(value, LEFT), y, "<" if off else ("o" if random else "D"),
-                        color=pf.OKABE_ITO["blue" if random else "vermillion"], ms=4 if random else 3.2,
-                        mew=0, alpha=0.85, zorder=3, clip_on=False,
-                        label=None if off or text in seen else text)  # fmt: skip
-                if not off:
-                    seen.add(text)
+            draw_row(ax, y, dots, i > 0, seen)
             ticks.append(y)
             labels.append(label)
             y += 1
         y += 0.8
-    ax.plot([], [], "<", color=pf.GREY, ms=4, mew=0, label=f"below {LEFT}")
+    ax.plot([], [], "o", color=pf.GREY, ms=4, mew=0, label="DIAMOND or MMseqs2 (same shapes)")
+    ax.plot([], [], "<", color="black", ms=4, mew=0, label=f"below {LEFT}")
     ax.set_xscale("log")
     ax.set_xlim(LEFT, 8)
-    ax.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5], ["0.02", "0.05", "0.1", "0.2", "0.5", "1", "2", "5"])
+    ax.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5],
+                  ["0.02", "0.05", "0.1", "0.2", "0.5", "1", "2", "5"])  # fmt: skip
     ax.minorticks_off()
     ax.set_yticks(ticks, labels)
     ax.set_ylim(y - 0.6, -0.8)
-    ax.grid(axis="y", color="#dddddd", lw=0.3, zorder=0)
+    ax.grid(axis="y", color="#c8c8c8", lw=0.3, zorder=0)
     ax.set_xlabel("Chance hits found / expected near E = 1 (below 1 = E-values too high, above 1 = too low)")
-    pf.shared_legend(fig)
+    pf.shared_legend(fig, ncol=3)
     pf.save(fig, prefix)
 
 
