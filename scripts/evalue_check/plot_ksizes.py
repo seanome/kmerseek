@@ -6,6 +6,7 @@ Usage: plot_ksizes.py nullomer_ksizes.tsv at_each_score_uniref50_k.tsv \
 
 import csv
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -13,18 +14,18 @@ import pubfig as pf  # noqa: E402
 
 LOOK = {
     "scored": ("bluish_green", "o"),
-    "searches submitted": ("blue", "D"),
-    "waiting for a first run": ("orange", "s"),
+    "not finished": ("orange", "s"),
     "not planned": (None, "x"),
 }
 
 
-def main(sizes, scores, groups, prefix, *held):
+def main(sizes, scores, chosen, prefix):
     with open(sizes, newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
     with open(scores, newline="") as handle:
         scored = {r["setting"].split(".")[0] for r in csv.DictReader(handle, delimiter="\t")}
-    extra = {tuple(line.split()) for line in Path(groups).read_text().splitlines()}
+    with open(chosen, newline="") as handle:
+        settings = Counter((r["alphabet"], int(r["ksize"])) for r in csv.DictReader(handle, delimiter="	"))
     pf.use_style()
     fig, ax = pf.figure(pf.TWO_COLUMN_MM, 115)
     seen = {}
@@ -34,15 +35,12 @@ def main(sizes, scores, groups, prefix, *held):
         ax.plot([middle + 0.35] * 2, [y - 0.4, y + 0.4], color="black", lw=0.8, zorder=1,
                 label=None if y else "Swiss-Prot minimum is left of this line")  # fmt: skip
         for k in range(low, high + 1):
-            if k == high and a in scored:
+            if settings[a, k] >= 11 or (k == high and a in scored):
                 status = "scored"
             elif k > middle:
                 status = "not planned"
-            elif k > low and a in held:
-                status = "waiting for a first run"
             else:
-                assert k == low or (a, str(k)) in extra or (a, k) == ("hp_lehninger2", 23), (a, k)
-                status = "searches submitted"
+                status = "not finished"
             colour, marker = LOOK[status]
             ax.plot(k, y, marker, ms=3.4, zorder=2, color=pf.OKABE_ITO.get(colour, pf.GREY),
                     mew=0.7 if marker == "x" else 0, label=None if status in seen else status)  # fmt: skip

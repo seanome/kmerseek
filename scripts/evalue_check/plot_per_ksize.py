@@ -57,7 +57,7 @@ def main(tools, scores, chosen, prefix):
     order = sorted(rows, key=lambda a: a.startswith("hp_"))
     count = sum(map(len, rows.values()))
     pf.use_style()
-    fig, ax = pf.figure(pf.TWO_COLUMN_MM, 34 + 4.1 * count)
+    fig, ax = pf.figure(pf.TWO_COLUMN_MM, min(34 + 4.1 * count, 170))
     ax.axvspan(*span(tool_rows(tools)[:2]), color="#dcdcdc", lw=0, zorder=0,
                label="range of DIAMOND and MMseqs2, every pair aligned")  # fmt: skip
     ax.axvline(1, color="black", lw=0.8, zorder=1, label="1 = E-values are right")
