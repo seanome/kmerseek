@@ -7,6 +7,8 @@
 #SBATCH --output=evalue_check_setup_%j.log
 # Make the query sets and build kmerseek at one commit, once for all E-value checks.
 #   SHARED=<folder> REPO=<kmerseek clone> COMMIT=<commit> NAME=before sbatch setup.sbatch
+# SHARED/scripts must hold the files of scripts/evalue_check: this job runs make_queries.py from
+# there and run_checks.sbatch runs found_over_expected.py. The copy command is in README.md.
 # SHARED/uniprot must hold NAME.fasta and NAME.labels.tsv for ecoli (UP000000625) and yeast
 # (UP000002311), downloaded from UniProt (see README.md). Writes SHARED/queries and
 # SHARED/bin/kmerseek.NAME.

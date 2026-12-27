@@ -13,6 +13,18 @@ low, so a chance hit looks better than it is.
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 
+## Before the first job
+
+`SHARED` is one folder that both jobs read. The jobs run the Python scripts from
+`$SHARED/scripts`, so copy them there first, from the root of the kmerseek clone:
+
+```bash
+mkdir -p "$SHARED/scripts" "$SHARED/uniprot"
+cp scripts/evalue_check/*.py "$SHARED/scripts/"
+```
+
+Copy them again after changing a script. The four files under Data go in `$SHARED/uniprot`.
+
 ## Data
 
 Two UniProt reference proteomes, release 2026_04, one sequence per protein: E. coli K-12
