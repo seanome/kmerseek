@@ -1,0 +1,61 @@
+setting	database	seed	calibration	K	r_database	K_A	r_A	K_B	r_B	ratio	slope gap	warning
+protein20, k 6	E. coli	1	fitted line	2.61e-07	0.139							not computed
+protein20, k 6	E. coli	2	fitted line	0.00019	0.543							not computed
+protein20, k 6	E. coli	3	fitted line	1.26e-05	0.398			0.000213	0.546			not computed
+protein20, k 6	E. coli	4	fitted line	3.75e-05	0.440							not computed
+protein20, k 6	yeast	1	fitted line	1.08e-06	0.008	2.85e-06	0.226	2.16e-05	0.360	1.08e+56	0.134	yes
+protein20, k 6	yeast	2	fitted line	5.01e-07	0.159	1.19e-05	0.370	3.75e-07	0.103	0.000558	0.267	yes
+protein20, k 6	yeast	3	fitted line	4.53e-06	0.290	8.04e-07	0.159	1.45e-06	0.158	0.543	0.001	yes
+protein20, k 6	yeast	4	fitted line	4.35e-05	0.461	1.24e-06	0.203	1.9e-07	0.057	0.206	0.145	yes
+protein20, k 6	random E. coli	1	no fit									not computed
+protein20, k 6	random E. coli	2	no fit									not computed
+protein20, k 6	random E. coli	3	no fit									not computed
+protein20, k 6	random E. coli	4	no fit									not computed
+gbmr4, k 10	E. coli	1	fitted line	0.00489	0.721	0.0129	0.780	0.0069	0.742	0.881	0.037	no
+gbmr4, k 10	E. coli	2	fitted line	0.00222	0.670	0.00533	0.728	0.0149	0.789	1.24	0.061	no
+gbmr4, k 10	E. coli	3	fitted line	0.0158	0.796	0.0128	0.776	0.00688	0.743	0.978	0.033	no
+gbmr4, k 10	E. coli	4	fitted line	0.00317	0.695	0.00683	0.742	0.00502	0.725	0.974	0.017	no
+gbmr4, k 10	yeast	1	fitted line	0.0106	0.764	0.0109	0.765	0.00661	0.715	0.552	0.050	yes
+gbmr4, k 10	yeast	2	fitted line	0.00842	0.749	0.00635	0.732	0.0111	0.766	1.2	0.034	no
+gbmr4, k 10	yeast	3	fitted line	0.0101	0.758	0.0101	0.759	0.0103	0.759	0.981	0.000	no
+gbmr4, k 10	yeast	4	fitted line	0.01	0.760	0.0112	0.771	0.011	0.767	0.915	0.005	no
+gbmr4, k 10	random E. coli	1	fitted line	0.0359	0.857	0.0395	0.863	0.0296	0.848	0.986	0.016	no
+gbmr4, k 10	random E. coli	2	fitted line	0.00937	0.774	0.00622	0.747	0.0155	0.805	1.24	0.057	no
+gbmr4, k 10	random E. coli	3	fitted line	0.00715	0.758	0.0198	0.820	0.0142	0.801	0.954	0.019	no
+gbmr4, k 10	random E. coli	4	fitted line	0.00569	0.744	0.0181	0.816	0.0233	0.828	0.972	0.012	no
+HP, k 19	E. coli	1	fitted line	0.00503	0.951	0.00376	0.929	0.00357	0.922	0.94	0.007	no
+HP, k 19	E. coli	2	fitted line	0.00306	0.913	0.00528	0.958	0.00307	0.911	0.837	0.047	no
+HP, k 19	E. coli	3	fitted line	0.00153	0.849	0.00234	0.888	0.00159	0.853	0.851	0.035	no
+HP, k 19	E. coli	4	fitted line	0.00378	0.927	0.00379	0.927	0.00438	0.940	1.05	0.013	no
+HP, k 19	yeast	1	fitted line	0.00368	0.926	0.00118	0.840	0.0017	0.863	1.02	0.023	no
+HP, k 19	yeast	2	fitted line	0.00202	0.881	0.00183	0.875	0.00223	0.887	0.996	0.011	no
+HP, k 19	yeast	3	fitted line	0.00182	0.870	0.00179	0.863	0.00349	0.918	1.31	0.055	yes
+HP, k 19	yeast	4	fitted line	0.00404	0.938	0.00226	0.894	0.00342	0.922	1.06	0.029	no
+HP, k 19	random E. coli	1	fitted line	0.00271	0.900	0.00245	0.891	0.00266	0.900	1.06	0.009	no
+HP, k 19	random E. coli	2	fitted line	0.00373	0.922	0.00354	0.917	0.00211	0.878	0.926	0.039	no
+HP, k 19	random E. coli	3	fitted line	0.00411	0.929	0.00377	0.922	0.00269	0.898	0.966	0.024	no
+HP, k 19	random E. coli	4	fitted line	0.00331	0.916	0.00197	0.871	0.00372	0.924	1.2	0.053	no
+HP, k 23	E. coli	1	fitted line	0.000642	0.875	0.000243	0.794	0.000857	0.897	1.24	0.103	yes
+HP, k 23	E. coli	2	fitted line	0.000338	0.820	0.000364	0.827	0.000814	0.897	1.22	0.070	no
+HP, k 23	E. coli	3	fitted line	0.000553	0.863	0.000675	0.882	0.000315	0.813	0.799	0.069	yes
+HP, k 23	E. coli	4	fitted line	0.000655	0.875	0.000601	0.869	0.000318	0.813	0.848	0.056	no
+HP, k 23	yeast	1	fitted line	0.000155	0.764	0.000254	0.802	0.000387	0.832	1.05	0.029	no
+HP, k 23	yeast	2	fitted line	0.000754	0.889	0.00108	0.917	0.000694	0.883	0.926	0.033	no
+HP, k 23	yeast	3	fitted line	0.000427	0.836	0.000774	0.887	0.000428	0.836	0.799	0.051	yes
+HP, k 23	yeast	4	fitted line	0.000197	0.788	0.0012	0.930	0.000417	0.842	0.715	0.088	yes
+HP, k 23	random E. coli	1	fitted line	0.000479	0.853	0.000373	0.828	0.000461	0.852	1.14	0.024	no
+HP, k 23	random E. coli	2	fitted line	0.000792	0.893	0.0005	0.850	0.000476	0.853	1.1	0.003	no
+HP, k 23	random E. coli	3	fitted line	0.00032	0.813	0.000391	0.832	0.000634	0.873	1.12	0.041	no
+HP, k 23	random E. coli	4	fitted line	0.000262	0.796	0.00045	0.842	0.000305	0.811	0.935	0.031	no
+HP, k 29	E. coli	1	no fit									not computed
+HP, k 29	E. coli	2	no fit									not computed
+HP, k 29	E. coli	3	no fit									not computed
+HP, k 29	E. coli	4	no fit									not computed
+HP, k 29	yeast	1	no fit									not computed
+HP, k 29	yeast	2	no fit									not computed
+HP, k 29	yeast	3	no fit									not computed
+HP, k 29	yeast	4	no fit									not computed
+HP, k 29	random E. coli	1	no fit									not computed
+HP, k 29	random E. coli	2	no fit									not computed
+HP, k 29	random E. coli	3	no fit									not computed
+HP, k 29	random E. coli	4	no fit									not computed

@@ -1,0 +1,7 @@
+setting	database	lowest r_database	highest r_database	times apart at E = 1	times apart at E = 0.001	seeds that warned
+HP, k 19	E. coli	0.849	0.951	1.47	3.2	0
+HP, k 19	yeast	0.870	0.938	1.4	2.36	1
+HP, k 19	random E. coli	0.900	0.929	1.04	1.29	0
+HP, k 23	E. coli	0.820	0.875	1.16	1.81	2
+HP, k 23	yeast	0.764	0.889	1.48	4.23	2
+HP, k 23	random E. coli	0.796	0.893	1.33	2.96	0

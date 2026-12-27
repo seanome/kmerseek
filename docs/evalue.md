@@ -149,6 +149,33 @@ How the fit works:
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
 
+`kmerseek index` and `kmerseek calibrate` also check how much the fit depends on which 200
+proteins were drawn. They fit K and r_database again on two halves of the draw, the proteins
+at even and at odd positions of the list, and divide half A's E-value by half B's at the
+score where the full fit gives E = 1 to a query of mean length. The log prints both
+half-fits and this ratio, and a `WARNING` when the E-values are more than 1.25-fold apart or
+the two r_database more than 0.10 apart. It prints another `WARNING` when a half gives no
+fit. Both limits are starting values, the same for every alphabet. The half-fits are stored
+in the index. No E-value uses them, and `kmerseek search` does not print them.
+
+An index without a warning can still have an uncertain fit. In 24 indexes of E. coli and yeast
+(protein20 k = 5, gbmr4 k = 10 and HP k = 15, four `--ka-seed` values each), 11 warned, 8 of
+them protein20. HP warned in 1 of 8 at k = 19 and 4 of 8 at k = 23; at k = 29 neither proteome
+has enough matched regions for a fit, so there is nothing to check. gbmr4 on E. coli
+never warned, while the E-values of its four fits are up to 1.75 times apart at E = 1. The
+four fits were read at different scores, three of them where real sequences give 1.27 times
+the regions of their shuffled copies, probably from relatives. Those extra regions lower the
+slope of both halves alike, so the halves agree with each other. To see the uncertainty of one
+index, fit it again with another `--ka-seed` and compare K, r_database and the `fit on x`
+range in the log. The [tables of all fits](validation/evalue-fit-stability/README.md) are in
+the repo.
+
+The fit can also be read below the score of one matching k-mer, as it is for polarity4 and
+funcgroups8 on E. coli, and `r_database` then comes out far too low. In the runs so far every such
+fit got a warning.
+
+![Slope of each fit beside the slopes of its two halves, and how far apart the halves' E-values are](images/evalue_fit_halves_ecoli_yeast.png)
+
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
 flatten the slope there too. And it fits x rather than the raw score S because Swiss-Prot

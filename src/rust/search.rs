@@ -16,8 +16,8 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
+    make_decoy, run_evalue, run_evalue_midp, run_evalue_step, CalibrationCounts, DecoyNull,
+    EvalueSource, KaCalibration, KaHalves, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
     MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
@@ -163,7 +163,10 @@ pub struct ExtensionParams {
 
 /// The two constants of the E-value a search runs with: E = K m n e^(-lambda
 /// r_database S), lambda the closed form at the region's `pr_same`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+///
+/// Stored in the index inside `evalue::KaHalves` with bincode, so a changed field reads an
+/// older index's half-fits as wrong numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct KaParams {
     /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
     /// depends on the alphabet, the seed length, the penalty, the give-up margin and the
@@ -191,11 +194,33 @@ impl KaParams {
 /// during a fit.
 const COMPOSITION_SAMPLE: usize = 200;
 
+/// A calibration query and the md5 of the database entry it was made from.
+type CalibrationQuery = (String, ProteinSketch);
+
+/// The md5s of the calibration proteins in half B: those at odd positions (1, 3, 5, ...) of
+/// `queries`, the list `calibration_queries` returns. The rest are half A. That list is a
+/// random draw in md5 order, so taking every other one gives two random halves.
+fn half_b_proteins(queries: &[CalibrationQuery]) -> HashSet<String> {
+    queries.iter().skip(1).step_by(2).map(|(md5, _)| md5.clone()).collect()
+}
+
+/// `queries` in two halves, half A first: every query made from a protein in `half_b` goes
+/// to half B, however many were made from it.
+fn split_calibration_queries(
+    queries: Vec<CalibrationQuery>,
+    half_b: &HashSet<String>,
+) -> [Vec<CalibrationQuery>; 2] {
+    let (a, b) = queries.into_iter().partition(|(md5, _)| !half_b.contains(md5));
+    [a, b]
+}
+
 /// What `ProteinSearcher::calibrate_ka` found.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KaCalibrationReport {
     /// The fit, or None when the calibration queries gave too few regions to fit on.
     pub fitted: Option<KaCalibration>,
+    /// The same fit on each half of the calibration queries. None when `fitted` is None.
+    pub halves: Option<KaHalves>,
     /// Chance that two positions drawn from the sampled database sequences share a class:
     /// the `match_prob` (`u` in the explainer) of the database against itself.
     pub match_probability: f64,
@@ -1657,60 +1682,96 @@ impl ProteinSearcher {
         let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
             settings;
         let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
-        let bins = self.calibration_bins(&queries);
         // For the database null the fit stops where the counts rise above the same queries
         // shuffled (`reference`), each of them `reference_shuffles` times.
-        let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
-            let (shuffled, _) =
-                self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
-            let reference_bins = self.calibration_bins(&shuffled);
-            (
-                fit_bins_with_reference(&bins, &reference_bins),
-                shuffled.len(),
-                reference_bins.n_regions() as usize,
-            )
+        let shuffled = if null == DecoyNull::Database {
+            Some(self.calibration_queries(reference, n_queries, reference_shuffles, seed)?.0)
         } else {
-            (fit_bins(&bins), 0, 0)
+            None
         };
         let n_queries = queries.len();
-        let query_residues: u64 =
-            queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
+        let n_reference_queries = shuffled.as_ref().map_or(0, Vec::len);
+        let [half_a, half_b] = self.calibration_half_counts(queries, shuffled);
+        let counts = half_a.clone().merge(half_b.clone());
+        let n_regions = counts.bins.n_regions() as usize;
+        let n_reference_regions =
+            counts.reference_bins.as_ref().map_or(0, |bins| bins.n_regions() as usize);
+        let query_residues = counts.query_residues;
         let database_residues = self.db_n_residues as u64;
         let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
-        let fitted = fit.map(|fit| KaCalibration {
-            scoring,
-            null,
-            seed,
-            n_queries,
-            query_residues,
-            database_residues,
-            n_regions: bins.n_regions() as usize,
-            match_probability,
-            lambda_analytic,
-            // The fit ran on x / BIN_WIDTH, so its slope per bin is r_database x width.
-            r_database: fit.lambda / BIN_WIDTH,
-            // ln(regions in the bin at x) = ln(K L N (1 - e^(-r_database w))) - r_database x,
-            // and r_database w is the fit's slope per bin.
-            k: fit.ln_intercept.exp()
-                / (query_residues as f64 * database_residues as f64 * (1.0 - (-fit.lambda).exp())),
-            bin_width: BIN_WIDTH,
-            score_lo: fit.score_lo,
-            score_hi: fit.score_hi,
-            bend_score: fit.bend_score,
-            rms_residual: fit.rms_residual,
-            survival: fit.survival,
-            reference_survival: fit.reference_survival,
-            reference_lambda: fit.reference_lambda,
-            reference: (null == DecoyNull::Database).then_some(reference),
+        let fitted = counts.fit().map(|fit| {
+            let KaParams { k, r_database } = counts.ka_params(&fit, database_residues);
+            KaCalibration {
+                scoring,
+                null,
+                seed,
+                n_queries,
+                query_residues,
+                database_residues,
+                n_regions,
+                match_probability,
+                lambda_analytic,
+                r_database,
+                k,
+                bin_width: BIN_WIDTH,
+                score_lo: fit.score_lo,
+                score_hi: fit.score_hi,
+                bend_score: fit.bend_score,
+                rms_residual: fit.rms_residual,
+                survival: fit.survival,
+                reference_survival: fit.reference_survival,
+                reference_lambda: fit.reference_lambda,
+                reference: (null == DecoyNull::Database).then_some(reference),
+            }
         });
+        let half_fit = |half: &CalibrationCounts| {
+            half.fit().map(|fit| half.ka_params(&fit, database_residues))
+        };
+        let halves = fitted
+            .as_ref()
+            .map(|full| KaHalves::compare(full, half_fit(&half_a), half_fit(&half_b)));
         Ok(KaCalibrationReport {
             fitted,
+            halves,
             match_probability,
             n_queries,
-            n_regions: bins.n_regions() as usize,
+            n_regions,
             n_reference_queries,
             n_reference_regions,
         })
+    }
+
+    /// What each half of the calibration queries counts, half A first. A reference query
+    /// goes to the half of the protein it was shuffled from.
+    fn calibration_half_counts(
+        &self,
+        queries: Vec<CalibrationQuery>,
+        reference: Option<Vec<CalibrationQuery>>,
+    ) -> [CalibrationCounts; 2] {
+        let half_b = half_b_proteins(&queries);
+        let [queries_a, queries_b] = split_calibration_queries(queries, &half_b);
+        let (reference_a, reference_b) =
+            reference.map(|r| split_calibration_queries(r, &half_b).into()).unzip();
+        [
+            self.calibration_counts(&queries_a, reference_a.as_deref()),
+            self.calibration_counts(&queries_b, reference_b.as_deref()),
+        ]
+    }
+
+    /// Search one set of calibration queries, and the reference queries made from them.
+    fn calibration_counts(
+        &self,
+        queries: &[CalibrationQuery],
+        reference: Option<&[CalibrationQuery]>,
+    ) -> CalibrationCounts {
+        CalibrationCounts {
+            bins: self.calibration_bins(queries),
+            reference_bins: reference.map(|reference| self.calibration_bins(reference)),
+            query_residues: queries
+                .iter()
+                .map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64))
+                .sum(),
+        }
     }
 
     /// The calibration queries, each with the md5 of the database entry it came from, and
@@ -1727,7 +1788,7 @@ impl ProteinSearcher {
         n_queries: usize,
         repeats: usize,
         seed: u64,
-    ) -> IndexResult<(Vec<(String, ProteinSketch)>, f64)> {
+    ) -> IndexResult<(Vec<CalibrationQuery>, f64)> {
         let mut md5s: Vec<&String> = self.target_list.iter().collect();
         md5s.sort_unstable();
         let mut rng = SplitMix64::new(seed);
@@ -1776,7 +1837,7 @@ impl ProteinSearcher {
     /// in units of `BIN_WIDTH`, a query's own database entry excluded. The searcher runs
     /// with K = 1 and r_database 1 during calibration, so a region's `ka_bits` x ln 2 is
     /// exactly lambda S with the closed-form lambda of the region's `pr_same`.
-    fn calibration_bins(&self, queries: &[(String, ProteinSketch)]) -> ScoreBins {
+    fn calibration_bins(&self, queries: &[CalibrationQuery]) -> ScoreBins {
         let filters = Self::calibration_filters();
         // One result per stored sequence (`candidate_results` adds no repeated-name copies),
         // so a sequence held by several entries counts its regions once.
@@ -1845,7 +1906,8 @@ impl ProteinSearcher {
     /// `settings.n_queries` calibration queries if that is nonzero. Otherwise no K, with the
     /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
     /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
-    /// printed.
+    /// printed. The half-fits of a fresh fit (`KaCalibrationReport::halves`) are not returned:
+    /// only `kmerseek index` and `kmerseek calibrate` report and store them.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -5571,7 +5633,7 @@ mod tests {
         // An index that stores no rule, as kmerseek 0.5.1 wrote it.
         index.drop_pr_same_rule()?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         let mut searcher = ProteinSearcher::new(index)?;
         let settings = KaCalibrationSettings {
             scoring,
@@ -8160,7 +8222,7 @@ mod ka_calibration_tests {
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Fitted(Box::new(fit.clone())));
 
-        searcher.index().put_ka_calibration(&fit)?;
+        searcher.index().put_ka_calibration(&fit, &[])?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Index(Box::new(fit.clone())));
@@ -8420,6 +8482,153 @@ mod ka_calibration_tests {
             (region.evalue, region.evalue_source),
             (region.ka_evalue, Some(EvalueSource::Ka))
         );
+        Ok(())
+    }
+
+    /// The proteins `queries` were made from, sorted, one entry per query.
+    fn sources(queries: &[CalibrationQuery]) -> Vec<&str> {
+        let mut md5s: Vec<&str> = queries.iter().map(|(md5, _)| md5.as_str()).collect();
+        md5s.sort_unstable();
+        md5s
+    }
+
+    /// The two halves hold every calibration protein once, in one half only, and the same
+    /// seed gives the same halves. Three shuffled copies of a protein follow it into its
+    /// half.
+    #[test]
+    fn halves_disjoint_complete_repeatable() -> Result<()> {
+        let (_dir, searcher) = searcher_on_first25()?;
+        let halves = |repeats| -> Result<_> {
+            let (queries, _) = searcher.calibration_queries(DecoyNull::Database, 25, 1, 7)?;
+            let (copies, _) =
+                searcher.calibration_queries(DecoyNull::ShuffledDipeptide, 25, repeats, 7)?;
+            let half_b = half_b_proteins(&queries);
+            let all: Vec<String> = queries.iter().map(|(md5, _)| md5.clone()).collect();
+            let copies = split_calibration_queries(copies, &half_b);
+            Ok((all, split_calibration_queries(queries, &half_b), copies))
+        };
+        let (all, [a, b], [copies_a, copies_b]) = halves(3)?;
+        assert_eq!((all.len(), a.len(), b.len()), (25, 13, 12));
+        let at = |start: usize| -> Vec<&str> {
+            all.iter().skip(start).step_by(2).map(String::as_str).collect()
+        };
+        assert_eq!(sources(&a), at(0), "even positions; the list is in md5 order");
+        assert_eq!(sources(&b), at(1), "odd positions");
+        let either: HashSet<&str> = sources(&a).into_iter().chain(sources(&b)).collect();
+        assert_eq!(either.len(), 25, "no protein is in both halves and none is missing");
+
+        let three_each = |half: &[CalibrationQuery]| -> Vec<String> {
+            sources(half).iter().flat_map(|md5| vec![md5.to_string(); 3]).collect()
+        };
+        assert_eq!(sources(&copies_a), three_each(&a));
+        assert_eq!(sources(&copies_b), three_each(&b));
+
+        let (_, again, _) = halves(3)?;
+        assert_eq!([sources(&again[0]), sources(&again[1])], [sources(&a), sources(&b)]);
+        Ok(())
+    }
+
+    /// Splitting the calibration proteins leaves the full fit as it was: the halves' counts
+    /// add up to the counts of all proteins searched at once, and K and r_database equal, bit
+    /// for bit, those worked out here from the undivided counts. With and without a reference
+    /// curve.
+    #[test]
+    fn full_fit_unchanged() -> Result<()> {
+        for null in [DecoyNull::Database, DecoyNull::Shuffled] {
+            let (_dir, mut searcher) = searcher_on_first25()?;
+            let settings = KaCalibrationSettings {
+                null,
+                reference: DecoyNull::ShuffledDipeptide,
+                reference_shuffles: 2,
+                ..shuffled_settings(2.0, 25)
+            };
+            let report = searcher.calibrate_ka(settings)?;
+            let fitted = report.fitted.expect("25 queries at hp k = 12 give a fit");
+
+            searcher.extension = Some(ExtensionParams {
+                scoring: settings.scoring,
+                ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+                chain_max_gap: 0,
+                chain_max_shift: 0,
+            });
+            let (queries, _) = searcher.calibration_queries(null, 25, 1, 1)?;
+            let (copies, _) = searcher.calibration_queries(settings.reference, 25, 2, 1)?;
+            let bins = searcher.calibration_bins(&queries);
+            let (fit, reference) = if null == DecoyNull::Database {
+                let reference = searcher.calibration_bins(&copies);
+                (crate::evalue::fit_bins_with_reference(&bins, &reference), Some(reference))
+            } else {
+                (crate::evalue::fit_bins(&bins), None)
+            };
+            let [a, b] = searcher
+                .calibration_half_counts(queries, (null == DecoyNull::Database).then_some(copies));
+            let merged = a.merge(b);
+            assert_eq!((merged.bins, merged.reference_bins), (bins, reference), "{null}");
+
+            // Written out again on purpose: the formula of kmerseek 0.6.1, on 9,288 query
+            // residues against 9,288 database residues.
+            let fit = fit.expect("the same counts give the same fit");
+            let k = fit.ln_intercept.exp() / (9288.0 * 9288.0 * (1.0 - (-fit.lambda).exp()));
+            assert_eq!(fitted.k.to_bits(), k.to_bits(), "{null}");
+            assert_eq!(fitted.r_database.to_bits(), (fit.lambda / BIN_WIDTH).to_bits(), "{null}");
+            assert_eq!(fitted.survival, fit.survival, "{null}");
+        }
+        Ok(())
+    }
+
+    /// Half A's 13 and half B's 12 proteins each get the line and the K of their own counts,
+    /// their own shuffled copies and their own residues, which add up to the 9,288 of the
+    /// whole fixture.
+    #[test]
+    fn half_fits_use_their_own_counts_and_residues() -> Result<()> {
+        for null in [DecoyNull::Database, DecoyNull::Shuffled] {
+            let (_dir, mut searcher) = searcher_on_first25()?;
+            let settings = KaCalibrationSettings {
+                null,
+                reference: DecoyNull::ShuffledDipeptide,
+                reference_shuffles: 2,
+                ..shuffled_settings(2.0, 25)
+            };
+            let report = searcher.calibrate_ka(settings)?;
+            let halves = report.halves.expect("a full fit has half-fits");
+            assert_eq!(halves.full, report.fitted.unwrap().ka_params());
+
+            searcher.extension = Some(ExtensionParams {
+                scoring: halves.scoring,
+                ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+                chain_max_gap: 0,
+                chain_max_shift: 0,
+            });
+            let (queries, _) = searcher.calibration_queries(null, 25, 1, 1)?;
+            let (copies, _) = searcher.calibration_queries(settings.reference, 25, 2, 1)?;
+            let mut residues = Vec::new();
+            for (start, stored) in [(0, halves.half_a), (1, halves.half_b)] {
+                let half: Vec<CalibrationQuery> =
+                    queries.iter().skip(start).step_by(2).cloned().collect();
+                let n: usize =
+                    half.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, str::len)).sum();
+                let bins = searcher.calibration_bins(&half);
+                let fit = if null == DecoyNull::Database {
+                    let own: Vec<CalibrationQuery> = copies
+                        .iter()
+                        .filter(|(md5, _)| half.iter().any(|(source, _)| source == md5))
+                        .cloned()
+                        .collect();
+                    assert_eq!(own.len(), 2 * half.len());
+                    crate::evalue::fit_bins_with_reference(&bins, &searcher.calibration_bins(&own))
+                } else {
+                    crate::evalue::fit_bins(&bins)
+                };
+                let fit = fit.expect("each half has enough regions");
+                let k = fit.ln_intercept.exp() / (n as f64 * 9288.0 * (1.0 - (-fit.lambda).exp()));
+                let stored = stored.expect("each half has enough regions");
+                println!("{null}: {n} residues, {stored:?}");
+                assert_relative_eq!(stored.k, k, max_relative = 1e-12);
+                assert_relative_eq!(stored.r_database, fit.lambda / BIN_WIDTH, epsilon = 1e-12);
+                residues.push(n);
+            }
+            assert_eq!(residues.iter().sum::<usize>(), 9288);
+        }
         Ok(())
     }
 }

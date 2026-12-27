@@ -1,0 +1,16 @@
+setting	database	warning	seeds not computed
+protein20, k 6	E. coli	fired in 0 of 4 seeds	4
+protein20, k 6	yeast	fired in 4 of 4 seeds	0
+protein20, k 6	random E. coli	fired in 0 of 4 seeds	4
+gbmr4, k 10	E. coli	fired in 0 of 4 seeds	0
+gbmr4, k 10	yeast	fired in 1 of 4 seeds	0
+gbmr4, k 10	random E. coli	fired in 0 of 4 seeds	0
+HP, k 19	E. coli	fired in 0 of 4 seeds	0
+HP, k 19	yeast	fired in 1 of 4 seeds	0
+HP, k 19	random E. coli	fired in 0 of 4 seeds	0
+HP, k 23	E. coli	fired in 2 of 4 seeds	0
+HP, k 23	yeast	fired in 2 of 4 seeds	0
+HP, k 23	random E. coli	fired in 0 of 4 seeds	0
+HP, k 29	E. coli	fired in 0 of 4 seeds	4
+HP, k 29	yeast	fired in 0 of 4 seeds	4
+HP, k 29	random E. coli	fired in 0 of 4 seeds	4
