@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Draw found over promised at E <= 1 for every alphabet, fitted on 1 and on 2 shared k-mers.
+
+    python plot_min_shared_kmers.py RESULTS \
+        --out docs/images/ka_min_shared_kmers_found_over_promised_ecoli_yeast
+
+RESULTS is the folder min_shared_kmers_tables.py reads. Every query is a shuffled or a random
+protein, so every pair found is chance and 1 is right. Default index settings only: seed 1, scaled 1, 200 proteins fitted.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import pubfig as pf  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+from min_shared_kmers_tables import ALL_LENGTHS, fit_of, read, setting  # noqa: E402
+
+PANELS = (
+    ("shuffled E. coli queries,\nE. coli database", "ecoli.sub8.shuffled", "ecoli"),
+    ("random queries,\nrandom database", "ecoli.sub8.random", "ecoli.random_db"),
+    ("shuffled E. coli queries,\nyeast database", "ecoli.sub8.shuffled", "yeast"),
+)
+# calibration_defaults in src/rust/evalue.rs: these keep 1, every other alphabet gets 2.
+DEFAULT_ONE = ("wwmj5", "funcgroups8")
+COLORS = {1: "#D55E00", 2: "#0072B2"}
+SIZE_GROUPS = ((2, 3), (4, 8), (12, 20))
+CUTOFF = 1.0
+TITLE = "kmerseek, by how many k-mers a pair must share to count in the fit"
+
+
+def letters(alphabet):
+    """Number of letters: the digits a moltype name ends in."""
+    return int("".join(c if c.isdigit() else " " for c in alphabet).split()[-1])
+
+
+def rows_of(folders):
+    """Folder to y position: grouped by alphabet size, a gap between groups."""
+    y, rows = 0, {}
+    for low, high in SIZE_GROUPS:
+        group = [f for f in folders if low <= letters(setting(f)[0]) <= high]
+        for folder in sorted(group, key=lambda f: (letters(setting(f)[0]), setting(f))):
+            rows[folder] = y
+            y += 1
+        y += 0.8
+    if len(rows) != len(folders):
+        raise ValueError("an alphabet's size is outside every group")
+    return rows
+
+
+def draw(ax, rows, queries, database):
+    for folder, y in rows.items():
+        paths = [folder / f"pairs{n}" / f"{queries}.on.{database}.tsv" for n in COLORS]
+        if not paths[0].exists():
+            ax.text(0.5, y, "not run", ha="center", va="center", color="#555555")
+            continue
+        ratios = [read(path, "all")[CUTOFF, ALL_LENGTHS][3] for path in paths]
+        ax.plot(ratios, [y, y], color="#999999", lw=0.8, zorder=1)
+        default = 1 if setting(folder)[0] in DEFAULT_ONE else 2
+        # 2 is drawn first and larger, so equal values show both marks.
+        for n, size in ((2, 6), (1, 3.5)):
+            stored = fit_of(folder, f"pairs{n}", database) is not None
+            style = {"color": COLORS[n], "ms": size, "ls": "none", "zorder": 4 - n}
+            if stored:
+                fill = COLORS[n] if n == default else "white"
+                ax.plot(ratios[n - 1], y, "o", mfc=fill, **style)
+            else:
+                ax.plot(ratios[n - 1], y, "x", mew=1.2, **style)
+
+
+def legend(fig):
+    def mark(marker, color, fill, label):
+        return Line2D(
+            [], [], ls="none", marker=marker, color=color, mfc=fill, label=label, ms=5
+        )
+
+    handles = [
+        mark("o", COLORS[2], COLORS[2], "fit on pairs sharing 2 k-mers"),
+        mark("o", COLORS[1], COLORS[1], "fit on pairs sharing 1 k-mer"),
+        mark("o", "#555555", "#555555", "filled: the default"),
+        mark("o", "#555555", "white", "open: not the default"),
+        mark("x", "#555555", "none", "no fit could be made: E-value of the exact run"),
+        Line2D([], [], color="black", lw=0.8, label="right: found = promised"),
+    ]
+    fig.legend(
+        handles=handles, loc="outside upper center", ncol=3, frameon=False, title=TITLE
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("results", type=Path)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    folders = [
+        p
+        for p in args.results.iterdir()
+        if p.is_dir() and setting(p)[2:] == (1, 1, 200)
+    ]
+    rows = rows_of(folders)
+
+    pf.use_style()
+    fig, axes = pf.figure(pf.TWO_COLUMN_MM, 150, ncols=len(PANELS), sharey=True)
+    for ax, (title, queries, database) in zip(axes, PANELS):
+        ax.set_title(title)
+        ax.axvline(1, color="black", lw=0.8, zorder=0)
+        ax.set_yticks(list(rows.values()))
+        ax.grid(axis="y", color="#E5E5E5", lw=0.5)
+        ax.set_axisbelow(True)
+        draw(ax, rows, queries, database)
+        ax.set_xlabel("pairs found / pairs promised at E ≤ 1")
+        ax.set_xlim(-0.05, None)
+    axes[0].set_yticklabels(f"{a}, k = {k}" for a, k, *_ in map(setting, rows))
+    axes[0].set_ylim(max(rows.values()) + 0.7, -0.7)
+    legend(fig)
+    pf.save(fig, str(args.out))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,6 @@
 """Known answers for the scripts that count chance pairs. Sequences are cut from the
 ribonuclease test proteins of tests/testdata/fasta."""
 
-import gzip
 import subprocess
 import sys
 from collections import Counter
@@ -22,10 +21,8 @@ FASTA = (
 
 
 @pytest.fixture(scope="module")
-def proteins(tmp_path_factory):
-    path = tmp_path_factory.mktemp("fasta") / "ribonucleases.fasta"
-    path.write_bytes(gzip.decompress(FASTA.read_bytes()))
-    return mq.read_fasta(path)
+def proteins():
+    return mq.read_fasta(FASTA)
 
 
 def test_query_sets_keep_records_and_lengths(proteins):

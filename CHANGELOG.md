@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- The fit of K and r_database counts only pairs sharing at least 2 k-mers, the number a default search needs; for `protein20` it still counts pairs sharing 1 (`--ka-min-shared-kmers` on `kmerseek index` and `kmerseek calibrate`; stored in the index). It counted pairs sharing 1, which a search drops. E-values between 0.1 and 10 change by about 3% or less for `hp_lehninger2`, mostly downwards, and 0.5% or less for `gbmr4`; `protein20` does not change, and no other alphabet or k was measured. `kmerseek search` says so when its `--min-shared-kmers` is not the number the index was fitted with.
+- The fit of K and r_database counts only pairs sharing at least 2 k-mers, the number a default search needs to report a pair. It counted pairs sharing 1. `wwmj5` and `funcgroups8` still count pairs sharing 1, because 2 made their E-values less accurate on E. coli. The new option `--ka-min-shared-kmers` on `kmerseek index` and `kmerseek calibrate` sets the number, which is stored in the index and written to the `min_shared_kmers` column of `--ka-survival-out`. On E. coli, E-values of the hydrophobic-polar alphabets get lower and closer to right: `hp_lehninger2` at k = 19 finds 0.92 of the pairs that E ≤ 1 promises, up from 0.75. `protein20`, `uniprot18` and `massspec18` at k = 6 can end up with no stored fit on a database as small as E. coli's, and a default search then reports exact runs. `kmerseek search` says so when its `--min-shared-kmers` is not the number the index was fitted with. [Which pairs the fit counts](docs/evalue.md#which-pairs-the-fit-counts---ka-min-shared-kmers)
+- `kmerseek calibrate` replaces a stored fit in place. It moved the new fit behind the others, so on an index with fits for two give-up margins a later default search could switch to the other one.
 
 ## 0.6.1
 

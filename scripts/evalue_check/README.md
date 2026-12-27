@@ -1,15 +1,17 @@
 # Do the E-values promise the right number of chance pairs?
 
-These scripts search shuffled, random and reversed proteins, where every hit is chance, and divide
-the pairs found by the pairs the E-values promise. 1 is right. Above 1 means the E-values are too
+These scripts search shuffled, random, reversed and real proteins, and divide the pairs found by the
+pairs the E-values promise. Every hit of a shuffled or random protein is chance, so 1 is right there.
+A reversed protein can still match relatives of its source, because a stretch of hydrophobic or
+polar residues reads much the same back to front, so its count can hold a few real matches. Above 1 means the E-values are too
 low, so a chance hit looks better than it is.
 
 | File | What it does |
 |---|---|
 | `make_queries.py` | every 8th protein of a proteome, then shuffled, random and reversed copies, and a random database |
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
-| `fit_filter_tables.py` | before and after tables for the fit filter (`--ka-min-shared-kmers`), from the folders `run_checks.sbatch` writes |
-| `plot_fit_filters.py` | figure of found over expected with both fit filters, from the same folders |
+| `min_shared_kmers_tables.py` | tables of E-values fitted on pairs sharing 1 and 2 k-mers (`--ka-min-shared-kmers`), from the folders `run_checks.sbatch` writes |
+| `plot_min_shared_kmers.py` | figure of the same comparison for every alphabet |
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
 

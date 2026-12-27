@@ -44,7 +44,8 @@ use crate::types::MolType;
 /// 128 bits) instead of their k-mer set, the key stored in `ProteinSketchStore::md5sum`, one
 /// alias record per repeated name, and a small primary-name record.
 /// 8 = `total_residues` in the metadata. Still 8 with the optional keys `class_counts`,
-/// `pr_same_rule` and `ka_calibration_<rule>` added after 0.5.1: an index without them
+/// `pr_same_rule` and `ka_calibration_<rule>` added after 0.5.1, and
+/// `ka_min_shared_kmers[_<rule>]` added after 0.6.1: an index without them
 /// reads as before, and kmerseek 0.5.1 ignores them, so it reads a `region` index built by
 /// a later version and its fits as its own (`KA_CALIBRATION_KEY`).
 pub const SCHEMA_VERSION: u32 = 8;
@@ -95,6 +96,16 @@ fn ka_min_shared_kmers_key(rule: PrSameScope) -> &'static [u8] {
         PrSameScope::RegionDatabase => b"ka_min_shared_kmers_region-database",
         PrSameScope::Pair => b"ka_min_shared_kmers_pair",
         PrSameScope::RegionLengthScaled => b"ka_min_shared_kmers_region-length-scaled",
+    }
+}
+
+/// Put `new` where the first item that is `same` stands, or at the end when there is none.
+/// The place matters: a search with no --extend-* flag takes the first stored fit at the
+/// default penalty, so a fit made again must not move behind the others.
+fn replace_or_push<T>(all: &mut Vec<T>, same: impl Fn(&T) -> bool, new: T) {
+    match all.iter().position(same) {
+        Some(at) => all[at] = new,
+        None => all.push(new),
     }
 }
 
@@ -1706,24 +1717,23 @@ impl ProteomeIndex {
     /// The key and value that record, for the fit for `scoring`, how many k-mers a pair had to
     /// share: the list `ka_min_shared_kmers` reads, with this scoring's entry replaced. For
     /// the `extra` of `put_ka_calibration`.
-    pub fn ka_min_shared_kmers_entry(
+    pub(crate) fn ka_min_shared_kmers_entry(
         &self,
         scoring: ExtensionScoring,
         min_shared_kmers: usize,
     ) -> IndexResult<(&'static [u8], Vec<u8>)> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut all = self.ka_min_shared_kmers()?;
-        all.retain(|(stored, _)| *stored != scoring);
-        all.push((scoring, min_shared_kmers));
+        replace_or_push(&mut all, |(stored, _)| *stored == scoring, (scoring, min_shared_kmers));
         Ok((ka_min_shared_kmers_key(rule), bincode::serialize(&all)?))
     }
 
     /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
     /// same penalty and give-up margin, together with the `extra` keys and values that
     /// describe how it was made: all of them are written, or none. Pass
-    /// `ka_min_shared_kmers_entry` in `extra`: without it the index keeps the number stored
-    /// for an earlier fit, which may not be this one's. Refused when the index's
-    /// rule is one this version does not know.
+    /// `ka_min_shared_kmers_entry` in `extra`: without it the number stored for an earlier fit
+    /// of this scoring is dropped, and the new fit reads as made on pairs sharing 1 k-mer.
+    /// Refused when the index's rule is one this version does not know.
     pub fn put_ka_calibration(
         &self,
         calibration: &KaCalibration,
@@ -1731,10 +1741,15 @@ impl ProteomeIndex {
     ) -> IndexResult<()> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut all = self.ka_calibrations()?;
-        all.retain(|c| c.scoring != calibration.scoring);
-        all.push(calibration.clone());
+        replace_or_push(&mut all, |c| c.scoring == calibration.scoring, calibration.clone());
         let mut batch = WriteBatch::default();
         batch.put(ka_calibration_key(rule), bincode::serialize(&all)?);
+        let number_key = ka_min_shared_kmers_key(rule);
+        if !extra.iter().any(|(key, _)| *key == number_key) {
+            let mut numbers = self.ka_min_shared_kmers()?;
+            numbers.retain(|(scoring, _)| *scoring != calibration.scoring);
+            batch.put(number_key, bincode::serialize(&numbers)?);
+        }
         for (key, value) in extra {
             batch.put(key, value);
         }

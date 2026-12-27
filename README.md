@@ -226,11 +226,12 @@ ln(1 / Pr(same)), which corrects for run lengths being whole numbers (see [One c
 across alphabets](#one-cutoff-across-alphabets)). The same happens on every row when the
 index has no fit for the penalty and none can be made: the regions are still extended,
 and the log says why there is no K. `K` is the fraction of the m × n cells that can start
-a region. It depends on the alphabet, the seed length, the penalty, the give-up margin
-and the database, so `kmerseek index` fits it on the index itself (`--ka-queries`, 200 by
+a region. It depends on the alphabet, the seed length, the penalty, the give-up margin,
+the k-mers a pair must share and the database, so `kmerseek index` fits it on the index itself (`--ka-queries`, 200 by
 default): it searches that many of the index's own sequences against it, and reads K and
 a correction to λ, `r_database`, off the straight line that ln(regions at score S) makes
-against S below the related pairs.
+against S below the related pairs. It counts only pairs sharing enough k-mers to be reported
+([which pairs the fit counts](docs/evalue.md#which-pairs-the-fit-counts---ka-min-shared-kmers)).
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`

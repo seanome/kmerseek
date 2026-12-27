@@ -7,12 +7,14 @@
 #SBATCH --output=evalue_check_%x_%j.log
 # Index four databases, search nine query sets and count chance pairs, for one kmerseek binary
 # and one kmerseek setting. Submit from anywhere on Sherlock:
-#   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<new folder> \
+#   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<folder> \
 #   ALPHABET=hp_lehninger2 KSIZE=15 [INDEX_ARGS="--flag x"] [SEARCH_ARGS="--flag y"] \
 #       sbatch run_checks.sbatch
 # E. coli is the database to choose on. Set DATABASES="yeast yeast.random_db" for the one check
-# on yeast after the choice is made; the default is both species.
-# Writes into OUT: DB.fit.csv, DB.index.log, QUERIES.on.DB.log, .hits.csv.gz and .tsv
+# on yeast after the choice is made, with the same OUT; the default is both species.
+# When an index stores no fit, its searches report the run E-value (exact runs) instead, which
+# says nothing about the fit: the job then writes DB.no_fit beside their results and says so.
+# Writes into OUT: DB.settings.txt, DB.fit.csv, DB.index.log, QUERIES.on.DB.log, .hits.csv.gz and .tsv
 # (found over expected), and QUERIES.on.DB.classes.tsv for real queries.
 set -euo pipefail
 
@@ -28,11 +30,11 @@ Q=$SHARED/queries
 WORK=$L_SCRATCH_JOB
 score() { python3 "$SHARED/scripts/found_over_expected.py" "$@"; }
 
-if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi
+for db in $DATABASES; do
+    if [[ -e $OUT/$db.settings.txt ]]; then echo "$OUT already holds $db" >&2; exit 1; fi
+done
 mkdir -p "$OUT"
-printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX_ARGS:-}" \
-    "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASES=$DATABASES" "sha256=$(sha256sum < "$BIN")" \
-    > "$OUT/settings.txt"
+sha256=$(sha256sum < "$BIN")
 
 # search QUERIES DB [extra options of found_over_expected.py]
 search() {
@@ -53,8 +55,13 @@ search() {
 
 own=(--own-species "$Q/ecoli.fasta" --source-queries "$Q/ecoli.sub8.fasta")
 for db in $DATABASES; do
+    printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX_ARGS:-}" \
+        "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASE=$db" "sha256=$sha256" > "$OUT/$db.settings.txt"
     "$BIN" index --input "$Q/$db.fasta" --output "$WORK/$db.db" "${setting[@]}" \
         --ka-survival-out "$OUT/$db.fit.csv" ${index_args[@]+"${index_args[@]}"} 2> "$OUT/$db.index.log"
+    if [[ ! -s $OUT/$db.fit.csv ]]; then
+        echo "$db: no fit was stored, so its results use the run E-value" | tee "$OUT/$db.no_fit"
+    fi
     case $db in
         ecoli)
             search ecoli.sub8.shuffled ecoli "${own[@]}"

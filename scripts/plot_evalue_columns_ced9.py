@@ -4,7 +4,7 @@ for every region CED9 shares with the 300 human BCL2-search proteins, hp_lehning
 
     F=tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz
     kmerseek index --input $F --output idx.db --ksize 19 --alphabet hp_lehninger2 \
-        --pr-same-from region
+        --pr-same-from region --ka-min-shared-kmers 1
     for p in 0 2; do
         kmerseek search --query tests/testdata/fasta/ced9.fasta --target idx.db \
             --output ced9_k19_penalty$p.csv --ksize 19 --alphabet hp_lehninger2 \

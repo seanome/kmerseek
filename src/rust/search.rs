@@ -96,8 +96,9 @@ pub const DEFAULT_MISMATCH_PENALTY: f64 = 2.0;
 pub const DEFAULT_XDROP: f64 = 8.0;
 
 /// The two numbers that decide how a region grows past its seed and what its score is.
-/// Together with the alphabet and seed length they fix the E-value's constants, so a
-/// fit (`KaCalibration`) is keyed by them.
+/// Together with the alphabet, the seed length and the k-mers a pair must share
+/// (`KaCalibrationSettings::min_shared_kmers`) they fix the E-value's constants. A fit
+/// (`KaCalibration`) is keyed by the two numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ExtensionScoring {
     /// Score subtracted per disagreeing encoded position; each agreeing position adds 1.
@@ -172,8 +173,8 @@ pub struct ExtensionParams {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct KaParams {
     /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
-    /// depends on the alphabet, the seed length, the penalty, the give-up margin and the
-    /// database, so it is fitted on the index in use.
+    /// depends on the alphabet, the seed length, the penalty, the give-up margin, the
+    /// k-mers a pair must share and the database, so it is fitted on the index in use.
     pub k: f64,
     /// Factor on every pair's closed-form lambda; 1 keeps the closed form.
     pub r_database: f64,
@@ -207,7 +208,7 @@ pub struct KaCalibrationReport {
     pub match_probability: f64,
     /// Calibration queries searched.
     pub n_queries: usize,
-    /// Regions those queries produced, at any score.
+    /// Regions those queries produced, at any score, in the pairs that shared enough k-mers.
     pub n_regions: usize,
     /// Reference queries searched and the regions they produced: `n_queries` x
     /// `reference_shuffles` shuffles of the same sequences, and the chance curve the fit
@@ -1912,11 +1913,17 @@ impl ProteinSearcher {
             )
             .into()),
             None => {
+                let needed = settings.min_shared_kmers;
+                let hint =
+                    if needed > 1 { "; a lower --min-shared-kmers counts more pairs" } else { "" };
                 let reason = format!(
                     "mismatch penalty {mismatch_penalty}, give-up margin {xdrop}: {} \
-                     calibration queries gave {} regions, but fewer than {MIN_FIT_POINTS} score \
-                     bins held {MIN_BIN_COUNT} regions each",
-                    report.n_queries, report.n_regions,
+                     calibration queries gave {} regions in pairs sharing at least {}, but fewer \
+                     than {MIN_FIT_POINTS} score bins held {MIN_BIN_COUNT} regions each, or \
+                     their counts did not fall as the score rose{hint}",
+                    report.n_queries,
+                    report.n_regions,
+                    crate::evalue::n_kmers(needed),
                 );
                 Ok((None, KaSource::Unfitted(reason)))
             }
@@ -8137,13 +8144,14 @@ mod ka_calibration_tests {
         shared_kmers: usize,
     }
 
-    /// With fit filter 2 the fit counts exactly the regions it counts with 1, less those of
-    /// the pairs that share a single k-mer. The queries are real proteins, 125 Swiss-Prot
+    /// A fit on pairs sharing 2 k-mers counts exactly the regions a fit on pairs sharing 1
+    /// counts, less those of the pairs that share a single k-mer. Two such pairs are drawn in
+    /// `docs/images/ka_min_shared_kmers_which_pairs_ribonucleases_hp_lehninger2_k19.png`. The queries are real proteins, 125 Swiss-Prot
     /// entries annotated as ribonucleases, which come from many unrelated families.
     #[test]
-    fn filter_two_is_subset_of_filter_one() -> Result<()> {
+    fn fit_on_two_shared_kmers_drops_pairs_sharing_one() -> Result<()> {
         let dir = TempDir::new()?;
-        let index = ProteomeIndex::new(dir.path().join("index"), 15, 1, "hp_lehninger2", true)?;
+        let index = ProteomeIndex::new(dir.path().join("index"), 19, 1, "hp_lehninger2", true)?;
         index.process_fasta(TEST_RIBONUCLEASES_FASTA_GZ, 0, 1000)?;
         let mut searcher = ProteinSearcher::new(index)?;
         searcher.extension = Some(ExtensionParams {
@@ -8190,8 +8198,14 @@ mod ka_calibration_tests {
         let mut expected = one.clone();
         expected.retain(|region| region.shared_kmers >= 2);
         let two = regions(2)?;
-        println!("fit filter 1: {} regions, fit filter 2: {}", one.len(), two.len());
-        assert_eq!((one.len(), two.len()), (25_204, 23_290));
+        println!("pairs sharing 1: {} regions, sharing 2: {}", one.len(), two.len());
+        // Pairs counted without kmerseek by `scripts/plot_pairs_the_fit_counts.py`.
+        let n_pairs = |regions: &[CountedRegion]| {
+            let pairs: HashSet<_> =
+                regions.iter().map(|r| (r.query_md5.as_str(), r.target_md5.as_str())).collect();
+            pairs.len()
+        };
+        assert_eq!((n_pairs(&one), n_pairs(&two)), (1_764, 1_216));
         assert_eq!(two, expected);
 
         for (fit_min, regions) in [(1, one), (2, two)] {
@@ -8470,7 +8484,8 @@ mod ka_calibration_tests {
         assert_eq!(
             reason,
             "mismatch penalty 0.14, give-up margin 0.57: 25 calibration queries gave 64 \
-             regions, but fewer than 4 score bins held 30 regions each"
+             regions in pairs sharing at least 1 k-mer, but fewer than 4 score bins held 30 \
+             regions each, or their counts did not fall as the score rose"
         );
         Ok(())
     }
