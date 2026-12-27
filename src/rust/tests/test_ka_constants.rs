@@ -119,7 +119,8 @@ fn auto_path_by_count() {
 }
 
 /// Seven alphabets keep the line although it spans few raw scores: for five the closed form
-/// fails the control on random proteins, and for sdm12 and dayhoff6 the line reads closer to 1.
+/// fails the control on random proteins, and for sdm12 and dayhoff6 the line
+/// reads closer to 1 on E. coli.
 /// Every other alphabet kmerseek has gets the general rule. An alias resolves first.
 #[test]
 fn alphabets_that_keep_the_line() {

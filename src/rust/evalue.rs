@@ -214,10 +214,11 @@ pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
         "funcgroups8" | "aro_hyd_arg_chg_pol5" | "wwmj5" | "aro_hyd_chg_pol4" | "polarity4" => {
             KaConstants::Fitted
         }
-        // The closed form just passes (0.80, limit 0.8). The line has one reading above 1.25
-        // (1.34) and is closer to the pairs found in 110 of 132 groups.
+        // The closed form just passes (0.80, limit 0.8). Both have a reading above 1.25 on
+        // E. coli (line 1.34, closed form 1.29), and the line is closer to 1 there in 56 groups
+        // of 65; on yeast the closed form is, in 46 of 60.
         "dayhoff6" => KaConstants::Fitted,
-        // Both ways pass, and the line's E-values are closer to the pairs found.
+        // Both ways pass, and on E. coli the line's E-values are closer to the pairs found.
         "sdm12" => KaConstants::Fitted,
         _ => KaConstants::Auto,
     };
