@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import Counter
 from statistics import median
 import csv
-from evaluate import RULES
+from evaluate import RULES, bins, decide
 
 
 def read(name):
@@ -53,6 +53,40 @@ def rates(rows, title):
             )
 
 
+def wide_rises():
+    """Raise the last eight or ten bins, where a correct stop can trigger the safeguard."""
+    points = [bins(r) for r in read("stop_counts") if int(r["draw"]) and r["r"]]
+    print("\n### Rises that cover eight or ten bins\n")
+    print(
+        "All random databases. A correct stop here drops at least eight bins, so the safeguard can act on it. Each test needs eight usable bins before the rise and no gaps within it. Late means the fit kept some raised bins. Missed means it kept all of them.\n"
+    )
+    print("| Raised bins | Added | Rule | Tests | Early | Exact | Late | Missed |")
+    print("|---:|---:|---|---:|---:|---:|---:|---:|")
+    for n in (8, 10):
+        tests = [p for p in points if len(p) >= n + 8 and p[-1][0] - p[-n][0] == n - 1]
+        for percent in (10, 20, 50, 100):
+            for m in ("current", "targeted"):
+                kept = [
+                    decide(
+                        p[:-n]
+                        + [(i, round((1 + percent / 100) * c), r) for i, c, r in p[-n:]],
+                        m,
+                    )
+                    - (len(p) - n)
+                    for p in tests
+                ]
+                counts = (
+                    sum(k < 0 for k in kept),
+                    kept.count(0),
+                    sum(0 < k < n for k in kept),
+                    kept.count(n),
+                )
+                print(
+                    f"| {n} | {percent}% | {m} | {len(tests)} |",
+                    *(f"{v} |" for v in counts),
+                )
+
+
 def compare(rows, title):
     print(f"\n### {title}\n")
     print(
@@ -84,6 +118,7 @@ if __name__ == "__main__":
     rows = read("stop_results")
     rates([r for r in rows if int(r["draw"]) > 0], "All random databases")
     rates([r for r in rows if int(r["draw"]) > 20], "Fresh random databases 21 to 30")
+    wide_rises()
     changed = {
         (r["draw"], r["alphabet"])
         for r in rows

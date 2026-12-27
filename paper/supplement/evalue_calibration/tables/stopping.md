@@ -60,6 +60,29 @@ Of 230 attempts, 170 produced a fit and 160 could test for a stop.
 | 2× | later | 154 | 0 | 1 | 151 | 1 | 0 | 1 |
 | 2× | targeted | 154 | 0 | 1 | 151 | 1 | 0 | 1 |
 
+### Rises that cover eight or ten bins
+
+All random databases. A correct stop here drops at least eight bins, so the safeguard can act on it. Each test needs eight usable bins before the rise and no gaps within it. Late means the fit kept some raised bins. Missed means it kept all of them.
+
+| Raised bins | Added | Rule | Tests | Early | Exact | Late | Missed |
+|---:|---:|---|---:|---:|---:|---:|---:|
+| 8 | 10% | current | 390 | 11 | 79 | 97 | 203 |
+| 8 | 10% | targeted | 390 | 0 | 45 | 102 | 243 |
+| 8 | 20% | current | 390 | 11 | 293 | 48 | 38 |
+| 8 | 20% | targeted | 390 | 4 | 287 | 59 | 40 |
+| 8 | 50% | current | 390 | 11 | 371 | 2 | 6 |
+| 8 | 50% | targeted | 390 | 7 | 375 | 2 | 6 |
+| 8 | 100% | current | 390 | 11 | 378 | 0 | 1 |
+| 8 | 100% | targeted | 390 | 8 | 381 | 0 | 1 |
+| 10 | 10% | current | 330 | 8 | 116 | 101 | 105 |
+| 10 | 10% | targeted | 330 | 0 | 66 | 97 | 167 |
+| 10 | 20% | current | 330 | 8 | 293 | 14 | 15 |
+| 10 | 20% | targeted | 330 | 3 | 296 | 16 | 15 |
+| 10 | 50% | current | 330 | 8 | 316 | 1 | 5 |
+| 10 | 50% | targeted | 330 | 7 | 317 | 1 | 5 |
+| 10 | 100% | current | 330 | 8 | 322 | 0 | 0 |
+| 10 | 100% | targeted | 330 | 7 | 323 | 0 | 0 |
+
 ### All random searches changed by the eight-bin safeguard
 
 | Cutoff | Rule | Tests | Closer to 1 | Farther from 1 | Within 0.8–1.25 | Above 1.25 | Median absolute distance from 1 |

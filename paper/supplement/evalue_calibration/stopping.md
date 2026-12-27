@@ -8,6 +8,8 @@ The current rule stopped early in **30 of 480 testable random fits (6.25%)**. It
 
 That change reduced false stops from 30 to 17, including a drop from 13 to zero for stops that cut a full window. Simply requiring two separate significant bins avoided all false stops but missed 242 of 456 simulated 50% increases, compared with 43 for the current rule and 45 for the safeguard.
 
+Those simulated increases cover only the last three usable bins. A correct stop there drops three bins, so the safeguard can only change stops that come too early. When I raised the last eight bins by 10%, the current rule kept every raised bin in 203 of 390 fits and the safeguard in 243. With ten raised bins the counts were 105 and 167 of 330. For rises of 20% or more, the number of fits that kept every raised bin differed by at most two between the rules. The safeguard therefore misses more small, wide increases. [All rises tested](tables/stopping.md#rises-that-cover-eight-or-ten-bins).
+
 ## What changed in searches?
 
 The search counts each query and target once. The ratio is pairs found divided by the cutoff times the number of queries. A ratio of 1 means the expected number of chance pairs appeared. At E ≤ 10, 551 random queries give 5,510 expected pairs.
@@ -45,7 +47,7 @@ I tested two changes on the same score counts. Both keep the first eight bins, t
 * **Direct comparison** tests ln(C/R) against zero plus the allowance. Each query has exactly one shuffled counterpart here.
 * **Two consecutive bins** requires that direct test to pass twice at adjacent scores. It excludes both bins from the fit, starting with the first. A gap or a lone excess at the end cannot trigger it.
 
-The positive control raises counts in the last three usable bins by 50% or 100%, rounding to whole counts. It requires at least eleven usable bins and three adjacent final bins. The test isolates the stopping decision by holding the eligible bins fixed. It does not simulate a family of related proteins. A stop before the added signal is a false alarm. A stop at the first affected bin identifies the onset exactly.
+The positive control raises counts in the last three usable bins by 50% or 100%, rounding to whole counts. It requires at least eleven usable bins and three adjacent final bins. The test isolates the stopping decision by holding the eligible bins fixed. It does not simulate a family of related proteins. A stop before the added signal is a false alarm. A stop at the first affected bin identifies the onset exactly. A second control raises the last eight or ten bins by 10%, 20%, 50% or 100%, with at least eight usable bins before the rise. I added it after choosing the safeguard.
 
 After examining draws 2 through 9, I added a third option. Requiring two separate tests to pass missed small increases. **Pooling** requires both adjacent bins to exceed their own shuffled counts, then tests the combined counts with the same formula but 2.5 instead of 2. The larger multiplier is a precaution against repeated tests. This is a candidate, not a fitted optimum. The first bins of the added signal can raise a two-bin sum even when only the second bin is affected. I report how often a rule cuts one clean bin as well as how often it finds the exact onset. Draws 11–20 were set aside to check this choice.
 
