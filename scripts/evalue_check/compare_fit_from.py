@@ -5,17 +5,20 @@ usage: compare_fit_from.py KSIZE BEFORE.tsv AFTER.tsv [KSIZE BEFORE.tsv AFTER.ts
 BEFORE and AFTER are tables of at_each_score.py. A setting scored in only one of the two, such
 as one whose K could not be fitted, is printed with an empty side. The columns are those of
 choose_settings.py: readings above 1.25 of 40, distance from 1 over the eight readings of all
-queries together, the lowest and highest of those eight, and the highest of all 40.
+queries together, the lowest and highest of those eight, and the highest of all 40. For tables of
+at_each_score_yeast.py set READINGS=30: six readings are then of all queries together.
 """
 
 import csv
+import os
 import sys
 from collections import defaultdict
 
 from choose_settings import summary
 
 SIDE = ("above_limit", "distance", "lowest", "highest", "highest_in_a_length_group", "surely_above")
-READINGS = 40
+# Four query sets on E. coli. at_each_score_yeast.py has three, so 30.
+READINGS = int(os.environ.get("READINGS", 40))
 
 
 def by_setting(path):

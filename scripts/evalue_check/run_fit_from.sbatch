@@ -10,7 +10,7 @@
 #   ROOT=<evalue_check folder> BIN=<kmerseek> OUT=<new folder> ALPHABET=polarity4 KSIZE=12 \
 #       sbatch run_fit_from.sbatch
 # FIT_FROM is one-kmer unless given. FIT_FROM=none leaves the option out, for a binary
-# without it. DATABASES and RULES can be given to run fewer.
+# without it. DATABASES, RULES and MASKS (plain, masked) can be given to run fewer.
 set -euo pipefail
 : "${ROOT:?}" "${BIN:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}"
 runs=$OUT
@@ -20,10 +20,14 @@ from=" --ka-fit-from ${FIT_FROM:-one-kmer}"
 # Two-letter alphabets use up to 5000 calibration sequences, as in run_combined.sbatch.
 fit=""
 ((KSIZE < 18)) || fit=" --ka-queries 5000 --ka-reference-shuffles 5"
+masks=${MASKS:-plain masked}
 for rule in ${RULES:-region-length-scaled region-scaled region-database}; do
     common="--pr-same-from $rule --ka-constants fitted --ka-area score-length$fit$from"
-    OUT=$runs/$ALPHABET.$rule.fitted.plain INDEX_ARGS=$common SEARCH_ARGS="" \
-        bash "$SHARED/scripts/run_checks.sbatch"
+    if [[ $masks == *plain* ]]; then
+        OUT=$runs/$ALPHABET.$rule.fitted.plain INDEX_ARGS=$common SEARCH_ARGS="" \
+            bash "$SHARED/scripts/run_checks.sbatch"
+    fi
+    [[ $masks == *masked* ]] || continue
     # The index keeps its fit at give-up margin 9, so the search at 8 fits with the mask.
     OUT=$runs/$ALPHABET.$rule.fitted.masked INDEX_ARGS="$common --extend-xdrop 9" \
         SEARCH_ARGS="--extend-mismatch-penalty 2 --extend-xdrop 8 --pr-same-from $rule --ka-constants fitted --seg-mask$fit$from" \

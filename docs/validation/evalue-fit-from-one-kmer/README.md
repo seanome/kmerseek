@@ -1,19 +1,27 @@
 # Starting the E-value fit at the score of one k-mer
 
 `--ka-fit-from one-kmer` against the default, scored as [decision_rule.md](decision_rule.md)
-says. Results so far are on E. coli: polarity4 at k = 12 and the 15 alphabet and k-mer size pairs
-that run fastest. The slower ones are running. Yeast has not been checked.
+says. All results so far are on E. coli. Yeast has not been checked, and four alphabets are
+unfinished: gbmr7, cys2, hp_lehninger_hpc3 and hp_pbotc_1st_ed_hpc3 (gbmr4 also lacks k = 7).
+Their searches ran out of memory at 16 GB.
 
-## 16 alphabet and k-mer size pairs, E. coli
+## 36 alphabet and k-mer size pairs, E. coli
 
-![Distance from 1 and readings above 1.25 for each setting, default fit and one-kmer fit](figures/compare_ecoli_quick.png)
+![Distance from 1 and readings above 1.25 for each setting, default fit and one-kmer fit](figures/compare_ecoli_all.png)
 
 Each row has six settings: three lambda rules, each without and with the mask. Where the
 default fit already starts at or above the score of one k-mer, the option changes nothing.
 
-Of the 90 settings in the fast set (`compare_ecoli_quick.tsv`), 78 come out the same. By
-the decision rule 7 are better and 4 are worse, and one has no default fit to compare with:
+20 alphabets were run, at 36 pairs. Of their 216 settings, 215 are in the tables: 199 come out the
+same, 9 are better and 6 worse by the decision rule, and one has no default fit to compare
+with. The missing one is hsdm17 at k = 4 with region-database and the mask. There K cannot be fitted with
+either fit (fewer than 4 score bins held 30 regions each). polarity4 at k = 12 is reported
+separately below, and is not in the figure.
 
+The settings that change belong to four alphabets:
+
+- polarity4, k = 8: 2 better, 2 worse, 2 the same. The two worse ones have more readings above
+  1.25 (14 to 17 and 14 to 16) but a smaller distance from 1 (0.306 to 0.264 and 0.274 to 0.253).
 - polarity4, k = 9: with region-length-scaled and region-scaled, no mask, the default finds
   almost no chance pairs, as at k = 12. r_database goes from 0.221 to 0.750 and from 0.267 to
   0.785, and the distance from 1 from 3.57 to 0.36 and from 3.57 to 0.27. Readings above 1.25 go
@@ -30,6 +38,10 @@ the decision rule 7 are better and 4 are worse, and one has no default fit to co
   the mask the distance goes from 0.343 to 0.345.
 
 No alphabet here meets the decision rule's test for a new default, better in most of its settings.
+polarity4 has 18 settings with k = 12 counted: 3 better, 11 worse and 4 the same.
+
+Most readings above 1.25 stay as they were. They belong mainly to the alphabets with 4 to 20
+letters, and there, outside polarity4, gbmr4 and funcgroups8, the option changed no setting.
 
 The option does not repair every bad fit. sdm12 at k = 5 with region-database and no mask is as
 far from 1 (3.615) with either fit. Its fit already starts above one k-mer, but only 2.1 raw
@@ -63,6 +75,7 @@ Control: the test build with the default gives the same fits and hits as the bui
 used, for region-length-scaled with and without the mask.
 
 Tables: `polarity4_k12_ecoli_before.tsv` (from PR 198), `polarity4_k12_ecoli_after.tsv`,
-`compare_ecoli_polarity4_k12.tsv`, `compare_ecoli_quick.tsv`. The test build is commit 0de5b264 on
+`compare_ecoli_polarity4_k12.tsv`, `compare_ecoli_quick.tsv` (15 pairs), `compare_ecoli_long.tsv`
+(21 pairs). The test build is commit 0de5b264 on
 `claude/evalue-from-one-kmer-combined`. Scripts: `scripts/evalue_check/`, run in a folder
 that also holds PR 198's scripts of that name.
