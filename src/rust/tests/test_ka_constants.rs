@@ -429,6 +429,30 @@ fn refused_line_keeps_the_choice() -> Result<()> {
     Ok(())
 }
 
+/// A line refused at one give-up margin leaves the constants stored for another, and a default
+/// search uses those, so the log names them.
+#[test]
+fn refused_line_names_the_other_stored_constants() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("p.db");
+    index(RIBONUCLEASES, &db, "protein20", "5", &[]).assert().success();
+    let mut calibrate = kmerseek();
+    calibrate.args(["calibrate", "--target", db.to_str().unwrap(), "--extend-xdrop", "6"]);
+    calibrate
+        .args(["--ka-constants", "fitted"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("A search keeps regions as exact runs").not())
+        .stderr(predicate::str::contains(
+            "The index still holds constants for mismatch penalty 2, give-up margin 8. A search \
+             with neither --extend-mismatch-penalty nor --extend-xdrop uses those for mismatch \
+             penalty 2, give-up margin 8.",
+        ));
+    let log = search_log(&db, &[])?;
+    assert!(log.contains("Seed extension: mismatch penalty 2, give-up margin 8"), "{log}");
+    Ok(())
+}
+
 /// With fits from both sources in one index, a search at a third penalty makes the choice given
 /// last.
 #[test]

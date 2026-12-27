@@ -1194,8 +1194,9 @@ pub fn calibrate_index(
             }
         }
         None => {
-            let kept = searcher.index().ka_calibration(scoring)?;
-            eprintln!("  {}", refused_fit_message(&report, kept.is_none()));
+            let stored = searcher.index().ka_calibrations()?;
+            eprintln!("  {}", refused_fit_message(&report, scoring, &stored));
+            let kept = stored.into_iter().find(|fit| fit.scoring == scoring);
             if let Some(earlier) = kept {
                 let constants = searcher.index().ka_constants(&earlier)?;
                 eprintln!(
@@ -1214,14 +1215,31 @@ pub fn calibrate_index(
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
-/// shuffled reference queries, so only it can run out of chance regions. `none_stored`: the
-/// index has no earlier fit for this scoring either, so a search has nothing to read.
-fn refused_fit_message(report: &KaCalibrationReport, none_stored: bool) -> String {
-    let tail = if none_stored {
-        "A search keeps regions as exact runs. With --extend-mismatch-penalty it extends them \
-         and makes its own r_database and K, or takes --ka-k."
-    } else {
-        ""
+/// shuffled reference queries, so only it can run out of chance regions. It ends with what a
+/// search of the index now does, read from `stored`, the fits the index holds. When one of them
+/// is for `scoring`, the caller prints that fit instead.
+fn refused_fit_message(
+    report: &KaCalibrationReport,
+    scoring: ExtensionScoring,
+    stored: &[KaCalibration],
+) -> String {
+    let describe = |s: ExtensionScoring| {
+        format!("mismatch penalty {}, give-up margin {}", s.mismatch_penalty, s.xdrop)
+    };
+    let tail = match scoring_from_stored_fits(stored, None) {
+        _ if stored.iter().any(|fit| fit.scoring == scoring) => String::new(),
+        Some(default) => {
+            let pairs: Vec<String> = stored.iter().map(|fit| describe(fit.scoring)).collect();
+            format!(
+                "The index still holds constants for {}. A search with neither \
+                 --extend-mismatch-penalty nor --extend-xdrop uses those for {}.",
+                pairs.join("; "),
+                describe(default)
+            )
+        }
+        None => "A search keeps regions as exact runs. With --extend-mismatch-penalty it extends \
+                 them and makes its own r_database and K, or takes --ka-k."
+            .to_string(),
     };
     if report.n_reference_queries == 0 {
         return format!(
