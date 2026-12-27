@@ -4,7 +4,7 @@ The seed is one full matching k-mer. `--ka-fit-from seed` fits the line that set
 scores of at least the seed. It is not the random number that `--ka-seed` sets. Here the option is
 compared with the default, scored as [decision_rule.md](decision_rule.md) says. All results so far
 are on E. coli. Yeast has not been checked, and four alphabets are unfinished: gbmr7,
-hp_lehninger_hpc3, hp_pbotc_1st_ed_hpc3 and cys2 (gbmr4 also lacks k = 7).
+hp_lehninger_hpc3, hp_pbotc_1st_ed_hpc3 and cys2. cys2 will not be run.
 Their searches ran out of memory at 16 GB.
 
 The option was called `one-kmer` until 2026-12-27, and the searches here were run with that name.
@@ -18,20 +18,20 @@ readings above 1.25 cannot be compared between those PRs and this one.
 The searches used a test build that also has PR 192's `--ka-area score-length` and PR 196's
 `--ka-constants`, so they are not results of this branch alone.
 
-## 37 alphabet and k-mer size pairs, E. coli
+## 38 alphabet and k-mer size pairs, E. coli
 
 ![Distance from 1 and readings above 1.25 for each setting, default fit and fit from the seed](figures/compare_ecoli_all.png)
 
-Alphabets are in the order of `scripts/evalue_check/alphabet_order.py`. Each row has six settings: three lambda rules, each without and with the mask.
+Alphabets are in the order of `scripts/evalue_check/alphabet_order.py`. Each row has six settings: three lambda rules, each without and with the mask. gbmr4 at k = 7 has two, because its searches are long and only region-length-scaled was run.
 
-20 alphabets were run, at 37 pairs. Of their 222 settings, 221 are in the tables: 199 come out the
+20 alphabets were run, at 38 pairs. Of their 224 settings, 223 are in the tables: 201 come out the
 same, 9 are better and 12 worse by the decision rule, and one has no default fit to compare
 with. Of the 12 worse, 8 are polarity4 settings whose default fit finds almost no chance pairs
 (k = 9 and 12, below). The missing one is hsdm17 at k = 4 with region-database and the mask. There K cannot be fitted with
 either fit (fewer than 4 score bins held 30 regions each). polarity4 at k = 12
 is also described separately below.
 
-The option acts in two ways, and only the first is what it was made for. 22 of the 221
+The option acts in two ways, and only the first is what it was made for. 22 of the 223
 settings get another fit (`fits_ecoli.tsv`):
 
 - In 8, all polarity4 at k = 9 and 12, the default fit starts below the score of one k-mer.
@@ -55,6 +55,10 @@ The settings that change belong to four alphabets:
   x 16.0 to 20.0), so only the readings of random sequences on a random database changed. The
   other 7 of the 9 better settings have a new E. coli fit. With region-scaled and the mask the
   distance grows, from 0.153 to 0.211.
+- gbmr4, k = 7, region-length-scaled: the fit is the same with either value, because the default
+  already starts at x = 15, far above the score of one k-mer (between 5 and 5.5). Chance queries on E. coli read
+  0.85 to 1.06. Random sequences on a random database read 1.46 to 1.57, so 10 of 40 readings are
+  above 1.25 with and without the mask.
 - polarity4, k = 8: 2 better, 2 worse, 2 the same. The two worse ones have more readings above
   1.25 (14 to 17 and 14 to 16) but a smaller distance from 1 (0.306 to 0.264 and 0.274 to 0.253).
 - polarity4, k = 9: with region-length-scaled and region-scaled, no mask, the default finds
@@ -85,7 +89,7 @@ Olga set this limit on 2026-12-27, after the results above were read. It does no
 decision rule or its verdict. A setting passes with at most 2 of its 40 readings above 1.25, and
 among passing settings the smallest distance from 1 comes first.
 
-With the default 74 of 221 settings pass, and with `seed` 75. The extra one is
+With the default 74 of 223 settings pass, and with `seed` 75. The extra one is
 hp_lehninger_c_nonpolar2, k = 22, region-database without the mask, which has no default fit. No
 setting that passed stops passing, and the first setting of every pair is the same with either fit.
 
@@ -128,7 +132,7 @@ used, for region-length-scaled with and without the mask.
 
 Tables: `polarity4_k12_ecoli_before.tsv` (from PR 198), `polarity4_k12_ecoli_after.tsv`,
 `compare_ecoli_polarity4_k12.tsv`, `compare_ecoli_quick.tsv` (15 pairs), `compare_ecoli_long.tsv`
-(21 pairs), and `fits_ecoli.tsv`, the r_database and fitted scores of every search on both sides. The test build is commit 0de5b264 on
+(21 pairs), `compare_ecoli_gbmr4_k7.tsv`, and `fits_ecoli.tsv`, the r_database and fitted scores of every search on both sides. The test build is commit 0de5b264 on
 `claude/evalue-from-one-kmer-combined`. Scripts: `scripts/evalue_check/`, run in a folder
 that also holds PR 198's scripts of that name.
 
