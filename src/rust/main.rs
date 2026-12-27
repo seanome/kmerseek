@@ -1183,7 +1183,8 @@ fn main() -> IndexResult<()> {
                 }
                 if let KaSource::Index(fit, constants) | KaSource::Fitted(fit, constants) = &source
                 {
-                    eprintln!("  {}", constants.log_line(fit.ka_params()));
+                    // The line above has the numbers; this one says where they came from.
+                    eprintln!("  K and r_database: {constants}");
                     let source = constants.constants_source;
                     let mut notes = closed_form_notes(source, searcher.index(), pr_same_from);
                     notes.extend(short_fit_warning(fit, source));

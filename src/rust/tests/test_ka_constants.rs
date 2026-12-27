@@ -220,7 +220,14 @@ fn log_names_the_path() -> Result<()> {
         cmd.args(["search", "--query", TEST_CED9_FASTA, "--target", db.to_str().unwrap()]);
         cmd.args(extra).assert()
     };
-    search(&[]).success().stderr(predicate::str::contains(&line));
+    // The search log has K and r_database on the line above, so it does not repeat them.
+    search(&[])
+        .success()
+        .stderr(predicate::str::contains(format!(
+            "  Karlin-Altschul: K {:.4}, r_database 1.000",
+            fit.k
+        )))
+        .stderr(predicate::str::contains(format!("  K and r_database: {constants}\n")));
     // The choice is made when the index is calibrated, not when it is searched.
     search(&["--ka-constants", "auto"])
         .failure()
