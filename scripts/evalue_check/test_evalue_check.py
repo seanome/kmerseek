@@ -43,6 +43,12 @@ def test_query_sets_repeat(proteins):
     assert mq.query_sets(proteins) == mq.query_sets(proteins)
 
 
+def test_random_proteins_do_not_depend_on_protein_order(proteins):
+    first, second = proteins[:4], proteins[::-1]
+    assert mq.randomized(first, proteins, 1) == mq.randomized(first, second, 1)
+    assert mq.randomized(first, proteins, 1) != mq.randomized(first, proteins, 2)
+
+
 def test_three_pairs_from_four_queries():
     assert foe.found_over_expected(3, 1.0, 4) == 0.75
 

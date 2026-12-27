@@ -4,7 +4,13 @@ import math
 
 import matplotlib.pyplot as plt
 
-from plot_fit_scores_tests import PLOTTERS, plot_too_few_bins_test, ratio_baseline, usable_bins
+from plot_fit_scores_tests import (
+    PLOTTERS,
+    plot_full_bins_test,
+    plot_too_few_bins_test,
+    ratio_baseline,
+    usable_bins,
+)
 
 
 def test_usable_bins_skip_the_peak_and_small_bins():
@@ -37,8 +43,22 @@ def test_every_test_has_a_plotter():
         "fit_scores_recovers_slope_and_stops_at_homolog_excess",
         "fit_scores_with_reference_stops_where_the_ratio_rises",
         "fits_refuse_a_rising_curve",
+        "short_fit_warning_counts_full_bins",
         "survival_and_bin_counts",
     ]
+
+
+def test_full_bins_figure_draws_fitted_and_left_out_bins():
+    fit = {"score_lo": 13, "score_hi": 16, "lambda": 0.4, "ln_intercept": 9.3}
+    bins = [[12, 100], [13, 60], [14, 40], [15, 20], [16, 31]]
+    case = {"label": "fitted to 3 bins", "bins": bins, "fit": fit}
+    with plt.rc_context():
+        fig = plot_full_bins_test({"min_bin_count": 30, "cases": [case, case]})
+    drawn = {line.get_label(): line.get_xydata().tolist() for line in fig.axes[1].lines}
+    assert drawn["bins the line is fitted to"] == [[13, 60], [14, 40], [16, 31]]
+    assert drawn["bins it leaves out"] == [[12, 100], [15, 20]]
+    assert fig.axes[1].get_title() == "line from bin 13 to bin 16, fitted to 3 bins"
+    plt.close(fig)
 
 
 def test_too_few_bins_figure_draws_every_nonempty_bin():

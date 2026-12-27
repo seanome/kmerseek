@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Draw found over promised at E <= 1 for every alphabet, fitted on 1 and on 2 shared k-mers.
+"""Draw found over promised at E <= 1 for each setting, fitted on 1 and on 2 shared k-mers.
 
     python plot_min_shared_kmers.py RESULTS \
         --out docs/images/ka_min_shared_kmers_found_over_promised_ecoli_yeast
 
 RESULTS is the folder min_shared_kmers_tables.py reads. Every query is a shuffled or a random
-protein, so every pair found is chance and 1 is right. Default index settings only: seed 1, scaled 1, 200 proteins fitted.
+protein, so every pair found is chance and 1 is right. Default index settings only: seed 1,
+scaled 1, 200 proteins fitted.
 """
 
 import argparse
@@ -26,14 +27,32 @@ PANELS = (
 # calibration_defaults in src/rust/evalue.rs: these keep 1, every other alphabet gets 2.
 DEFAULT_ONE = ("wwmj5", "funcgroups8")
 COLORS = {1: "#D55E00", 2: "#0072B2"}
-SIZE_GROUPS = ((2, 3), (4, 8), (12, 20))
+SIZE_GROUPS = ((2, 3), (4, 8), (12, 18), (20, 20))
 CUTOFF = 1.0
-TITLE = "kmerseek, by how many k-mers a pair must share to count in the fit"
+# The rest of src/rust/alphabets.rs's hydrophobic class: the six alphabets agree on AFILMV.
+ALSO_HYDROPHOBIC = {
+    "hp_kyte_doolittle2": "C",
+    "hp_lehninger2": "GPWY",
+    "hp_lehninger_c_nonpolar2": "CGPWY",
+    "hp_pbotc_1st_ed2": "CPWY",
+    "hp_thomas_dill2": "CWY",
+    "hp_thomas_dill_no_c2": "WY",
+}
+TITLE = (
+    "kmerseek, by how many k-mers a pair must share to count in the fit\n"
+    "hp_ alphabets: AFILMV hydrophobic, DEHKNQRST polar in all six; "
+    "the other hydrophobic residues are in brackets"
+)
 
 
 def letters(alphabet):
     """Number of letters: the digits a moltype name ends in."""
     return int("".join(c if c.isdigit() else " " for c in alphabet).split()[-1])
+
+
+def row_label(alphabet, k):
+    others = ALSO_HYDROPHOBIC.get(alphabet)
+    return f"{alphabet} ({others}), k = {k}" if others else f"{alphabet}, k = {k}"
 
 
 def rows_of(folders):
@@ -53,7 +72,7 @@ def rows_of(folders):
 def draw(ax, rows, queries, database):
     for folder, y in rows.items():
         paths = [folder / f"pairs{n}" / f"{queries}.on.{database}.tsv" for n in COLORS]
-        if not paths[0].exists():
+        if not any(path.exists() for path in paths):
             ax.text(0.5, y, "not run", ha="center", va="center", color="#555555")
             continue
         ratios = [read(path, "all")[CUTOFF, ALL_LENGTHS][3] for path in paths]
@@ -83,9 +102,10 @@ def legend(fig):
         mark("o", "#555555", "white", "open: not the default"),
         mark("x", "#555555", "none", "no fit could be made: E-value of the exact run"),
         Line2D([], [], color="black", lw=0.8, label="right: found = promised"),
+        Line2D([], [], color="#999999", lw=0.8, label="joins the two fits of one row"),
     ]
     fig.legend(
-        handles=handles, loc="outside upper center", ncol=3, frameon=False, title=TITLE
+        handles=handles, loc="outside upper center", ncol=4, frameon=False, title=TITLE
     )
 
 
@@ -112,7 +132,7 @@ def main():
         draw(ax, rows, queries, database)
         ax.set_xlabel("pairs found / pairs promised at E ≤ 1")
         ax.set_xlim(-0.05, None)
-    axes[0].set_yticklabels(f"{a}, k = {k}" for a, k, *_ in map(setting, rows))
+    axes[0].set_yticklabels(row_label(a, k) for a, k, *_ in map(setting, rows))
     axes[0].set_ylim(max(rows.values()) + 0.7, -0.7)
     legend(fig)
     pf.save(fig, str(args.out))

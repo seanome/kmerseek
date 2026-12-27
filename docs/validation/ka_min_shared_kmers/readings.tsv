@@ -3698,7 +3698,7 @@ polarity4	12	1	1	200	random E. coli	random E. coli	1.0	pooled	551	551.0	469	0.85
 polarity4	12	1	1	200	random E. coli	random E. coli	1.0	under 150	119	119.0	88	0.7395	94	0.7899	2
 polarity4	12	1	1	200	random E. coli	random E. coli	1.0	150 to 299	199	199.0	170	0.8543	185	0.9296	2
 polarity4	12	1	1	200	random E. coli	random E. coli	1.0	300 to 499	168	168.0	148	0.881	160	0.9524	2
-polarity4	12	1	1	200	random E. coli	random E. coli	1.0	500 and more	65	65.0	63	0.9692	67	1.0308	2
+polarity4	12	1	1	200	random E. coli	random E. coli	1.0	500 and more	65	65.0	63	0.9692	67	1.0308	same
 polarity4	12	1	1	200	random E. coli	random E. coli	0.1	pooled	551	55.1	48	0.8711	48	0.8711	same
 polarity4	12	1	1	200	random E. coli	random E. coli	0.1	under 150	119	11.9	4	0.3361	4	0.3361	same
 polarity4	12	1	1	200	random E. coli	random E. coli	0.1	150 to 299	199	19.9	21	1.0553	21	1.0553	same

@@ -8,7 +8,7 @@ For each proteome NAME.fasta, writes into DIR:
   NAME.sub8.fasta            every 8th protein: records 1, 9, 17, ... in file order
   NAME.sub8.shuffled.fasta   each protein of sub8 with its residues in random order
   NAME.sub8.random.fasta     each protein of sub8 replaced by one of the same length, its
-                             residues drawn one by one from the whole proteome's frequencies
+                             residues drawn one by one from all the residues of the proteome
   NAME.sub8.reversed.fasta   each protein of sub8 back to front
   NAME.random_db.fasta       the whole proteome made random the same way, a database
 Every record keeps its source protein's header, so a search row names the source protein.
@@ -16,7 +16,6 @@ Every record keeps its source protein's header, so a search row names the source
 
 import argparse
 import random
-from collections import Counter
 from pathlib import Path
 
 import screed
@@ -43,12 +42,13 @@ def shuffled(records, seed):
 
 
 def randomized(records, proteome, seed):
-    """Same headers and lengths, residues drawn from the proteome's residue frequencies."""
-    counts = Counter("".join(s for _, s in proteome))
-    residues = sorted(counts)
-    weights = [counts[r] for r in residues]
+    """Same headers and lengths, each residue drawn from all the residues of the proteome.
+
+    Sorted first, so the draws do not depend on the order of the proteins.
+    """
+    residues = sorted("".join(s for _, s in proteome))
     rng = random.Random(seed)
-    return [(h, "".join(rng.choices(residues, weights, k=len(s)))) for h, s in records]
+    return [(h, "".join(rng.choices(residues, k=len(s)))) for h, s in records]
 
 
 def reverse(records):

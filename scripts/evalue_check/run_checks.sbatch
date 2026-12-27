@@ -25,16 +25,20 @@ read -ra index_args <<< "${INDEX_ARGS:-}"
 read -ra search_args <<< "${SEARCH_ARGS:-}"
 setting=(--alphabet "$ALPHABET" --ksize "$KSIZE")
 module load python/3.12.1 gcc/14.2.0
-export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK PYTHONPATH=$SHARED/python
 Q=$SHARED/queries
 WORK=$L_SCRATCH_JOB
 score() { python3 "$SHARED/scripts/found_over_expected.py" "$@"; }
 
+# A new run writes only one of fit.csv and no_fit, so the other could be left from an earlier run.
 for db in $DATABASES; do
-    if [[ -e $OUT/$db.settings.txt ]]; then echo "$OUT already holds $db" >&2; exit 1; fi
+    for file in "$OUT/$db".{settings.txt,fit.csv,no_fit}; do
+        if [[ -e $file ]]; then echo "$file is there already: give another OUT" >&2; exit 1; fi
+    done
 done
 mkdir -p "$OUT"
 sha256=$(sha256sum < "$BIN")
+scripts=$(cat "$SHARED/scripts/commit" 2> /dev/null || echo unknown)
 
 # search QUERIES DB [extra options of found_over_expected.py]
 search() {
@@ -56,7 +60,8 @@ search() {
 own=(--own-species "$Q/ecoli.fasta" --source-queries "$Q/ecoli.sub8.fasta")
 for db in $DATABASES; do
     printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX_ARGS:-}" \
-        "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASE=$db" "sha256=$sha256" > "$OUT/$db.settings.txt"
+        "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASE=$db" "sha256=$sha256" "scripts=$scripts" \
+        > "$OUT/$db.settings.txt"
     "$BIN" index --input "$Q/$db.fasta" --output "$WORK/$db.db" "${setting[@]}" \
         --ka-survival-out "$OUT/$db.fit.csv" ${index_args[@]+"${index_args[@]}"} 2> "$OUT/$db.index.log"
     if [[ ! -s $OUT/$db.fit.csv ]]; then

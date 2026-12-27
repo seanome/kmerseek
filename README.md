@@ -171,8 +171,8 @@ A search extends by default. `kmerseek index` stores a Karlin-Altschul fit (belo
 penalty 2 and give-up margin 8, and a search without `--extend-mismatch-penalty` uses the
 penalty and give-up margin of that fit, also when it counts Pr(same) by another
 `--pr-same-from` than the fit was made with (only the fit's K then goes unused).
-`--extend-mismatch-penalty 0` keeps regions exact, and so does an index built with
-`--ka-queries 0`, which holds no fit.
+`--extend-mismatch-penalty 0` keeps regions exact, and so does an index that holds no fit: one
+built with `--ka-queries 0`, or one whose log says that no line could be fitted.
 
 Both walks on the BH1 seed of CED9 against BCL2 (`hp`, k=12, penalty 2, give-up margin
 8). A side keeps residues only up to its best running score. To the left the first two
@@ -235,8 +235,8 @@ against S below the related pairs. It counts only pairs sharing enough k-mers to
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`
-in that fit's `--ka-survival-out` CSV, and with `--min-shared-kmers` equal to that index's
-`--ka-min-shared-kmers`, since K depends on both). To search one index at several
+and `--min-shared-kmers` in the `pr_same_from` and `min_shared_kmers` columns of that fit's
+`--ka-survival-out` CSV, since K depends on both). To search one index at several
 penalties without fitting on every search, store a fit for each with `kmerseek calibrate
 --target proteome.db --extend-mismatch-penalty 1.5 --extend-xdrop 6`. It takes the same
 fit options as `kmerseek index` and opens the index read-write, so run it while no search
@@ -356,7 +356,8 @@ Use `region_evalue`. It is `region_ka_evalue` when the region has one, otherwise
 
 Three of CED9's regions against the 300 human proteins in
 `tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz`,
-`hp_lehninger2` k=19, with `--pr-same-from region` on the index and both searches, searched
+`hp_lehninger2` k=19, with `--pr-same-from region` on the index and both searches and
+`--ka-min-shared-kmers 1` on the index, searched
 once with `--extend-mismatch-penalty 0` (exact) and once with `--extend-mismatch-penalty 2`
 (query positions as in the CSV, counted from 0):
 

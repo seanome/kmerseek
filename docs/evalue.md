@@ -25,8 +25,8 @@ the hydrophobic/polar class of aligned residues agrees far above chance per posi
 (the copy rate, Cohen's κ, is 0.46 at 20-30% identity, twice the 20-letter alphabet's),
 but the longest exact HP run between such pairs averages 12 residues, so almost none of them
 share an exact 23-mer, the seed length of the exact arm (2024-kmerseek-analysis notebook
-230). Every benchmark and every fitted constant below is at k = 12: the longest seed that
-about half of the true pairs at 20-30% identity still share.
+230). The SCOPe40, Swiss-Prot and UniRef50 benchmarks and constants below are at k = 12: the
+longest seed that about half of the true pairs at 20-30% identity still share.
 
 ## The score of a region
 
@@ -105,19 +105,22 @@ with the index's `--pr-same-from` value, since every region's Pr(same) depends o
 search with the same pair and the same `--pr-same-from` reads them back; a search with
 another pair fits its own on `--ka-queries` database sequences first. A search with
 another `--pr-same-from` still extends at the stored C and X but does not use the stored
-K: it fits its own, or takes `--ka-k`. When there is no fit and no `--ka-k`, the search
-still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` empty and
-reports `region_run_evalue` × (1 − u) / ln(1 / u) as `region_evalue`; the
-search log says why there is no fit.
+K: it fits its own, or takes `--ka-k`. When the index stores no fit, a default search keeps
+every region an exact run and makes no fit; one given `--extend-mismatch-penalty` or
+`--extend-xdrop` extends them and makes its own fit, or takes `--ka-k`. Without a K,
+`region_ka_bits` and `region_ka_evalue` are empty and `region_evalue` is
+`region_run_evalue` × (1 − u) / ln(1 / u); the search log says why.
 
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a
 whole fit given by hand, such as the one another index stored: copy `k` and `r_database`
 from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for the
-mismatch penalty C, give-up margin X and `--pr-same-from` value it was made with, which
-the CSV's `mismatch_penalty`, `xdrop` and `pr_same_from` columns give, so search with the
-same `--extend-mismatch-penalty`, `--extend-xdrop` and `--pr-same-from`, and with
-`--min-shared-kmers` at the number that index was fitted with, which its log prints; nothing
-checks this. If two indexes
+mismatch penalty C, give-up margin X, `--pr-same-from` value and number of shared k-mers it
+was made with, which the CSV's `mismatch_penalty`, `xdrop`, `pr_same_from` and
+`min_shared_kmers` columns give. A CSV without the last column is from kmerseek 0.6.1 or
+earlier, which counted pairs sharing 1. Search with the same `--extend-mismatch-penalty`,
+`--extend-xdrop`, `--pr-same-from` and `--min-shared-kmers`; nothing checks this. The fits of
+`wwmj5` and `funcgroups8` are the exception: they count pairs sharing 1 and were measured with
+searches that need 2. If two indexes
 have the same class composition and length distribution, then searched with one fit they
 differ only in their size n, and their E-values differ by the factor n₁ / n₂ for the same
 score. If their compositions differ, the closed-form λ differs per pair and the ratio is
@@ -152,92 +155,6 @@ How the fit works:
    that difference is flat. Counts have noise of about the square root of the count. The
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
-
-### Which pairs the fit counts: `--ka-min-shared-kmers`
-
-A search reports a pair of proteins only if they share at least `--min-shared-kmers` k-mers,
-2 by default. K says how many chance regions to expect, so the fit has to count the same
-pairs. Up to kmerseek 0.6.1 it counted every pair sharing 1 k-mer.
-
-![A pair of ribonucleases sharing one 19-mer, which the fit drops, and a pair sharing two, which it counts](images/ka_min_shared_kmers_which_pairs_ribonucleases_hp_lehninger2_k19.png)
-
-To choose the number, every alphabet's index was fitted both ways and searched with shuffled
-and random proteins, whose hits are all chance. A search promises E chance pairs per query at
-E-value E. Dividing the pairs found by the pairs promised says how right it is: 1 is right,
-below 1 the E-values are too high, above 1 too low. The k-mer sizes are those from which
-UniRef50 no longer holds every possible k-mer, for example 6 for `protein20`. The two-letter
-hydrophobic-polar alphabets were also run at 19, the same point for the human proteome, because
-E. coli's proteins give too few chance regions at 26 to 29.
-
-![Pairs found divided by pairs promised at E ≤ 1 for every alphabet, with the fit counting pairs sharing 1 or 2 k-mers](images/ka_min_shared_kmers_found_over_promised_ecoli_yeast.png)
-
-The choice was made on E. coli's proteins:
-
-- **2 for every alphabet but two.** The gain is largest for the hydrophobic-polar alphabets.
-  `hp_lehninger2` at k = 19 goes from 0.75 to 0.92 of the promise at E ≤ 1, and from 0.52 to
-  0.75 and 0.69 to 0.79 for two other draws of the 200 fitted proteins. For most alphabets of
-  4 letters or more the two fits differ by 0.05 or less.
-- **1 for `wwmj5` and `funcgroups8`.** Fitted on 2, `wwmj5` finds almost none of the promise
-  (0.65 against 0.00) and was lower for all three draws of the fitted proteins. `funcgroups8`
-  drops from 0.60 to 0.10 and was lower for two draws of three.
-- **`protein20`, `uniprot18` and `massspec18` at k = 6, and `hp_kyte_doolittle2` at k = 26, get
-  closer to 1 for another reason.** Too few pairs share 2 k-mers for a line, so no fit is
-  stored, and a default search reports exact runs with their own E-value, which is closer to
-  right than the bad fit on 1 (`protein20`: 0.86 against 0.01). Such a search does not extend
-  regions past mismatches, so it can miss relatives that an extended search finds.
-- `gbmr7`, `hp_lehninger_hpc3` and `hp_pbotc_1st_ed_hpc3` get the same K and r_database on E.
-  coli with either number, because nearly every pair shares 2 k-mers.
-- `cys2` at k = 12 was not measured: its fit on E. coli did not finish within 30 minutes on 8
-  cores.
-
-Yeast was looked at once, afterwards, and did not change the choice. It agrees for the
-hydrophobic-polar alphabets at k = 19. It disagrees for `massspec18` (0.31 on 1, 0.00 on
-2), `hp_kyte_doolittle2` at k = 26 (0.34, 0.00), `sdm12` (0.28, 0.22), `hsdm17` (0.10, 0.06),
-`mmseqs12` (0.04, 0.02) and, the other way round, `wwmj5` (0.29, 0.34). For alphabets of 12
-letters or more, the fit on yeast is far from right with either number. Read their
-E-values as a ranking.
-
-At a short k `protein20` prefers 1: at k = 5, random proteins on random proteins found 0.44 of
-the promise at E ≤ 1 with 1 and 0.12 with 2, and shuffled E. coli on yeast 0.14 and 0.00. Pass
-`--ka-min-shared-kmers 1` to `kmerseek index` there.
-
-These numbers are for `--scaled 1`, which keeps every k-mer. With `--scaled 10` only a tenth of
-the k-mers are kept, and it is the kept ones that count. Fewer pairs then share 2, so
-the number matters more: `hp_lehninger2` at k = 19 goes from 0.23 to 0.49 at E ≤ 1 and from
-0.19 to 0.63 at E ≤ 10. At E ≤ 0.1, 4 of 5 searches move away from 1, on 2 to 16 pairs each.
-Only this one alphabet and k was run with `--scaled 10`.
-
-When no line can be fitted, the index stores no fit and its log says so. A lower
-`--ka-min-shared-kmers`, or a larger `--ka-queries`, then counts more regions. A default
-search of such an index keeps exact runs. One given `--extend-mismatch-penalty` tries to make its
-own fit.
-
-Counting by query length too, 80 of 3,915 readings at the defaults are above 1.25, and 22 of them
-only since the default is 2. Most of those 22 are hydrophobic-polar alphabets at E ≤ 0.1. The
-clearest is `hp_pbotc_1st_ed2` at k = 23 with reversed yeast queries, which goes from 0.87 to 1.45
-(66 to 110 pairs).
-
-Every reading, by query length too, is in
-[`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md).
-
-`kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
-the stored number unless it is given another. A search that makes its own fit uses its
-`--min-shared-kmers`, or the alphabet's default when that flag is left out. When a search uses
-a stored fit made with another number, its log says which way the E-values are likely off and
-gives both ways out: search with the index's number, or run the `kmerseek calibrate` command it
-prints. The directions hold where a line fits the counts well, as for the hydrophobic-polar
-alphabets:
-
-| the search needs | the fit counted pairs sharing | E-values are |
-|---|---|---|
-| fewer k-mers | more | too low: chance hits look better than they are |
-| the same number | the same number | as fitted |
-| more k-mers | fewer | too high |
-
-An index made by kmerseek 0.6.1 or earlier stores no number and reads as 1. Do not run
-0.6.1's `kmerseek calibrate` on a newer index: it replaces the fit with one made on pairs
-sharing 1 k-mer and leaves the stored number as it was, so no search can tell. The curves and
-constants on the rest of this page were fitted on pairs sharing 1 k-mer.
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
@@ -288,6 +205,153 @@ What the numbers mean for a hit, for a 200-residue query:
 |---|---|---|---|
 | SCOPe40 (n = 2.8 M) | 7.8 | 0.068 | 6.0e-4 |
 | Swiss-Prot, full (n = 209 M, 60,000-sample fit) | 1.7e3 | 25 | 0.36 |
+
+### Which pairs the fit counts: `--ka-min-shared-kmers`
+
+A search reports a pair of proteins only if they share at least `--min-shared-kmers` k-mers,
+2 by default. K says how many chance regions to expect, so the fit has to count the same
+pairs. `kmerseek index` counts pairs sharing at least 2 k-mers, or 1 for `wwmj5` and
+`funcgroups8`. Up to kmerseek 0.6.1 it counted every pair sharing 1. If the index will be
+searched with another `--min-shared-kmers`, give `kmerseek index` that number as
+`--ka-min-shared-kmers`.
+
+![A pair of ribonucleases sharing one 19-mer, which the fit does not count, and a pair sharing two, which it counts](images/ka_min_shared_kmers_which_pairs_ribonucleases_hp_lehninger2_k19.png)
+
+For example, 200 of 290 human proteins, searched against all 290 with `hp_lehninger2` at
+k = 19, find 14,251 regions in pairs sharing at least 1 k-mer and 11,404 in pairs sharing at
+least 2. The line through the smaller counts is lower and falls a little less steeply, so K goes
+from 0.0024 to 0.0015 and r_database from 0.882 to 0.854.
+
+![Regions in each score bin for 290 human proteins, with the line fitted on pairs sharing at least 1 and at least 2 k-mers](images/ka_min_shared_kmers_fit_290_human_hp_lehninger2_k19.png)
+
+#### How the default was chosen
+
+20 of the 24 alphabets were fitted both ways and searched with shuffled and random proteins,
+whose hits are all chance. A search promises E chance pairs per query at E-value E. Dividing
+the pairs found by the pairs promised says how right it is: 1 is right, below 1 the E-values are
+too high, above 1 too low. The k-mer sizes are those from which UniRef50 no longer holds every
+possible k-mer, for example 6 for `protein20`. The two-letter hydrophobic-polar alphabets were
+also run at 19, the same point for the human proteome, because E. coli's proteins give too few
+chance regions at 26 to 29.
+
+![Pairs found divided by pairs promised at E ≤ 1 for 20 alphabets, with the fit counting pairs sharing 1 or 2 k-mers](images/ka_min_shared_kmers_found_over_promised_ecoli_yeast.png)
+
+The choice was made on E. coli's proteins:
+
+- **2 for every alphabet but two.** The gain is largest for the hydrophobic-polar alphabets:
+  `hp_lehninger2` at k = 19 goes from 0.75 to 0.92 of the promise at E ≤ 1. For most alphabets
+  of 4 letters or more the two fits differ by 0.05 or less.
+- **1 for `wwmj5` and `funcgroups8`.** A fit on 2 found less for most draws of the 200 fitted
+  proteins: all three for `wwmj5`, two of three for `funcgroups8`. The case for `funcgroups8` is
+  weak. For the third draw a fit on 1 finds nothing at E ≤ 1, as the next table shows.
+- **`protein20`, `uniprot18` and `massspec18` at k = 6, and `hp_kyte_doolittle2` at k = 26, get
+  closer to 1 for another reason.** Too few pairs share 2 k-mers for a line, so no fit is
+  stored, and a default search reports exact runs with their own E-value, which is closer to
+  right than the bad fit on 1 (`protein20`: 0.86 against 0.01). Such a search does not extend
+  regions past mismatches, so it can miss relatives that an extended search finds.
+- `gbmr7`, `hp_lehninger_hpc3` and `hp_pbotc_1st_ed_hpc3` get the same K and r_database on E.
+  coli with either number, because nearly every pair shares 2 k-mers.
+- `cys2` at k = 12 was not measured: its fit on E. coli did not finish within 90 minutes on 8
+  cores.
+
+Only five alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
+pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
+
+| alphabet | k | fit on 1: three draws | fit on 2: three draws | default |
+|---|---|---|---|---|
+| `wwmj5` | 11 | 0.65, 0.55, 0.70 | 0.00, 0.00, 0.51 | 1 |
+| `funcgroups8` | 8 | 0.60, 0.19, 0.00 | 0.10, 0.09, 0.09 | 1 |
+| `hp_lehninger2` | 19 | 0.75, 0.69, 0.52 | 0.92, 0.79, 0.75 | 2 |
+| `wass14` | 6 | 0.61, 0.61, 0.53 | 0.65, 0.64, 0.54 | 2 |
+| `dayhoff6` | 8 | 0.64, 0.54, 0.68 | 0.66, 0.54, 0.67 | 2 |
+
+#### Where the default does worse
+
+Yeast was run once, after the choice. These are all the cases, on either species, where the
+default is further from 1 than the other number by more than 0.05. The other number is 1, or 2
+for `wwmj5`:
+
+| alphabet, k | shuffled or random proteins on | E ≤ 1: other number | default | E ≤ 10: other number | default |
+|---|---|---|---|---|---|
+| `wass14`, 6 | random E. coli | 0.03 | 0.00 | 0.87 | 0.00 |
+| `hp_kyte_doolittle2`, 26 | yeast | 0.34 | 0.00 | 0.38 | 0.01 |
+| `massspec18`, 6 | yeast | 0.31 | 0.00 | 0.42 | 0.15 |
+| `protein20`, 5 | yeast | 0.14 | 0.00 | 0.46 | 0.07 |
+| `protein20`, 5 | random E. coli | 0.44 | 0.12 | 1.07 | 1.02 |
+| `uniprot18`, 6 | random yeast | 0.40 | 0.06 | 0.51 | 0.49 |
+| `sdm12`, 6 | yeast | 0.28 | 0.22 | 0.42 | 0.33 |
+| `wwmj5`, 11 | random yeast | 0.92 | 0.81 | 0.79 | 0.75 |
+| `wwmj5`, 11 | random E. coli | 0.89 | 0.90 | 0.74 | 0.62 |
+| `wwmj5`, 11 | yeast | 0.34 | 0.29 | 0.58 | 0.50 |
+| `polarity4`, 12 | random yeast | 1.00 | 1.11 | 0.91 | 0.99 |
+
+- The first row depends on which 200 proteins were fitted. Two other draws give `wass14` an
+  r_database of 0.93 and 1.00 with either number, and find 1.41 to 1.47 of the promise at
+  E ≤ 10, which is too many.
+- `protein20` at k = 5, shorter than anyone should search with, gives no clear answer. On random
+  yeast the default is the better one (0.21 against 0.02), and on E. coli both find 0.18.
+- With real proteins, the default finds more pairs of proteins annotated alike at E ≤ 10 for 26
+  of 32 settings on E. coli and fewer for 1. On yeast it finds more for 15 of 23 and fewer for 6.
+  Three of those 6 lose more than a fifth: `hp_kyte_doolittle2` at k = 26 (80 to 22 pairs),
+  `protein20` at k = 5 (310 to 174) and `massspec18` (308 to 239).
+- Counting by query length too, 80 of 3,915 readings at the defaults are above 1.25, and 22 of
+  them only since the default is 2. Most of those 22 are hydrophobic-polar alphabets at
+  E ≤ 0.1. The clearest is `hp_pbotc_1st_ed2` at k = 23 with reversed yeast queries, which goes
+  from 0.87 to 1.45 (66 to 110 pairs).
+
+These numbers are for `--scaled 1`, which keeps every k-mer. With `--scaled 10` only a tenth of
+the k-mers are kept, and it is the kept ones that count. Fewer pairs then share 2, so
+the number matters more: `hp_lehninger2` at k = 19 goes from 0.23 to 0.49 at E ≤ 1 and from
+0.19 to 0.63 at E ≤ 10. At E ≤ 0.1, 4 of 5 searches move away from 1, on 2 to 16 pairs each.
+Only this one alphabet and k was run with `--scaled 10`.
+
+Every reading, by query length too, is in
+[`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md).
+
+#### Fits that are far off, and searches without a fit
+
+At the defaults some E-values are far too high. At E ≤ 1 less than a quarter of the promise is
+found on yeast by the alphabets of 12 letters or more, by `polarity4` at k = 12 and by
+`hp_kyte_doolittle2` at k = 26. On E. coli that is so for `polarity4` (0.01) and `protein20` at
+k = 5 (0.18). At k = 29 it is also so for `hp_pbotc_1st_ed2` (0.13) and
+`hp_lehninger_c_nonpolar2` (0.23), which get no fit there, and for `hp_lehninger2` (0.22), which
+gets one only with `--ka-queries 5000`. Read those E-values as a ranking. `--max-evalue` then
+drops related proteins too.
+
+`kmerseek index`, `calibrate` and `search` warn when a fit's r_database is under 0.5. Of the 25
+such fits measured, none found more than 0.34 of the promise at E ≤ 1 with shuffled or random
+proteins. A fit can be as far off without a warning: on yeast `mmseqs12`, `hsdm17` and `wass14`
+have an r_database of 0.61 to 0.66 and find 0.02 to 0.06. To check a fit, search again on exact runs
+with `--extend-mismatch-penalty 0`, which uses none.
+
+When no line can be fitted, the index stores no fit and its log says so. Leave it so at the
+default: a search then keeps exact runs, which need no fit. On E. coli they were closer to right
+than a fit on 1 for all four alphabets named above. To extend regions all the same, fit more
+sequences with a larger `--ka-queries`. A search given `--extend-mismatch-penalty` tries to make
+its own fit.
+
+#### When the search and the fit use different numbers
+
+`kmerseek index` stores the number with the fit and prints it; `kmerseek calibrate` keeps
+the stored number unless it is given another. A search that makes its own fit counts pairs
+sharing its own `--min-shared-kmers`, 2 by default, or 1 for `wwmj5` and `funcgroups8`. When a
+search uses a stored fit made with another number, its log says which way the E-values are likely
+off and what to do: search with the index's number, replace the fit with the `kmerseek calibrate`
+command it prints, or, for those two alphabets, keep a fit on 1. The command repeats the settings
+of the stored fit, except `--ka-reference-shuffles`, which the index does not store: add it if you
+used it. The directions hold where a line fits the counts well, as for the hydrophobic-polar
+alphabets:
+
+| the search needs | the fit counted pairs sharing | E-values are |
+|---|---|---|
+| fewer k-mers | more | too low: chance hits look better than they are |
+| the same number | the same number | as fitted |
+| more k-mers | fewer | too high |
+
+An index made by kmerseek 0.6.1 or earlier stores no number and reads as 1. So does a fit that
+0.6.1's `kmerseek calibrate` made on a newer index: the number is stored with the K and
+r_database it belongs to and is not used for any other. The other curves and constants on this
+page were fitted on pairs sharing 1 k-mer.
 
 ## What the calibration queries are: `--ka-null`
 

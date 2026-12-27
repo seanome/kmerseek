@@ -16,9 +16,9 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    calibration_defaults, fit_bins, fit_bins_with_reference, make_decoy, run_evalue,
+    run_evalue_midp, run_evalue_step, DecoyNull, EvalueSource, KaCalibration, ScoreBins,
+    SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -68,7 +68,10 @@ pub struct SearchFilters {
 
 impl Default for SearchFilters {
     /// Accepts every result `compare()` produces. `max_evalue` is `f64::INFINITY`, which
-    /// also keeps a pair whose regions have no E-value.
+    /// also keeps a pair whose regions have no E-value. `min_shared_kmers` is 0, which keeps
+    /// pairs sharing 1 k-mer, while `kmerseek index` fits K on pairs sharing 2. A caller that
+    /// uses the index's fit should set it to that fit's number
+    /// (`ProteomeIndex::ka_min_shared_kmers`), or its E-values are too low.
     fn default() -> Self {
         Self {
             threshold: 0.0,
@@ -81,9 +84,9 @@ impl Default for SearchFilters {
 }
 
 /// Fewest k-mers a query and a target must share for `kmerseek search` to report the pair,
-/// unless `--min-shared-kmers` sets another. The Karlin-Altschul fit stored by `kmerseek index`
-/// counts the regions of the same pairs unless `evalue::calibration_defaults` says otherwise
-/// for an alphabet. A fit made during a search always uses that search's number.
+/// unless `--min-shared-kmers` sets another. A Karlin-Altschul fit counts the regions of the
+/// same pairs, whether `kmerseek index` or a search makes it, except for the alphabets that
+/// `evalue::calibration_defaults` fits on fewer.
 pub const DEFAULT_MIN_SHARED_KMERS: usize = 2;
 
 /// Score subtracted per encoded position where query and target disagree, unless
@@ -1866,6 +1869,9 @@ impl ProteinSearcher {
     /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
     /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
     /// printed.
+    ///
+    /// Does not check that the search's filters keep the pairs a stored fit counted. `kmerseek
+    /// search` asks `evalue::fit_mismatch_message` and prints what it says.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -1914,8 +1920,14 @@ impl ProteinSearcher {
             .into()),
             None => {
                 let needed = settings.min_shared_kmers;
-                let hint =
-                    if needed > 1 { "; a lower --min-shared-kmers counts more pairs" } else { "" };
+                // At the default, exact runs, which need no fit, were closer to right than a fit on
+                // fewer k-mers (`docs/evalue.md`).
+                let default = calibration_defaults(self.index.moltype()).min_shared_kmers;
+                let hint = if needed > default {
+                    "; a lower --min-shared-kmers counts more pairs"
+                } else {
+                    ""
+                };
                 let reason = format!(
                     "mismatch penalty {mismatch_penalty}, give-up margin {xdrop}: {} \
                      calibration queries gave {} regions in pairs sharing at least {}, but fewer \
@@ -8145,9 +8157,11 @@ mod ka_calibration_tests {
     }
 
     /// A fit on pairs sharing 2 k-mers counts exactly the regions a fit on pairs sharing 1
-    /// counts, less those of the pairs that share a single k-mer. Two such pairs are drawn in
-    /// `docs/images/ka_min_shared_kmers_which_pairs_ribonucleases_hp_lehninger2_k19.png`. The queries are real proteins, 125 Swiss-Prot
-    /// entries annotated as ribonucleases, which come from many unrelated families.
+    /// counts, less those of the pairs that share a single k-mer. One pair of each kind is
+    /// drawn in
+    /// `docs/images/ka_min_shared_kmers_which_pairs_ribonucleases_hp_lehninger2_k19.png`. The
+    /// queries are real proteins, 125 Swiss-Prot entries annotated as ribonucleases, which come
+    /// from many unrelated families.
     #[test]
     fn fit_on_two_shared_kmers_drops_pairs_sharing_one() -> Result<()> {
         let dir = TempDir::new()?;

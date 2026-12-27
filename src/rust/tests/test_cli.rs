@@ -1701,7 +1701,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
              slope 0.694 over the same bins",
         ))
         .stderr(predicate::str::contains(
-            "WARNING: the fit has only 6 bins (x 6.0..9.0) below the relatives at x none.",
+            "WARNING: the fit has only 6 bins (x 6.0..9.0): a bin needs 30 regions and as many \
+             shuffled ones.",
         ))
         .stderr(predicate::str::contains(format!(
             "Survival curve written to {}",

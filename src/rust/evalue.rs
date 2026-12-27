@@ -36,7 +36,8 @@
 //! integer step, the record of a fit (`KaCalibration`), and the code that makes decoys.
 //! `ProteinSearcher::calibrate_ka` produces the scores and the record.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
@@ -59,21 +60,36 @@ pub struct CalibrationDefaults {
 /// (`ProteomeIndex::moltype`).
 ///
 /// `min_shared_kmers` is 2, the number a default search needs, except where that made E-values
-/// worse. Each alphabet was fitted on E. coli's proteins with 1 and with 2, at the k from which
-/// UniRef50 no longer holds every possible k-mer, then searched with shuffled and random
-/// proteins. The pairs found were divided by the pairs the E-values promise, where 1 is right
-/// (`scripts/evalue_check`). At E <= 1, shuffled E. coli proteins gave, with 1 and then 2:
-/// - wwmj5 (k = 11): 0.65 and 0.00, and lower with 2 for two more draws of the 200 fitted
-///   proteins.
-/// - funcgroups8 (k = 8): 0.60 and 0.10, lower with 2 for one more draw and higher for another.
+/// worse. 20 of the 24 alphabets were fitted on E. coli's proteins with 1 and with 2, at the k
+/// from which UniRef50 no longer holds every possible k-mer, then searched with shuffled and
+/// random proteins. The pairs found were divided by the pairs the E-values promise, where 1 is
+/// right (`scripts/evalue_check`). Two alphabets do better with 1 at E <= 1 with shuffled E. coli
+/// proteins, on three draws of the 200 fitted proteins:
+/// - wwmj5 (k = 11): 0.65, 0.55 and 0.70 with 1, and 0.00, 0.00 and 0.51 with 2.
+/// - funcgroups8 (k = 8): 0.60, 0.19 and 0.00 with 1, and 0.10, 0.09 and 0.09 with 2. The third
+///   fit on 1 has an r_database of 0.44, which `low_r_database_warning` reports.
 ///
-/// Every alphabet and k: `docs/validation/ka_min_shared_kmers`.
+/// The other four were not searched. gbmr7, hp_lehninger_hpc3 and hp_pbotc_1st_ed_hpc3 get the
+/// same fit on E. coli with either number. For cys2 nothing was measured.
+///
+/// Every alphabet and k searched: `docs/validation/ka_min_shared_kmers`.
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let min_shared_kmers = match alphabet {
         "wwmj5" | "funcgroups8" => 1,
         _ => DEFAULT_MIN_SHARED_KMERS,
     };
     CalibrationDefaults { min_shared_kmers }
+}
+
+/// How many k-mers a pair must share to count in a fit made for a search that needs pairs to
+/// share `search`: the same number, so that the fit counts the pairs the search reports. The
+/// alphabets that `calibration_defaults` fits on 1 keep 1, because a fit on 2 made their
+/// E-values worse. 0 means 1, since a pair with no shared k-mer is never compared.
+pub fn fit_min_shared_kmers(alphabet: &str, search: usize) -> usize {
+    match calibration_defaults(alphabet).min_shared_kmers {
+        DEFAULT_MIN_SHARED_KMERS => search.max(1),
+        fewer => fewer,
+    }
 }
 
 /// "1 k-mer", "2 k-mers".
@@ -92,8 +108,8 @@ fn fitted_min_shared_kmers(index: &ProteomeIndex) -> IndexResult<Vec<(ExtensionS
 /// How many k-mers a pair must share to count when `kmerseek calibrate` is given no
 /// --ka-min-shared-kmers: the number stored for `scoring`. A fit for `scoring` with none
 /// stored is an older kmerseek's, and gets the alphabet's default. A scoring never fitted gets
-/// the number all the index's fits were made with, or the alphabet's default when they differ
-/// or there are none.
+/// the number all the index's fits were made with, or the alphabet's default when they differ,
+/// when there are none, or when an older kmerseek made them all.
 pub fn stored_or_default_min_shared_kmers(
     index: &ProteomeIndex,
     scoring: ExtensionScoring,
@@ -115,49 +131,108 @@ pub fn stored_or_default_min_shared_kmers(
     }
 }
 
-/// What `kmerseek search` prints when it needs pairs to share `search` k-mers and the index's
-/// fit for `scoring` counted pairs sharing another number. None when they agree. A `search` of
-/// 0 reports the same pairs as 1, since a pair with no shared k-mer is never compared.
+/// `path` as one word of a shell command: in single quotes if it holds a character that could
+/// end the word or mean something else to the shell.
+fn shell_word(path: &Path) -> String {
+    let path = path.display().to_string();
+    if path.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+=:@%,".contains(c)) {
+        path
+    } else {
+        format!("'{}'", path.replace('\'', r"'\''"))
+    }
+}
+
+/// The command that makes `fit` again, on pairs sharing `min_shared_kmers` k-mers. The index
+/// does not store how often each reference query was shuffled, so a fit made with more than one
+/// `--ka-reference-shuffles` needs that flag added.
+fn refit_command(index: &Path, fit: &KaCalibration, min_shared_kmers: usize) -> String {
+    let ExtensionScoring { mismatch_penalty, xdrop } = fit.scoring;
+    let reference = fit.reference.map_or(String::new(), |r| format!(" --ka-reference {r}"));
+    format!(
+        "`kmerseek calibrate --target {} --ka-min-shared-kmers {min_shared_kmers} \
+         --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop} --ka-queries {} \
+         --ka-seed {} --ka-null {}{reference}`",
+        shell_word(index),
+        fit.n_queries,
+        fit.seed,
+        fit.null,
+    )
+}
+
+/// What `kmerseek search` prints when it needs pairs to share `search` k-mers and `fit`, the
+/// index's fit that it uses, counted pairs sharing another number. None when they agree. A
+/// `search` of 0 reports the same pairs as 1, since a pair with no shared k-mer is never
+/// compared.
 pub fn fit_mismatch_message(
     index: &ProteomeIndex,
-    scoring: ExtensionScoring,
+    fit: &KaCalibration,
     search: usize,
 ) -> IndexResult<Option<String>> {
-    let search = search.max(1);
-    let stored = index.ka_min_shared_kmers()?.into_iter().find(|(s, _)| *s == scoring);
-    let fit = stored.map_or(1, |(_, number)| number);
-    if search == fit {
+    let stored = index.ka_min_shared_kmers()?.into_iter().find(|(s, _)| *s == fit.scoring);
+    let fitted = stored.map_or(1, |(_, number)| number);
+    if search.max(1) == fitted {
         return Ok(None);
     }
     let alphabet = index.moltype();
-    let default = calibration_defaults(alphabet).min_shared_kmers;
-    if search == DEFAULT_MIN_SHARED_KMERS && fit == default {
-        return Ok(Some(format!(
-            "Note: this index was fitted on pairs sharing {}, the default for {alphabet}; the \
-             search needs {search}. Keep it: fitting {alphabet} on {search} made E-values less \
-             accurate on E. coli.",
-            n_kmers(fit)
-        )));
+    let command = refit_command(index.path(), fit, fit_min_shared_kmers(alphabet, search));
+    if calibration_defaults(alphabet).min_shared_kmers == 1 {
+        return Ok(Some(mismatch_when_best_on_one(alphabet, fitted, search, &command)));
     }
-    let ExtensionScoring { mismatch_penalty, xdrop } = scoring;
-    let command = format!(
-        "`kmerseek calibrate --target {} --ka-min-shared-kmers {search} \
-         --extend-mismatch-penalty {mismatch_penalty} --extend-xdrop {xdrop}`",
-        index.path().display()
-    );
     if stored.is_none() && search == DEFAULT_MIN_SHARED_KMERS {
         return Ok(Some(format!(
             "Note: this index was fitted on pairs sharing 1 k-mer, the search needs {search}; \
-             E-values are likely too high. Rebuild it or run {command}."
+             E-values are likely too high. Rebuild it, or replace the fit with {command}."
         )));
     }
-    let direction = if search < fit { "low" } else { "high" };
     Ok(Some(format!(
         "WARNING: this index was fitted on pairs sharing at least {}, the search needs {search}; \
-         E-values are likely too {direction}. Search with --min-shared-kmers {fit}, or run \
-         {command} to fit it for this search.",
-        n_kmers(fit)
+         E-values are likely too {}. Search with --min-shared-kmers {fitted}, or replace the \
+         stored fit, for later searches too, with {command}.",
+        n_kmers(fitted),
+        too_low_or_high(fitted, search)
     )))
+}
+
+/// `fit_mismatch_message` for an alphabet that `calibration_defaults` fits on pairs sharing 1
+/// k-mer. It never offers a fit on more, and `command` makes the fit on 1.
+fn mismatch_when_best_on_one(
+    alphabet: &str,
+    fitted: usize,
+    search: usize,
+    command: &str,
+) -> String {
+    let worse = format!(
+        "fitting {alphabet} on {DEFAULT_MIN_SHARED_KMERS} made E-values less accurate on E. coli"
+    );
+    match (fitted, search) {
+        (1, DEFAULT_MIN_SHARED_KMERS) => format!(
+            "Note: this index was fitted on pairs sharing 1 k-mer, the default for {alphabet}; \
+             the search needs {search}. Keep it: {worse}."
+        ),
+        (1, _) => format!(
+            "WARNING: this index was fitted on pairs sharing at least 1 k-mer, the search needs \
+             {search}; E-values are likely too high. Search with --min-shared-kmers 1, and keep \
+             the fit: {worse}."
+        ),
+        _ => format!(
+            "WARNING: this index was fitted on pairs sharing at least {}, the search needs \
+             {search}; E-values are likely too {}. Replace the stored fit, for later searches \
+             too, with {command}: {worse}.",
+            n_kmers(fitted),
+            too_low_or_high(fitted, search)
+        ),
+    }
+}
+
+/// Which way E-values are off when the fit counted pairs sharing at least `fitted` k-mers and
+/// the search needs `search`. A fit on fewer counts more regions, so it promises more chance
+/// regions than the search reports.
+fn too_low_or_high(fitted: usize, search: usize) -> &'static str {
+    if search < fitted {
+        "low"
+    } else {
+        "high"
+    }
 }
 
 /// One fitted (r_database, K), stored in the index under `ka_calibration` and looked up
@@ -236,9 +311,15 @@ impl KaCalibration {
         (self.score_lo as f64 * self.bin_width, (self.score_hi + 1) as f64 * self.bin_width)
     }
 
-    /// Number of score bins the line was fitted on.
+    /// Number of score bins the line was fitted on: those from `score_lo` to `score_hi` that
+    /// hold at least `MIN_BIN_COUNT` regions, and as many of the reference's if there is one.
     pub fn n_fit_points(&self) -> i64 {
-        self.score_hi - self.score_lo + 1
+        let reference: HashSet<i64> = full_bins(&self.reference_survival).collect();
+        let fitted = |bin: &i64| {
+            (self.score_lo..=self.score_hi).contains(bin)
+                && (self.reference_survival.is_empty() || reference.contains(bin))
+        };
+        full_bins(&self.survival).filter(fitted).count() as i64
     }
 
     /// A record with nothing in it but its key and K, for tests of how fits are stored
@@ -444,6 +525,14 @@ pub fn survival_counts(scores: &[f64]) -> Vec<(i64, u64)> {
 /// integer s from the smallest to the largest score in `scores`; see `ScoreBins::per_bin`.
 pub fn bin_counts(scores: &[f64]) -> Vec<(i64, u64)> {
     scores.iter().copied().collect::<ScoreBins>().per_bin()
+}
+
+/// The bins of a survival curve that hold at least `MIN_BIN_COUNT` regions. A bin holds the
+/// regions at or above it, less those at or above the next one.
+fn full_bins(survival: &[(i64, u64)]) -> impl Iterator<Item = i64> + '_ {
+    let above = survival.iter().skip(1).map(|&(_, n)| n).chain([0]);
+    let counts = survival.iter().zip(above).map(|(&(bin, n), above)| (bin, n - above));
+    counts.filter(|&(_, n)| n >= MIN_BIN_COUNT).map(|(bin, _)| bin)
 }
 
 /// The bin of x in [0, `BIN_WIDTH`). It collects every region that has no score: a pair
@@ -964,22 +1053,49 @@ fn last_edges(out: &[Vec<u8>; 256], root: u8, rng: &mut SplitMix64) -> [u8; 256]
     next
 }
 
-/// The warning a caller should print when the related pairs left the fit fewer bins than
-/// `FIT_WINDOW`: the slope is then read from the seed end of the curve, where the seed
-/// requirement still shapes it. None for a fit with the full window.
+/// The warning a caller should print when the line was fitted on fewer bins than `FIT_WINDOW`:
+/// the slope is then read from the seed end of the curve, where the seed requirement still
+/// shapes it. A bin is left out when related pairs begin below it or it holds too few regions.
+/// None for a fit with the full window.
 pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
-    (fit.n_fit_points() < FIT_WINDOW as i64).then(|| {
+    let bins = fit.n_fit_points();
+    (bins < FIT_WINDOW as i64).then(|| {
+        let (from, to) = fit.x_range();
+        let relatives = fit.bend_score.map_or(String::new(), |bend| {
+            format!("relatives begin at x {:.1}, and ", bend as f64 * fit.bin_width)
+        });
+        let shuffled = fit.reference.map_or("", |_| " and as many shuffled ones");
         format!(
-            "WARNING: the fit has only {} bins (x {:.1}..{:.1}) below the relatives at x {}. \
-             Related sequences are dense in this database; the slope is read close to the \
-             seed. More --ka-queries gives a second opinion.",
-            fit.n_fit_points(),
-            fit.x_range().0,
-            fit.x_range().1,
-            fit.bend_score
-                .map_or("none".to_string(), |b| format!("{:.1}", b as f64 * fit.bin_width))
+            "WARNING: the fit has only {bins} bins (x {from:.1}..{to:.1}): {relatives}a bin needs \
+             {MIN_BIN_COUNT} regions{shuffled}. The slope is read close to the seed. More \
+             --ka-queries gives a second opinion."
         )
     })
+}
+
+/// A fit whose r_database is below this gets a warning. r_database is 1 where the closed form
+/// holds; it is 0.95 on SCOPe40 and 0.85 on Swiss-Prot for hp_thomas_dill2 at k = 12
+/// (`docs/evalue.md`). Of the 253 fits in `docs/validation/ka_min_shared_kmers`, 25 are below
+/// 0.5. Searched with shuffled or random proteins, they found at most 0.34 of the pairs their
+/// E-values promise at E <= 1. Some fits above 0.5 found as few.
+const LOW_R_DATABASE: f64 = 0.5;
+
+/// The warning a caller should print when the line falls so slowly that even a high score gets a
+/// high E-value. None from `LOW_R_DATABASE` up.
+pub fn low_r_database_warning(fit: &KaCalibration) -> Option<String> {
+    (fit.r_database < LOW_R_DATABASE).then(|| {
+        format!(
+            "WARNING: r_database {:.3} is far below 1, so E-values are likely far too high and \
+             --max-evalue can drop related proteins. Compare with a search on exact runs \
+             (--extend-mismatch-penalty 0), which uses no fit.",
+            fit.r_database
+        )
+    })
+}
+
+/// Every warning a caller should print about a fit, whether just made or read from the index.
+pub fn fit_warnings(fit: &KaCalibration) -> impl Iterator<Item = String> {
+    [short_fit_warning(fit), low_r_database_warning(fit)].into_iter().flatten()
 }
 
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
@@ -1034,12 +1150,12 @@ pub fn calibrate_index(
     match &report.fitted {
         Some(fit) => {
             eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone())));
-            if let Some(warning) = short_fit_warning(fit) {
+            for warning in fit_warnings(fit) {
                 eprintln!("  {warning}");
             }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             let index = searcher.index();
-            let filter = index.ka_min_shared_kmers_entry(scoring, min_shared_kmers)?;
+            let filter = index.ka_min_shared_kmers_entry(fit, min_shared_kmers)?;
             index.put_ka_calibration(fit, &[filter])?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
@@ -1054,22 +1170,35 @@ pub fn calibrate_index(
         }
         None => {
             eprintln!("  {}", refused_fit_message(&report));
-            let kept = fitted_min_shared_kmers(searcher.index())?;
+            let index = searcher.index();
+            let kept = fitted_min_shared_kmers(index)?;
             match kept.iter().find(|(stored, _)| *stored == scoring) {
                 Some(&(_, number)) => eprintln!(
                     "  The index keeps its earlier fit for this penalty and give-up margin, made \
-                     on pairs sharing at least {}; searches go on using it.",
+                     on pairs sharing at least {}; searches go on using it. To search without a \
+                     fit, pass --extend-mismatch-penalty 0, or build the index again with \
+                     --ka-queries 0.",
                     n_kmers(number)
                 ),
                 None => eprintln!(
-                    "  A search given no --extend-mismatch-penalty will not use this penalty and \
-                     give-up margin; with no other fit stored it keeps regions as exact runs. \
-                     Given one, it makes its own fit, or takes --ka-k."
+                    "  A search given no --extend-* flag will not use this penalty and give-up \
+                     margin; with no other fit stored it keeps regions as exact runs. Given one, \
+                     it tries to make its own fit, or takes --ka-k."
                 ),
             }
-            if min_shared_kmers > 1 {
+            // At the default, exact runs, which need no fit, were closer to right than a fit on
+            // fewer k-mers (`docs/evalue.md`).
+            if min_shared_kmers > calibration_defaults(index.moltype()).min_shared_kmers {
                 eprintln!(
                     "  A lower --ka-min-shared-kmers (now {min_shared_kmers}) counts more pairs."
+                );
+            }
+            let next = stored_or_default_min_shared_kmers(index, scoring)?;
+            if next != min_shared_kmers {
+                eprintln!(
+                    "  The index does not store {min_shared_kmers} without a fit: `kmerseek \
+                     calibrate` counts pairs sharing at least {} unless given the flag again.",
+                    n_kmers(next)
                 );
             }
         }
@@ -1100,10 +1229,11 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 
 /// One row per bin of x = lambda S: the count of regions at or above it, the fitted
 /// line's count, the reference count, and whether the bin was inside the fit window.
-/// `rule` is the `--pr-same-from` rule the fit was made with, written in the column
-/// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
-/// --ka-r-database must count Pr(same) by the same rule. `scripts/plot_ka_survival.py`
-/// draws it.
+/// `rule` and `min_shared_kmers` are the `--pr-same-from` rule and the
+/// `--ka-min-shared-kmers` the fit was made with, written in the columns `pr_same_from` and
+/// `min_shared_kmers`. A search that takes `k` and `r_database` from this file with --ka-k and
+/// --ka-r-database needs the same rule and the same `--min-shared-kmers`.
+/// `scripts/plot_ka_survival.py` and `scripts/evalue_check/plot_fit.py` draw it.
 pub fn write_survival_csv(
     path: &std::path::Path,
     fit: &KaCalibration,
@@ -1694,9 +1824,55 @@ mod tests {
             r_database: 0.806,
             ..KaCalibration::placeholder(ExtensionScoring::default(), 0.0115)
         };
-        assert_eq!(fit.n_fit_points(), 8);
         assert_eq!(fit.x_range(), (7.5, 11.5));
         assert_eq!(fit.ka_params(), KaParams { k: 0.0115, r_database: 0.806 });
+    }
+
+    /// Two lines from bin 13 to bin 20. In the first all 8 bins hold 30 regions or more. In the
+    /// second only 13, 15, 17 and 20 do, so its line has 4 bins, too few to go without a warning.
+    /// Drawn in `docs/images/fit_scores_tests/short_fit_warning_counts_full_bins.png`.
+    #[test]
+    fn test_short_fit_warning_counts_full_bins() {
+        let scores = |counts: [usize; 8]| -> Vec<f64> {
+            let tail = (13..).zip(counts);
+            let peak = std::iter::repeat_n(12.0, 100);
+            peak.chain(tail.flat_map(|(bin, n)| std::iter::repeat_n(f64::from(bin), n))).collect()
+        };
+        let eight = scores([90, 78, 68, 59, 51, 44, 38, 33]);
+        let four = scores([90, 20, 68, 20, 51, 20, 20, 33]);
+        let line = |scores: &[f64]| fit_scores_with_reference(scores, scores).unwrap();
+        let stored = |line: ScoreFit| KaCalibration {
+            score_lo: line.score_lo,
+            score_hi: line.score_hi,
+            bend_score: line.bend_score,
+            survival: line.survival,
+            reference_survival: line.reference_survival,
+            reference: Some(DecoyNull::ShuffledDipeptide),
+            ..KaCalibration::placeholder(ExtensionScoring::default(), 0.1)
+        };
+        let fit = stored(line(&eight));
+        assert_eq!((fit.score_lo, fit.score_hi, fit.n_fit_points()), (13, 20, 8));
+        assert_eq!(short_fit_warning(&fit), None);
+
+        let fit = stored(line(&four));
+        assert_eq!((fit.score_lo, fit.score_hi, fit.n_fit_points()), (13, 20, 4));
+        let four_bins = "WARNING: the fit has only 4 bins (x 6.5..10.5)";
+        let sparse = "a bin needs 30 regions and as many shuffled ones. The slope is read close \
+                      to the seed. More --ka-queries gives a second opinion.";
+        assert_eq!(short_fit_warning(&fit).unwrap(), format!("{four_bins}: {sparse}"));
+        // The same line, had related pairs begun at bin 21.
+        let stopped = KaCalibration { bend_score: Some(21), ..fit };
+        assert_eq!(
+            short_fit_warning(&stopped).unwrap(),
+            format!("{four_bins}: relatives begin at x 10.5, and {sparse}")
+        );
+        save_for_figure(
+            "short_fit_warning_counts_full_bins",
+            vec![
+                figure_case("fitted to 8 bins: no warning", &eight, &[], None, Some(&line(&eight))),
+                figure_case("fitted to 4 bins: a warning", &four, &[], None, Some(&line(&four))),
+            ],
+        );
     }
 
     fn stored(mismatch_penalty: f64, xdrop: f64) -> KaCalibration {

@@ -1,6 +1,7 @@
 """Known answers for min_shared_kmers_tables.py, on made-up counts laid out as run_checks.sbatch
 does."""
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +31,7 @@ def test_closer_to_one_is_judged_before_rounding():
     assert tables.verdict(0.874, 0.876) == "2"
     assert tables.verdict(0.9, 1.2) == "1"
     assert tables.verdict(0.9, 0.9) == "same"
+    assert tables.verdict(0.9, 1.1) == "same"
     assert tables.verdict(float("nan"), 0.9) == "no queries"
 
 
@@ -41,6 +43,13 @@ def test_setting_reads_seed_and_scaled():
     assert tables.setting(name) == (*("hp_lehninger_hpc3", 10, 2, 10, 5000),)
     with pytest.raises(ValueError):
         tables.setting(Path("gbmr4"))
+
+
+def test_label_names_the_flag():
+    # Of the 5,000 asked for, E. coli gives 4,362: it has no more different sequences.
+    assert tables.label("hp_lehninger2", 29, 1, 1, 5000) == (
+        "hp_lehninger2, k = 29, --ka-queries 5000"
+    )
 
 
 def test_readings_and_summary(tmp_path):
@@ -74,10 +83,31 @@ def test_readings_and_summary(tmp_path):
     ]
 
 
+def test_no_results_leaves_the_tables_alone(tmp_path):
+    (tmp_path / "results").mkdir()
+    (tmp_path / "summary.md").write_text("the committed table\n")
+    run = subprocess.run(
+        [sys.executable, tables.__file__, tmp_path / "results", "--out", tmp_path],
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 1 and "holds no results" in run.stderr
+    assert (tmp_path / "summary.md").read_text() == "the committed table\n"
+
+
 def test_missing_search_is_an_error(tmp_path):
     folder = tmp_path / "gbmr4.k10"
     write_run(folder / "pairs1", 0.8)
     with pytest.raises(FileNotFoundError):
+        tables.readings(folder)
+
+
+def test_database_with_one_of_the_two_fits_is_an_error(tmp_path):
+    folder = tmp_path / "gbmr4.k10"
+    write_run(folder / "pairs1", 0.8)
+    write_run(folder / "pairs2", 0.8)
+    write_run(folder / "pairs2", 0.8, database="yeast")
+    with pytest.raises(FileNotFoundError, match="pairs1"):
         tables.readings(folder)
 
 

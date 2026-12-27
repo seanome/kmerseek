@@ -4,10 +4,10 @@
     python min_shared_kmers_tables.py RESULTS --out DIR
 
 RESULTS holds one folder per setting, named ALPHABET.kK with .seedN, .scaledN and .queriesN added
-when they are not 1, 1 and 200, and in it the folders pairs1 and pairs2: what run_checks.sbatch wrote with
-INDEX_ARGS="--ka-min-shared-kmers 1" and "... 2". Every table gives pairs found divided by pairs
-promised: a search promises E chance pairs per query at E-value E, so 1 is right on proteins with
-no relatives in the database. Writes into DIR:
+when they are not 1, 1 and 200. In it are the folders pairs1 and pairs2: what run_checks.sbatch
+wrote with INDEX_ARGS="--ka-min-shared-kmers 1" and "... 2". Every table gives pairs found divided
+by pairs promised: a search promises E chance pairs per query at E-value E, so 1 is right on
+proteins with no relatives in the database. Writes into DIR:
   readings.tsv  every search, cutoff and query-length group
   summary.md    per setting and database, how many of the all-lengths rows get closer to 1 with 2
   fits.md       K and r_database of each fit
@@ -17,6 +17,7 @@ import argparse
 import csv
 import math
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -75,7 +76,10 @@ def verdict(one, two):
     if math.isnan(one) or math.isnan(two):
         return "no queries"
     off_one, off_two = abs(one - 1), abs(two - 1)
-    return "same" if off_one == off_two else "2" if off_two < off_one else "1"
+    # 0.9 and 1.1 are equally far from 1, but not to the last bit.
+    if math.isclose(off_one, off_two, rel_tol=0, abs_tol=1e-9):
+        return "same"
+    return "2" if off_two < off_one else "1"
 
 
 def setting(folder):
@@ -88,11 +92,11 @@ def setting(folder):
 
 
 def databases(folder):
-    """(file name, name in words) of each database searched in this setting."""
+    """(file name, name in words) of each database searched with either fit in this setting."""
     return [
         (database, name)
         for database, name in DATABASES.items()
-        if any((folder / "pairs1").glob(f"*.on.{database}.tsv"))
+        if any(folder.glob(f"pairs[12]/*.on.{database}.tsv"))
     ]
 
 
@@ -143,7 +147,7 @@ def label(alphabet, k, seed, scaled, ka_queries):
     text = f"{alphabet}, k = {k}"
     text += f", seed {seed}" if seed != 1 else ""
     text += f", scaled {scaled}" if scaled != 1 else ""
-    return text + (f", {ka_queries} proteins fitted" if ka_queries != 200 else "")
+    return text + (f", --ka-queries {ka_queries}" if ka_queries != 200 else "")
 
 
 def fits(folder):
@@ -187,9 +191,11 @@ def main():
     parser.add_argument("results", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    folders = sorted((p for p in args.results.iterdir() if p.is_dir()), key=setting)
+    if not folders:
+        sys.exit(f"{args.results} holds no results; {args.out} is left as it was")
     args.out.mkdir(parents=True, exist_ok=True)
 
-    folders = sorted((p for p in args.results.iterdir() if p.is_dir()), key=setting)
     by_folder = {folder: readings(folder) for folder in folders}
     with open(args.out / "readings.tsv", "w", newline="") as f:
         writer = csv.writer(f, delimiter="\t", lineterminator="\n")

@@ -56,10 +56,10 @@
 | hp_lehninger2, k = 23 | random E. coli | 3 | 0 | 0 | 0.74 | 0.93 | yes | yes |
 | hp_lehninger2, k = 23 | yeast | 9 | 0 | 0 | 0.41 | 0.63 | yes | yes |
 | hp_lehninger2, k = 23 | random yeast | 2 | 0 | 1 | 0.56 | 0.64 | yes | yes |
-| hp_lehninger2, k = 29, 5000 proteins fitted | E. coli | 12 | 0 | 0 | 0.18 | 0.22 | yes | yes |
-| hp_lehninger2, k = 29, 5000 proteins fitted | random E. coli | 1 | 0 | 2 | 0.20 | 0.20 | yes | yes |
-| hp_lehninger2, k = 29, 5000 proteins fitted | yeast | 8 | 1 | 0 | 0.27 | 0.32 | yes | yes |
-| hp_lehninger2, k = 29, 5000 proteins fitted | random yeast | 3 | 0 | 0 | 0.25 | 0.27 | yes | yes |
+| hp_lehninger2, k = 29, --ka-queries 5000 | E. coli | 12 | 0 | 0 | 0.18 | 0.22 | yes | yes |
+| hp_lehninger2, k = 29, --ka-queries 5000 | random E. coli | 1 | 0 | 2 | 0.20 | 0.20 | yes | yes |
+| hp_lehninger2, k = 29, --ka-queries 5000 | yeast | 8 | 1 | 0 | 0.27 | 0.32 | yes | yes |
+| hp_lehninger2, k = 29, --ka-queries 5000 | random yeast | 3 | 0 | 0 | 0.25 | 0.27 | yes | yes |
 | hp_lehninger_c_nonpolar2, k = 19 | E. coli | 12 | 0 | 0 | 0.67 | 0.76 | yes | yes |
 | hp_lehninger_c_nonpolar2, k = 19 | random E. coli | 3 | 0 | 0 | 0.78 | 0.92 | yes | yes |
 | hp_lehninger_c_nonpolar2, k = 19 | yeast | 9 | 0 | 0 | 0.42 | 0.49 | yes | yes |

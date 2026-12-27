@@ -85,10 +85,9 @@ fn ka_calibration_key(rule: PrSameScope) -> &'static [u8] {
 }
 
 /// The key holding, for Pr(same) rule `rule`, how many k-mers a pair had to share for each
-/// stored fit to count its regions: a bincode `Vec<(ExtensionScoring, usize)>`, one entry per
-/// scoring. Its own key because a field added to `KaCalibration` would make older indexes
-/// read wrong numbers. A fit with no entry was made before the filter was stored, when every
-/// fit counted pairs sharing 1 k-mer.
+/// stored fit to count its regions: a bincode `Vec<FittedOn>`, one entry per scoring. Its own
+/// key because a field added to `KaCalibration` would make older indexes read wrong numbers. A
+/// fit with no entry was made by kmerseek 0.6.1 or earlier, which counted pairs sharing 1 k-mer.
 fn ka_min_shared_kmers_key(rule: PrSameScope) -> &'static [u8] {
     match rule {
         PrSameScope::Region => b"ka_min_shared_kmers",
@@ -96,6 +95,23 @@ fn ka_min_shared_kmers_key(rule: PrSameScope) -> &'static [u8] {
         PrSameScope::RegionDatabase => b"ka_min_shared_kmers_region-database",
         PrSameScope::Pair => b"ka_min_shared_kmers_pair",
         PrSameScope::RegionLengthScaled => b"ka_min_shared_kmers_region-length-scaled",
+    }
+}
+
+/// How many k-mers a pair had to share for the fit with these constants to count its regions.
+/// kmerseek 0.6.1 and earlier replace a fit and leave this entry, so it belongs to the stored fit
+/// for `scoring` only while `k` and `r_database` are still that fit's.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+struct FittedOn {
+    scoring: ExtensionScoring,
+    min_shared_kmers: usize,
+    k: f64,
+    r_database: f64,
+}
+
+impl FittedOn {
+    fn is_for(&self, fit: &KaCalibration) -> bool {
+        (self.scoring, self.k, self.r_database) == (fit.scoring, fit.k, fit.r_database)
     }
 }
 
@@ -1703,10 +1719,8 @@ impl ProteomeIndex {
         Ok(self.ka_calibrations()?.into_iter().find(|c| c.scoring == scoring))
     }
 
-    /// How many k-mers a pair had to share for each stored fit to count its regions, by
-    /// scoring, in the order they were stored. A fit made by kmerseek 0.6.1 or earlier has no
-    /// entry; it counted pairs sharing 1.
-    pub fn ka_min_shared_kmers(&self) -> IndexResult<Vec<(ExtensionScoring, usize)>> {
+    /// The entries under `ka_min_shared_kmers_key`, also those of fits since replaced.
+    fn fitted_on(&self) -> IndexResult<Vec<FittedOn>> {
         let Some(rule) = self.pr_same_rule()? else { return Ok(Vec::new()) };
         match self.db.get(ka_min_shared_kmers_key(rule))? {
             Some(bytes) => Ok(bincode::deserialize(&bytes)?),
@@ -1714,26 +1728,36 @@ impl ProteomeIndex {
         }
     }
 
-    /// The key and value that record, for the fit for `scoring`, how many k-mers a pair had to
-    /// share: the list `ka_min_shared_kmers` reads, with this scoring's entry replaced. For
-    /// the `extra` of `put_ka_calibration`.
-    pub(crate) fn ka_min_shared_kmers_entry(
+    /// How many k-mers a pair had to share for each stored fit to count its regions, by
+    /// scoring, in the order they were stored. A fit made by kmerseek 0.6.1 or earlier has no
+    /// entry; it counted pairs sharing 1.
+    pub fn ka_min_shared_kmers(&self) -> IndexResult<Vec<(ExtensionScoring, usize)>> {
+        let (fits, mut entries) = (self.ka_calibrations()?, self.fitted_on()?);
+        entries.retain(|entry| fits.iter().any(|fit| entry.is_for(fit)));
+        Ok(entries.iter().map(|entry| (entry.scoring, entry.min_shared_kmers)).collect())
+    }
+
+    /// The key and value that record how many k-mers a pair had to share for `fit` to count its
+    /// regions: the list `ka_min_shared_kmers` reads, with the entry for this penalty and give-up
+    /// margin replaced. For the `extra` of `put_ka_calibration`.
+    pub fn ka_min_shared_kmers_entry(
         &self,
-        scoring: ExtensionScoring,
+        fit: &KaCalibration,
         min_shared_kmers: usize,
     ) -> IndexResult<(&'static [u8], Vec<u8>)> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
-        let mut all = self.ka_min_shared_kmers()?;
-        replace_or_push(&mut all, |(stored, _)| *stored == scoring, (scoring, min_shared_kmers));
+        let KaCalibration { scoring, k, r_database, .. } = *fit;
+        let mut all = self.fitted_on()?;
+        let new = FittedOn { scoring, min_shared_kmers, k, r_database };
+        replace_or_push(&mut all, |entry| entry.scoring == scoring, new);
         Ok((ka_min_shared_kmers_key(rule), bincode::serialize(&all)?))
     }
 
     /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
     /// same penalty and give-up margin, together with the `extra` keys and values that
     /// describe how it was made: all of them are written, or none. Pass
-    /// `ka_min_shared_kmers_entry` in `extra`: without it the number stored for an earlier fit
-    /// of this scoring is dropped, and the new fit reads as made on pairs sharing 1 k-mer.
-    /// Refused when the index's rule is one this version does not know.
+    /// `ka_min_shared_kmers_entry` in `extra`: a new fit without it reads as made on pairs
+    /// sharing 1 k-mer. Refused when the index's rule is one this version does not know.
     pub fn put_ka_calibration(
         &self,
         calibration: &KaCalibration,
@@ -1744,12 +1768,6 @@ impl ProteomeIndex {
         replace_or_push(&mut all, |c| c.scoring == calibration.scoring, calibration.clone());
         let mut batch = WriteBatch::default();
         batch.put(ka_calibration_key(rule), bincode::serialize(&all)?);
-        let number_key = ka_min_shared_kmers_key(rule);
-        if !extra.iter().any(|(key, _)| *key == number_key) {
-            let mut numbers = self.ka_min_shared_kmers()?;
-            numbers.retain(|(scoring, _)| *scoring != calibration.scoring);
-            batch.put(number_key, bincode::serialize(&numbers)?);
-        }
         for (key, value) in extra {
             batch.put(key, value);
         }
