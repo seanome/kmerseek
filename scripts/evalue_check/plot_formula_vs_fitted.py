@@ -27,11 +27,11 @@ LEFT, RIGHT = 0.05, 5
 LAMBDA = r"$\lambda_{\mathrm{pair}}$"  # one lambda for each matched region of a protein pair
 RULES = {
     "region-scaled": f"{LAMBDA} derived from matched region\nand both proteins",
-    "region-length-scaled": f"{LAMBDA} derived from matched region and both\nproteins, which count less for long regions",
+    "region-length-scaled": "Same as region-scaled, but proteins\ncount less as region gets longer",
     "region-database": f"{LAMBDA} derived from matched region\nand database",
 }
 MASKS = (("plain", "no masking"), ("masked", "masked"))
-USED, USED_LESS, UNUSED = "#009E73", "#A6DCCB", "#999999"  # green: lambda comes from these residues
+USED, UNUSED = "#009E73", "#999999"  # green: lambda comes from these residues
 # Outline of the "Masks" icon of Material Design, 24 x 24 with y downwards, from the package
 # @mui/icons-material 6.4.0 (Masks.js, MIT licence).
 MASKS_ICON = (
@@ -81,13 +81,10 @@ def draw(ax, y, dots):
             ax.plot(x, y, "o", ms=6, mfc="none", mec="black", mew=0.7, zorder=4, clip_on=False)
 
 
-def matched_pair(ax, x, region, whole, names=True):
-    """The query and the target as lines, with the region where they match as a box on each."""
-    for y, name in ((1.1, "query"), (0, "target")):
-        ax.plot(x, [y, y], color=whole, lw=1.2, solid_capstyle="butt", zorder=1)
-        ax.plot(region, [y, y], color=USED, lw=4, solid_capstyle="butt", zorder=2)
-        if names:
-            ax.text(x[0] - 0.04, y, name, ha="right", va="center", fontsize=5)
+def row(ax, y, name, colour, x=(0.1, 1.1)):
+    """One protein as a line, with its name on the left."""
+    ax.plot(x, [y, y], color=colour, lw=1.2, solid_capstyle="butt", zorder=1)
+    ax.text(0.05, y, name, ha="right", va="center", fontsize=5)
 
 
 def rule_key(ax, rule):
@@ -99,27 +96,23 @@ def rule_key(ax, rule):
     ax.text(0.5, 7.5, rule, ha="center", va="baseline", fontsize=7, fontweight="bold")
     for y, line in zip((6.0, 4.7), RULES[rule].split("\n"), strict=True):
         ax.text(0.5, y, line, ha="center", va="baseline", fontsize=6)
-    if rule == "region-scaled":
-        matched_pair(ax, (0, 1.1), (0.4, 0.7), USED)
-        labels = {0.55: ("matched region", "whole proteins count")}
-    elif rule == "region-length-scaled":
-        matched_pair(ax, (-0.4, 0.5), (-0.05, 0.13), USED)
-        matched_pair(ax, (0.75, 1.65), (0.88, 1.52), USED_LESS, names=False)
-        labels = {
-            0.05: ("short matched region", "whole proteins count"),
-            1.2: ("long matched region", "whole proteins count less"),
-        }
-    else:
-        matched_pair(ax, (-0.4, 0.5), (-0.1, 0.2), UNUSED)
-        for i, end in enumerate((1.6, 1.3, 1.5, 1.15)):
-            ax.plot([0.8, end], [1.3 - 0.5 * i] * 2, color=USED, lw=1.2, solid_capstyle="butt")
-        labels = {
-            0.05: ("matched region", "rest of proteins not used"),
-            1.2: ("database", "all its proteins count"),
-        }
-    for x, (above, below) in labels.items():
-        ax.text(x, 2.2, above, ha="center", va="baseline", fontsize=5)
-        ax.text(x, -1.7, below, ha="center", va="baseline", fontsize=5)
+    if rule == "region-length-scaled":
+        # The weight is alpha / (agreeing positions + alpha): region_pr_same_and_protein_share.
+        steps = [i / 50 for i in range(51)]
+        weights = [0.1 + 2.4 / (1 + 8 * s) for s in steps]
+        ax.fill_between([0.1 + s for s in steps], 0.1, weights, color=USED, lw=0)
+        ax.text(0.05, 1.3, "weight of\nproteins", ha="right", va="center", fontsize=5)
+        ax.text(0.6, -1.2, "matched region length \u2192", ha="center", va="baseline", fontsize=5)
+        return
+    whole = USED if rule == "region-scaled" else UNUSED
+    for y, name in ((1.7, "query"), (0.6, "target")):
+        row(ax, y, name, whole)
+        ax.plot((0.45, 0.75), [y, y], color=USED, lw=4, solid_capstyle="butt", zorder=2)
+    ax.text(0.6, 2.6, "matched region", ha="center", va="baseline", fontsize=5)
+    if rule == "region-database":
+        row(ax, -0.7, "database", USED)
+        for y, end in ((-1.15, 0.8), (-1.6, 0.95)):
+            ax.plot((0.1, end), [y, y], color=USED, lw=1.2, solid_capstyle="butt")
 
 
 def icon(outline):
@@ -177,6 +170,7 @@ def legend(ax):
     ax.plot([], [], "<", ms=3.2, color="black", mew=0, label=f"below {LEFT} (points right: above {RIGHT})")
     ax.plot([], [], color=USED, lw=4, label="matched region")
     ax.plot([], [], color=USED, lw=1.2, label=f"green: {LAMBDA} derived from these residues")
+    ax.plot([], [], color=UNUSED, lw=1.2, label="grey: not used")
     ax.plot([], [], color="black", lw=1.2, ls=(0, (0.6, 0.8)), label="masked: repetitive stretch left out")
 
 
