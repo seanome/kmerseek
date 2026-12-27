@@ -27,6 +27,7 @@ OKABE_ITO = {
     "yellow": "#F0E442",
     "black": "#000000",
 }
+IMAGE_EXTENSIONS = (".pdf", ".svg", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".eps", ".ps")
 GREY = "#999999"  # for "everything else" / context marks
 
 
@@ -81,16 +82,17 @@ def save(fig, path_stem, formats=("pdf", "svg", "png")):
     a fraction of the size of a full-colour PNG.
     """
     path_stem = Path(path_stem)
-    # Only a real extension is taken off: "check_v0.6.1" keeps its ".1".
-    if path_stem.suffix in (".pdf", ".svg", ".png"):
+    # Only an image extension is taken off: "check_v0.6.1" keeps its ".1".
+    if path_stem.suffix.lower() in IMAGE_EXTENSIONS:
         path_stem = path_stem.with_suffix("")
     path_stem.parent.mkdir(parents=True, exist_ok=True)
-    # No date and fixed ids, so the same figure gives the same file.
+    # No date and fixed ids: the same figure under the same name gives the same file, for one
+    # matplotlib version and backend.
     no_date = {"pdf": {"CreationDate": None}, "svg": {"Date": None}}
     for ext in formats:
         path = path_stem.with_name(f"{path_stem.name}.{ext}")
         with plt.rc_context({"svg.hashsalt": path_stem.name}):
-            fig.savefig(path, metadata=no_date.get(ext))
+            fig.savefig(path, **({"metadata": no_date[ext]} if ext in no_date else {}))
         if ext == "png":
             to_256_colours(path)
 

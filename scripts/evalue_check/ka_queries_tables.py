@@ -9,9 +9,9 @@ RESULTS holds one folder per run, ALPHABET.kK.qN.sD: N fitted proteins (--ka-que
 promised, over all query lengths, for one search and one E-value cutoff; 1 is right.
 Writes into DIR, only when every run is there and is what its name says:
   readings.tsv  one row per reading and number of fitted proteins, with its three draws
-  fits.tsv      K, r_database and the scores the line was fitted to, for each run
-Prints the three checks of docs/validation/ka_queries/README.md, then the mean distance from 1 for
-parts of the readings.
+  fits.tsv      K, r_database, the scores the line was fitted to and which pairs were counted
+Prints three tables of docs/validation/ka_queries/README.md: the three checks, the mean distance
+from 1 for parts of the readings, and the same for each draw.
 """
 
 import argparse
@@ -26,9 +26,10 @@ from alphabet_order import rank
 from min_shared_kmers_tables import ALL_LENGTHS, DATABASES, markdown, read, searches
 
 RUN = re.compile(r"(?P<alphabet>\w+)\.k(?P<k>\d+)\.q(?P<n>\d+)\.s(?P<draw>\d+)")
-RELATIVES = re.compile(r"fit on x [\d.]+\.\.[\d.]+, relatives from x ([\d.]+)")
+FITTED = re.compile(r"fit on x [\d.]+\.\.[\d.]+(?:, relatives from x ([\d.]+))?, rms ")
 SIZES = (200, 1000)
 DRAWS = (1, 2, 3)
+CUTOFFS = (10, 1, 0.1)
 LIMIT = 1.25
 MAX_DRIFT = 0.05
 
@@ -52,49 +53,64 @@ def runs(results):
 
 
 def check_settings(folder, database, alphabet, k, size, draw):
-    """The folder's name must say what was run. Returns the binary's checksum."""
+    """The folder's name must say what was run, with a default search.
+
+    Returns the checksum of the binary and the commit of the scripts that counted the pairs.
+    """
     text = (folder / f"{database}.settings.txt").read_text()
     said = dict(line.split("=", 1) for line in text.splitlines())
     asked = {
         "ALPHABET": alphabet,
         "KSIZE": str(k),
         "INDEX_ARGS": f"--ka-queries {size} --ka-seed {draw}",
+        "SEARCH_ARGS": "",
+        "DATABASE": database,
     }
     for name, value in asked.items():
         if said[name] != value:
             raise ValueError(f"{folder}: {database} ran with {name}={said[name]}, not {value}")
-    return said["sha256"]
+    return said["sha256"], said["scripts"]
 
 
 def fit_row(folder, database, size):
-    """(r_database, K, lowest score, highest score, where relatives begin) of one stored fit."""
+    """One stored fit, as the last six columns of fits.tsv."""
     if (folder / f"{database}.no_fit").exists():
         raise ValueError(f"{folder}: no fit was stored for {database}")
     with open(folder / f"{database}.fit.csv", newline="") as f:
         bins = [row for row in csv.DictReader(f) if row["in_fit"] == "true"]
+    if not bins:
+        raise ValueError(f"{folder}: {database}.fit.csv has no bin in the fit")
     if int(bins[0]["n_queries"]) != size:
         raise ValueError(f"{folder}: {database} was fitted on {bins[0]['n_queries']} proteins")
-    relatives = RELATIVES.search((folder / f"{database}.index.log").read_text())
+    fitted = FITTED.search((folder / f"{database}.index.log").read_text())
+    if not fitted:
+        raise ValueError(f"{folder}: {database}.index.log does not say which scores were fitted")
     return (
         f"{float(bins[0]['r_database']):.3f}",
         f"{float(bins[0]['k']):.3g}",
         float(bins[0]["x"]),
         float(bins[-1]["x"]) + float(bins[-1]["bin_width"]),
-        float(relatives[1]) if relatives else "not found",
+        float(fitted[1]) if fitted[1] else "not found",
+        int(bins[0]["min_shared_kmers"]),
     )
 
 
 def fits(found, databases):
     """One row per run and database, for fits.tsv."""
-    rows, binaries = [], set()
+    rows, made_with = [], set()
     for (alphabet, k, size, draw), folder in found.items():
         for database in databases:
-            binaries.add(check_settings(folder, database, alphabet, k, size, draw))
+            made_with.add(check_settings(folder, database, alphabet, k, size, draw))
             row = fit_row(folder, database, size)
             rows.append((alphabet, k, DATABASES[database], size, draw, *row))
-    if len(binaries) > 1:
-        raise ValueError(f"the runs used {len(binaries)} different kmerseek binaries")
+    if len(made_with) > 1:
+        raise ValueError(f"the runs used different kmerseek binaries or scripts: {made_with}")
     return sorted(rows, key=lambda row: (rank(row[0]), *row[1:5]))
+
+
+def reading_keys(databases):
+    """Every (database, search, cutoff) that a complete set of runs holds."""
+    return {(d, label, c) for d in databases for label, *_ in searches(d) for c in CUTOFFS}
 
 
 def collect(found, databases):
@@ -109,10 +125,13 @@ def collect(found, databases):
                     if group == ALL_LENGTHS:
                         key = (database, label, cutoff)
                         out[alphabet, k][key][size, draw] = (queries, pairs, promised)
-    for setting, readings in out.items():
-        for key, counts in readings.items():
+    for setting in {(alphabet, k) for alphabet, k, *_ in found}:
+        for key in reading_keys(databases):
+            counts = out[setting][key]
             if len(counts) != len(SIZES) * len(DRAWS):
                 raise ValueError(f"{setting} {key}: not every run has this row")
+            if min(promised for _, _, promised in counts.values()) <= 0:
+                raise ValueError(f"{setting} {key}: no pairs are promised")
             if len({(queries, promised) for queries, _, promised in counts.values()}) > 1:
                 raise ValueError(f"{setting} {key}: the runs searched different queries")
     return {setting: dict(readings) for setting, readings in out.items()}
@@ -157,17 +176,20 @@ def checks(readings):
     return out
 
 
-def checks_table(by_setting):
-    header = ["alphabet, k", "readings", "median spread, 200", "1,000"]
-    header += ["mean distance from 1, 200", "1,000", "closer together"]
-    header += ["not further from 1", "newly above 1.25"]
+def checks_table(by_setting, databases):
+    """The answers to the plan's three checks. Its third asks that nothing goes newly above 1.25."""
+    species = DATABASES[databases[0]] + (" with random" if len(databases) > 1 else "")
+    header = ["alphabet, k", "database", "readings"]
+    for name in ("median spread", "mean distance from 1"):
+        header += [f"{name}, {size:,} proteins" for size in SIZES]
+    header += ["checks 1, 2, 3"]
     rows = []
     for (alphabet, k), readings in by_setting.items():
         c = checks(readings)
         numbers = [f"{c[s][n]:.3f}" for n in ("median_spread", "distance") for s in SIZES]
-        answers = ["yes" if c[n] else "no" for n in ("closer_together", "not_further_from_1")]
-        name, above = f"`{alphabet}`, {k}", len(c["newly_above"])
-        rows.append((name, len(readings), *numbers, *answers, above))
+        passed = c["closer_together"], c["not_further_from_1"], not c["newly_above"]
+        answers = ", ".join("yes" if answer else "**no**" for answer in passed)
+        rows.append((f"`{alphabet}`, {k}", species, len(readings), *numbers, answers))
     return markdown(header, rows)
 
 
@@ -189,6 +211,18 @@ def parts_table(by_setting):
             row.append(" → ".join(f"{distance(some, s):.3f}" for s in SIZES) if some else "none")
         rows.append(row)
     return markdown(["alphabet, k", *parts], rows)
+
+
+def draws_table(by_setting):
+    """Mean distance from 1 of each draw."""
+    rows = []
+    for (alphabet, k), readings in by_setting.items():
+        row = [f"`{alphabet}`, {k}"]
+        for size in SIZES:
+            of_draw = [mean(abs(r[size, d] - 1) for r in readings.values()) for d in DRAWS]
+            row.append(", ".join(f"{x:.3f}" for x in of_draw))
+        rows.append(row)
+    return markdown(["alphabet, k", *(f"{s:,} proteins, draws 1, 2, 3" for s in SIZES)], rows)
 
 
 def reading_rows(collected):
@@ -217,6 +251,8 @@ def main():
     parser.add_argument("--databases", nargs="+", default=["ecoli", "ecoli.random_db"],
                         choices=list(DATABASES))  # fmt: skip
     args = parser.parse_args()
+    args.databases = list(dict.fromkeys(args.databases))
+    sys.stdout.reconfigure(encoding="utf-8")
     found = runs(args.results)
     if not found:
         sys.exit(f"{args.results} holds no results; {args.out} is left as it was")
@@ -227,7 +263,8 @@ def main():
         setting: {key: ratios(counts) for key, counts in readings.items()}
         for setting, readings in collected.items()
     }
-    tables = checks_table(by_setting) + "\n" + parts_table(by_setting)
+    tables = [checks_table(by_setting, args.databases), parts_table(by_setting)]
+    tables.append(draws_table(by_setting))
 
     args.out.mkdir(parents=True, exist_ok=True)
     write_tsv(
@@ -239,10 +276,10 @@ def main():
     write_tsv(
         args.out / "fits.tsv",
         "alphabet k database fitted_proteins draw r_database K lowest_score highest_score "
-        "relatives_from",
+        "relatives_from pairs_share_at_least",
         fit_rows,
     )
-    print(tables, end="")
+    print("\n".join(tables), end="")
 
 
 if __name__ == "__main__":

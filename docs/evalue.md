@@ -261,10 +261,16 @@ The choice was made on E. coli's proteins:
 
 Fitting 1,000 proteins instead of 200 was tested for `funcgroups8` at k = 8, `gbmr4` at k = 10 and
 `hp_lehninger2` at k = 19, on three draws each. The default stays 200. On E. coli `gbmr4` got closer
-to right and the other two got further from it; on yeast nothing changed much. For `funcgroups8`
-on E. coli this weakens the case for counting pairs that share 1 k-mer, its default: with 1,000
-proteins the readings were 0.783 from 1 on average, against 0.713 when 200 proteins were fitted on
-pairs sharing 2. Pairs sharing 2 with 1,000 proteins was not run. See [`docs/validation/ka_queries`](validation/ka_queries/README.md).
+to right and `funcgroups8` further from it. `hp_lehninger2` got closer at E ≤ 10, the default
+`--max-evalue`, and further from it at E ≤ 1 and E ≤ 0.1. On yeast little changed. Three draws are
+few, and their averages overlap. See
+[`docs/validation/ka_queries`](validation/ka_queries/README.md).
+
+For `funcgroups8` more proteins do not repair the fit on pairs sharing 1 k-mer, its default. On E.
+coli and random E. coli together, pairs found over pairs promised was 0.556 from 1 on average with
+200 proteins and 0.783 with 1,000. With 200 proteins and pairs sharing 2 it was 0.713, the average
+over the three draws in [`readings.tsv`](validation/ka_min_shared_kmers/readings.tsv). Pairs sharing
+2 were not fitted on 1,000 proteins.
 
 Only six alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
 pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
@@ -320,7 +326,9 @@ the number matters more: `hp_lehninger2` at k = 19 goes from 0.23 to 0.49 at E �
 Only this one alphabet and k was run with `--scaled 10`.
 
 Every reading, by query length too, is in
-[`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md).
+[`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md), except draws 2
+and 3 of `gbmr4` and the fits on 1,000 proteins, which are in
+[`docs/validation/ka_queries`](validation/ka_queries/README.md).
 
 #### Fits that are far off, and searches without a fit
 

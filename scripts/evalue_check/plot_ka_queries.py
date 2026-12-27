@@ -16,13 +16,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")  # the same files with and without a screen
+
 import pubfig as pf  # noqa: E402
 from alphabet_order import draw_headings, layout  # noqa: E402
 from ka_queries_tables import LIMIT, SIZES  # noqa: E402
+from matplotlib.legend_handler import HandlerTuple  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import Patch  # noqa: E402
+from matplotlib.ticker import MultipleLocator  # noqa: E402
 from matplotlib.transforms import ScaledTranslation  # noqa: E402
-from plot_min_shared_kmers import row_label  # noqa: E402
 
 # Not the two colours of plot_min_shared_kmers.py, which mean 1 and 2 shared k-mers.
 COLORS = {200: pf.OKABE_ITO["reddish_purple"], 1000: pf.OKABE_ITO["bluish_green"]}
@@ -34,9 +38,21 @@ AXIS = (-0.05, 1.35)
 OVERLAP = 0.04
 FOUND = "pairs found / pairs promised at E ≤ 1"
 TITLE = (
-    "kmerseek; queries: shuffled E. coli proteins, so every pair is chance\n"
-    "hp_lehninger2: AFGILMPVWY hydrophobic, CDEHKNQRST polar"
+    "kmerseek; each mark is one draw of the database proteins fitted\n"
+    "queries: shuffled E. coli proteins, so every pair is chance"
 )
+# The classes in src/rust/alphabets.rs.
+CLASSES = {
+    "funcgroups8": "GVALI, ST, CM, FY, WHP, NQ, DE, KR",
+    "gbmr4": "ADKERNTSQ, YFLIVMCWH, G, P",
+    "hp_lehninger2": "AFGILMPVWY hydrophobic, CDEHKNQRST polar",
+}
+DASHES = (0, (4, 3))
+SHIFT_PT = 4  # the width of a mark
+
+
+def row_label(alphabet, k):
+    return f"{alphabet}, k = {k}"
 
 
 def rows(path):
@@ -105,38 +121,53 @@ def side_by_side(points):
     return [(*p, i - (len(g) - 1) / 2) for g in groups for i, p in enumerate(g)]
 
 
-def draw_scores(ax, panels, alphabet, k):
-    points = [
+def score_points(panels, alphabet, k):
+    """[(lowest score fitted, reading, fitted proteins, database)] of every draw."""
+    return [
         (x, y, size, database)
         for database, (values, scores) in panels.items()
         for size in SIZES
         for x, y in zip(scores[alphabet, k, size], values[alphabet, k, size], strict=True)
     ]
+
+
+def score_limits(points):
+    return min(p[0] for p in points) - 0.5, max(p[0] for p in points) + 0.5
+
+
+def draw_scores(ax, points, title):
     for x, y, size, database, shift in side_by_side(points):
-        offset = ScaledTranslation(shift * 4 / 72, 0, ax.figure.dpi_scale_trans)
+        offset = ScaledTranslation(shift * SHIFT_PT / 72, 0, ax.figure.dpi_scale_trans)
         ax.plot(x, y, transform=ax.transData + offset, **mark(database, size))
-    low, high = min(p[0] for p in points), max(p[0] for p in points)
-    ax.set_xlim(low - 1, high + 1)
-    ax.set_title(row_label(alphabet, k))
+    ax.set_xlim(score_limits(points))
+    ax.xaxis.set_major_locator(MultipleLocator(1))
+    ax.xaxis.set_minor_locator(MultipleLocator(0.5))
+    ax.set_title(title)
     ax.set_xlabel("lowest score fitted (nats)")
 
 
-def draw_limits(ax, line):
+def draw_limits(line):
     line(1, color="black", zorder=0)
-    line(LIMIT, color="black", ls=(0, (4, 3)), zorder=0)
+    line(LIMIT, color="black", ls=DASHES, zorder=0)
 
 
-def legend(fig):
+def legend(fig, alphabets):
     grey = "#555555"
-    handles = [
-        Patch(fc=FILLS[200], ec=COLORS[200], label="one draw of 200 proteins, the default"),
-        Patch(fc=FILLS[1000], ec=COLORS[1000], lw=1, label="one draw of 1,000 proteins"),
-        Line2D([], [], ls="none", marker="o", color=grey, label="E. coli database"),
-        Line2D([], [], ls="none", marker="s", color=grey, label="yeast database"),
-        Line2D([], [], color="black", label="1: found = promised"),
-        Line2D([], [], color="black", ls=(0, (4, 3)), label="1.25: the limit set for this work"),
-    ]  # fmt: skip
-    fig.legend(handles=handles, loc="outside upper center", ncol=3, title=TITLE)
+    of_size = {
+        size: tuple(Line2D([], [], **mark(database, size)) for database in MARKERS)
+        for size in SIZES
+    }
+    entries = {
+        "fitted on 200 database proteins, the default": of_size[200],
+        "fitted on 1,000 database proteins": of_size[1000],
+        "E. coli database": Line2D([], [], ls="none", marker=MARKERS["E. coli"], color=grey),
+        "yeast database": Line2D([], [], ls="none", marker=MARKERS["yeast"], color=grey),
+        "1: found = promised": Line2D([], [], color="black"),
+        "1.25: the limit set for this work": Line2D([], [], color="black", ls=DASHES),
+    }
+    title = "\n".join([TITLE, *(f"{a}: {CLASSES[a]}" for a in alphabets)])
+    fig.legend(entries.values(), entries.keys(), loc="outside upper center", ncol=3, title=title,
+               handlelength=2, handler_map={tuple: HandlerTuple(ndivide=None)})  # fmt: skip
 
 
 def figure(tables):
@@ -160,17 +191,20 @@ def figure(tables):
     draw_headings(a, headings)
     for ax, (database, (values, _)) in zip((a, b), panels.items(), strict=True):
         ax.grid(axis="y")
-        draw_limits(ax, ax.axvline)
+        draw_limits(ax.axvline)
         draw_rows(ax, values, database, ys)
-    below = lower.subplots(1, len(settings), sharey=True, squeeze=False)[0]
+    points = {setting: score_points(panels, *setting) for setting in settings}
+    # One scale for all: a mark moved aside stays nearest to its own score.
+    ranges = [high - low for low, high in map(score_limits, points.values())]
+    below = lower.subplots(1, len(settings), sharey=True, squeeze=False, width_ratios=ranges)[0]
     for ax, (alphabet, k) in zip(below, settings, strict=True):
-        draw_limits(ax, ax.axhline)
-        draw_scores(ax, panels, alphabet, k)
+        draw_limits(ax.axhline)
+        draw_scores(ax, points[alphabet, k], row_label(alphabet, k))
     below[0].set_ylim(AXIS)
     below[0].set_ylabel(FOUND.replace(" at", "\nat"))
     for ax, letter in zip((a, b, *below), "abcdefghijklmnopqrstuvwxyz"):
         pf.panel_label(ax, letter)
-    legend(fig)
+    legend(fig, dict.fromkeys(alphabet for alphabet, _ in settings))
     return fig
 
 

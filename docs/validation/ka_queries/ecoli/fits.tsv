@@ -1,37 +1,37 @@
-alphabet	k	database	fitted_proteins	draw	r_database	K	lowest_score	highest_score	relatives_from
-funcgroups8	8	E. coli	200	1	0.934	0.113	12.0	16.0	16.0
-funcgroups8	8	E. coli	200	2	0.792	0.02	11.0	15.0	15.0
-funcgroups8	8	E. coli	200	3	0.438	0.000488	9.5	13.5	13.5
-funcgroups8	8	E. coli	1000	1	0.574	0.0018	10.0	14.0	14.0
-funcgroups8	8	E. coli	1000	2	0.689	0.00605	10.5	14.5	14.5
-funcgroups8	8	E. coli	1000	3	0.569	0.00167	10.0	14.0	14.0
-funcgroups8	8	random E. coli	200	1	0.951	0.108	15.5	19.5	not found
-funcgroups8	8	random E. coli	200	2	0.968	0.131	16.0	20.0	not found
-funcgroups8	8	random E. coli	200	3	0.984	0.17	14.5	18.5	18.5
-funcgroups8	8	random E. coli	1000	1	0.990	0.206	17.5	21.5	not found
-funcgroups8	8	random E. coli	1000	2	0.980	0.167	17.5	21.5	not found
-funcgroups8	8	random E. coli	1000	3	0.942	0.0867	17.0	21.0	not found
-gbmr4	10	E. coli	200	1	0.721	0.00487	16.5	20.5	not found
-gbmr4	10	E. coli	200	2	0.670	0.00218	16.5	20.5	not found
-gbmr4	10	E. coli	200	3	0.795	0.0156	10.5	14.5	14.5
-gbmr4	10	E. coli	1000	1	0.799	0.0164	12.0	16.0	16.0
-gbmr4	10	E. coli	1000	2	0.798	0.0162	12.0	16.0	16.0
-gbmr4	10	E. coli	1000	3	0.775	0.0125	9.5	13.5	13.5
-gbmr4	10	random E. coli	200	1	0.856	0.0352	16.5	20.5	not found
-gbmr4	10	random E. coli	200	2	0.773	0.00914	16.5	20.5	not found
-gbmr4	10	random E. coli	200	3	0.758	0.00709	16.5	20.5	not found
-gbmr4	10	random E. coli	1000	1	0.795	0.0126	18.5	22.5	not found
-gbmr4	10	random E. coli	1000	2	0.757	0.00623	18.5	22.5	not found
-gbmr4	10	random E. coli	1000	3	0.808	0.0168	18.5	22.5	not found
-hp_lehninger2	19	E. coli	200	1	0.946	0.00387	12.0	16.0	not found
-hp_lehninger2	19	E. coli	200	2	0.892	0.00196	12.5	16.5	not found
-hp_lehninger2	19	E. coli	200	3	0.887	0.00192	12.0	16.0	not found
-hp_lehninger2	19	E. coli	1000	1	0.864	0.00136	13.0	17.0	17.0
-hp_lehninger2	19	E. coli	1000	2	0.837	0.000953	14.5	18.5	not found
-hp_lehninger2	19	E. coli	1000	3	0.793	0.000514	14.0	18.0	not found
-hp_lehninger2	19	random E. coli	200	1	0.894	0.00202	12.5	16.5	not found
-hp_lehninger2	19	random E. coli	200	2	0.923	0.00308	12.5	16.5	not found
-hp_lehninger2	19	random E. coli	200	3	0.914	0.00276	12.5	16.5	not found
-hp_lehninger2	19	random E. coli	1000	1	0.884	0.0017	14.5	18.5	not found
-hp_lehninger2	19	random E. coli	1000	2	0.900	0.00215	14.5	18.5	not found
-hp_lehninger2	19	random E. coli	1000	3	0.884	0.00179	14.0	18.0	not found
+alphabet	k	database	fitted_proteins	draw	r_database	K	lowest_score	highest_score	relatives_from	pairs_share_at_least
+funcgroups8	8	E. coli	200	1	0.934	0.113	12.0	16.0	16.0	1
+funcgroups8	8	E. coli	200	2	0.792	0.02	11.0	15.0	15.0	1
+funcgroups8	8	E. coli	200	3	0.438	0.000488	9.5	13.5	13.5	1
+funcgroups8	8	E. coli	1000	1	0.574	0.0018	10.0	14.0	14.0	1
+funcgroups8	8	E. coli	1000	2	0.689	0.00605	10.5	14.5	14.5	1
+funcgroups8	8	E. coli	1000	3	0.569	0.00167	10.0	14.0	14.0	1
+funcgroups8	8	random E. coli	200	1	0.951	0.108	15.5	19.5	not found	1
+funcgroups8	8	random E. coli	200	2	0.968	0.131	16.0	20.0	not found	1
+funcgroups8	8	random E. coli	200	3	0.984	0.17	14.5	18.5	18.5	1
+funcgroups8	8	random E. coli	1000	1	0.990	0.206	17.5	21.5	not found	1
+funcgroups8	8	random E. coli	1000	2	0.980	0.167	17.5	21.5	not found	1
+funcgroups8	8	random E. coli	1000	3	0.942	0.0867	17.0	21.0	not found	1
+gbmr4	10	E. coli	200	1	0.721	0.00487	16.5	20.5	not found	2
+gbmr4	10	E. coli	200	2	0.670	0.00218	16.5	20.5	not found	2
+gbmr4	10	E. coli	200	3	0.795	0.0156	10.5	14.5	14.5	2
+gbmr4	10	E. coli	1000	1	0.799	0.0164	12.0	16.0	16.0	2
+gbmr4	10	E. coli	1000	2	0.798	0.0162	12.0	16.0	16.0	2
+gbmr4	10	E. coli	1000	3	0.775	0.0125	9.5	13.5	13.5	2
+gbmr4	10	random E. coli	200	1	0.856	0.0352	16.5	20.5	not found	2
+gbmr4	10	random E. coli	200	2	0.773	0.00914	16.5	20.5	not found	2
+gbmr4	10	random E. coli	200	3	0.758	0.00709	16.5	20.5	not found	2
+gbmr4	10	random E. coli	1000	1	0.795	0.0126	18.5	22.5	not found	2
+gbmr4	10	random E. coli	1000	2	0.757	0.00623	18.5	22.5	not found	2
+gbmr4	10	random E. coli	1000	3	0.808	0.0168	18.5	22.5	not found	2
+hp_lehninger2	19	E. coli	200	1	0.946	0.00387	12.0	16.0	not found	2
+hp_lehninger2	19	E. coli	200	2	0.892	0.00196	12.5	16.5	not found	2
+hp_lehninger2	19	E. coli	200	3	0.887	0.00192	12.0	16.0	not found	2
+hp_lehninger2	19	E. coli	1000	1	0.864	0.00136	13.0	17.0	17.0	2
+hp_lehninger2	19	E. coli	1000	2	0.837	0.000953	14.5	18.5	not found	2
+hp_lehninger2	19	E. coli	1000	3	0.793	0.000514	14.0	18.0	not found	2
+hp_lehninger2	19	random E. coli	200	1	0.894	0.00202	12.5	16.5	not found	2
+hp_lehninger2	19	random E. coli	200	2	0.923	0.00308	12.5	16.5	not found	2
+hp_lehninger2	19	random E. coli	200	3	0.914	0.00276	12.5	16.5	not found	2
+hp_lehninger2	19	random E. coli	1000	1	0.884	0.0017	14.5	18.5	not found	2
+hp_lehninger2	19	random E. coli	1000	2	0.900	0.00215	14.5	18.5	not found	2
+hp_lehninger2	19	random E. coli	1000	3	0.884	0.00179	14.0	18.0	not found	2
