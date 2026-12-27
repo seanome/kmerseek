@@ -8614,7 +8614,12 @@ mod ka_calibration_tests {
             (DecoyNull::ShuffledDipeptide, FitFrom::EveryScore, 17, 0.668),
             (DecoyNull::ShuffledDipeptide, FitFrom::OneKmer, 18, 0.757),
         ] {
-            let settings = KaCalibrationSettings { null, fit_from, ..shuffled_settings(2.0, 25) };
+            let settings = KaCalibrationSettings {
+                null,
+                fit_from,
+                constants: KaConstants::Fitted,
+                ..shuffled_settings(2.0, 25)
+            };
             let fit = searcher.calibrate_ka(settings)?.fitted.expect("7 bins hold 30 regions");
             assert_eq!(FitFrom::OneKmer.lowest_bin(KSIZE, fit.lambda_analytic), 18);
             assert_eq!((fit.score_lo, fit.score_hi), (score_lo, 24), "{null:?} {fit_from:?}");

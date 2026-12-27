@@ -46,6 +46,7 @@ fn index_settings(constants: KaConstants) -> KaCalibrationSettings {
         seed: 1,
         constants,
         area: KaArea::Residues,
+        fit_from: crate::evalue::FitFrom::default(),
     }
 }
 
