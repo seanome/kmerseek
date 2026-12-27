@@ -170,6 +170,10 @@ index, fit it again with another `--ka-seed` and compare K, r_database and the `
 range in the log. The [tables of all fits](validation/evalue-fit-stability/README.md) are in
 the repo.
 
+The fit can also be read below the score of one matching k-mer, as it is for polarity4 and
+funcgroups8 on E. coli, and `r_database` then comes out far too low. In the runs so far every such
+fit got a warning.
+
 ![Slope of each fit beside the slopes of its two halves, and how far apart the halves' E-values are](images/evalue_fit_halves_ecoli_yeast.png)
 
 The fit goes to the count in each bin, not the count at or above it, because a plateau

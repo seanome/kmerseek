@@ -10,6 +10,8 @@ copy of E. coli, each with `--ka-seed` 1 to 4, and once more on two halves of ea
 | `warned.tsv` | one setting and database: how many of the four seeds warned |
 | `seeds.tsv` | one setting and database: how far apart the four fits' E-values are |
 | `fits_nullomer_k.tsv`, `warned_nullomer_k.tsv`, `seeds_nullomer_k.tsv` | the first three tables at the newer k-mer sizes (last section); the third has HP k = 19 and 23 only |
+| `one_kmer.tsv` | one setting and database: how many of the score bins each fit reads lie below one matching k-mer, and the fit from that score up |
+| `one_kmer_all_alphabets.tsv` | one alphabet: the same count over 720 different fits in the logs of six E-value test runs, which mix builds and settings |
 | `checks.tsv` | chance pairs found over pairs expected, `--ka-seed` 1, with this change |
 | `windows.tsv` | one setting and database: the scores each seed's fit was read at, and how far apart the four are when all are read at the same scores |
 | `split_halves.tsv` | one index: how often it would warn if its halves differed by counting noise alone (1,000 random splits) |
@@ -54,6 +56,41 @@ Reading every fit at x = 12 to 15.5 is a test, not a proposed fix. It brings the
 five of the six HP and gbmr4 rows, but on yeast HP gets worse (1.20 to 1.28 at E = 1). The window
 was picked by looking at these same counts, and whether its E-values are closer to the chance
 pairs found was not tested. protein20 was left out: its bins do not fall on a line.
+
+## Fits read below the score of one k-mer
+
+kmerseek starts its fit above the score with the most regions and does not look at the k-mer size,
+in 0.6.1 as in this change. For polarity4 and funcgroups8 that can be below the score of one
+matching k-mer, k times lambda. There, real proteins have more regions than their shuffled copies,
+and the ratio falls with the score, then levels off near 1. The fit carries the falling trend on,
+takes the level part for relatives, and stops there.
+
+![Regions of real proteins over regions of shuffled proteins, by score, polarity4 on E. coli](../../images/evalue_fit_below_one_kmer_ecoli_polarity4.png)
+
+| Setting | Database | r_database now | from one k-mer up | times apart at E = 1, now | from one k-mer up |
+|---|---|---|---|---|---|
+| polarity4, k = 12 | E. coli | 0.339 to 0.457 | 0.688 to 0.774 | 8.66 | 1.51 |
+| polarity4, k = 12 | yeast | 0.172 to 0.224 | 0.797 to 0.875 | 7.34 | 1.36 |
+| funcgroups8, k = 8 | E. coli | 0.438 to 0.934 | 0.881 to 0.937 | 313 | 1.51 |
+| funcgroups8, k = 8 | yeast | 0.874 to 0.916 | 0.775 to 0.874 | 1.29 | 1.84 |
+| gbmr4, k = 10 | E. coli | 0.670 to 0.796 | 0.670 to 0.721 | 1.75 | 1.26 |
+| protein20, k = 5 | yeast | 0.664 to 0.738 | 0.339 to 0.604 | 1.62 | 8.05 |
+
+Rows where the start changes little are in `one_kmer.tsv`, which has 24.
+
+- **The warning catches these fits.** In the four-seed runs, 18 fits read at least one bin that
+  starts below one k-mer, and all 18 warned.
+- **Other alphabets.** Of 720 different fits in the logs of the E-value test runs, 33 read two or
+  more such bins: polarity4 15 of 30, funcgroups8 12 of 39, gbmr7 2 of 3, aro_hyd_arg_chg_pol5 2
+  of 31, wwmj5 2 of 44, and none in the other 18 alphabets. The runs mix builds and settings, so
+  this shows where it happens, not how often.
+- **Dropping those bins but keeping the point where relatives start** leaves 25 of the 33 with
+  fewer than the four bins a fit needs, so no fit.
+- **Starting both the fit and the comparison with shuffled proteins at one k-mer** gives every
+  index a fit. The four seeds come closer for polarity4, for funcgroups8 on E. coli and for gbmr4
+  on E. coli. They move further apart for funcgroups8 and protein20 on yeast.
+- This is a refit from saved counts. kmerseek does not do it, and found over expected was not
+  measured with it.
 
 ## At the newer k-mer sizes
 

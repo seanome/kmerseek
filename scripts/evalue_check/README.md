@@ -12,7 +12,7 @@ low, so a chance hit looks better than it is.
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
 | `fit_stability.sbatch` | fits one kmerseek setting on four draws of calibration proteins, before and after a change |
 | `fit_stability_table.py` | tables of those fits, of how often the two halves disagree, of how far apart the E-values of the four draws are, and of two `run_checks.sbatch` folders side by side |
-| `fit_window.py` | the same fits read again from their counts: at the same scores for every draw, and on random halves |
+| `fit_window.py` | the same fits read again from their counts: at the same scores for every draw, on random halves, and from the score of one matching k-mer up |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 

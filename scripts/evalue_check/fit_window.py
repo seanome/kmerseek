@@ -5,11 +5,14 @@
     python fit_window.py table bins.tsv > windows.tsv
     python fit_window.py halves bins.tsv > split_halves.tsv
     python fit_window.py plot bins.tsv -o <path without suffix>
+    python fit_window.py one-kmer --setting polarity4:12=<folder> ... > one_kmer.tsv
+    python fit_window.py plot-one-kmer --setting polarity4:12=<folder> -o <path without suffix>
 
 `counts` keeps what the fit reads from each --ka-survival-out CSV: matched regions per bin of
 the score x, for the calibration proteins and for their shuffled copies. The other commands
 refit from those counts. `fit` is `fit_bins_with_reference` of src/rust/evalue.rs; every command
-that reads bins.tsv first checks that it gives back each stored K and r_database.
+that refits first checks that it gives back each stored K and r_database. `one-kmer` asks which
+fits read scores below that of one matching k-mer, and refits from that score up.
 """
 
 import argparse
@@ -57,14 +60,18 @@ def read_line(counts, bins):
     return (-slope / BIN_WIDTH, intercept, bins[0], bins[-1]) if slope < 0 else None
 
 
-def fit(counts, shuffled):
-    """The fit kmerseek makes, or None. Both arguments are {bin: regions}."""
+def fit(counts, shuffled, lowest=0):
+    """The fit kmerseek makes, or None. Both arguments are {bin: regions}. With `lowest`, bins
+    below that one are left out of the fit and of the comparison with the shuffled copies,
+    which kmerseek does not do."""
     bins = [b for b in range(min(counts), max(counts) + 1) if b != 0]
     peak = max(bins, key=lambda b: (counts.get(b, 0), b))
     enough = [
         b
         for b in bins
-        if b > peak and min(counts.get(b, 0), shuffled.get(b, 0)) >= MIN_BIN_COUNT
+        if b > peak
+        and b >= lowest
+        and min(counts.get(b, 0), shuffled.get(b, 0)) >= MIN_BIN_COUNT
     ]
     if len(enough) < MIN_FIT_POINTS:
         return None
@@ -261,6 +268,143 @@ def halves(groups, repeats=1000):
             )
 
 
+def one_kmer_index(path, ksize):
+    """One index's counts, its fit, and its fit from the score of one matching k-mer up."""
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    head, counts, shuffled = rows[0], {}, {}
+    for row in index_rows("", "", 0, rows):
+        b = round(float(row[3]) / BIN_WIDTH)
+        counts[b], shuffled[b] = row[4:6]
+    per_query = float(row[8])
+    index = {"counts": counts, "shuffled": shuffled, "per_query": per_query}
+    index["pairs"] = per_query * int(head["n_queries"])
+    index["one_kmer"] = ksize * float(head["lambda_analytic"])
+    index["fit"] = fit(counts, shuffled)
+    k, r = math.exp(log_k(index["fit"], index["pairs"])), index["fit"][0]
+    if not np.allclose((k, r), (float(head["k"]), float(head["r_database"]))):
+        raise ValueError(f"{path}: refit gives K {k}, r_database {r}")
+    index["from_one"] = fit(counts, shuffled, math.ceil(index["one_kmer"] / BIN_WIDTH))
+    return index
+
+
+def one_kmer_groups(settings):
+    """(name, ksize, database, [index per seed]); each setting is (NAME:KSIZE, folder)."""
+    for setting, folder in settings:
+        name, ksize = setting.rsplit(":", 1)
+        for database, label in DATABASES.items():
+            paths = [Path(folder) / f"{database}.seed{s}.fit.csv" for s in SEEDS]
+            if all(p.exists() for p in paths):
+                yield name, ksize, label, [one_kmer_index(p, int(ksize)) for p in paths]
+
+
+def one_kmer_table(settings):
+    """One row per setting and database: the bins read below one k-mer, and both fits."""
+    yield (
+        "setting",
+        "k",
+        "database",
+        "score x of one k-mer, seeds 1 to 4",
+        "scores read, seeds 1 to 4",
+        "bins read that start below one k-mer",
+        "bins left if those are dropped",
+        "r_database",
+        "scores read from one k-mer up",
+        "r_database from one k-mer up",
+        "times apart at E = 1",
+        "same, from one k-mer up",
+        "times apart at E = 0.001",
+        "same, from one k-mer up",
+    )
+    for name, ksize, label, indexes in one_kmer_groups(settings):
+        below = [
+            sum(
+                b * BIN_WIDTH < i["one_kmer"]
+                for b in range(i["fit"][2], i["fit"][3] + 1)
+            )
+            for i in indexes
+        ]
+        read = [i["fit"][3] - i["fit"][2] + 1 for i in indexes]
+        cells = []
+        for evalue in (1, 1e-3):
+            for which in ("fit", "from_one"):
+                if any(i[which] is None for i in indexes):
+                    cells.append("no fit")
+                else:
+                    apart = times_apart(
+                        [params_of(i, i[which]) for i in indexes], evalue
+                    )
+                    cells.append(f"{apart:.3g}")
+        spans, slopes = (
+            {
+                which: ", ".join(
+                    show(i[which]) if i[which] else "no fit" for i in indexes
+                )
+                for which in ("fit", "from_one")
+            }
+            for show in (
+                lambda f: f"{f[2] / 2:g}-{f[3] / 2:g}",
+                lambda f: f"{f[0]:.3f}",
+            )
+        )
+        yield (
+            name,
+            ksize,
+            label,
+            ", ".join(f"{i['one_kmer']:.1f}" for i in indexes),
+            spans["fit"],
+            ", ".join(map(str, below)),
+            ", ".join(str(r - b) for r, b in zip(read, below)),
+            slopes["fit"],
+            spans["from_one"],
+            slopes["from_one"],
+            *cells,
+        )
+
+
+def plot_one_kmer(settings, output):
+    """Regions of real over shuffled proteins against x, one line per seed, E. coli."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    import pubfig as pf
+
+    name, ksize, _, indexes = next(one_kmer_groups(settings))
+    pf.use_style()
+    fig, ax = pf.figure(pf.ONE_COLUMN_MM, 75)
+    for n, i in enumerate(indexes):
+        bins = [
+            b
+            for b in range(10, 46)
+            if min(i["counts"].get(b, 0), i["shuffled"].get(b, 0)) >= MIN_BIN_COUNT
+        ]
+        ratios = {b: i["counts"][b] / i["shuffled"][b] for b in bins}
+        read = [b for b in bins if i["fit"][2] <= b <= i["fit"][3]]
+        for some, colour, width, label in (
+            (bins, pf.OKABE_ITO["blue"], 0.5, "one of four draws of 200 proteins"),
+            (
+                read,
+                pf.OKABE_ITO["vermillion"],
+                1.5,
+                "scores kmerseek reads its fit from",
+            ),
+        ):
+            ax.plot(
+                [b / 2 for b in some],
+                [ratios[b] for b in some],
+                color=colour,
+                lw=width,
+                label=None if n else label,
+            )
+    one = sum(i["one_kmer"] for i in indexes) / len(indexes)
+    ax.axvline(one, color="black", lw=0.5, ls="--", label="score of one matching k-mer")
+    ax.axhline(1, color="0.7", lw=0.5, zorder=0)
+    ax.set_xlabel("Score x of a matched region")
+    ax.set_ylabel(
+        f"Regions, real over shuffled proteins\n({name}, k = {ksize}, E. coli)"
+    )
+    pf.shared_legend(fig, ncol=1)
+    pf.save(fig, output)
+
+
 def draw_slopes(ax, indexes, colours):
     """r_database read on every window of 8 bins, and where each seed's fit was read."""
     lows = range(20, 37)
@@ -358,11 +502,20 @@ def main():
     for name in ("table", "halves", "plot"):
         commands.add_parser(name).add_argument("bins")
     commands.choices["plot"].add_argument("-o", "--output", required=True)
+    for name in ("one-kmer", "plot-one-kmer"):
+        commands.add_parser(name).add_argument(
+            "--setting", action="append", required=True, metavar="NAME:KSIZE=DIR"
+        )
+    commands.choices["plot-one-kmer"].add_argument("-o", "--output", required=True)
     args = parser.parse_args()
     out = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
     if args.command == "counts":
         out.writerow(COLUMNS)
         out.writerows(counts_rows([s.split("=", 1) for s in args.setting]))
+    elif args.command == "one-kmer":
+        out.writerows(one_kmer_table([s.split("=", 1) for s in args.setting]))
+    elif args.command == "plot-one-kmer":
+        plot_one_kmer([s.split("=", 1) for s in args.setting], args.output)
     elif args.command == "plot":
         plot(read_bins(args.bins), args.output)
     else:

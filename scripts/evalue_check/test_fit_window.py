@@ -55,3 +55,14 @@ def test_index_rows_turns_at_least_counts_into_bins():
     rows = [dict(zip(names, c)) | fixed for c in cells]
     got = [r[3:6] for r in fw.index_rows("HP", "yeast", 1, rows)]
     assert got == [("0", 2, 0), ("0.5", 5, 0), ("1", 0, 4), ("1.5", 2, 0)]
+
+
+def test_a_ratio_that_levels_off_is_not_taken_for_relatives_above_one_kmer():
+    # Real over shuffled falls to 1 at bin 21 and stays there, as polarity4 does on E. coli.
+    shuffled = straight(0.8)
+    counts = {b: round(n * math.exp(0.1 * max(0, 21 - b))) for b, n in shuffled.items()}
+    # Below one k-mer the falling ratio is carried on, so the level part looks like an excess.
+    assert fw.fit(counts, shuffled)[3] < 30
+    slope, _, low, high = fw.fit(counts, shuffled, lowest=21)
+    assert (low, high) == (23, 30)
+    assert slope == pytest.approx(0.8, abs=0.01)
