@@ -21,6 +21,7 @@ sys.path.insert(0, str(FilePath(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
 from alphabet_order import draw_headings, in_order, layout  # noqa: E402
 from plot_other_tools import LIMIT, read  # noqa: E402
+from plot_ksizes import NOT_RUN  # noqa: E402
 from plot_per_ksize import spaced  # noqa: E402
 
 LEFT, RIGHT = 0.05, 5
@@ -192,7 +193,7 @@ def main(sizes, scores, chosen, query_kind, prefix):
                 draw(ax, y, dots)
                 drawn += len(dots)
                 if not dots:
-                    ax.text(0.5, y, "no score yet", transform=ax.get_yaxis_transform(), ha="center",
+                    ax.text(0.5, y, "not run" if alphabet in NOT_RUN else "no score yet", transform=ax.get_yaxis_transform(), ha="center",
                             va="center", fontsize=5, color="#5a5a5a",
                             bbox={"fc": "white", "ec": "none", "pad": 0.4})  # fmt: skip
         ax.set_xscale("log")

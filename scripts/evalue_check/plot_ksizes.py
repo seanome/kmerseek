@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
 from alphabet_order import draw_headings, layout  # noqa: E402
 
+NOT_RUN = {"cys2"}  # the control; Olga dropped it on 27 December 2026
 LOOK = {
     "scored": ("bluish_green", "o"),
     "not finished": ("orange", "s"),
@@ -41,7 +42,7 @@ def main(sizes, scores, chosen, prefix):
         for k in range(low, high + 1):
             if settings[a, k] >= 11 or (k == high and a in scored):
                 status = "scored"
-            elif middle < k < high:
+            elif a in NOT_RUN or middle < k < high:
                 status = "not planned"
             else:
                 status = "not finished"
