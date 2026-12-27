@@ -67,8 +67,8 @@ uses the closed form when fewer than 4 do.
 
 Rule region-length-scaled, no mask. With the default, E-values are far too high: 0.9% to 1.8%
 of the expected chance pairs are found at E-values above 1 (shuffled and reversed queries).
-With `one-kmer`, 74% to 110%. Random sequences on a random database do not change, because
-their fit already started above one k-mer.
+With `one-kmer`, 74% to 110%. Random sequences on a random database do not change:
+`one-kmer` gives the same fit there.
 
 | Rule | Mask | Readings above 1.25 of 40, default | one-kmer | Distance from 1, default | one-kmer |
 |---|---|---|---|---|---|
