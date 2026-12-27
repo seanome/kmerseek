@@ -1,15 +1,20 @@
-# Starting the E-value fit at the score of one k-mer
+# Starting the E-value fit at the score of the seed
 
-`--ka-fit-from one-kmer` against the default, scored as [decision_rule.md](decision_rule.md)
-says. All results so far are on E. coli. Yeast has not been checked, and four alphabets are
-unfinished: gbmr7, cys2, hp_lehninger_hpc3 and hp_pbotc_1st_ed_hpc3 (gbmr4 also lacks k = 7).
+The seed is one full matching k-mer. `--ka-fit-from seed` fits the line that sets E-values only on
+scores of at least the seed. Here it is compared with the default, scored as
+[decision_rule.md](decision_rule.md) says. All results so far are on E. coli. Yeast has not been checked, and four alphabets are
+unfinished: gbmr7, hp_lehninger_hpc3, hp_pbotc_1st_ed_hpc3 and cys2 (gbmr4 also lacks k = 7).
 Their searches ran out of memory at 16 GB.
+
+The option was called `one-kmer` until 2026-12-27, and the searches here were run with that name.
+Their folders and `settings.txt` files on Sherlock keep it: a folder named `one-kmer` holds runs of
+what is now `seed`. No index stores the name, and the scripts here read those folders as they are.
 
 ## 36 alphabet and k-mer size pairs, E. coli
 
-![Distance from 1 and readings above 1.25 for each setting, default fit and one-kmer fit](figures/compare_ecoli_all.png)
+![Distance from 1 and readings above 1.25 for each setting, default fit and fit from the seed](figures/compare_ecoli_all.png)
 
-Each row has six settings: three lambda rules, each without and with the mask.
+Alphabets are in the order of `scripts/evalue_check/alphabet_order.py`. Each row has six settings: three lambda rules, each without and with the mask.
 
 20 alphabets were run, at 36 pairs. Of their 216 settings, 215 are in the tables: 199 come out the
 same, 9 are better and 6 worse by the decision rule, and one has no default fit to compare
@@ -31,13 +36,6 @@ counted, 22 settings get another fit (`fits_ecoli.tsv`):
 
 The settings that change belong to four alphabets:
 
-- polarity4, k = 8: 2 better, 2 worse, 2 the same. The two worse ones have more readings above
-  1.25 (14 to 17 and 14 to 16) but a smaller distance from 1 (0.306 to 0.264 and 0.274 to 0.253).
-- polarity4, k = 9: with region-length-scaled and region-scaled, no mask, the default finds
-  almost no chance pairs, as at k = 12. r_database goes from 0.221 to 0.750 and from 0.267 to
-  0.785, and the distance from 1 from 3.57 to 0.36 and from 3.57 to 0.27. Readings above 1.25 go
-  from 9 to 10 and from 10 to 14, so the rule calls both worse. Of the other four settings, one
-  is better, one is worse and two are the same.
 - funcgroups8, k = 8: better in the three settings without the mask (12 to 11, 23 to 22 and 25 to
   20 readings above 1.25), the same in the three with it. In two of the three the distance grows
   a little (0.663 to 0.713, 0.325 to 0.334).
@@ -48,8 +46,15 @@ The settings that change belong to four alphabets:
   x 16.0 to 20.0), so only the readings of random sequences on a random database changed. The
   other 7 of the 9 better settings have a new E. coli fit. With region-scaled and the mask the
   distance grows, from 0.153 to 0.211.
+- polarity4, k = 8: 2 better, 2 worse, 2 the same. The two worse ones have more readings above
+  1.25 (14 to 17 and 14 to 16) but a smaller distance from 1 (0.306 to 0.264 and 0.274 to 0.253).
+- polarity4, k = 9: with region-length-scaled and region-scaled, no mask, the default finds
+  almost no chance pairs, as at k = 12. r_database goes from 0.221 to 0.750 and from 0.267 to
+  0.785, and the distance from 1 from 3.57 to 0.36 and from 3.57 to 0.27. Readings above 1.25 go
+  from 9 to 10 and from 10 to 14, so the rule calls both worse. Of the other four settings, one
+  is better, one is worse and two are the same.
 - hp_lehninger_c_nonpolar2, k = 22, region-database: without the mask the default fit is refused
-  because the line rises with the score, and `one-kmer` gives one, with no reading above 1.25.
+  because the line rises with the score, and `seed` gives one, with no reading above 1.25.
   The default reads x = 6.5 to 10, where the counts still go up and down. kmerseek's message
   names too few score bins, which is not the reason here. With
   the mask the distance goes from 0.343 to 0.345.
@@ -67,14 +72,14 @@ uses the closed form when fewer than 4 do.
 
 ## polarity4, k = 12, E. coli
 
-![Chance pairs found over expected, polarity4 k = 12 on E. coli, default fit and one-kmer fit](figures/found_over_expected_polarity4_k12_ecoli.png)
+![Chance pairs found over expected, polarity4 k = 12 on E. coli, default fit and fit from the seed](figures/found_over_expected_polarity4_k12_ecoli.png)
 
 Rule region-length-scaled, no mask. With the default, E-values are far too high: 0.9% to 1.8%
 of the expected chance pairs are found at E-values above 1 (shuffled and reversed queries).
-With `one-kmer`, 74% to 110%. Random sequences on a random database do not change:
-`one-kmer` gives the same fit there.
+With `seed`, 74% to 110%. Random sequences on a random database do not change:
+`seed` gives the same fit there.
 
-| Rule | Mask | Readings above 1.25 of 40, default | one-kmer | Distance from 1, default | one-kmer |
+| Rule | Mask | Readings above 1.25 of 40, default | from the seed | Distance from 1, default | from the seed |
 |---|---|---|---|---|---|
 | region-length-scaled | no | 9 | 10 | 3.446 | 0.278 |
 | region-length-scaled | yes | 9 | 10 | 3.521 | 0.235 |
@@ -87,7 +92,7 @@ The distance counts a reading below 0.01 as 0.01. With the default, 4 to 6 of th
 behind each distance are that low, so most of each default distance comes from this floor.
 
 The decision rule counts readings above 1.25 before it looks at the distance, so by the rule
-as written `one-kmer` is worse in all six settings, by one to three readings. A fit that finds almost no
+as written `seed` is worse in all six settings, by one to three readings. A fit that finds almost no
 chance pairs cannot exceed 1.25 on those queries, so the rule favours it. The rule was not
 changed after this was seen; both columns are reported.
 
@@ -102,8 +107,8 @@ that also holds PR 198's scripts of that name.
 
 ## The test case, 25 proteins
 
-![Regions per score bin for 25 BCL-2-like proteins and their shuffled copies, polarity4 k = 9, with the scores both fits read](figures/fit_from_one_kmer_test_polarity4_k9_25_proteins.png)
+![Regions per score bin for 25 BCL-2-like proteins and their shuffled copies, polarity4 k = 9, with the scores both fits read](figures/fit_from_seed_test_polarity4_k9_25_proteins.png)
 
-`test_fit_from_one_kmer_reads_no_bin_below_it` uses these counts
-(`polarity4_k9_25_proteins_counts.tsv`). The default reads the bins from x = 8.5, and `one-kmer`
+`test_fit_from_seed_reads_no_bin_below_it` uses these counts
+(`polarity4_k9_25_proteins_counts.tsv`). The default reads the bins from x = 8.5, and `seed`
 those from x = 9. Ten real regions between x = 22 and 79 are not drawn.

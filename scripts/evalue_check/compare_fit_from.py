@@ -1,4 +1,6 @@
-"""Compare settings scored with and without --ka-fit-from one-kmer.
+"""Compare settings scored with and without --ka-fit-from seed.
+
+The seed is one full matching k-mer.
 
 usage: compare_fit_from.py KSIZE BEFORE.tsv AFTER.tsv [KSIZE BEFORE.tsv AFTER.tsv ...]
 
@@ -14,6 +16,7 @@ import os
 import sys
 from collections import defaultdict
 
+from alphabet_order import rank
 from choose_settings import summary
 
 SIDE = ("above_limit", "distance", "lowest", "highest", "highest_in_a_length_group", "surely_above")
@@ -34,7 +37,7 @@ def by_setting(path):
 
 
 def verdict(before, after):
-    """Whether one-kmer is better: fewer readings above the limit, then a smaller distance."""
+    """Whether the fit from the seed is better: fewer readings above the limit, then a smaller distance."""
     if before is None or after is None:
         return "one side has no fit"
     if before == after:
@@ -50,7 +53,8 @@ def cells(side):
 def main(*args):
     out = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
     names = [f"{c}_{side}" for side in ("before", "after") for c in SIDE]
-    out.writerow(("alphabet", "ksize", "lambda_rule", "mask", "one_kmer_is", *names))
+    out.writerow(("alphabet", "ksize", "lambda_rule", "mask", "seed_is", *names))
+    table = []
     for ksize, before_path, after_path in zip(*[iter(args)] * 3, strict=True):
         before, after = by_setting(before_path), by_setting(after_path)
         # Only settings that were run with the option; BEFORE may hold closed forms and more.
@@ -60,7 +64,8 @@ def main(*args):
             if alphabet not in alphabets or k_from != "fitted":
                 continue
             b, a = before.get(setting), after.get(setting)
-            out.writerow((alphabet, ksize, rule, mask, verdict(b, a), *cells(b), *cells(a)))
+            table.append((alphabet, ksize, rule, mask, verdict(b, a), *cells(b), *cells(a)))
+    out.writerows(sorted(table, key=lambda r: (rank(r[0]), int(r[1]), r[2:4])))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-alphabet	ksize	lambda_rule	mask	one_kmer_is	above_limit_before	distance_before	lowest_before	highest_before	highest_in_a_length_group_before	surely_above_before	above_limit_after	distance_after	lowest_after	highest_after	highest_in_a_length_group_after	surely_above_after
+alphabet	ksize	lambda_rule	mask	seed_is	above_limit_before	distance_before	lowest_before	highest_before	highest_in_a_length_group_before	surely_above_before	above_limit_after	distance_after	lowest_after	highest_after	highest_in_a_length_group_after	surely_above_after
 polarity4	12	region-database	masked	worse	7	3.516	0.000	1.373	1.639	0	10	0.535	0.345	1.397	1.675	2
 polarity4	12	region-database	plain	worse	8	3.515	0.000	1.307	1.538	0	11	0.620	0.242	1.385	1.655	2
 polarity4	12	region-length-scaled	masked	worse	9	3.521	0.000	1.365	1.599	1	10	0.235	0.637	1.365	1.599	1

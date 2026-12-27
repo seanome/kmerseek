@@ -146,12 +146,13 @@ enum Commands {
         ka_reference_shuffles: usize,
 
         /// The lowest scores the line is fitted on. `every-score` (default): every score
-        /// above the most common one. `one-kmer`: only scores of at least one matching k-mer (k
-        /// times the database's average lambda, rounded down to a score bin). Below that, real
+        /// above the most common one. `seed`: only scores of at least the seed, which is
+        /// one full matching k-mer (not the random number of --ka-seed). It scores k times the
+        /// database's average lambda, rounded down to a score bin. Below that, real
         /// sequences can have more regions than shuffled ones without being related, which can
         /// end the fit too low, as with `polarity4` at k = 12 on E. coli. Changes K and
         /// r_database, so also E-values, and not always for the better: see
-        /// docs/validation/evalue-fit-from-one-kmer. The index does not store which was used.
+        /// docs/validation/evalue-fit-from-seed. The index does not store which was used.
         #[arg(long, value_enum, default_value_t)]
         ka_fit_from: FitFrom,
 
@@ -1175,11 +1176,11 @@ fn main() -> IndexResult<()> {
                             eprintln!("  {note}");
                         }
                     }
-                    KaSource::Index(fit) if ka_fit_from == FitFrom::OneKmer => eprintln!(
-                        "  --ka-fit-from one-kmer had no effect on this search: it uses the fit stored in \
+                    KaSource::Index(fit) if ka_fit_from == FitFrom::Seed => eprintln!(
+                        "  --ka-fit-from seed had no effect on this search: it uses the fit stored in \
                          the index, which does not record the --ka-fit-from it was made with. \
-                         `kmerseek calibrate --ka-fit-from one-kmer --extend-mismatch-penalty {} \
-                         --extend-xdrop {}` replaces it with a one-kmer fit.",
+                         `kmerseek calibrate --ka-fit-from seed --extend-mismatch-penalty {} \
+                         --extend-xdrop {}` replaces it with a fit from the seed.",
                         fit.scoring.mismatch_penalty, fit.scoring.xdrop
                     ),
                     _ => {}

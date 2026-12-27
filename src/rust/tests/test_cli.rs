@@ -1665,16 +1665,16 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
         ),
     );
 
-    // Under one-kmer the refusal says which scores were left out.
-    let out = temp_dir.path().join("index_one_kmer.db");
+    // With `seed` the refusal says which scores were left out.
+    let out = temp_dir.path().join("index_seed.db");
     kmerseek()
         .args(["index", "--input", TEST_FASTA_GZ, "--output", out.to_str().unwrap()])
         .args(["--ksize", "12", "--alphabet", "hp", "--ka-queries", "1"])
-        .args(["--ka-fit-from", "one-kmer"])
+        .args(["--ka-fit-from", "seed"])
         .assert()
         .success()
         .stderr(predicate::str::contains(
-            "be given --ka-k. (--ka-fit-from one-kmer left out the scores below one matching \
+            "be given --ka-k. (--ka-fit-from seed left out the scores below one matching \
              k-mer; every-score may still fit)",
         ));
 
@@ -2231,19 +2231,19 @@ fn test_cli_search_warns_on_an_index_without_a_stored_rule(
     Ok(())
 }
 
-/// `--ka-fit-from one-kmer` reaches the fit in `calibrate` and in `search`. The two r_database
-/// values, 0.651 and 0.679, are those of `test_fit_from_one_kmer_reads_no_bin_below_it`:
+/// `--ka-fit-from seed` reaches the fit in `calibrate` and in `search`. The two r_database
+/// values, 0.651 and 0.679, are those of `test_fit_from_seed_reads_no_bin_below_it`:
 /// `polarity4` at k = 9 on the 25 proteins, where one k-mer scores in the bin at x 9.0.
 /// A search that uses a fit stored in the index says that the option had no effect on it, and
 /// that the index does not record which one the fit was made with.
 #[test]
-fn test_cli_ka_fit_from_one_kmer() -> Result<(), Box<dyn std::error::Error>> {
+fn test_cli_ka_fit_from_seed() -> Result<(), Box<dyn std::error::Error>> {
     const EVERY_SCORE: &str = "r_database 0.651 per nat";
-    const ONE_KMER: &str = "r_database 0.679 per nat";
+    const SEED_FIT: &str = "r_database 0.679 per nat";
     const LEFT_OUT: &str = "Scores below x 9.0, one matching k-mer, were left out \
-                            (--ka-fit-from one-kmer). That can leave the fit few bins with no \
+                            (--ka-fit-from seed). That can leave the fit few bins with no \
                             related sequences involved.";
-    const NOT_USED: &str = "--ka-fit-from one-kmer had no effect on this search: it uses the \
+    const NOT_USED: &str = "--ka-fit-from seed had no effect on this search: it uses the \
                             fit stored in the index, which does not record the --ka-fit-from \
                             it was made with.";
     let temp_dir = tempdir()?;
@@ -2264,25 +2264,25 @@ fn test_cli_ka_fit_from_one_kmer() -> Result<(), Box<dyn std::error::Error>> {
         }
         cmd.assert().success()
     };
-    let one_kmer = ["--ka-fit-from", "one-kmer"];
+    let from_seed = ["--ka-fit-from", "seed"];
     let contains = predicate::str::contains;
     // No fit is stored yet, so each search makes its own.
     run("search", &[]).stderr(contains(EVERY_SCORE)).stderr(contains("left out").not());
-    run("search", &one_kmer).stderr(contains(ONE_KMER)).stderr(contains(LEFT_OUT));
+    run("search", &from_seed).stderr(contains(SEED_FIT)).stderr(contains(LEFT_OUT));
     run("calibrate", &[]).stderr(contains(EVERY_SCORE)).stderr(contains("left out").not());
     // Now one is.
-    run("search", &one_kmer).stderr(contains(EVERY_SCORE)).stderr(contains(NOT_USED));
-    run("calibrate", &one_kmer).stderr(contains(ONE_KMER)).stderr(contains(LEFT_OUT));
-    run("search", &[]).stderr(contains(ONE_KMER)).stderr(contains(NOT_USED).not());
-    // The stored fit is now a one-kmer fit, so the note must not say that one-kmer was not used.
-    run("search", &one_kmer)
-        .stderr(contains(ONE_KMER))
+    run("search", &from_seed).stderr(contains(EVERY_SCORE)).stderr(contains(NOT_USED));
+    run("calibrate", &from_seed).stderr(contains(SEED_FIT)).stderr(contains(LEFT_OUT));
+    run("search", &[]).stderr(contains(SEED_FIT)).stderr(contains(NOT_USED).not());
+    // The stored fit is now one from the seed, so the note must not say `seed` was not used.
+    run("search", &from_seed)
+        .stderr(contains(SEED_FIT))
         .stderr(contains(NOT_USED))
         .stderr(contains("was not used").not());
     Ok(())
 }
 
-/// When a stored fit makes `--ka-fit-from one-kmer` do nothing, the command that `search` prints
+/// When a stored fit makes `--ka-fit-from seed` do nothing, the command that `search` prints
 /// names that fit's own penalty and give-up margin. `kmerseek calibrate` defaults to 2 and 8, so
 /// without them it would add a second fit, and the next search would switch to 2 and 8.
 #[test]
@@ -2292,7 +2292,7 @@ fn test_cli_ka_fit_from_note_names_the_stored_fits_scoring(
     let refit = [
         "calibrate",
         "--ka-fit-from",
-        "one-kmer",
+        "seed",
         "--extend-mismatch-penalty",
         "3",
         "--extend-xdrop",
@@ -2310,7 +2310,7 @@ fn test_cli_ka_fit_from_note_names_the_stored_fits_scoring(
     let search = || {
         kmerseek()
             .args(["search", "--query", TEST_FASTA_GZ, "--target", db])
-            .args(["--ksize", "9", "--alphabet", "polarity4", "--ka-fit-from", "one-kmer"])
+            .args(["--ksize", "9", "--alphabet", "polarity4", "--ka-fit-from", "seed"])
             .args(["--output", temp_dir.path().join("hits.csv").to_str().unwrap()])
             .assert()
             .success()

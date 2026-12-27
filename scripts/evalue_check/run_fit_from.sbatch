@@ -9,13 +9,14 @@
 # else changed: three --pr-same-from rules, each without and with --seg-mask.
 #   ROOT=<evalue_check folder> BIN=<kmerseek> OUT=<new folder> ALPHABET=polarity4 KSIZE=12 \
 #       sbatch run_fit_from.sbatch
-# FIT_FROM is one-kmer unless given. FIT_FROM=none leaves the option out, for a binary
+# FIT_FROM is seed (one full matching k-mer) unless given; the test build of December 2026
+# calls it one-kmer. FIT_FROM=none leaves the option out, for a binary
 # without it. DATABASES, RULES and MASKS (plain, masked) can be given to run fewer.
 set -euo pipefail
 : "${ROOT:?}" "${BIN:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}"
 runs=$OUT
 export ALPHABET KSIZE BIN SHARED=$ROOT/shared DATABASES="${DATABASES:-ecoli ecoli.random_db}"
-from=" --ka-fit-from ${FIT_FROM:-one-kmer}"
+from=" --ka-fit-from ${FIT_FROM:-seed}"
 [[ ${FIT_FROM:-} != none ]] || from=""
 # Two-letter alphabets use up to 5000 calibration sequences, as in run_combined.sbatch.
 fit=""

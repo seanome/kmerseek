@@ -4,12 +4,12 @@
 #SBATCH --mem=8G
 #SBATCH --time=01:00:00
 #SBATCH --output=%x_%j.log
-# One line of yeast_settings.txt: the default fit and the one-kmer fit, searched on yeast and
+# One line of yeast_settings.txt: the default fit and the fit from the seed, searched on yeast and
 # scored. Submit from the folder with PR 198's scripts and these:
 #   ROOT=<evalue_check folder> BIN=<kmerseek> OUT=<folder> ALPHABET= KSIZE= RULES= MASKS= \
 #       sbatch run_yeast.sbatch
 # SIDES can name one of the two fits, to finish a job that ran out of time.
-# Writes OUT/<every-score|one-kmer>/k<K>/yeast/<setting>/ and OUT/scores/<side>_k<K>.<alphabet>.tsv.
+# Writes OUT/<every-score|seed>/k<K>/yeast/<setting>/ and OUT/scores/<side>_k<K>.<alphabet>.tsv.
 set -euo pipefail
 : "${ROOT:?}" "${BIN:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}" "${RULES:?}" "${MASKS:?}"
 export ROOT BIN ALPHABET KSIZE RULES=${RULES//,/ } MASKS=${MASKS//,/ }
@@ -17,7 +17,7 @@ export DATABASES="yeast yeast.random_db"
 top=$OUT
 module load python/3.12.1
 mkdir -p "$top/scores"
-for side in ${SIDES:-every-score one-kmer}; do
+for side in ${SIDES:-every-score seed}; do
     runs=$top/$side/k$KSIZE/yeast
     FIT_FROM=$side OUT=$runs bash run_fit_from.sbatch
     settings=()

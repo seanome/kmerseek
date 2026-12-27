@@ -4,8 +4,8 @@ usage: fits_table.py BEFORE_DIR AFTER_DIR [BEFORE_DIR AFTER_DIR ...] > fits.tsv
 
 Each folder holds one folder per setting, as run_checks.sbatch writes it. The logs are read, not
 DB.fit.csv, because a masked search fits again with its own give-up margin. fit_x is the range of
-x = lambda S the line was read from. Both are empty where that side has no fit. one_kmer_x is the
-lower edge of the bin that holds the score of one matching k-mer.
+x = lambda S the line was read from. Both are empty where that side has no fit. seed_x is the
+lower edge of the bin that holds the score of the seed, one full matching k-mer.
 """
 
 import csv
@@ -13,6 +13,8 @@ import math
 import re
 import sys
 from pathlib import Path
+
+from alphabet_order import rank
 
 BIN_WIDTH = 0.5
 QUERIES = {"ecoli": "ecoli.sub8.shuffled", "ecoli.random_db": "ecoli.sub8.random",
@@ -26,7 +28,7 @@ def read_fit(run, db):
     return list(found.groups()) if found else ["", ""]
 
 
-def one_kmer_x(runs, db, ksize):
+def seed_x(runs, db, ksize):
     for run in runs:
         if (curve := run / f"{db}.fit.csv").exists():
             with open(curve) as handle:
@@ -37,8 +39,9 @@ def one_kmer_x(runs, db, ksize):
 
 def main(*folders):
     out = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
-    out.writerow(("alphabet", "ksize", "lambda_rule", "mask", "database", "one_kmer_x",
+    out.writerow(("alphabet", "ksize", "lambda_rule", "mask", "database", "seed_x",
                   "r_database_before", "fit_x_before", "r_database_after", "fit_x_after"))  # fmt: skip
+    table = []
     for before, after in zip(*[iter(map(Path, folders))] * 2, strict=True):
         for run in sorted(after.iterdir()):
             lines = (run / "settings.txt").read_text().splitlines()
@@ -47,8 +50,9 @@ def main(*folders):
             alphabet, rule, _, mask = run.name.split(".")
             for db in settings["DATABASES"].split():
                 runs = before / run.name, after / run.name
-                out.writerow((alphabet, ksize, rule, mask, db, one_kmer_x(runs, db, ksize),
+                table.append((alphabet, ksize, rule, mask, db, seed_x(runs, db, ksize),
                               *read_fit(runs[0], db), *read_fit(runs[1], db)))  # fmt: skip
+    out.writerows(sorted(table, key=lambda r: (rank(r[0]), *r[1:5])))
 
 
 if __name__ == "__main__":

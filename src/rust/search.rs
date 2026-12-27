@@ -1632,7 +1632,7 @@ impl ProteinSearcher {
     /// Fit r_database and K of this index for one mismatch penalty and give-up margin by searching
     /// `n_queries` calibration queries built from the index's own sequences (`DecoyNull`)
     /// and reading the slope and intercept off ln(regions with score S) against S
-    /// (`fit_scores`), the related pairs cut off. `FitFrom::OneKmer` also leaves out the
+    /// (`fit_scores`), the related pairs cut off. `FitFrom::Seed` also leaves out the
     /// scores below one matching k-mer.
     ///
     /// Filters are wide open (one shared k-mer, no E-value cap) so the curve holds every
@@ -8258,12 +8258,12 @@ mod ka_calibration_tests {
         Ok((temp_dir, ProteinSearcher::new(index)?))
     }
 
-    /// `FitFrom::OneKmer` leaves out the bins below `one_kmer_bin`, for both kinds of
+    /// `FitFrom::Seed` leaves out the bins below `seed_bin`, for both kinds of
     /// calibration query. With `polarity4` at k = 9 on the 25 proteins, one k-mer scores in
     /// bin 18, x = 9 to 9.5, and the default fit starts one bin lower.
-    /// Drawn in `docs/validation/evalue-fit-from-one-kmer/README.md`, "The test case".
+    /// Drawn in `docs/validation/evalue-fit-from-seed/README.md`, "The test case".
     #[test]
-    fn test_fit_from_one_kmer_reads_no_bin_below_it() -> Result<()> {
+    fn test_fit_from_seed_reads_no_bin_below_it() -> Result<()> {
         const KSIZE: u32 = 9;
         let temp_dir = TempDir::new()?;
         let index = ProteomeIndex::new(temp_dir.path().join("index"), KSIZE, 1, "polarity4", true)?;
@@ -8272,13 +8272,13 @@ mod ka_calibration_tests {
         let mut searcher = ProteinSearcher::new(index)?;
         for (null, fit_from, score_lo, r_database) in [
             (DecoyNull::Database, FitFrom::EveryScore, 17, 0.651),
-            (DecoyNull::Database, FitFrom::OneKmer, 18, 0.679),
+            (DecoyNull::Database, FitFrom::Seed, 18, 0.679),
             (DecoyNull::ShuffledDipeptide, FitFrom::EveryScore, 17, 0.668),
-            (DecoyNull::ShuffledDipeptide, FitFrom::OneKmer, 18, 0.757),
+            (DecoyNull::ShuffledDipeptide, FitFrom::Seed, 18, 0.757),
         ] {
             let settings = KaCalibrationSettings { null, fit_from, ..shuffled_settings(2.0, 25) };
             let fit = searcher.calibrate_ka(settings)?.fitted.expect("7 bins hold 30 regions");
-            assert_eq!(FitFrom::OneKmer.lowest_bin(KSIZE, fit.lambda_analytic), 18);
+            assert_eq!(FitFrom::Seed.lowest_bin(KSIZE, fit.lambda_analytic), 18);
             assert_eq!((fit.score_lo, fit.score_hi), (score_lo, 24), "{null:?} {fit_from:?}");
             assert_relative_eq!(fit.r_database, r_database, epsilon = 5e-4);
         }
@@ -8397,14 +8397,14 @@ mod ka_calibration_tests {
             "mismatch penalty 0.14, give-up margin 0.57: 25 calibration queries gave 64 \
              regions, but fewer than 4 score bins held 30 regions each"
         );
-        let from_one_kmer =
-            KaCalibrationSettings { fit_from: FitFrom::OneKmer, ..nb342_protein20_settings() };
-        let (_, source) = searcher.resolve_ka(None, from_one_kmer)?;
+        let from_seed =
+            KaCalibrationSettings { fit_from: FitFrom::Seed, ..nb342_protein20_settings() };
+        let (_, source) = searcher.resolve_ka(None, from_seed)?;
         let KaSource::Unfitted(with_note) = source else { panic!("{source}") };
         assert_eq!(
             with_note,
             reason
-                + " (--ka-fit-from one-kmer left out the scores below one matching k-mer; \
+                + " (--ka-fit-from seed left out the scores below one matching k-mer; \
                    every-score may still fit)"
         );
         Ok(())

@@ -1,4 +1,4 @@
-"""Draw readings with and without --ka-fit-from one-kmer, one row per query set.
+"""Draw readings with and without --ka-fit-from seed, one row per query set.
 
 usage: plot_fit_from.py BEFORE.tsv AFTER.tsv SETTING TITLE OUT_WITHOUT_SUFFIX
 Uses the matplotlib style in the folder named by PUBFIG (nature.mplstyle and pubfig.py).
@@ -13,7 +13,7 @@ import pubfig as pf  # noqa: E402
 
 KINDS = ("shuffled E. coli", "shuffled yeast", "reversed yeast", "random on random")
 COLOURS = {"before": "#999999", "after": "#0072B2"}
-NAMES = {"before": "default (every score)", "after": "--ka-fit-from one-kmer"}
+NAMES = {"before": "default (every score)", "after": "--ka-fit-from seed (one full matching k-mer)"}
 FLOOR = 0.0001  # where a reading of 0 is drawn
 
 

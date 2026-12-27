@@ -404,11 +404,11 @@ pub fn fit_scores(scores: &[f64]) -> Option<ScoreFit> {
     fit_bins(&scores.iter().copied().collect(), i64::MIN)
 }
 
-/// The bin that holds the score of one matching k-mer, `ksize` times `lambda`, in units of
+/// The bin that holds the score of the seed, one full matching k-mer: `ksize` times `lambda`, in units of
 /// `BIN_WIDTH`. `lambda` is the one at the database's match probability. A region holds at
 /// least one k-mer, so its raw score is at least `ksize`; it lands in a lower bin only when
 /// its own pair's lambda is smaller, which pairs with a skewed composition have.
-pub fn one_kmer_bin(ksize: u32, lambda: f64) -> i64 {
+pub fn seed_bin(ksize: u32, lambda: f64) -> i64 {
     (f64::from(ksize) * lambda / BIN_WIDTH).floor() as i64
 }
 
@@ -480,7 +480,7 @@ pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<Sc
 /// `fit_scores_with_reference` on scores already counted per bin, leaving the bins below
 /// `lowest_bin` out of the line and out of the baseline. The survival curves keep every bin.
 ///
-/// `FitFrom::OneKmer` passes `one_kmer_bin`. Below it real sequences can have about twice the
+/// `FitFrom::Seed` passes `seed_bin`. Below it real sequences can have about twice the
 /// regions of their shuffled copies, a ratio that falls with the score and then levels off
 /// (`polarity4` at k = 13 on E. coli). A baseline fitted on the falling part takes the
 /// level part for related pairs and ends the fit too low. The baseline is the lowest
@@ -750,9 +750,10 @@ pub enum FitFrom {
     /// Every score bin above the tallest one.
     #[default]
     EveryScore,
-    /// Only bins from the one that holds the score of one matching k-mer.
+    /// Only bins from the one that holds the score of the seed, one full matching k-mer.
+    /// `KaCalibrationSettings::seed` is something else, a random number.
     /// Lower bins are left out of the line and of the baseline that finds relatives.
-    OneKmer,
+    Seed,
 }
 
 impl FitFrom {
@@ -761,17 +762,17 @@ impl FitFrom {
     pub fn lowest_bin(self, ksize: u32, lambda: f64) -> i64 {
         match self {
             FitFrom::EveryScore => i64::MIN,
-            FitFrom::OneKmer => one_kmer_bin(ksize, lambda),
+            FitFrom::Seed => seed_bin(ksize, lambda),
         }
     }
 
-    /// The line to print after a fit made under `one-kmer`: the scores it left out, and, when
+    /// The line to print after a fit made under `seed`: the scores it left out, and, when
     /// it has fewer than `FIT_WINDOW` bins, that this can be why. None under `every-score`.
     pub fn fit_note(self, ksize: u32, fit: &KaCalibration) -> Option<String> {
         if self == FitFrom::EveryScore {
             return None;
         }
-        let lowest_x = one_kmer_bin(ksize, fit.lambda_analytic) as f64 * fit.bin_width;
+        let lowest_x = seed_bin(ksize, fit.lambda_analytic) as f64 * fit.bin_width;
         let short = if fit.n_fit_points() < FIT_WINDOW as i64 {
             " That can leave the fit few bins with no related sequences involved."
         } else {
@@ -779,17 +780,17 @@ impl FitFrom {
         };
         Some(format!(
             "Scores below x {lowest_x:.1}, one matching k-mer, were left out \
-             (--ka-fit-from one-kmer).{short}"
+             (--ka-fit-from seed).{short}"
         ))
     }
 
-    /// What to add to the message of a refused fit: under `one-kmer` the bins that were too
-    /// few are those from one k-mer up, and `every-score` may still fit.
+    /// What to add to the message of a refused fit: under `seed` the bins that were too
+    /// few are those from one matching k-mer up, and `every-score` may still fit.
     pub fn refusal_note(self) -> &'static str {
         match self {
             FitFrom::EveryScore => "",
-            FitFrom::OneKmer => {
-                " (--ka-fit-from one-kmer left out the scores below one matching k-mer; \
+            FitFrom::Seed => {
+                " (--ka-fit-from seed left out the scores below one matching k-mer; \
                  every-score may still fit)"
             }
         }
@@ -1487,10 +1488,10 @@ mod tests {
     /// inside bin 23, x = 11.5 to 12. A score on a bin's lower edge is in that bin, and no
     /// positive lambda leaves every bin in.
     #[test]
-    fn test_one_kmer_bin_holds_the_score_of_one_kmer() {
-        assert_eq!(one_kmer_bin(13, 0.899), 23);
-        assert_eq!(one_kmer_bin(12, 0.5), 12);
-        assert_eq!(one_kmer_bin(12, 0.0), 0);
+    fn test_seed_bin_holds_the_score_of_the_seed() {
+        assert_eq!(seed_bin(13, 0.899), 23);
+        assert_eq!(seed_bin(12, 0.5), 12);
+        assert_eq!(seed_bin(12, 0.0), 0);
     }
 
     /// Regions per bin of the 200 calibration proteins and of their shuffled copies,
@@ -1498,9 +1499,9 @@ mod tests {
     /// `docs/evalue_check/fit_curve_polarity4_ecoli.csv` in kmerseek PR 198. Drawn in
     /// `docs/images/evalue_fit_below_one_kmer_ecoli_polarity4.png` (k = 12, four draws).
     /// Without a lowest bin the fit reads bins 17 to 24, six of them below the bin of one
-    /// k-mer. From `one_kmer_bin` it reads bins 28 to 35 and the slope doubles.
+    /// k-mer. From `seed_bin` it reads bins 28 to 35 and the slope doubles.
     #[test]
-    fn test_fit_from_one_kmer_does_not_take_a_ratio_that_levels_off_for_relatives() {
+    fn test_fit_from_seed_does_not_take_a_ratio_that_levels_off_for_relatives() {
         const REAL: [u64; 34] = [
             50662, 42332, 41486, 47116, 45677, 41996, 37438, 32488, 26459, 22091, 18565, 14724,
             12572, 10721, 9237, 7732, 6818, 5549, 4773, 3752, 3141, 2216, 1566, 1096, 698, 480,
@@ -1524,11 +1525,10 @@ mod tests {
         };
         let every_bin = fit_bins_with_reference(&real, &shuffled, i64::MIN).unwrap();
         assert_eq!(read(&every_bin), (17, 24, Some(25), 0.337));
-        let from_one_kmer =
-            fit_bins_with_reference(&real, &shuffled, one_kmer_bin(13, 0.899)).unwrap();
-        assert_eq!(read(&from_one_kmer), (28, 35, Some(36), 0.757));
-        assert_eq!(from_one_kmer.survival, every_bin.survival);
-        assert_eq!(from_one_kmer.reference_survival, every_bin.reference_survival);
+        let from_seed = fit_bins_with_reference(&real, &shuffled, seed_bin(13, 0.899)).unwrap();
+        assert_eq!(read(&from_seed), (28, 35, Some(36), 0.757));
+        assert_eq!(from_seed.survival, every_bin.survival);
+        assert_eq!(from_seed.reference_survival, every_bin.reference_survival);
     }
 
     /// A chance curve whose scores decay by e^-0.9 per bin from a peak at bin 5, with a
