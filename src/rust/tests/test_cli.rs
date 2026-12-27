@@ -1735,6 +1735,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "database_residues",
             "bin_width",
             "pr_same_from",
+            "constants_source",
         ]
     );
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
@@ -1752,8 +1753,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     // got there. The line is written at full precision so its tail can be plotted on a log
     // axis.
     assert_eq!((&rows[28][1], &rows[28][2], &rows[28][3]), ("1", "0.09476199040546565", ""));
-    // Fit constants repeat on every row; the last is the rule the fit was made with, the
-    // default, as the index was built without --pr-same-from.
+    // Fit constants repeat on every row; the last two are the rule the fit was made with and
+    // where K and r_database came from.
     let constants = |r: &csv::StringRecord| r.iter().skip(5).map(str::to_owned).collect::<Vec<_>>();
     assert!(rows.iter().all(|r| constants(r) == constants(&rows[0])));
     assert_eq!(
@@ -1773,7 +1774,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "1566",
             "9288",
             "0.5",
-            "region"
+            "region",
+            "fitted"
         ]
     );
     Ok(())

@@ -1,17 +1,20 @@
 //! Where K and r_database come from: the line fitted to the calibration queries' regions, or
-//! the closed form when the fitted range holds fewer than four whole raw scores.
+//! the closed form when a full 4-nat fit window holds fewer than four whole raw scores.
 
+use crate::alphabets::Alphabet;
 use crate::evalue::{
     calibration_defaults, karlin_altschul_k_theory, raw_scores_in_fit, short_fit_warning,
     ConstantsSource, DecoyNull, KaCalibration, KaConstants, KaConstantsRecord,
     MIN_RAW_SCORES_IN_FIT,
 };
-use crate::index::ProteomeIndex;
+use crate::index::{ProteomeIndex, StoredComposition};
 use crate::search::{
     karlin_altschul_lambda, ExtensionScoring, KaCalibrationSettings, KaSource, ProteinSearcher,
     DEFAULT_MISMATCH_PENALTY,
 };
-use crate::tests::test_fixtures::{TEST_CED9_FASTA, TEST_FASTA_GZ};
+use crate::tests::test_fixtures::{
+    RIBONUCLEASES_FASTA_GZ, TEST_CED9_FASTA, TEST_DECOYS_2MER_GZ, TEST_FASTA_GZ,
+};
 use anyhow::Result;
 use approx::assert_abs_diff_eq;
 use assert_cmd::Command;
@@ -19,9 +22,8 @@ use predicates::prelude::*;
 use std::path::Path;
 use tempfile::tempdir;
 
-/// 125 ribonucleases. Under protein20 at k = 5 no line can be fitted to their regions.
-const RIBONUCLEASES: &str =
-    "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz";
+/// Under protein20 at k = 5 no line can be fitted to the regions of these 125 proteins.
+const RIBONUCLEASES: &str = RIBONUCLEASES_FASTA_GZ;
 
 /// The `kmerseek` binary, found the way the other command-line tests find it.
 fn kmerseek() -> Command {
@@ -49,6 +51,16 @@ fn index_settings(constants: KaConstants) -> KaCalibrationSettings {
     }
 }
 
+/// The log of `kmerseek search` for CED-9 in `db`, plus `extra` flags.
+fn search_log(db: &Path, extra: &[&str]) -> Result<String> {
+    let mut cmd = kmerseek();
+    cmd.args(["search", "--query", TEST_CED9_FASTA, "--target", db.to_str().unwrap()]);
+    let output = cmd.args(extra).output()?;
+    let log = String::from_utf8(output.stderr)?;
+    assert!(output.status.success(), "{log}");
+    Ok(log)
+}
+
 fn stored_fit(path: &Path) -> Result<(KaCalibration, KaConstantsRecord)> {
     let index = ProteomeIndex::open_for_search(path)?;
     let fit = index.ka_calibration(ExtensionScoring::default())?.expect("a stored fit");
@@ -56,7 +68,7 @@ fn stored_fit(path: &Path) -> Result<(KaCalibration, KaConstantsRecord)> {
     Ok((fit, constants))
 }
 
-/// (lambda, closed-form K, raw scores in the fitted range) at chance match rate `u`.
+/// (lambda, closed-form K, raw scores in a full fit window) at chance match rate `u`.
 fn closed_form(u: f64) -> (f64, f64, f64) {
     let lambda = karlin_altschul_lambda(u, DEFAULT_MISMATCH_PENALTY);
     let k = karlin_altschul_k_theory(u, DEFAULT_MISMATCH_PENALTY).expect("a positive lambda");
@@ -68,6 +80,8 @@ fn closed_form(u: f64) -> (f64, f64, f64) {
 fn closed_form_at_half() {
     let (lambda, k, n_scores) = closed_form(0.5);
     assert_abs_diff_eq!(lambda, 0.4812, epsilon = 1e-3);
+    // With e^lambda = 1.6180: (0.5 x 1.6180 - 2 x 0.5 x 1.6180^-2) x (1 - 1 / 1.6180)
+    // = (0.8090 - 0.3820) x 0.3820.
     assert_abs_diff_eq!(k, 0.1631, epsilon = 1e-3);
     // 4 / 0.481212 = 8.3123.
     assert_abs_diff_eq!(n_scores, 8.3123, epsilon = 1e-3);
@@ -79,6 +93,8 @@ fn closed_form_at_half() {
 fn closed_form_at_protein20() {
     let (lambda, k, n_scores) = closed_form(0.0612);
     assert_abs_diff_eq!(lambda, 2.790, epsilon = 1e-3);
+    // With e^lambda = 16.283: (0.0612 x 16.283 - 2 x 0.9388 x 16.283^-2) x (1 - 1 / 16.283)
+    // = (0.9965 - 0.0071) x 0.9386.
     assert_abs_diff_eq!(k, 0.9286, epsilon = 1e-3);
     // 4 / 2.79 = 1.434.
     assert_abs_diff_eq!(n_scores, 1.434, epsilon = 1e-3);
@@ -101,8 +117,8 @@ fn auto_path_by_count() {
     assert_eq!(calibration_defaults("an alphabet nobody listed").constants, KaConstants::Auto);
 }
 
-/// The alphabets measured to do better with the line keep it although it spans few raw scores;
-/// every other name, protein20 included, gets the general rule. An alias resolves first.
+/// The seven alphabets measured to do better with the line keep it although it spans few raw
+/// scores. Every other alphabet kmerseek has gets the general rule. An alias resolves first.
 #[test]
 fn alphabets_that_keep_the_line() {
     let fitted = [
@@ -113,14 +129,31 @@ fn alphabets_that_keep_the_line() {
         "dayhoff6",
         "funcgroups8",
         "sdm12",
-        "dayhoff",
     ];
-    for alphabet in fitted {
-        assert_eq!(calibration_defaults(alphabet).constants, KaConstants::Fitted, "{alphabet}");
+    let names: Vec<&str> = Alphabet::all().iter().map(|a| a.to_moltype()).collect();
+    assert_eq!(names.len(), 24);
+    assert!(fitted.iter().all(|alphabet| names.contains(alphabet)));
+    for alphabet in names {
+        let expected =
+            if fitted.contains(&alphabet) { KaConstants::Fitted } else { KaConstants::Auto };
+        assert_eq!(calibration_defaults(alphabet).constants, expected, "{alphabet}");
     }
-    for alphabet in ["protein20", "hp_lehninger2", "gbmr4", "mmseqs12", "massspec18"] {
-        assert_eq!(calibration_defaults(alphabet).constants, KaConstants::Auto, "{alphabet}");
-    }
+    assert_eq!(calibration_defaults("dayhoff").constants, KaConstants::Fitted);
+}
+
+/// A count just under the limit prints as 3.9, never as "4.0 ... fewer than 4".
+#[test]
+fn log_rounds_the_count_down() {
+    let record = KaConstantsRecord {
+        scoring: ExtensionScoring::default(),
+        constants_source: ConstantsSource::ClosedForm,
+        n_raw_scores_in_fit: 3.99,
+        asked: KaConstants::Auto,
+    };
+    assert_eq!(
+        record.to_string(),
+        "closed form (3.9 raw scores in a full 4-nat fit window, fewer than 4)"
+    );
 }
 
 /// No line can be fitted to 125 ribonucleases under protein20 at k = 5, and the index still
@@ -139,14 +172,14 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
     let auto = dir.path().join("auto.db");
     index(RIBONUCLEASES, &auto, "protein20", "5", &[]).assert().success();
     let (fit, constants) = stored_fit(&auto)?;
-    println!("{fit:?}\n{constants:?}");
     assert_eq!(fit.r_database, 1.0);
     assert_eq!(Some(fit.k), karlin_altschul_k_theory(fit.match_probability, 2.0));
     assert_eq!(constants.constants_source, ConstantsSource::ClosedForm);
     assert_eq!(constants.n_raw_scores_in_fit, 4.0 / fit.lambda_analytic);
-    assert_eq!((fit.score_lo, fit.score_hi, fit.bend_score), (0, 0, None));
+    assert_eq!((fit.n_fit_points(), fit.bend_score), (0, None));
     assert_eq!((fit.rms_residual, fit.reference_lambda), (0.0, None));
-    assert_eq!((fit.survival.len(), fit.reference_survival.len()), (0, 0));
+    // The regions are kept although no line goes through them.
+    assert_eq!(fit.survival[0].1, fit.n_regions as u64);
     assert_eq!(short_fit_warning(&fit, constants.constants_source), None);
 
     // Asking for the line afterwards cannot fit one either, and says what a search will use.
@@ -154,7 +187,6 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
         .args(["calibrate", "--target", auto.to_str().unwrap(), "--ka-constants", "fitted"])
         .output()?;
     let log = String::from_utf8(refit.stderr)?;
-    println!("{log}");
     assert!(refit.status.success());
     assert!(log.contains("nothing stored"));
     assert!(log.contains("The index keeps the calibration it already had"));
@@ -173,13 +205,17 @@ fn log_names_the_path() -> Result<()> {
     let index_log = String::from_utf8(index_log)?;
     let (fit, constants) = stored_fit(&db)?;
     let line = format!(
-        "K and r_database: closed form (1.4 raw scores in the fitted range, fewer than 4): \
+        "K and r_database: closed form (1.4 raw scores in a full 4-nat fit window, fewer than 4): \
          K {:.4}, r_database 1\n",
         fit.k
     );
     assert_eq!(format!("{}\n", constants.log_line(fit.ka_params())), line);
     assert!(index_log.contains(&line), "{index_log}");
     assert!(!index_log.contains("WARNING"), "{index_log}");
+    assert!(index_log.contains("No line could be fitted to these regions"), "{index_log}");
+    // 2024-kmerseek-analysis scripts look for this phrase to tell that an index has constants.
+    // The 125 entries hold 121 different sequences.
+    assert!(index_log.contains("fitted now: 121 database queries, "), "{index_log}");
     let search = |extra: &[&str]| {
         let mut cmd = kmerseek();
         cmd.args(["search", "--query", TEST_CED9_FASTA, "--target", db.to_str().unwrap()]);
@@ -193,7 +229,9 @@ fn log_names_the_path() -> Result<()> {
 
     let hp = dir.path().join("hp.db");
     index(TEST_FASTA_GZ, &hp, "hp_lehninger2", "12", &[]).assert().success().stderr(
-        predicate::str::contains("K and r_database: fitted (8.3 raw scores in the fitted range)\n"),
+        predicate::str::contains(
+            "K and r_database: fitted (8.3 raw scores in a full 4-nat fit window)\n",
+        ),
     );
     Ok(())
 }
@@ -233,9 +271,10 @@ fn each_fit_keeps_its_own_constants_source() -> Result<()> {
         .assert()
         .success()
         .stderr(predicate::str::contains(
-            "K and r_database: closed form (8.3 raw scores in the fitted range): K 0.1631, \
-             r_database 1\n",
-        ));
+            "K and r_database: closed form (8.3 raw scores in a full 4-nat fit window): \
+             K 0.1631, r_database 1\n",
+        ))
+        .stderr(predicate::str::contains("  The fitted line, not used: K 0.0"));
     kmerseek()
         .args(["calibrate", "--target", path.to_str().unwrap(), "--extend-xdrop", "6"])
         .assert()
@@ -275,5 +314,139 @@ fn closed_form_at_a_fractional_penalty_keeps_the_fit() -> Result<()> {
             "WARNING: K has no closed form at mismatch penalty 1.5 and match probability 0.500",
         ))
         .stderr(predicate::str::contains("K and r_database: fitted ("));
+    Ok(())
+}
+
+/// K is computed from the composition of every stored residue, not of the 200 proteins the
+/// calibration samples, so `--ka-seed` does not change it. 500 shuffled BCL-2-like proteins.
+#[test]
+fn closed_form_uses_the_whole_database() -> Result<()> {
+    let dir = tempdir()?;
+    let mut ks = Vec::new();
+    for seed in ["1", "2"] {
+        let db = dir.path().join(seed);
+        index(TEST_DECOYS_2MER_GZ, &db, "protein20", "5", &["--ka-seed", seed]).assert().success();
+        let index = ProteomeIndex::open_for_search(&db)?;
+        let StoredComposition::Shares(shares) = index.class_composition() else {
+            panic!("no composition")
+        };
+        let u: f64 = shares.iter().map(|share| share * share).sum();
+        let (fit, _) = stored_fit(&db)?;
+        assert_eq!(fit.match_probability, u);
+        ks.push(fit.k);
+    }
+    assert_eq!(ks[0], ks[1]);
+    Ok(())
+}
+
+/// A search at a penalty the index has no fit for makes the choice the index was built with.
+/// The closed form needs no calibration search, so `--ka-queries 0` does not rule it out.
+#[test]
+fn search_at_another_penalty_follows_the_index() -> Result<()> {
+    let dir = tempdir()?;
+    let at_3 = ["--extend-mismatch-penalty", "3", "--ka-queries", "0"];
+    let protein = dir.path().join("protein20.db");
+    index(RIBONUCLEASES, &protein, "protein20", "5", &[]).assert().success();
+    let log = search_log(&protein, &at_3)?;
+    assert!(log.contains("(fitted now: no calibration search needed; closed-form lambda"), "{log}");
+
+    let closed = dir.path().join("closed.db");
+    index(TEST_FASTA_GZ, &closed, "hp_lehninger2", "12", &["--ka-constants", "closed-form"])
+        .assert()
+        .success();
+    assert!(search_log(&closed, &at_3)?.contains("K and r_database: closed form ("));
+
+    let auto = dir.path().join("auto.db");
+    index(TEST_FASTA_GZ, &auto, "hp_lehninger2", "12", &[]).assert().success();
+    assert!(search_log(&auto, &at_3)?.contains("--ka-queries 0 forbids fitting one now"));
+    Ok(())
+}
+
+/// `kmerseek index --ka-queries 0` and `--stats-only` store no constants, so a choice between
+/// them is refused before anything is written.
+#[test]
+fn ka_constants_refused_where_nothing_is_stored() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("refused.db");
+    let choice = ["--ka-constants", "closed-form"];
+    index(TEST_FASTA_GZ, &db, "protein20", "5", &[&choice[..], &["--ka-queries", "0"]].concat())
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("so --ka-constants would do nothing"));
+    let stats = dir.path().join("stats.csv");
+    let stats = ["--stats-only", "--kmer-stats-out", stats.to_str().unwrap()];
+    index(TEST_FASTA_GZ, &db, "protein20", "5", &[&choice[..], &stats].concat())
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("cannot be used with"));
+    assert!(!db.exists());
+    Ok(())
+}
+
+/// Storing constants from the other source says what they replace.
+#[test]
+fn calibrate_says_when_the_source_changes() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("hp.db");
+    index(TEST_FASTA_GZ, &db, "hp_lehninger2", "12", &["--ka-constants", "closed-form"])
+        .assert()
+        .success();
+    let calibrate = || {
+        let mut cmd = kmerseek();
+        cmd.args(["calibrate", "--target", db.to_str().unwrap()]).assert().success()
+    };
+    let note = "NOTE: this replaces constants from the other source, K 0.1631 and r_database 1.000";
+    calibrate().stderr(predicate::str::contains(note));
+    calibrate().stderr(predicate::str::contains("NOTE: this replaces").not());
+    Ok(())
+}
+
+/// The closed form does not know how many regions `--scaled` misses; both logs warn.
+#[test]
+fn closed_form_warns_above_scaled_1() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("scaled.db");
+    let warning = "WARNING: this index keeps 1 k-mer in 5 (--scaled 5)";
+    index(RIBONUCLEASES, &db, "protein20", "5", &["--scaled", "5"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(warning));
+    assert!(search_log(&db, &[])?.contains(warning));
+    Ok(())
+}
+
+/// With no line to draw, the survival CSV still holds the regions counted, no bin is marked
+/// as fitted, and the last column names the closed form.
+#[test]
+fn survival_csv_keeps_the_counts_without_a_line() -> Result<()> {
+    let dir = tempdir()?;
+    let (db, csv) = (dir.path().join("p.db"), dir.path().join("fit.csv"));
+    let out = ["--ka-survival-out", csv.to_str().unwrap()];
+    index(RIBONUCLEASES, &db, "protein20", "5", &out).assert().success();
+    let (fit, _) = stored_fit(&db)?;
+    let mut reader = csv::Reader::from_path(&csv)?;
+    let headers = reader.headers()?.clone();
+    let at = |name: &str| headers.iter().position(|h| h == name).expect("a column");
+    assert_eq!(at("constants_source"), headers.len() - 1);
+    let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
+    assert_eq!(rows.len(), fit.survival.len());
+    assert_eq!(rows[0][at("n_regions_at_least")], fit.n_regions.to_string());
+    assert!(rows.iter().all(|r| &r[at("in_fit")] == "false"));
+    assert!(rows.iter().all(|r| &r[at("constants_source")] == "closed-form"));
+    Ok(())
+}
+
+/// A default protein20 index now holds constants, so a default search extends its regions.
+/// kmerseek 0.6.1 stored none here and searched with exact runs, which
+/// `--extend-mismatch-penalty 0` still does.
+#[test]
+fn default_protein20_search_extends() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("p.db");
+    index(RIBONUCLEASES, &db, "protein20", "5", &[]).assert().success();
+    let log = search_log(&db, &[])?;
+    assert!(log.contains("Seed extension: mismatch penalty 2, give-up margin 8"), "{log}");
+    let log = search_log(&db, &["--extend-mismatch-penalty", "0"])?;
+    assert!(log.contains("Seed extension: off (regions are exact runs)"), "{log}");
     Ok(())
 }

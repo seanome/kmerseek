@@ -10,7 +10,9 @@ One column per CSV. Top row: regions in each bin of x, the points the line is fi
 Bottom row: the same regions summed (x at or above the bin). Grey band: the bins used.
 Dotted line: 30 regions, the floor below which a bin is not fitted. The title of each
 column gives r_database (1 means the closed-form per-pair lambda holds) with its
-standard error over the fitted bins, and K.
+standard error over the fitted bins, and K. For an index that uses the closed form the line drawn
+is the closed form's, r_database is 1 by definition and has no error, and the band, if there is
+one, is where a line was fitted and not used.
 """
 
 import argparse
@@ -41,7 +43,7 @@ def reference_shuffles(meta):
 def load(path):
     rows = list(csv.DictReader(open(path)))
     if not rows:
-        raise SystemExit(f"{path} has no curve to draw: no line could be fitted when it was written")
+        raise SystemExit(f"{path} has no curve to draw: no region was found when it was written")
     meta = rows[0]
     scores = [float(r["x"]) for r in rows]
     width = float(meta["bin_width"])
@@ -63,6 +65,11 @@ def load(path):
     return meta, scores, survival, density, window, fit_density, fit_survival, ln_intercept, ref_density, ref_survival, width
 
 
+def is_closed_form(meta):
+    """Whether K and r_database are the closed form's. A CSV without the column is older than it."""
+    return meta.get("constants_source", "fitted") == "closed-form"
+
+
 def slope_standard_error(scores, density, window, lam, ln_intercept):
     points = [(s, d) for s, d in zip(scores, density) if s in window and d > 0]
     n = len(points)
@@ -75,8 +82,9 @@ def slope_standard_error(scores, density, window, lam, ln_intercept):
 def draw_column(axes, path, first_column, args_label=None):
     meta, scores, survival, density, window, fit_density, fit_survival, ln_intercept, ref_density, ref_survival, width = load(path)
     lam, k = float(meta["r_database"]), float(meta["k"])
-    se = slope_standard_error(scores, density, window, lam, ln_intercept)
-    xmax = max(window) + 12
+    closed = is_closed_form(meta)
+    error = "" if closed else f" ± {slope_standard_error(scores, density, window, lam, ln_intercept):.3f}"
+    xmax = max(window or scores) + 12
     rows = [
         (density, fit_density, ref_density, "o", "", "regions in the bin (observed)"),
         (survival, fit_survival, ref_survival, "s", "none", "regions at or above the bin (observed, same regions summed)"),
@@ -86,15 +94,17 @@ def draw_column(axes, path, first_column, args_label=None):
             keep = [i for i, o in enumerate(reference) if o > 0 and scores[i] <= xmax]
             ax.plot([scores[i] for i in keep], [reference[i] for i in keep], "^", ms=3.5, mfc="none",
                     color=REFERENCE, label="the same queries shuffled keeping dipeptides: the fit stops where the real curve rises above this")
-        ax.axvspan(min(window), max(window) + width, color=WINDOW, lw=0,
-                   label=f"score bins the line is fitted on (≥ {MIN_BIN_COUNT} regions each)")
+        if window:
+            ax.axvspan(min(window), max(window) + width, color=WINDOW, lw=0,
+                       label="score bins of the fitted line, which is not used" if closed
+                       else f"score bins the line is fitted on (≥ {MIN_BIN_COUNT} regions each)")
         keep = [i for i, o in enumerate(observed) if o > 0 and scores[i] <= xmax]
         style = dict(mfc=face) if face else {}
         ax.plot([scores[i] for i in keep], [observed[i] for i in keep], marker, ms=3.5,
                 color=OBSERVED, label=label, **style)
         keep = [i for i in range(len(scores)) if scores[i] <= xmax]
         ax.plot([scores[i] for i in keep], [fitted[i] for i in keep], "-", color=FITTED, lw=1.8,
-                label="closed form: K from the composition, r_database 1" if lam == 1
+                label="closed form: K from the composition, r_database 1" if closed
                 else "fitted line: its slope, sign flipped, is r_database; K from its height")
         if ax is axes[0]:  # the floor is on regions in one bin, not on the summed counts
             ax.axhline(MIN_BIN_COUNT, color=FLOOR, ls=":", lw=1,
@@ -103,7 +113,7 @@ def draw_column(axes, path, first_column, args_label=None):
         ax.set_ylim(0.5, max(observed) * 3)
         ax.spines[["top", "right"]].set_visible(False)
     label = args_label or f"{meta['null']} queries"
-    axes[0].set_title(f"{label}\nr_database = {lam:.3f} ± {se:.3f}, K = {k:.4f}", fontsize=10, loc="left")
+    axes[0].set_title(f"{label}\nr_database = {lam:.3f}{error}, K = {k:.4f}", fontsize=10, loc="left")
     axes[1].set_xlabel("x = λ_pair · S (nats)")
     if first_column:
         axes[0].set_ylabel(f"regions in each bin of x ({width:g} nat)\n(what the line is fitted to)")

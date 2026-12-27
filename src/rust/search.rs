@@ -201,8 +201,12 @@ pub struct KaCalibrationReport {
     pub fitted: Option<KaCalibration>,
     /// Where `fitted`'s K and r_database came from.
     pub constants: KaConstantsRecord,
+    /// K and r_database of the line fitted to the calibration queries' regions, also when the
+    /// closed form is used instead. None when no line could be fitted.
+    pub line: Option<KaParams>,
     /// Chance that two positions drawn from the sampled database sequences share a class:
-    /// the `match_prob` (`u` in the explainer) of the database against itself.
+    /// the `match_prob` (`u` in the explainer) of the database against itself. Counted on
+    /// every stored residue when the index holds its class composition.
     pub match_probability: f64,
     /// Calibration queries searched.
     pub n_queries: usize,
@@ -213,6 +217,44 @@ pub struct KaCalibrationReport {
     /// is read against. Zero under a null that has no reference.
     pub n_reference_queries: usize,
     pub n_reference_regions: usize,
+}
+
+/// What a calibration searched and found. All zero when no search was needed.
+#[derive(Debug, Clone, Copy, Default)]
+struct CalibrationCounts {
+    n_queries: usize,
+    query_residues: u64,
+    n_regions: usize,
+}
+
+impl CalibrationCounts {
+    fn of(queries: &[(String, ProteinSketch)], bins: &ScoreBins) -> Self {
+        let residues = |q: &ProteinSketch| q.get_raw_sequence().map_or(0, |r| r.len() as u64);
+        Self {
+            n_queries: queries.len(),
+            query_residues: queries.iter().map(|(_, q)| residues(q)).sum(),
+            n_regions: bins.n_regions() as usize,
+        }
+    }
+}
+
+/// The closed-form K and r_database 1, when `settings.constants` asks for them at
+/// `match_probability` and that K exists; and the record of which of the two ways is used.
+fn choose_constants(
+    settings: KaCalibrationSettings,
+    match_probability: f64,
+) -> (Option<KaParams>, KaConstantsRecord) {
+    let KaCalibrationSettings { scoring, constants: asked, .. } = settings;
+    let lambda = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
+    let n_raw_scores_in_fit = raw_scores_in_fit(lambda);
+    let closed = karlin_altschul_k_theory(match_probability, scoring.mismatch_penalty)
+        .filter(|_| asked.wants_closed_form(n_raw_scores_in_fit))
+        .map(|k| KaParams { k, r_database: 1.0 });
+    let constants_source = match closed {
+        Some(_) => ConstantsSource::ClosedForm,
+        None => ConstantsSource::Fitted,
+    };
+    (closed, KaConstantsRecord { scoring, constants_source, n_raw_scores_in_fit, asked })
 }
 
 /// What a calibration run is asked for; see `ProteinSearcher::calibrate_ka`.
@@ -266,11 +308,17 @@ pub enum KaSource {
 fn describe_calibration(fit: &KaCalibration, source: ConstantsSource) -> String {
     match source {
         ConstantsSource::Fitted => fit.to_string(),
-        ConstantsSource::ClosedForm => format!(
-            "closed-form lambda {:.3} at the database's match probability {:.3}; {} {} queries, \
-             {} regions",
-            fit.lambda_analytic, fit.match_probability, fit.n_queries, fit.null, fit.n_regions
-        ),
+        ConstantsSource::ClosedForm => {
+            let searched = if fit.n_queries == 0 {
+                "no calibration search needed".to_string()
+            } else {
+                format!("{} {} queries, {} regions", fit.n_queries, fit.null, fit.n_regions)
+            };
+            format!(
+                "{searched}; closed-form lambda {:.3} at the database's match probability {:.3}",
+                fit.lambda_analytic, fit.match_probability
+            )
+        }
     }
 }
 
@@ -285,10 +333,7 @@ impl Display for KaSource {
             }
             KaSource::Fitted(fit, constants) => {
                 let what = describe_calibration(fit, constants.constants_source);
-                match constants.constants_source {
-                    ConstantsSource::Fitted => write!(f, "fitted now: {what}"),
-                    ConstantsSource::ClosedForm => write!(f, "computed now: {what}"),
-                }
+                write!(f, "fitted now: {what}")
             }
             KaSource::Unfitted(reason) => write!(
                 f,
@@ -1147,9 +1192,10 @@ pub struct MatchedRegion {
     /// Karlin-Altschul E-value for `ka_bits` against the searched database:
     /// K * m * n * exp(-lambda * S), with m the query's encoded length and n the database's
     /// residues (`ProteinSearcher::db_n_residues`), the same n as `run_evalue`. K is
-    /// `KaParams::k`, fitted on the index for the alphabet, penalty, give-up margin and
-    /// `--scaled` in use, with the same n: K absorbs the scaled factor, so a K measured at
-    /// one `--scaled` does not carry to another. For a chain it is the sum
+    /// `KaParams::k`, for the alphabet, penalty and give-up margin in use, with the same n. A
+    /// K fitted on the index absorbs the `--scaled` factor, so a K measured at one `--scaled`
+    /// does not carry to another; a closed-form K does not absorb it
+    /// (`closed_form_scaled_warning`). For a chain it is the sum
     /// P-value times the number of targets (see `chain_regions`). None without extension,
     /// without DB context, when the region's own pr_same gives no positive lambda (then no
     /// score is surprising and there is no number to report), or when there is no K.
@@ -1683,43 +1729,26 @@ impl ProteinSearcher {
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings {
-            scoring,
-            null,
-            reference,
-            reference_shuffles,
-            n_queries,
-            seed,
-            constants,
-        } = settings;
-        let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
+        let KaCalibrationSettings { scoring, null, n_queries, seed, .. } = settings;
+        let (queries, sampled) = self.calibration_queries(null, n_queries, 1, seed)?;
+        let match_probability = self.database_match_probability(sampled);
         let bins = self.calibration_bins(&queries);
-        // For the database null the fit stops where the counts rise above the same queries
-        // shuffled (`reference`), each of them `reference_shuffles` times.
-        let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
-            let (shuffled, _) =
-                self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
-            let reference_bins = self.calibration_bins(&shuffled);
-            (
-                fit_bins_with_reference(&bins, &reference_bins),
-                shuffled.len(),
-                reference_bins.n_regions() as usize,
-            )
+        let (reference_bins, n_reference_queries) = self.reference_bins(settings)?;
+        // For the database null the fit stops where the counts rise above the reference's.
+        let line = if null == DecoyNull::Database {
+            fit_bins_with_reference(&bins, &reference_bins)
         } else {
-            (fit_bins(&bins), 0, 0)
+            fit_bins(&bins)
         };
-        let n_queries = queries.len();
-        let query_residues: u64 =
-            queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
-        let database_residues = self.db_n_residues as u64;
-        let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
-        let n_raw_scores_in_fit = raw_scores_in_fit(lambda_analytic);
+        let counts = CalibrationCounts::of(&queries, &bins);
+        let line_ka = line.as_ref().map(|line| self.line_ka_params(line, counts.query_residues));
+        let (closed, constants) = choose_constants(settings, match_probability);
         // No queries means the index stores no sequences to extend a region on, so no constants
         // could be used: that stays "no fit".
-        let want_closed = constants.wants_closed_form(n_raw_scores_in_fit) && n_queries > 0;
-        let k_closed = karlin_altschul_k_theory(match_probability, scoring.mismatch_penalty)
-            .filter(|_| want_closed);
-        if want_closed && k_closed.is_none() {
+        let closed = closed.filter(|_| !queries.is_empty());
+        if constants.constants_source == ConstantsSource::Fitted
+            && settings.constants.wants_closed_form(constants.n_raw_scores_in_fit)
+        {
             eprintln!(
                 "  WARNING: K has no closed form at mismatch penalty {} and match probability \
                  {match_probability:.3} (it needs a whole-number penalty and a positive lambda), \
@@ -1727,50 +1756,108 @@ impl ProteinSearcher {
                 scoring.mismatch_penalty
             );
         }
-        let constants_source = match k_closed {
-            Some(_) => ConstantsSource::ClosedForm,
-            None => ConstantsSource::Fitted,
-        };
-        let fit = fit.or_else(|| k_closed.map(|_| ScoreFit::no_line()));
-        let fitted = fit.map(|fit| KaCalibration {
-            scoring,
-            null,
-            seed,
-            n_queries,
-            query_residues,
-            database_residues,
-            n_regions: bins.n_regions() as usize,
-            match_probability,
-            lambda_analytic,
-            // The fit ran on x / BIN_WIDTH, so its slope per bin is r_database x width.
-            r_database: k_closed.map_or(fit.lambda / BIN_WIDTH, |_| 1.0),
-            // ln(regions in the bin at x) = ln(K L N (1 - e^(-r_database w))) - r_database x,
-            // and r_database w is the fit's slope per bin.
-            k: k_closed.unwrap_or_else(|| {
-                fit.ln_intercept.exp()
-                    / (query_residues as f64
-                        * database_residues as f64
-                        * (1.0 - (-fit.lambda).exp()))
-            }),
-            bin_width: BIN_WIDTH,
-            score_lo: fit.score_lo,
-            score_hi: fit.score_hi,
-            bend_score: fit.bend_score,
-            rms_residual: fit.rms_residual,
-            survival: fit.survival,
-            reference_survival: fit.reference_survival,
-            reference_lambda: fit.reference_lambda,
-            reference: (null == DecoyNull::Database).then_some(reference),
+        let fitted = closed.or(line_ka).map(|ka| {
+            let line = line.unwrap_or_else(|| ScoreFit::no_line(&bins, &reference_bins));
+            self.calibration_record(settings, match_probability, ka, line, counts)
         });
         Ok(KaCalibrationReport {
             fitted,
-            constants: KaConstantsRecord { scoring, constants_source, n_raw_scores_in_fit },
+            constants,
+            line: line_ka,
             match_probability,
-            n_queries,
-            n_regions: bins.n_regions() as usize,
+            n_queries: counts.n_queries,
+            n_regions: counts.n_regions,
             n_reference_queries,
-            n_reference_regions,
+            n_reference_regions: reference_bins.n_regions() as usize,
         })
+    }
+
+    /// Chance that two database positions share a class: over every stored residue when the
+    /// index holds its class composition, else `sampled`, read off the calibration's sample.
+    fn database_match_probability(&self, sampled: f64) -> f64 {
+        match self.index.class_composition() {
+            StoredComposition::Shares(shares) => {
+                let composition = composition_from_shares(&shares);
+                match_probability(&composition, &composition)
+            }
+            StoredComposition::Missing | StoredComposition::Empty => sampled,
+        }
+    }
+
+    /// The regions of the reference queries, the calibration sequences shuffled
+    /// `reference_shuffles` times each, and how many were searched. Only the database null has
+    /// a reference.
+    fn reference_bins(&self, settings: KaCalibrationSettings) -> IndexResult<(ScoreBins, usize)> {
+        if settings.null != DecoyNull::Database {
+            return Ok((ScoreBins::default(), 0));
+        }
+        let KaCalibrationSettings { reference, reference_shuffles, n_queries, seed, .. } = settings;
+        let (shuffled, _) =
+            self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
+        Ok((self.calibration_bins(&shuffled), shuffled.len()))
+    }
+
+    /// K and r_database of a fitted line, from ln(regions in the bin at x) =
+    /// ln(K L N (1 - e^(-r_database w))) - r_database x, where L is `query_residues`, N the
+    /// database's residues and w `BIN_WIDTH`. The line was fitted on x / w, so `line.lambda` is
+    /// r_database w.
+    fn line_ka_params(&self, line: &ScoreFit, query_residues: u64) -> KaParams {
+        KaParams {
+            k: line.ln_intercept.exp()
+                / (query_residues as f64 * self.db_n_residues * (1.0 - (-line.lambda).exp())),
+            r_database: line.lambda / BIN_WIDTH,
+        }
+    }
+
+    /// The calibration to store or use: constants `ka`, and the curve and window of `line`.
+    fn calibration_record(
+        &self,
+        settings: KaCalibrationSettings,
+        match_probability: f64,
+        ka: KaParams,
+        line: ScoreFit,
+        counts: CalibrationCounts,
+    ) -> KaCalibration {
+        let KaCalibrationSettings { scoring, null, reference, seed, .. } = settings;
+        KaCalibration {
+            scoring,
+            null,
+            seed,
+            n_queries: counts.n_queries,
+            query_residues: counts.query_residues,
+            database_residues: self.db_n_residues as u64,
+            n_regions: counts.n_regions,
+            match_probability,
+            lambda_analytic: karlin_altschul_lambda(match_probability, scoring.mismatch_penalty),
+            r_database: ka.r_database,
+            k: ka.k,
+            bin_width: BIN_WIDTH,
+            score_lo: line.score_lo,
+            score_hi: line.score_hi,
+            bend_score: line.bend_score,
+            rms_residual: line.rms_residual,
+            survival: line.survival,
+            reference_survival: line.reference_survival,
+            reference_lambda: line.reference_lambda,
+            reference: (null == DecoyNull::Database).then_some(reference),
+        }
+    }
+
+    /// The closed-form constants for `settings`, when they ask for them and they exist. They
+    /// need the database's composition and no calibration search. None as well for an index
+    /// that stores no raw sequences, which has nothing to extend a region on.
+    fn closed_form_calibration(
+        &self,
+        settings: KaCalibrationSettings,
+    ) -> IndexResult<Option<(KaCalibration, KaConstantsRecord)>> {
+        let (queries, sampled) = self.calibration_queries(settings.null, 1, 1, settings.seed)?;
+        let match_probability = self.database_match_probability(sampled);
+        let (closed, constants) = choose_constants(settings, match_probability);
+        let Some(ka) = closed.filter(|_| !queries.is_empty()) else { return Ok(None) };
+        let line = ScoreFit::no_line(&ScoreBins::default(), &ScoreBins::default());
+        let counts = CalibrationCounts::default();
+        let fit = self.calibration_record(settings, match_probability, ka, line, counts);
+        Ok(Some((fit, constants)))
     }
 
     /// The calibration queries, each with the md5 of the database entry it came from, and
@@ -1901,11 +1988,12 @@ impl ProteinSearcher {
     /// else the closed-form lambda, r_database 1); a fit stored in the index for this
     /// scoring, whatever null it used, when this search counts Pr(same) by the rule the
     /// fit was made with (`stored_fits_apply`; under another rule the fit's K is not used,
-    /// though `main` still takes its penalty and give-up margin); a fresh fit on
-    /// `settings.n_queries` calibration queries if that is nonzero. Otherwise no K, with the
-    /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
-    /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
-    /// printed.
+    /// though `main` still takes its penalty and give-up margin); the closed form when
+    /// `settings.constants` asks for it, which needs no calibration search and so ignores
+    /// `settings.n_queries`; a fresh fit on `settings.n_queries` calibration queries if that is
+    /// nonzero. Otherwise no K, with the reason in `KaSource::Unfitted`: the search still
+    /// extends regions but prints no Karlin-Altschul E-value, because neither a fit on its own
+    /// index nor the closed form gives one.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -1921,6 +2009,9 @@ impl ProteinSearcher {
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
             let constants = self.index.ka_constants(&stored)?;
             return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored), constants)));
+        }
+        if let Some((fit, constants)) = self.closed_form_calibration(settings)? {
+            return Ok((Some(fit.ka_params()), KaSource::Fitted(Box::new(fit), constants)));
         }
         let ExtensionScoring { mismatch_penalty, xdrop } = settings.scoring;
         if settings.n_queries == 0 {
@@ -8228,7 +8319,9 @@ mod ka_calibration_tests {
         searcher.index().put_ka_calibration(&fit, &[])?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
         assert_eq!(params, Some(fit.ka_params()));
-        assert_eq!(source, KaSource::Index(Box::new(fit.clone()), report.constants));
+        // Stored without a record of its source, as kmerseek 0.6.1 does: a fitted line.
+        let read_as = KaConstantsRecord::fitted(&fit);
+        assert_eq!(source, KaSource::Index(Box::new(fit.clone()), read_as));
 
         let given = KaParams { k: 0.03, r_database: 1.0 };
         let (params, source) = searcher.resolve_ka(Some(given), shuffled_settings(2.0, 0))?;

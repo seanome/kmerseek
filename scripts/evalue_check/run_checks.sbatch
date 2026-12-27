@@ -25,7 +25,10 @@ setting=(--alphabet "$ALPHABET" --ksize "$KSIZE")
 module load python/3.12.1 gcc/14.2.0
 export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK
 Q=$SHARED/queries
-WORK=$L_SCRATCH_JOB
+# A folder of its own: run_matrix.sbatch runs several settings in one job, and an index that a
+# failed one left behind would stop the next.
+WORK=$(mktemp -d "$L_SCRATCH_JOB/XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
 score() { python3 "$SHARED/scripts/found_over_expected.py" "$@"; }
 
 if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi

@@ -5,9 +5,10 @@
 
 ROOT/ecoli and ROOT/yeast hold one ALPHABET.OPTION folder each, BEFORE one folder per alphabet
 made with the binary the branch starts from. An alphabet with no folder there takes `fitted` as
-its "before", since that option is what the older binary always did.
-Writes table1.tsv (before and after) and why.tsv (every option), one row per group, and
-prints the count of rows that moved closer to 1 and every reading above 1.25.
+its "before", since that option is what the older binary always did; each one is printed.
+Writes table1.tsv (before and after) and why.tsv (every option), one row per group and kind of
+query, and prints the count of rows that moved closer to 1 and every reading above LIMIT.
+Stops when BEFORE is not a folder, or a chosen alphabet lacks the run it needs.
 """
 
 import argparse
@@ -16,6 +17,9 @@ from pathlib import Path
 
 GROUPS = ("pooled", "under 150", "150 to 299", "300 to 499", "500 and more")
 CUTOFFS = ("10.0", "1.0", "0.1")
+# A reading above this fails: it finds over 1.25 times the chance pairs the E-values promise, so
+# they are too low. A quarter over was fixed as the allowance before any reading was taken; it is a
+# choice, not derived from the counting noise. The control asks for 1 / LIMIT to LIMIT.
 LIMIT = 1.25
 # database, query kind, file, class in the file
 KINDS = {
@@ -33,7 +37,6 @@ KINDS = {
         ("real unannotated", "ecoli.sub8.on.yeast.classes.tsv", "unannotated"),
     ),
 }
-CHANCE_KINDS = ("shuffled", "shuffled, own species", "random on random")
 
 
 def read(folder, name, wanted):
@@ -72,6 +75,8 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     chosen = dict(c.split("=") for c in args.chosen)
+    if not args.before.is_dir():
+        parser.error(f"--before {args.before} is not a folder")
 
     table1, why = [], []
     for alphabet, option in chosen.items():
@@ -80,10 +85,14 @@ def main():
                 o: args.root / db / f"{alphabet}.{o}" for o in ("fitted", "closed-form")
             }
             folders = {o: f for o, f in folders.items() if f.is_dir()}
-            if not folders:
-                continue
+            if option not in folders:
+                parser.error(f"no run of {alphabet}.{option} in {args.root / db}")
             old = args.before / alphabet
-            old = old if old.is_dir() else folders["fitted"]
+            if not old.is_dir():
+                if "fitted" not in folders:
+                    parser.error(f"{alphabet} on {db} has no run to use as its before")
+                old = folders["fitted"]
+                print(f"before of {alphabet} on {db}: {old}")
             for kind, name, wanted in kinds:
                 read_all = {o: read(f, name, wanted) for o, f in folders.items()}
                 before, after = read(old, name, wanted), read_all[option]
@@ -95,13 +104,12 @@ def main():
                             (alphabet, db, kind, cutoff, group, n, pairs, ratio,
                              pairs_after, ratio_after, closer(ratio, ratio_after))
                         )  # fmt: skip
-                        if kind in CHANCE_KINDS:
-                            for o, got in read_all.items():
-                                mark = "yes" if o == option else "no"
-                                why.append(
-                                    (alphabet, o, db, kind, cutoff, group,
-                                     got[cutoff, group][2], mark)
-                                )  # fmt: skip
+                        for o, got in read_all.items():
+                            mark = "yes" if o == option else "no"
+                            why.append(
+                                (alphabet, o, db, kind, cutoff, group,
+                                 got[cutoff, group][2], mark)
+                            )  # fmt: skip
     write(
         args.out / "table1.tsv",
         "setting database query_kind cutoff group queries pairs_before "

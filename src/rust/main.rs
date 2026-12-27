@@ -3,8 +3,8 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, Value
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
 use kmerseek::evalue::{
-    calibrate_index, calibration_defaults, scoring_from_stored_fits, short_fit_warning, DecoyNull,
-    KaCalibration, KaConstants,
+    calibrate_index, calibration_defaults, closed_form_scaled_warning, scoring_from_stored_fits,
+    short_fit_warning, DecoyNull, KaCalibration, KaConstants,
 };
 use kmerseek::index::{index_filename, FilenameSettings, StoredComposition};
 use kmerseek::profile::{self, Step, Timer};
@@ -149,17 +149,18 @@ enum Commands {
         /// Where K and r_database come from. `fitted`: the height and slope of the line through
         /// the calibration sequences' regions. `closed-form`: K computed from the database's
         /// class composition (Karlin & Altschul 1990), with r_database 1. `auto`: the closed
-        /// form when the fitted range, 4 nats, holds fewer than four whole raw scores, and the
-        /// fitted line otherwise. A raw score is a whole number worth lambda nats, so under
-        /// protein20 (lambda about 2.8) the range holds 1.4 of them and the slope is noise,
-        /// while under two classes it holds 8. Left out, it is the alphabet's own default,
+        /// form when 4 nats, the width of a full fit window, hold fewer than four whole raw
+        /// scores, and the fitted line otherwise. A raw score is a whole number worth lambda
+        /// nats, so under protein20 (lambda about 2.8) they hold 1.4 of them and the slope is
+        /// noise, while under two classes they hold 8. Left out, it is the alphabet's own default,
         /// `auto` unless the alphabet was measured to do better with one of the others. The
         /// closed form needs a whole-number mismatch penalty; without one the fitted line is
         /// kept, with a warning. The index log and the search log say which one is in use.
-        /// This sets the constants of the one penalty and give-up margin fitted here: a search
-        /// at another pair makes its own fit and takes the alphabet's default. To choose there
-        /// too, run `kmerseek calibrate` with --ka-constants for that pair first.
-        #[arg(long, value_enum)]
+        /// The choice is stored: a search at another penalty or give-up margin makes the same
+        /// one. The closed form was measured only at --scaled 1, where it holds best, and with
+        /// the default --pr-same-from. Refused with --ka-queries 0 and with --stats-only, which
+        /// store no constants.
+        #[arg(long, value_enum, conflicts_with = "stats_only")]
         ka_constants: Option<KaConstants>,
 
         /// Write the survival curve the fit was read from (score, regions with score >= it,
@@ -363,7 +364,9 @@ enum Commands {
 
         /// Calibration queries to fit r_database and K on when --ka-k is unset and the index
         /// has no fit for this penalty and give-up margin, or has one made with another
-        /// --pr-same-from. With 0, or when the fit is refused, regions are still extended
+        /// --pr-same-from. Not used when the index's or the alphabet's choice is the closed form
+        /// (`kmerseek index --ka-constants`), which needs no queries. With 0, or when the fit is
+        /// refused, regions are still extended
         /// but get no region_ka_bits or region_ka_evalue, and region_evalue is the
         /// run E-value times (1 - Pr(same)) / ln(1 / Pr(same)).
         #[arg(long, default_value = "200")]
@@ -872,6 +875,13 @@ fn main() -> IndexResult<()> {
             eprintln!("Indexing FASTA file: {}", input.display());
 
             // Fail on a bad value here, before any database is created.
+            if ka_queries == 0 && ka_constants.is_some() {
+                return Err(anyhow::anyhow!(
+                    "--ka-queries 0 stores no K or r_database, so --ka-constants would do \
+                     nothing; drop one of them"
+                )
+                .into());
+            }
             let scoring = if ka_queries > 0 {
                 Some(ExtensionScoring::new(extend_mismatch_penalty, extend_xdrop).map_err(
                     |message| IndexError::ConfigurationError {
@@ -1157,7 +1167,10 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
-                    constants: calibration_defaults(searcher.index().moltype()).constants,
+                    constants: searcher
+                        .index()
+                        .ka_constants_asked()?
+                        .unwrap_or(calibration_defaults(searcher.index().moltype()).constants),
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;
                 match ka {
@@ -1170,7 +1183,13 @@ fn main() -> IndexResult<()> {
                 if let KaSource::Index(fit, constants) | KaSource::Fitted(fit, constants) = &source
                 {
                     eprintln!("  {}", constants.log_line(fit.ka_params()));
-                    if let Some(warning) = short_fit_warning(fit, constants.constants_source) {
+                    let source = constants.constants_source;
+                    let scaled = searcher.index().scaled();
+                    let warnings = [
+                        short_fit_warning(fit, source),
+                        closed_form_scaled_warning(source, scaled),
+                    ];
+                    for warning in warnings.iter().flatten() {
                         eprintln!("  {warning}");
                     }
                 }

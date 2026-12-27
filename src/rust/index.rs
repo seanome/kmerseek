@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::aminoacid::AminoAcidAmbiguity;
 use crate::errors::{IndexError, IndexResult};
-use crate::evalue::{ConstantsSource, KaCalibration, KaConstantsRecord};
+use crate::evalue::{ConstantsSource, KaCalibration, KaConstants, KaConstantsRecord};
 use crate::kmer_protein_index::{KmerProteinIndex, KmerProteinIndexWriter};
 use crate::search::{ExtensionScoring, PrSameScope};
 use crate::sketch::{ProteinSketch, ProteinSketchStore, StoredSequences};
@@ -1716,6 +1716,16 @@ impl ProteomeIndex {
         Ok(())
     }
 
+    /// The choice between fitted line and closed form that this index's fits were made with
+    /// (`KaConstantsRecord::asked`), or None when none is stored or they differ. A search that
+    /// needs constants for another penalty or give-up margin makes the same choice.
+    pub fn ka_constants_asked(&self) -> IndexResult<Option<KaConstants>> {
+        let Some(rule) = self.pr_same_rule()? else { return Ok(None) };
+        let records = self.readable_ka_constants_records(rule);
+        let first = records.first().map(|r| r.asked);
+        Ok(first.filter(|asked| records.iter().all(|r| r.asked == *asked)))
+    }
+
     /// Every stored record of where a fit's constants came from (`ka_constants_source_key`).
     fn ka_constants_records(&self, rule: PrSameScope) -> IndexResult<Vec<KaConstantsRecord>> {
         match self.db.get(ka_constants_source_key(rule))? {
@@ -1724,11 +1734,19 @@ impl ProteomeIndex {
         }
     }
 
+    /// The records, or none when this version cannot read them, as when a later kmerseek wrote
+    /// them. For reading only: they say where K and r_database came from, and a search can use
+    /// the numbers without that. Storing one still fails (`ka_constants_entry`), so that the
+    /// other version's records are not dropped.
+    fn readable_ka_constants_records(&self, rule: PrSameScope) -> Vec<KaConstantsRecord> {
+        self.ka_constants_records(rule).unwrap_or_default()
+    }
+
     /// Where the K and r_database of `fit`, one of this index's stored fits, came from. A fit
     /// with no record reads as a fitted line.
     pub fn ka_constants(&self, fit: &KaCalibration) -> IndexResult<KaConstantsRecord> {
         let stored = match self.pr_same_rule()? {
-            Some(rule) => self.ka_constants_records(rule)?,
+            Some(rule) => self.readable_ka_constants_records(rule),
             None => Vec::new(),
         };
         Ok(stored
@@ -5359,6 +5377,44 @@ mod tests {
         for (rule, key) in expected {
             assert_eq!(super::ka_calibration_key(rule), key, "{rule}");
         }
+    }
+
+    /// The same for the keys that say where each fit's K and r_database came from.
+    #[test]
+    fn test_ka_constants_source_key_bytes_are_fixed() {
+        use crate::search::PrSameScope::*;
+        let expected: [(crate::search::PrSameScope, &[u8]); 5] = [
+            (Region, b"ka_constants_source"),
+            (RegionScaled, b"ka_constants_source_region-scaled"),
+            (RegionDatabase, b"ka_constants_source_region-database"),
+            (Pair, b"ka_constants_source_pair"),
+            (RegionLengthScaled, b"ka_constants_source_region-length-scaled"),
+        ];
+        for (rule, key) in expected {
+            assert_eq!(super::ka_constants_source_key(rule), key, "{rule}");
+        }
+    }
+
+    /// A record this version cannot read, as a later kmerseek could write, leaves the stored
+    /// fit usable and reads as a fitted line. Storing another record is refused, since that
+    /// would drop the unreadable one.
+    #[test]
+    fn test_unreadable_ka_constants_records() -> Result<()> {
+        use crate::evalue::{KaCalibration, KaConstantsRecord};
+        use crate::search::ExtensionScoring;
+        let dir = tempfile::tempdir()?;
+        let index = ProteomeIndex::new(dir.path().join("ka.db"), 10, 1, "protein20", false)?;
+        let fit = KaCalibration::placeholder(ExtensionScoring::default(), 0.01);
+        let record = KaConstantsRecord::fitted(&fit);
+        let (key, mut value) = index.ka_constants_entry(record)?;
+        // 8 bytes count the records, 16 hold the penalty and margin, then the source: 7 is no
+        // source this version knows.
+        value[24] = 7;
+        index.put_ka_calibration(&fit, &[(key, value)])?;
+        assert_eq!(index.ka_constants(&fit)?, record);
+        assert_eq!(index.ka_constants_asked()?, None);
+        assert!(index.ka_constants_entry(record).is_err());
+        Ok(())
     }
 
     /// A `region` index keeps its Karlin-Altschul fits under `ka_calibration`, the key
