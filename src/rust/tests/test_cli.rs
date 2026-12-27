@@ -1651,8 +1651,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     let unfit = temp_dir.path().join("unfit.csv");
     index("1", "database", &unfit)?.success().stderr(predicate::str::contains(
         "1 queries gave 416 regions and 1 shuffled queries gave 447 chance regions, but \
-         fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing \
-         stored. Raise --ka-reference-shuffles when the chance regions are what ran out, \
+         fewer than 4 score bins above the peak hold 30 of each, too few to fit; no K or \
+         r_database stored. Raise --ka-reference-shuffles when the chance regions are what ran out, \
          --ka-queries when both did.",
     ));
     assert!(!unfit.exists(), "no fit, no curve to write");
@@ -1661,7 +1661,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     index("1", "shuffled", &temp_dir.path().join("unfit_shuffled.csv"))?.success().stderr(
         predicate::str::contains(
             "1 queries gave 361 regions, but fewer than 4 score bins above the peak hold 30 of \
-             them, too few to fit; nothing stored. Raise --ka-queries.",
+             them, too few to fit; no K or r_database stored. Raise --ka-queries.",
         ),
     );
 

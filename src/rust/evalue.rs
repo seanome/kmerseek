@@ -1114,6 +1114,29 @@ fn replaced_source_note(
     }))
 }
 
+/// Store `choice` as the index's `--ka-constants` choice. Prints a line when later searches will
+/// choose differently than before.
+fn remember_constants_choice(index: &ProteomeIndex, choice: KaConstants) -> IndexResult<()> {
+    let default = calibration_defaults(index.moltype()).constants;
+    let name = |c: KaConstants| {
+        clap::ValueEnum::to_possible_value(&c).expect("no skipped variant").get_name().to_string()
+    };
+    let (before, changed) = match index.stored_ka_constants_choice()? {
+        Some(Err(_)) => ("was one this version cannot read".to_string(), true),
+        Some(Ok(stored)) => (format!("was {}", name(stored)), stored != choice),
+        None => (format!("the default is {}", name(default)), default != choice),
+    };
+    index.put_ka_constants_choice(choice)?;
+    if changed {
+        eprintln!(
+            "  The index now remembers --ka-constants {} ({before}) for searches it has no \
+             constants for, and for `kmerseek calibrate` without the flag",
+            name(choice)
+        );
+    }
+    Ok(())
+}
+
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
 /// built, or take their closed form when `settings.constants` says so, and store them in the
 /// index with where they came from (`KaConstantsRecord`). Also prints the closed-form lambda
@@ -1150,7 +1173,7 @@ pub fn calibrate_index(
     searcher.index().ka_constants_records(rule)?;
     // Stored even when no line can be fitted below, so that a later search or `calibrate` of
     // this index still makes the same choice.
-    searcher.index().put_ka_constants_choice(settings.constants)?;
+    remember_constants_choice(searcher.index(), settings.constants)?;
     let source = if searcher.index().stores_pr_same_rule()? {
         "the rule stored in the index"
     } else {
@@ -1244,7 +1267,7 @@ fn refused_fit_message(
     if report.n_reference_queries == 0 {
         return format!(
             "{} queries gave {} regions, but fewer than {MIN_FIT_POINTS} score bins above the \
-             peak hold {MIN_BIN_COUNT} of them, too few to fit; nothing stored. Raise \
+             peak hold {MIN_BIN_COUNT} of them, too few to fit; no K or r_database stored. Raise \
              --ka-queries. {tail}",
             report.n_queries, report.n_regions
         )
@@ -1254,7 +1277,7 @@ fn refused_fit_message(
     format!(
         "{} queries gave {} regions and {} shuffled queries gave {} chance regions, but fewer \
          than {MIN_FIT_POINTS} score bins above the peak hold {MIN_BIN_COUNT} of each, too few \
-         to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are \
+         to fit; no K or r_database stored. Raise --ka-reference-shuffles when the chance regions are \
          what ran out, --ka-queries when both did. {tail}",
         report.n_queries, report.n_regions, report.n_reference_queries, report.n_reference_regions
     )

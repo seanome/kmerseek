@@ -165,7 +165,7 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
     index(RIBONUCLEASES, &fitted, "protein20", "5", &["--ka-constants", "fitted"])
         .assert()
         .success()
-        .stderr(predicate::str::contains("nothing stored"));
+        .stderr(predicate::str::contains("no K or r_database stored"));
     assert_eq!(ProteomeIndex::open_for_search(&fitted)?.ka_calibrations()?, Vec::new());
 
     let auto = dir.path().join("auto.db");
@@ -187,7 +187,7 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
         .output()?;
     let log = String::from_utf8(refit.stderr)?;
     assert!(refit.status.success());
-    assert!(log.contains("nothing stored"));
+    assert!(log.contains("no K or r_database stored"));
     assert!(log.contains("The index keeps the calibration it already had"));
     assert!(log.contains(&constants.log_line(fit.ka_params())));
     assert!(!log.contains("A search keeps regions as exact runs"));
@@ -425,7 +425,7 @@ fn refused_line_keeps_the_choice() -> Result<()> {
     assert!(log.contains("--ka-queries 0 forbids fitting one now"), "{log}");
     let mut calibrate = kmerseek();
     calibrate.args(["calibrate", "--target", db.to_str().unwrap()]);
-    calibrate.assert().success().stderr(predicate::str::contains("nothing stored"));
+    calibrate.assert().success().stderr(predicate::str::contains("no K or r_database stored"));
     Ok(())
 }
 
@@ -450,6 +450,35 @@ fn refused_line_names_the_other_stored_constants() -> Result<()> {
         ));
     let log = search_log(&db, &[])?;
     assert!(log.contains("Seed extension: mismatch penalty 2, give-up margin 8"), "{log}");
+    Ok(())
+}
+
+/// `calibrate` prints a line when it changes the choice the index remembers, also when no line
+/// can be fitted, and none when the choice stays the same.
+#[test]
+fn calibrate_says_when_the_choice_changes() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("p.db");
+    let remembers = "The index now remembers --ka-constants";
+    index(RIBONUCLEASES, &db, "protein20", "5", &[])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(remembers).not());
+    let calibrate = |extra: &[&str]| {
+        let mut cmd = kmerseek();
+        cmd.args(["calibrate", "--target", db.to_str().unwrap(), "--extend-xdrop", "6"]);
+        cmd.args(extra).assert().success()
+    };
+    calibrate(&["--ka-constants", "fitted"])
+        .stderr(predicate::str::contains(format!("{remembers} fitted (was auto) for ")))
+        .stderr(predicate::str::contains("no K or r_database stored"));
+    calibrate(&[]).stderr(predicate::str::contains(remembers).not());
+
+    let chosen = dir.path().join("chosen.db");
+    index(RIBONUCLEASES, &chosen, "protein20", "5", &["--ka-constants", "fitted"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(format!("{remembers} fitted (the default is auto) for ")));
     Ok(())
 }
 

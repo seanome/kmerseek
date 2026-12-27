@@ -1731,13 +1731,21 @@ impl ProteomeIndex {
         Ok(())
     }
 
+    /// The `--ka-constants` choice stored in the index, if there is one. The inner result is an
+    /// error when a later kmerseek stored a choice this version does not know.
+    pub(crate) fn stored_ka_constants_choice(
+        &self,
+    ) -> IndexResult<Option<bincode::Result<KaConstants>>> {
+        Ok(self.db.get(KA_CONSTANTS_CHOICE_KEY)?.map(|bytes| bincode::deserialize(&bytes)))
+    }
+
     /// The choice between fitted line and closed form to make when no flag gives one: the one
     /// this index remembers, else the default of its alphabet. The default is also used, with a
     /// warning, when a later kmerseek stored a choice this version does not know.
     pub fn ka_constants_choice(&self) -> IndexResult<KaConstants> {
         let default = calibration_defaults(self.moltype()).constants;
-        let Some(bytes) = self.db.get(KA_CONSTANTS_CHOICE_KEY)? else { return Ok(default) };
-        Ok(bincode::deserialize(&bytes).unwrap_or_else(|_| {
+        let Some(stored) = self.stored_ka_constants_choice()? else { return Ok(default) };
+        Ok(stored.unwrap_or_else(|_| {
             eprintln!(
                 "  WARNING: this version cannot read the --ka-constants choice stored in the \
                  index; the default of {} is used",
