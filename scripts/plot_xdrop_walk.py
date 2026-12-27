@@ -2,8 +2,8 @@
 
 `extend_regions` in src/rust/search.rs walks outward from each end of a seed along the
 encoded sequences: +1 for a position where the two classes agree, minus the mismatch
-penalty where they differ. It stops once the running score has fallen the give-up margin
-(BLAST calls this the X-drop) below its best so far, and keeps each side up to that best.
+penalty where they differ. It stops once the running score has fallen more than the
+give-up margin (BLAST calls this the X-drop) below its best so far, and keeps each side up to that best.
 The score starts at 0 on the seed edge, so a side whose score never rises above 0 keeps
 nothing, however far the walk went before giving up.
 

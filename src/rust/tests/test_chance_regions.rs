@@ -11,6 +11,20 @@ use crate::chance_regions::{mismatches_allowed, stopping_drop, ChanceError, Chan
 use crate::evalue::karlin_altschul_k_theory;
 use crate::search::{karlin_altschul_lambda, DEFAULT_XDROP};
 
+/// Match probabilities of eight alphabets at the amino acid frequencies of the *E. coli*
+/// proteins, from the lowest to the highest that +1/-2 scoring supports. Copied from
+/// `docs/chance_regions/alphabets.tsv`.
+const ALPHABET_U: [f64; 8] = [
+    0.061201, // protein20
+    0.145791, // sdm12
+    0.235321, // dayhoff6
+    0.301629, // aro_hyd_chg_pol4
+    0.403180, // gbmr4
+    0.439031, // gbmr7
+    0.507572, // hp_lehninger2
+    0.515676, // hp_kyte_doolittle2
+];
+
 /// What became of all excursions from a fresh start, as chances per start.
 #[derive(Debug, Default)]
 struct Followed {
@@ -27,11 +41,15 @@ struct Followed {
 /// has had k in a row and whether it has reached the score.
 type State = (usize, usize, bool, bool);
 
+/// Follows the chances of all walks. To count scores that almost no walk reaches, each
+/// chance can be stored times e^(tilt * height) and divided by it again when it is counted;
+/// a tilt of 0 stores the plain chance.
 struct Follower {
     u: f64,
     k: usize,
     score: usize,
     top: usize,
+    tilt: f64,
 }
 
 impl Follower {
@@ -52,6 +70,9 @@ impl Follower {
 
     /// Add the chance `p` of arriving in `to`, counting events the first time they happen.
     fn arrive(&self, from: State, to: State, p: f64, next: &mut [f64], out: &mut Followed) {
+        let stored = p * (self.tilt * (to.0 as f64 - from.0 as f64)).exp();
+        // Counts are relative to the chance e^(-tilt * score), which cancels in their ratios.
+        let p = stored * (self.tilt * (self.score as f64 - to.0 as f64)).exp();
         if to.3 && !from.3 {
             out.reached += p;
             out.seeded_on_arrival += if to.2 { p } else { 0.0 };
@@ -61,7 +82,7 @@ impl Follower {
         } else if to.0 > self.top {
             out.unresolved += p;
         } else {
-            next[self.index(to)] += p;
+            next[self.index(to)] += stored;
         }
     }
 
@@ -90,7 +111,7 @@ impl Follower {
 
 fn follow(u: f64, k: usize, score: usize) -> Followed {
     let above = (32.0 / karlin_altschul_lambda(u, 2.0)).ceil() as usize;
-    Follower { u, k, score, top: score.max(k) + above }.run()
+    Follower { u, k, score, top: score.max(k) + above, tilt: 0.0 }.run()
 }
 
 /// The mean number of positions from one fresh start to the next: 1 for the first step,
@@ -122,9 +143,14 @@ fn mean_positions_per_start(u: f64) -> f64 {
 fn lambda_and_k_at_one_half() {
     let walk = ChanceWalk::new(0.5).unwrap();
     let golden = (1.0 + 5f64.sqrt()) / 2.0;
-    assert_relative_eq!(walk.lambda(), golden.ln(), max_relative = 1e-14);
-    assert_relative_eq!(walk.lambda(), 0.48121182505960347, max_relative = 1e-14);
-    assert_relative_eq!(walk.k_unseeded(), 0.16311896062463216, max_relative = 1e-13);
+    assert_relative_eq!(walk.lambda(), golden.ln(), epsilon = 0.0, max_relative = 1e-14);
+    assert_relative_eq!(walk.lambda(), 0.48121182505960347, epsilon = 0.0, max_relative = 1e-14);
+    assert_relative_eq!(
+        walk.k_unseeded(),
+        0.16311896062463216,
+        epsilon = 0.0,
+        max_relative = 1e-13
+    );
 }
 
 /// From nearly no matches to just under 2/3, lambda solves its equation and agrees with
@@ -136,13 +162,18 @@ fn lambda_and_k_agree_with_the_code_search_uses() {
         let lambda = walk.lambda();
         let one = u * lambda.exp() + (1.0 - u) * (-2.0 * lambda).exp();
         println!("u {u} lambda {lambda} K {}", walk.k_unseeded());
-        assert_relative_eq!(one, 1.0, max_relative = 1e-14);
-        assert_relative_eq!(lambda, karlin_altschul_lambda(u, 2.0), max_relative = 1e-10);
+        assert_relative_eq!(one, 1.0, epsilon = 0.0, max_relative = 1e-14);
+        assert_relative_eq!(
+            lambda,
+            karlin_altschul_lambda(u, 2.0),
+            epsilon = 0.0,
+            max_relative = 1e-10
+        );
         let k = karlin_altschul_k_theory(u, 2.0).unwrap();
-        assert_relative_eq!(walk.k_unseeded(), k, max_relative = 1e-9);
+        assert_relative_eq!(walk.k_unseeded(), k, epsilon = 0.0, max_relative = 1e-9);
         let x = (-lambda).exp();
         let k_disc = (1.0 - u) * (1.0 - x.powi(3)) * (3.0 * u / x - 2.0);
-        assert_relative_eq!(walk.k_unseeded(), k_disc, max_relative = 1e-9);
+        assert_relative_eq!(walk.k_unseeded(), k_disc, epsilon = 0.0, max_relative = 1e-9);
     }
 }
 
@@ -156,7 +187,7 @@ fn k_matches_a_count_of_excursions_at_high_scores() {
         let per_position = walk.reach_probability(score).unwrap() / mean_positions_per_start(u);
         let counted = per_position * (walk.lambda() * score as f64).exp();
         println!("u {u} counted {counted} formula {}", walk.k_unseeded());
-        assert_relative_eq!(counted, walk.k_unseeded(), max_relative = 1e-10);
+        assert_relative_eq!(counted, walk.k_unseeded(), epsilon = 0.0, max_relative = 1e-10);
     }
 }
 
@@ -169,11 +200,12 @@ fn reach_probability_by_hand() {
     let walk = ChanceWalk::new(0.5).unwrap();
     for (score, expected) in [(1, 0.5), (2, 0.25), (3, 0.125), (4, 1.0 / 14.0)] {
         let reach = walk.reach_probability(score).unwrap();
-        assert_relative_eq!(reach, expected, max_relative = 1e-15);
+        assert_relative_eq!(reach, expected, epsilon = 0.0, max_relative = 1e-15);
     }
 }
 
-/// The 18 cases of the calibration study: u = 0.50, 0.55 and 0.60 at scores 30, 42 and 72.
+/// The 18 cases of panel c in `docs/chance_regions/chance_regions_ecoli.png`: k = 18 to 23
+/// at u = 0.50 with score 30, 0.55 with 42 and 0.60 with 72.
 /// Running each u as its own test lets them run at the same time.
 #[rstest]
 #[case(0.50, 30)]
@@ -187,7 +219,7 @@ fn seed_probability_matches_following_every_walk(#[case] u: f64, #[case] score: 
         println!("u {u} S {score} k {k} {found:?} {followed:?}");
         assert!(followed.unresolved < 1e-9 * followed.seeded);
         let expected = followed.seeded / followed.reached;
-        assert_relative_eq!(found.low, expected, max_relative = 1e-8);
+        assert_relative_eq!(found.low, expected, epsilon = 0.0, max_relative = 1e-8);
         assert!(found.high >= found.low && found.high - found.low <= 1e-9 * found.low);
         assert!(found.residual <= 1e-9);
     }
@@ -211,7 +243,12 @@ fn seed_probability_matches_at_the_edges() {
         let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
         let followed = follow(u, k, score);
         println!("u {u} k {k} S {score} {found:?} {followed:?}");
-        assert_relative_eq!(found.low, followed.seeded / followed.reached, max_relative = 1e-7);
+        assert_relative_eq!(
+            found.low,
+            followed.seeded / followed.reached,
+            epsilon = 0.0,
+            max_relative = 1e-7
+        );
     }
 }
 
@@ -234,20 +271,74 @@ fn a_seed_completed_after_the_score_is_reached_counts() {
     let on_arrival = followed.seeded_on_arrival / followed.reached;
     let found = ChanceWalk::new(0.5).unwrap().seed_probability(5, 6).unwrap();
     println!("on arrival {on_arrival}, at any time {}", found.low);
-    assert_relative_eq!(on_arrival, 0.859_375, max_relative = 1e-9);
-    assert_relative_eq!(found.low, 0.930_677_525_815_73, max_relative = 1e-9);
-    assert_relative_eq!(found.low, followed.seeded / followed.reached, max_relative = 1e-9);
+    assert_relative_eq!(on_arrival, 0.859_375, epsilon = 0.0, max_relative = 1e-9);
+    assert_relative_eq!(found.low, 0.930_677_525_815_73, epsilon = 0.0, max_relative = 1e-9);
+    assert_relative_eq!(
+        found.low,
+        followed.seeded / followed.reached,
+        epsilon = 0.0,
+        max_relative = 1e-9
+    );
 }
 
-/// A chance of about 1e-190 to reach the score at all, and u within 0.001 of 2/3, where
-/// lambda is 0.004 and thousands of scores are needed.
+/// u within 0.001 of 2/3, where a mismatch hardly makes the walk drift down. The walks are
+/// followed up to a score of 150 only: one that gets there has had its run of k.
 #[test]
-fn rare_scores_and_almost_no_drift_still_have_tight_bounds() {
-    for (u, k, score) in [(0.1, 5, 190), (0.6, 23, 2000), (0.666, 18, 72), (0.6665, 23, 500)] {
+fn seed_probability_matches_following_walks_next_to_two_thirds() {
+    for (u, k, score) in [(0.666, 8, 10), (0.666, 6, 5), (0.6665, 8, 8)] {
         let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
-        println!("u {u} k {k} S {score} {found:?}");
-        assert!(found.low > 0.0 && found.high <= 1.0 + 1e-9);
-        assert!(found.high - found.low <= 1e-9 * found.low && found.residual <= 1e-9);
+        let followed = Follower { u, k, score, top: 150, tilt: 0.0 }.run();
+        println!("u {u} k {k} S {score} {found:?} {followed:?}");
+        assert!(followed.unresolved < 1e-9 * followed.seeded);
+        let expected = followed.seeded / followed.reached;
+        assert_relative_eq!(found.low, expected, epsilon = 0.0, max_relative = 1e-9);
+    }
+}
+
+/// A score of 190 at u = 0.1, which about 1 walk in 10^190 reaches. 60 matches in a row are
+/// then not certain: 98.7% of those walks have them.
+#[test]
+fn seed_probability_matches_following_walks_to_a_rare_score() {
+    let (u, k, score) = (0.1, 60, 190);
+    let tilt = karlin_altschul_lambda(u, 2.0);
+    let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
+    let followed = Follower { u, k, score, top: score + 20, tilt }.run();
+    println!("{found:?} {followed:?}");
+    assert!(followed.unresolved < 1e-9 * followed.seeded);
+    let expected = followed.seeded / followed.reached;
+    assert!(expected < 0.99, "{expected}");
+    assert_relative_eq!(found.low, expected, epsilon = 0.0, max_relative = 1e-9);
+}
+
+/// For k = 200 the first highest score tried, 28 / lambda + k above the seed, leaves the two
+/// bounds 1 part in 1000 apart. The answer must come from a higher one.
+#[test]
+fn bounds_that_are_too_far_apart_are_narrowed() {
+    let (k, walk) = (200, ChanceWalk::new(0.6).unwrap());
+    let first = k + (28.0 / walk.lambda()).ceil() as usize + k;
+    let found = walk.seed_probability(k, 20).unwrap();
+    println!("first {first} {found:?}");
+    assert!(found.highest_score > first);
+    assert!(found.high >= found.low && found.high - found.low <= 1e-9 * found.low);
+}
+
+/// For small u nearly every step is a mismatch. The chance of reaching 2 is u^2 (two matches
+/// at once), a new best before a drop of 9 comes almost only from an immediate match, and a
+/// walk that reaches 4 has opened with 3 matches.
+#[test]
+fn small_match_probabilities_keep_their_digits() {
+    for u in [1e-17, 1e-12, 1e-8] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let k = karlin_altschul_k_theory(u, 2.0).unwrap();
+        println!("u {u} K {} {k} {:?}", walk.k_unseeded(), walk.seed_probability(3, 4));
+        assert_relative_eq!(walk.k_unseeded(), k, epsilon = 0.0, max_relative = 1e-12);
+        let reach = walk.reach_probability(2).unwrap();
+        assert_relative_eq!(reach, u * u, epsilon = 0.0, max_relative = 1e-14);
+        let with_drop = walk.lambda_with_drop(9).unwrap();
+        assert_relative_eq!(with_drop, -u.ln(), epsilon = 0.0, max_relative = 1e-8);
+        let seeded = walk.seed_probability(3, 4).unwrap();
+        assert_relative_eq!(seeded.low, 1.0, epsilon = 0.0, max_relative = 1e-12);
+        assert_relative_eq!(seeded.high, 1.0, epsilon = 0.0, max_relative = 1e-12);
     }
 }
 
@@ -261,8 +352,8 @@ fn lambda_and_k_keep_their_digits_next_to_two_thirds() {
         let drift = (-3.0f64).mul_add(u, 2.0);
         let walk = ChanceWalk::new(u).unwrap();
         println!("drift {drift:e} lambda {:e} K {:e}", walk.lambda(), walk.k_unseeded());
-        assert_relative_eq!(walk.lambda(), drift, max_relative = 1e-7);
-        assert_relative_eq!(walk.k_unseeded(), drift * drift, max_relative = 1e-7);
+        assert_relative_eq!(walk.lambda(), drift, epsilon = 0.0, max_relative = 1e-7);
+        assert_relative_eq!(walk.k_unseeded(), drift * drift, epsilon = 0.0, max_relative = 1e-7);
     }
 }
 
@@ -279,7 +370,12 @@ fn reach_probability_matches_its_closed_form_for_long_climbs() {
         let v = |w: f64| (lambda * w).exp_m1() + c * (z.powf(w) - 1.0);
         let reach = walk.reach_probability(score).unwrap();
         println!("u {u} S {score} {reach:e}");
-        assert_relative_eq!(reach, u * v(1.0) / v(score as f64), max_relative = 1e-10);
+        assert_relative_eq!(
+            reach,
+            u * v(1.0) / v(score as f64),
+            epsilon = 0.0,
+            max_relative = 1e-10
+        );
     }
 }
 
@@ -290,7 +386,7 @@ fn new_best_probability_by_hand() {
     let walk = ChanceWalk::new(0.5).unwrap();
     for (drop, expected) in [(1, 0.5), (2, 0.5), (3, 4.0 / 7.0)] {
         let next = walk.new_best_probability(drop).unwrap();
-        assert_relative_eq!(next, expected, max_relative = 1e-15);
+        assert_relative_eq!(next, expected, epsilon = 0.0, max_relative = 1e-15);
         assert_relative_eq!(walk.lambda_with_drop(drop).unwrap(), -expected.ln());
     }
 }
@@ -328,7 +424,7 @@ fn lambda_with_drop_matches_following_one_side() {
             let followed = -follow_to_new_best(u, drop).ln();
             println!("u {u} drop {drop} {followed} lambda {}", walk.lambda());
             let lambda = walk.lambda_with_drop(drop).unwrap();
-            assert_relative_eq!(lambda, followed, max_relative = 1e-12);
+            assert_relative_eq!(lambda, followed, epsilon = 0.0, max_relative = 1e-12);
             assert!(lambda >= walk.lambda() * (1.0 - 1e-12));
         }
     }
@@ -351,10 +447,15 @@ fn unsupported_input_is_an_error() {
     for margin in [f64::INFINITY, -1.0] {
         assert_eq!(stopping_drop(margin), Err(ChanceError::Margin(margin)));
     }
-    let almost = ChanceWalk::new(0.666_666_6).unwrap();
+    // The largest margin accepted gives the largest drop accepted.
+    assert_eq!(stopping_drop(99_999.5), Ok(100_000));
+    assert!(walk.lambda_with_drop(100_000).is_ok());
+    assert_eq!(stopping_drop(100_000.0), Err(ChanceError::Margin(100_000.0)));
+    // Equations for scores up to 100,000 with 412 numbers each are above the memory limit.
+    let almost = ChanceWalk::new(0.6666).unwrap();
     assert_eq!(
-        almost.seed_probability(20, 40),
-        Err(ChanceError::NotConverged { k: 20, score: 40 })
+        almost.seed_probability(400, 100_000),
+        Err(ChanceError::NotConverged { k: 400, score: 100_000 })
     );
 }
 
@@ -373,6 +474,7 @@ fn score_and_mismatches_for_thirty_bits_by_hand() {
     for bits in [0.0, -1.0, f64::INFINITY] {
         assert_eq!(walk.score_for_bits(bits), Err(ChanceError::Bits(bits)));
     }
+    assert_eq!(walk.score_for_bits(80_000.0), Err(ChanceError::BitsTooHigh(80_000.0)));
     let almost = ChanceWalk::new(0.666_66).unwrap();
     assert_eq!(almost.score_for_bits(30.0), Err(ChanceError::ScoreTooLow(1)));
 }
@@ -381,11 +483,11 @@ fn score_and_mismatches_for_thirty_bits_by_hand() {
 /// of mismatches finds the same limits.
 #[test]
 fn score_and_mismatches_match_trying_every_one() {
-    for u in [0.061201, 0.235321, 0.403180, 0.507572, 0.6] {
+    for u in ALPHABET_U.into_iter().chain([0.6]) {
         let walk = ChanceWalk::new(u).unwrap();
         let k = karlin_altschul_k_theory(u, 2.0).unwrap();
         let expected = (walk.lambda() * 40.0 - k.ln()) / 2f64.ln();
-        assert_relative_eq!(walk.bits(40), expected, max_relative = 1e-9);
+        assert_relative_eq!(walk.bits(40), expected, epsilon = 0.0, max_relative = 1e-9);
         for bits in 10..=40 {
             let bits = f64::from(bits);
             let score = walk.score_for_bits(bits).unwrap();
@@ -398,12 +500,24 @@ fn score_and_mismatches_match_trying_every_one() {
     }
 }
 
+/// Asking for exactly the bits of a score gives that score back, also where the division
+/// rounds to just above or below a whole number.
+#[test]
+fn score_for_bits_undoes_bits() {
+    for u in ALPHABET_U.into_iter().chain([0.6]) {
+        let walk = ChanceWalk::new(u).unwrap();
+        for score in (10..=400).chain(99_000..=99_050) {
+            assert_eq!(walk.score_for_bits(walk.bits(score)), Ok(score), "u {u}");
+        }
+    }
+}
+
 /// Counting excursions at the low scores of the short-region figure gives the same bits as
 /// the formula, to within 0.05 bits, over the range of u of the 23 supported alphabets.
 #[test]
 fn bits_of_short_regions_match_a_count_of_excursions() {
     let mut largest: f64 = 0.0;
-    for u in [0.061201, 0.145791, 0.235321, 0.301629, 0.403180, 0.439031, 0.507572, 0.515676] {
+    for u in ALPHABET_U {
         let walk = ChanceWalk::new(u).unwrap();
         let positions = mean_positions_per_start(u);
         for bits in 10..=40 {
@@ -414,4 +528,94 @@ fn bits_of_short_regions_match_a_count_of_excursions() {
     }
     println!("largest difference {largest} bits");
     assert!(largest < 0.05, "{largest}");
+}
+
+/// Numbers in 0..1 that are the same on every run (the SplitMix64 generator).
+struct Draws(u64);
+
+impl Draws {
+    fn next(&mut self) -> f64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+/// Matches and mismatches of one excursion that reaches `score`. `reach[w]` is the chance of
+/// reaching the score from w, by which each step up is made more likely until it is reached.
+fn draw_excursion(u: f64, score: usize, reach: &[f64], draws: &mut Draws) -> Vec<bool> {
+    let (mut w, mut reached, mut steps) = (1, score == 1, vec![true]);
+    while w > 0 {
+        let up = if reached { u } else { u * reach[w + 1] / reach[w] };
+        let matched = draws.next() < up;
+        w = if matched { w + 1 } else { w.saturating_sub(2) };
+        reached |= w >= score;
+        steps.push(matched);
+    }
+    steps
+}
+
+/// How many positions one side of an extension keeps: up to its best score, stopping once the
+/// score is more than `margin` below it.
+fn kept(side: impl Iterator<Item = bool>, margin: i64) -> usize {
+    let (mut now, mut best, mut length) = (0, 0, 0);
+    for (i, matched) in side.enumerate() {
+        now += if matched { 1 } else { -2 };
+        if now > best {
+            (best, length) = (now, i + 1);
+        } else if best - now > margin {
+            break;
+        }
+    }
+    length
+}
+
+/// Whether extending the runs of `k` or more both ways, and joining regions that touch,
+/// leaves a region that scores `score` or more.
+fn found(steps: &[bool], k: usize, score: i64, margin: i64) -> bool {
+    let mut regions: Vec<(usize, usize)> = Vec::new();
+    let mut start = 0;
+    for run in steps.chunk_by(|a, b| a == b) {
+        let end = start + run.len();
+        if run[0] && run.len() >= k {
+            let from = start - kept(steps[..start].iter().rev().copied(), margin);
+            let to = end + kept(steps[end..].iter().copied(), margin);
+            match regions.last_mut() {
+                Some(last) if from <= last.1 => last.1 = last.1.max(to),
+                _ => regions.push((from, to)),
+            }
+        }
+        start = end;
+    }
+    let points = |&(from, to): &(usize, usize)| -> i64 {
+        steps[from..to].iter().map(|&matched| if matched { 1 } else { -2 }).sum()
+    };
+    regions.iter().any(|region| points(region) >= score)
+}
+
+/// The seed probability is an upper limit on what search finds, because the give-up margin
+/// cuts some regions short. The shares found at a margin of 8 are those in
+/// `docs/chance_regions/README.md`; 400,000 excursions per case, drawn by a separate program,
+/// gave 17.5%, 14.8% and 4.7%. The tolerance is 4 standard errors of the 20,000 drawn here.
+#[rstest]
+#[case(0.50, 30, 0.175)]
+#[case(0.55, 42, 0.148)]
+#[case(0.60, 72, 0.047)]
+fn the_give_up_margin_loses_regions(#[case] u: f64, #[case] score: usize, #[case] share: f64) {
+    let (k, drawn, walk) = (18, 20_000, ChanceWalk::new(u).unwrap());
+    let to_score = walk.reach_probability(score).unwrap();
+    // Reaching the score passes every height w, so P(score from w) = P(score) / P(w).
+    let reach: Vec<f64> = (0..=score)
+        .map(|w| if w == 0 { 0.0 } else { to_score / walk.reach_probability(w).unwrap() })
+        .collect();
+    let mut draws = Draws(1);
+    let count = (0..drawn)
+        .filter(|_| found(&draw_excursion(u, score, &reach, &mut draws), k, score as i64, 8))
+        .count();
+    let (here, limit) = (count as f64 / drawn as f64, walk.seed_probability(k, score).unwrap().low);
+    println!("u {u}: {here} found, seed probability {limit}");
+    assert!((here - share).abs() < 4.0 * (share * (1.0 - share) / drawn as f64).sqrt());
+    assert!(here < limit);
 }

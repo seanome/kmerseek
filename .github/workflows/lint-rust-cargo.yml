@@ -28,7 +28,13 @@ jobs:
         run: cargo fmt --all -- --check --verbose
 
       - name: Check clippy
-        run: cargo clippy --all -- --deny warnings
+        run: cargo clippy --all --lib --bins --examples -- --deny warnings
+
+      # A package of its own, so the two steps above do not see it.
+      - name: Check the figure program of docs/chance_regions
+        run: |
+          cargo fmt --manifest-path docs/chance_regions/figure/Cargo.toml -- --check
+          cargo clippy --locked --all-targets --manifest-path docs/chance_regions/figure/Cargo.toml -- --deny warnings
 
       # A parameter named `_name` tells rustc not to warn that it is never used, so neither
       # rustc nor clippy reports it. A function that ignores an input it takes looks as if

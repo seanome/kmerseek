@@ -163,7 +163,7 @@ any 23-residue stretch of it is conserved exactly (most such pairs share no exac
 
 `--extend-mismatch-penalty C` grows each region outward along the encoded sequences,
 scoring +1 per agreeing position and -C per disagreeing one, and stops when the running
-score has fallen `--extend-xdrop X` (default 8) below its best. X is the give-up margin
+score has fallen more than `--extend-xdrop X` (default 8) below its best. X is the give-up margin
 (BLAST calls this rule the X-drop). Two seeds on one diagonal whose extensions meet
 become one region.
 

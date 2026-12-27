@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- New library module `chance_regions`: for +1/-2 scoring, how often a chance region that reaches a score also holds a run of k matches, and how much an extension that gives up early makes high scores rarer, and how short a region can be, and how many mismatches it can hold, for a given number of bits. Search output does not change. [What chance alone produces on one diagonal](docs/chance_regions/README.md).
+- New library module `chance_regions`, the probability theory of regions that match by chance under +1/-2 scoring. Search does not use it, so search output does not change. It gives the share of chance regions that hold k matches in a row: 18.5% at k = 18 and 4.7% at k = 23, for a match chance of 0.5 and a score of 30. It also gives how much rarer high scores become because an extension stops early, the shortest region that is worth a number of bits, and the most mismatches it can hold (one more bit means half as many chance regions). [What chance alone produces on one diagonal](docs/chance_regions/README.md).
+- The help text and docs now say when an extension ends: when the score is more than `--extend-xdrop` below its best, not when it reaches that drop. The search did this before too. The drawings in the E-value explainer stopped one step too early and now follow the same rule.
 
 ## 0.6.1
 

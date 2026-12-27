@@ -1,5 +1,6 @@
-//! What chance alone produces on one diagonal: how often random sequences reach a score,
-//! and how often a region that does so also holds the exact k-mer match a search needs.
+//! What chance alone produces on one diagonal (two sequences lined up without gaps at one
+//! fixed offset): how often random sequences reach a score, and how often a region that does
+//! so also holds a seed, the k matches in a row that give one shared k-mer.
 //!
 //! The model is one random walk. Each aligned position matches with probability `u`,
 //! independently of the others. A match adds 1 to the score and a mismatch subtracts 2.
@@ -13,15 +14,18 @@
 //! - how much faster scores fall off on one side of a seed when the extension gives up
 //!   after a drop of D (`lambda_with_drop`).
 //!
-//! What it does not cover: `seed_probability` has no give-up margin, `lambda_with_drop` is
-//! one side of one extension and not the whole two-sided search, sequences have no ends,
+//! What it does not cover: `seed_probability` has no give-up margin, so it is an upper limit
+//! on what search finds, and it asks for one shared k-mer, where search asks for
+//! `--min-shared-kmers` (2 by default); `lambda_with_drop` is
+//! one side of one extension and not the whole two-sided search; sequences have no ends;
 //! and an excursion is not yet a reported region (search merges extensions that touch). No
 //! search code calls this module.
 //!
-//! Everything comes from `fall`, the chance that a walk at score w falls to 0 or below
+//! lambda and K have closed forms. Everything else comes from `fall`, the chance that a walk at score w falls to 0 or below
 //! before it ever reaches w + 1. Since the walk only rises by 1, reaching S from w means
-//! not falling at any step in turn, so the chance is a product of 1 - fall. Near u = 2/3
-//! the falls get close to 0, and keeping them instead of 1 - fall keeps their digits.
+//! not falling at any step in turn, so the chance is a product of `rise` = 1 - fall. Near
+//! u = 2/3 the falls get close to 0 and for small u the rises do, so both are kept: taking
+//! either one from 1 would lose the digits of the other.
 
 use thiserror::Error;
 
@@ -32,7 +36,8 @@ const MISMATCH_COST: usize = 2;
 /// the largest accepted error when it is put back into its equations, both relative.
 const TOLERANCE: f64 = 1e-9;
 
-/// The most numbers one seed probability may keep in memory (256 MB of f64).
+/// The most numbers one seed probability may keep in memory: 256 MiB of f64. With the
+/// allocator's own overhead the process can use about half as much again.
 const MAX_STORED: usize = 1 << 25;
 
 /// Numbers' worth of memory each score takes on top of its k coefficients.
@@ -58,21 +63,31 @@ pub enum ChanceError {
     /// A score or drop above any real protein's length, named in the message.
     #[error("the {0} must be at most 100000")]
     TooLarge(&'static str),
-    /// The give-up margin is negative, not a number, or above any real protein's length.
-    #[error("the give-up margin must be from 0 to 100000, got {0}")]
+    /// The give-up margin is negative, not a number, or as long as no real protein is.
+    #[error("the give-up margin must be at least 0 and below 100000, got {0}")]
     Margin(f64),
     /// The bits asked for are not a number above 0.
     #[error("bits must be a number above 0, got {0}")]
     Bits(f64),
+    /// The bits asked for need a score above any real protein's length.
+    #[error("{0} bits need a score above 100000")]
+    BitsTooHigh(f64),
     /// The score is so low that the bits formula, made for high scores, does not hold.
     #[error("the bits formula does not hold for a score as low as {0} at this match chance")]
     ScoreTooLow(usize),
     /// The chance u^k of k matches in a row is too small for a 64-bit float.
     #[error("the chance of {0} matches in a row is too small to represent")]
     SeedTooRare(usize),
-    /// `u` is so close to 2/3 that the equations do not fit in memory.
-    #[error("no answer within tolerance for k = {k}, score {score}: lambda is too close to 0")]
-    NotConverged { k: usize, score: usize },
+    /// `u` is so close to 2/3, or `k` so large, that the equations do not fit in memory.
+    #[error(
+        "no answer within tolerance for k = {k}, score {score}: u too close to 2/3 or k too large"
+    )]
+    NotConverged {
+        /// Matches in a row that make a seed.
+        k: usize,
+        /// The score the region has to reach.
+        score: usize,
+    },
 }
 
 /// The +1/-2 score of two unrelated sequences along one diagonal.
@@ -112,6 +127,15 @@ pub struct SeedProbability {
     pub residual: f64,
 }
 
+/// How each step of a climb can end, by the score w it starts from. The two add up to 1.
+struct Steps {
+    /// The chance of falling to 0 or below before reaching w + 1. 1 at w = 0, where a walk
+    /// has ended.
+    fall: Vec<f64>,
+    /// The chance of reaching w + 1 first.
+    rise: Vec<f64>,
+}
+
 impl ChanceWalk {
     /// `u` is the chance that two unrelated positions match.
     pub fn new(u: f64) -> Result<Self, ChanceError> {
@@ -124,18 +148,22 @@ impl ChanceWalk {
         }
         // x = e^(-lambda) = (sqrt((1+3u)/(1-u)) - 1) / 2 solves u/x + (1-u)x^2 = 1.
         // 1 - x is rearranged so that nothing nearly equal is subtracted near u = 2/3.
-        let root = ((1.0 + 3.0 * u) / (1.0 - u)).sqrt();
+        let root = Self::root(u);
         let one_minus_x = 2.0 * drift / ((1.0 - u) * (3.0 + root));
         Ok(Self { u, drift, one_minus_x })
     }
 
-    /// e^(-lambda), rearranged so that nothing nearly equal is subtracted near u = 0.
-    fn x(&self) -> f64 {
-        let root = ((1.0 + 3.0 * self.u) / (1.0 - self.u)).sqrt();
-        2.0 * self.u / ((1.0 - self.u) * (1.0 + root))
+    fn root(u: f64) -> f64 {
+        ((1.0 + 3.0 * u) / (1.0 - u)).sqrt()
     }
 
-    /// The factor in nats by which one more point makes a chance region rarer.
+    /// e^(-lambda), rearranged so that nothing nearly equal is subtracted near u = 0.
+    fn x(&self) -> f64 {
+        2.0 * self.u / ((1.0 - self.u) * (1.0 + Self::root(self.u)))
+    }
+
+    /// lambda: one more point makes a chance region e^lambda times rarer. Its unit is nats
+    /// (natural-log units) per point.
     pub fn lambda(&self) -> f64 {
         if self.one_minus_x < 0.5 {
             -(-self.one_minus_x).ln_1p()
@@ -149,8 +177,13 @@ impl ChanceWalk {
     /// The same number as `evalue::karlin_altschul_k_theory(u, 2.0)`: from
     /// u/x + (1-u)x^2 = 1 it follows that (1-u)(1-x^3) = 1 - x.
     pub fn k_unseeded(&self) -> f64 {
-        // 3u/x - 2 = (3u - 2x)/x, and 3u - 2x = 2(1 - x) - (2 - 3u).
-        self.one_minus_x * (2.0 * self.one_minus_x - self.drift) / self.x()
+        if self.one_minus_x < 0.5 {
+            // 3u/x - 2 = (3u - 2x)/x, and 3u - 2x = 2(1 - x) - (2 - 3u).
+            self.one_minus_x * (2.0 * self.one_minus_x - self.drift) / self.x()
+        } else {
+            // For small u that subtracts two numbers near 2. u/x = (1-u)(1 + root)/2 does not.
+            self.one_minus_x * (1.5 * (1.0 - self.u) * (1.0 + Self::root(self.u)) - 2.0)
+        }
     }
 
     /// The bits of a region that scores `score`: (lambda S - ln K) / ln 2, with this model's
@@ -164,41 +197,53 @@ impl ChanceWalk {
     /// that can be worth `bits`, one without a mismatch.
     ///
     /// An error when lambda times that score is below 1: chance regions have then not become
-    /// even e times rarer, so the score is not yet high in the formula's sense.
+    /// even e times rarer, so the score is not yet high in the formula's sense. Just above
+    /// that limit the formula still promises up to 0.7 bits too many; from lambda S = 3 on it
+    /// is off by less than 0.1.
     pub fn score_for_bits(&self, bits: f64) -> Result<usize, ChanceError> {
         if !(bits > 0.0 && bits.is_finite()) {
             return Err(ChanceError::Bits(bits));
         }
         let score = (bits * std::f64::consts::LN_2 + self.k_unseeded().ln()) / self.lambda();
-        let score = score.ceil().max(1.0) as usize;
-        check_size("score", score)?;
+        let mut score = score.ceil().clamp(1.0, (MAX_SCORE + 1) as f64) as usize;
+        // The quotient is rounded, so `ceil` can land one score too high or too low.
+        while score > 1 && self.bits(score - 1) >= bits {
+            score -= 1;
+        }
+        while score <= MAX_SCORE && self.bits(score) < bits {
+            score += 1;
+        }
+        if score > MAX_SCORE {
+            return Err(ChanceError::BitsTooHigh(bits));
+        }
         if self.lambda() * (score as f64) < 1.0 {
             return Err(ChanceError::ScoreTooLow(score));
         }
         Ok(score)
     }
 
-    /// `fall[w]`: the chance that a walk at score w falls to 0 or below before it reaches
-    /// w + 1, for w in 0..=top. `fall[0]` is 1 because a walk at 0 has ended.
+    /// The steps of a climb from every score in 0..=top.
     ///
     /// From w the walk goes up with u, or down to w - 2 with 1 - u and must then climb two
     /// steps to be back at w. With d the chance of falling in one of those two steps,
     /// fall(w) = (1-u) (d + (1-d) fall(w)), solved for fall(w).
-    fn fall(&self, top: usize) -> Vec<f64> {
+    fn steps(&self, top: usize) -> Steps {
         let mut fall = vec![1.0; top + 1];
+        let mut rise = vec![0.0; top + 1];
         for w in 1..=top {
             let on_the_way = if w > MISMATCH_COST { either(fall[w - 2], fall[w - 1]) } else { 1.0 };
             let lost = (1.0 - self.u) * on_the_way;
             fall[w] = lost / (self.u + lost);
+            rise[w] = self.u / (self.u + lost);
         }
-        fall
+        Steps { fall, rise }
     }
 
     /// The chance that a walk starting at 0 goes up and reaches `score` before it is back
     /// at 0 or below.
     pub fn reach_probability(&self, score: usize) -> Result<f64, ChanceError> {
         check_size("score", score)?;
-        let reach = self.fall(score - 1)[1..].iter().fold(self.u, |p, f| p * (1.0 - f));
+        let reach = self.steps(score - 1).rise[1..].iter().fold(self.u, |p, rise| p * rise);
         if reach < f64::MIN_POSITIVE {
             return Err(ChanceError::ScoreTooHigh(score));
         }
@@ -210,23 +255,30 @@ impl ChanceWalk {
     ///
     /// Put the best score at height `drop` and the stop at height 0: this is one climb.
     pub fn new_best_probability(&self, drop: usize) -> Result<f64, ChanceError> {
-        Ok(1.0 - self.stop_probability(drop)?)
-    }
-
-    fn stop_probability(&self, drop: usize) -> Result<f64, ChanceError> {
         check_size("drop", drop)?;
-        Ok(self.fall(drop)[drop])
+        Ok(self.steps(drop).rise[drop])
     }
 
     /// lambda for the score gained on one side of an extension that stops once it has
-    /// dropped `drop` points. Always above `lambda`, and closer to it for larger drops.
+    /// dropped `drop` points. Above `lambda`, up to rounding, and closer to it for larger
+    /// drops.
     pub fn lambda_with_drop(&self, drop: usize) -> Result<f64, ChanceError> {
-        Ok(-(-self.stop_probability(drop)?).ln_1p())
+        check_size("drop", drop)?;
+        let steps = self.steps(drop);
+        let (stop, new_best) = (steps.fall[drop], steps.rise[drop]);
+        // -ln(new_best), from whichever of the two is small and so has its digits.
+        Ok(if stop < 0.5 { -(-stop).ln_1p() } else { -new_best.ln() })
     }
 
-    /// Of the excursions that reach `score`, the fraction that a search needing `k` matches
-    /// in a row could report: the run of k is completed, and the score is at `score` or
-    /// above at that moment or later in the same excursion.
+    /// Of the excursions that reach `score`, the fraction that also hold a seed, `k` matches
+    /// in a row: the run of k is completed, and the score is at `score` or above at that
+    /// moment or later in the same excursion.
+    ///
+    /// This is an upper limit on what search finds: a region whose score drops by more than the
+    /// give-up margin on the way is cut short there, which is common for u near 2/3.
+    ///
+    /// A run of k gives one shared k-mer. Search asks for 2 per pair by default, which one
+    /// run of k + 1 gives, so use k + 1 for a region that has to pass on its own.
     ///
     /// The run may be completed after `score` was first reached, so the walk is followed
     /// until the excursion ends and not only to its first arrival at `score`.
@@ -241,14 +293,18 @@ impl ChanceWalk {
         let not_converged = ChanceError::NotConverged { k, score };
         // Going s points above `score` has a chance of about e^(-lambda s); 28 nats is 7e-13.
         let mut margin = (28.0 / self.lambda()).ceil() as usize + k;
+        let highest = MAX_STORED / (k + STORED_PER_SCORE);
+        if score.max(k) >= highest {
+            return Err(not_converged);
+        }
         loop {
-            let top = score.max(k) + margin;
-            if top.saturating_mul(k + STORED_PER_SCORE) > MAX_STORED {
-                return Err(not_converged);
-            }
+            let top = (score.max(k) + margin).min(highest);
             let found = SeedEquations { u: self.u, k, top, reach: &reach }.solve();
             if found.high - found.low <= TOLERANCE * found.low && found.residual <= TOLERANCE {
                 return Ok(found);
+            }
+            if top == highest {
+                return Err(not_converged);
             }
             margin *= 2;
         }
@@ -273,7 +329,7 @@ fn either(a: f64, b: f64) -> f64 {
 /// `search::xdrop_walk` stops when best - score > xdrop, and with +1/-2 scoring scores are
 /// whole numbers, so a margin of 8 stops at a drop of 9.
 pub fn stopping_drop(xdrop: f64) -> Result<usize, ChanceError> {
-    if !(0.0..=MAX_SCORE as f64).contains(&xdrop) {
+    if !(0.0..MAX_SCORE as f64).contains(&xdrop) {
         return Err(ChanceError::Margin(xdrop));
     }
     Ok(xdrop.floor() as usize + 1)
@@ -289,11 +345,11 @@ struct ReachFrom {
 impl ReachFrom {
     fn new(walk: &ChanceWalk, score: usize) -> Result<Self, ChanceError> {
         let start = walk.reach_probability(score)?;
-        let fall = walk.fall(score);
+        let rise = walk.steps(score).rise;
         let mut by_height = vec![0.0; score + 1];
         by_height[score] = 1.0 / start;
         for w in (1..score).rev() {
-            by_height[w] = by_height[w + 1] * (1.0 - fall[w]);
+            by_height[w] = by_height[w + 1] * rise[w];
         }
         Ok(Self { by_height })
     }
@@ -385,8 +441,10 @@ impl SeedEquations<'_> {
     fn eliminate(&self) -> Vec<Row> {
         // Scores 0 and below: the excursion is over, nothing is found and all leave.
         let ended = Row { low: 0.0, high: 0.0, ups: vec![0.0; self.width()] };
-        let mut rows = vec![ended.clone(), ended];
-        let mut leaves = vec![1.0, 1.0];
+        let mut rows = Vec::with_capacity(self.top + MISMATCH_COST);
+        rows.extend([ended.clone(), ended]);
+        let mut leaves = Vec::with_capacity(self.top + MISMATCH_COST);
+        leaves.extend([1.0, 1.0]);
         for w in 1..=self.top {
             let (row, leaving) = self.row(w, [&rows[w - 1], &rows[w]], [leaves[w - 1], leaves[w]]);
             rows.push(row);

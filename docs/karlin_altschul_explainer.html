@@ -278,14 +278,14 @@ window.MathJax = {
   <p>The search finds an exact k-mer that query and target share, 12 letters of a reduced alphabet (two letters, hydrophobic and polar, by default), and walks outward from it along the diagonal. The stretch it keeps is a region, and Figure 1 draws one.</p>
   <div class="fig-row"><div class="fig-main">
   <figure>
-  <div class="legend"><span><i class="bandsw"></i> the seed: 12 matches, offsets 0 to 11</span><span><i class="sw" style="border-color:var(--ink)"></i> score of the segment from the seed out to this position</span><span><i class="sw dash" style="border-color:var(--pink)"></i> where the walk stopped: the score had fallen X below its best</span><span><i class="dotsw" style="background:var(--coral)"></i> the best score on each side; the region runs between them</span><span><i class="sw" style="border-color:var(--purple);width:3px;height:9px;border-top:0;border-left:2.5px solid"></i> row under the plot: a match at this position</span><span><i class="sw" style="border-color:var(--gray);width:3px;height:9px;border-top:0;border-left:2.5px solid"></i> a mismatch</span><span><i class="sw" style="border-color:var(--coral);border-top-width:5px"></i> the region bar</span><span><i class="sw dot" style="border-color:var(--purple)"></i> the ends of the shared-domain stretch (drag them)</span></div>
+  <div class="legend"><span><i class="bandsw"></i> the seed: 12 matches, offsets 0 to 11</span><span><i class="sw" style="border-color:var(--ink)"></i> score of the segment from the seed out to this position</span><span><i class="sw dash" style="border-color:var(--pink)"></i> where the walk stopped: the score had fallen more than X below its best</span><span><i class="dotsw" style="background:var(--coral)"></i> the best score on each side; the region runs between them</span><span><i class="sw" style="border-color:var(--purple);width:3px;height:9px;border-top:0;border-left:2.5px solid"></i> row under the plot: a match at this position</span><span><i class="sw" style="border-color:var(--gray);width:3px;height:9px;border-top:0;border-left:2.5px solid"></i> a mismatch</span><span><i class="sw" style="border-color:var(--coral);border-top-width:5px"></i> the region bar</span><span><i class="sw dot" style="border-color:var(--purple)"></i> the ends of the shared-domain stretch (drag them)</span></div>
   <div class="chart" id="chart-region"></div>
   <figcaption>Figure 1. One seed in a random pair drawn with the compositions of section 2, and the walk out of it. Between the purple dotted lines a fraction κ of the positions is forced to match; outside them, matches are chance. Drag either line, X or κ.</figcaption>
   </figure>
-  <p>From each end of the seed the search walks one residue at a time: \(+1\) at a match, \(-C\) at a mismatch, remembering the best score seen. When the score has fallen \(X\) below that best, the walk stops and the region is cut back to where the best was. Between unrelated sequences a mismatch costs more than a match earns, so the walk usually dies within a few residues of the seed. Across a shared domain it climbs until the domain ends. Walks on one diagonal that meet are merged into one region.</p>
+  <p>From each end of the seed the search walks one residue at a time: \(+1\) at a match, \(-C\) at a mismatch, remembering the best score seen. When the score has fallen more than \(X\) below that best, the walk stops and the region is cut back to where the best was. Between unrelated sequences a mismatch costs more than a match earns, so the walk usually dies within a few residues of the seed. Across a shared domain it climbs until the domain ends. Walks on one diagonal that meet are merged into one region.</p>
   <details class="working"><summary>What the walk&rsquo;s settings do, and what this region is worth</summary>
   <ul class="defs">
-    <li>\(X\), the give-up margin (<code>--extend-xdrop</code>, default 8). The walk remembers the best score it has reached. As soon as the current score is \(X\) points below that best, the walk stops and the region ends where the best was. With \(C = 2\), four differing positions in a row cost 8 and end it; a mix of matches and mismatches can carry it further. A larger \(X\) lets the walk cross a short patch of mismatches inside a real shared domain, and also lets it wander further into unrelated sequence before it gives up.</li>
+    <li>\(X\), the give-up margin (<code>--extend-xdrop</code>, default 8). The walk remembers the best score it has reached. As soon as the current score is more than \(X\) points below that best, the walk stops and the region ends where the best was. With \(C = 2\), four differing positions in a row, counted from the best score, cost 8 and the walk goes on; a fifth ends it. A mix of matches and mismatches can carry it further. A larger \(X\) lets the walk cross a short patch of mismatches inside a real shared domain, and also lets it wander further into unrelated sequence before it gives up.</li>
     <li>Shared-domain stretch: a knob of this model, not of kmerseek. It is the number of residues on each side of the seed where the target carries the same domain as the query, so the classes match more often than chance; beyond it the two sequences are unrelated and match only by chance. In a real search this is however far the shared domain extends past the seed.</li>
     <li>\(\kappa\) inside that stretch, the copy rate. The model builds the target from the query one position at a time, flipping a weighted coin at each position. Heads, with probability \(\kappa\): the target gets the class the query has there, as a conserved position would. Tails, with probability \(1 - \kappa\): the query is ignored and the target's class is drawn from the target's own composition, as at a position that has drifted, or between unrelated sequences. So \(\kappa\) is the fraction of positions matching above chance in the chosen alphabet; the rest match only as often as chance allows. At \(\kappa = 0\) the stretch is no different from unrelated sequence. 0.46 is the value measured for hp_thomas_dill2 in aligned Pfam pairs at 20–30% identity (analysis notebook 230). Part 2 shows that this copy rate is Cohen's \(\kappa\) and measures it on a real pair.</li>
   </ul>
@@ -305,7 +305,7 @@ window.MathJax = {
     <li>matches: positions where query and target carry the same class; each adds 1.</li>
     <li>mismatches: positions where the classes differ; each subtracts \(C\).</li>
     <li id="def-C">\(C\), the mismatch penalty (<code>--extend-mismatch-penalty</code>): 2 on this page, and 2 by default. 0 turns extension off; part 2 asks which \(C\) is best.</li>
-    <li id="def-X">\(X\), the give-up margin (<code>--extend-xdrop</code>; BLAST calls the rule the X-drop): the walk stops once the score is \(X\) below its best. 8.</li>
+    <li id="def-X">\(X\), the give-up margin (<code>--extend-xdrop</code>; BLAST calls the rule the X-drop): the walk stops once the score is more than \(X\) below its best. 8.</li>
     <li>\(k\), the seed length: a region is found only through an exact shared k-mer. 12.</li>
   </ul>
   <p class="note">Equation (1) for the region in Figure 1: offsets <span id="r-reg">—</span> from the seed start, <span id="r-len">—</span> residues, matches / mismatches <span id="r-mm">—</span>:</p>
@@ -653,7 +653,7 @@ window.MathJax = {
     <li>\(S\): region score, matches minus \(C\) times mismatches, Equation (1).</li>
     <li>\(u\): shorthand for \(\Pr(\text{match} \mid \text{unrelated})\) inside Equation (5) only.</li>
     <li>\(w_{\text{bin}}\): the bin-width factor in Equations (7a) and (7c), \(1 - e^{-r_{\text{database}}\,w}\) with \(w = 0.5\) nat.</li>
-    <li>\(X\): the give-up margin (BLAST's X-drop), default 8; the walk out of a seed stops when its score has fallen \(X\) below its best (Figure 1).</li>
+    <li>\(X\): the give-up margin (BLAST's X-drop), default 8; the walk out of a seed stops when its score has fallen more than \(X\) below its best (Figure 1).</li>
     <li>\(x = \lambda_{\text{pair}}\,S\): the score in nats; the axis the calibration works on.</li>
     <li>\(\kappa\) (kappa), the copy rate, Cohen's \(\kappa\): the match rate above chance as a fraction of the room above chance; measured in Part 2.</li>
     <li>\(\lambda_{\text{pair}}\) (lambda): nats per unit of score for this pair, the positive solution of Equation (4); 0 when \(\Pr(\text{match} \mid \text{unrelated}) \ge C/(1+C)\).</li>
@@ -971,7 +971,7 @@ function drawRegion() {
       var off = sign > 0 ? k + j : -1 - j;
       path.push([off, score]);
       if (score > best) { best = score; bestOff = off; }
-      if (score <= best - X) { stop = off; break; }
+      if (score < best - X) { stop = off; break; }
     }
     return { best: best, bestOff: bestOff, stop: stop, path: path };
   };
@@ -1859,7 +1859,7 @@ function drawChainPanel(step) {
     s += '<text x="' + (x0 + mw / 2) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="12" fill="#fff">' + reg.matches + ' matches</text>';
     if (w - mw > 70) s += '<text x="' + (x0 + mw + (w - mw) / 2) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="12" fill="#fff">' + reg.mism + ' mismatches</text>'; else s += '<text class="an" x="' + (x0 + w + 6) + '" y="' + (y + 20) + '">' + reg.mism + ' mism.</text>';
     if (step === 3) {
-      s += '<text class="lab" x="' + x0 + '" y="' + (y + 52) + '">found by the walk in Figure 1: it grew out of a shared 12-mer seed and stopped when the score fell X below its best</text>';
+      s += '<text class="lab" x="' + x0 + '" y="' + (y + 52) + '">found by the walk in Figure 1: it grew out of a shared 12-mer seed and stopped when the score fell more than X below its best</text>';
       s += '<text class="lab" x="' + x0 + '" y="' + (y + 72) + '">match rate ' + fx(reg.matches / total, 2) + ' against a chance rate of ' + fx(pr, 2) + ': about ' + Math.round(pr * total) + ' of the matches were free</text>';
     } else {
       var Sw = state.Sfrom === 'slider' ? S : reg.matches - C * reg.mism, smax = Math.max(reg.matches, 10), xs2 = function (v) { return x0 + Math.max(0, v) / smax * w; }, y2 = 150;
@@ -2216,7 +2216,7 @@ flowGo(0);
 function rhoSide(rho, kap, related) {
   // one side of the walk out of a seed. Mass over (best gain b, drop below best d, class of query, class of target), in half-points so C = 1.5 stays integer.
   var A = ALPHA(), f = classShares(hBackground(A), A), k = f.length, pc = prSameShares(f, f);
-  var C2 = Math.round(2 * state.C), X2 = 2 * state.X, H = 30, maxD = 80, Bmax = 120, kk = k * k;
+  var C2 = Math.round(2 * state.C), X2 = 2 * state.X + 1, H = 30, maxD = 80, Bmax = 120, kk = k * k;
   var size = (Bmax + 1) * X2 * kk, M = new Float64Array(size), M2 = new Float64Array(size), out = new Float64Array(Bmax + 1);
   var idx = function (b, d, cq, ct) { return ((b * X2 + d) * k + cq) * k + ct; };
   for (var c = 0; c < k; c++) M[idx(0, 0, c, c)] = f[c] * f[c] / pc;   // the seed's last position matches: class c with share f(c)^2 / Pr(match | unrelated)
@@ -2230,7 +2230,7 @@ function rhoSide(rho, kap, related) {
       // the target's next class: inside a shared domain it copies the query with probability kappa; otherwise keep with rho, else draw
       for (cq = 0; cq < k; cq++) { sum = 0; for (ct = 0; ct < k; ct++) sum += M[base + cq * k + ct]; if (sum === 0) continue;
         for (ct = 0; ct < k; ct++) { i = base + cq * k + ct; var v = rho * M[i] + (1 - rho) * f[ct] * sum; M[i] = (related && step <= H) ? (1 - kap) * v + (ct === cq ? kap * sum : 0) : v; } }
-      // score the position: a match adds 1 point (2 half-points), a mismatch takes C; stop once the drop reaches X
+      // score the position: a match adds 1 point (2 half-points), a mismatch takes C; stop once the drop is more than X (X2 half-points is the first such drop)
       for (cq = 0; cq < k; cq++) for (ct = 0; ct < k; ct++) { i = base + cq * k + ct; m = M[i]; if (m === 0) continue;
         if (cq === ct) { var g = b - d + 2; if (g > b) { if (g > Bmax) out[Bmax] += m; else M2[idx(g, 0, cq, ct)] += m; } else M2[idx(b, d - 2, cq, ct)] += m; }
         else { var d2 = d + C2; if (d2 >= X2) out[b] += m; else M2[idx(b, d2, cq, ct)] += m; } }

@@ -85,9 +85,9 @@ impl Default for SearchFilters {
 /// `docs/evalue.md` uses 2.
 pub const DEFAULT_MISMATCH_PENALTY: f64 = 2.0;
 
-/// The give-up margin unless `--extend-xdrop` sets another. The
-/// extension ends when the score is more than this below its best. With a penalty of 2, four
-/// disagreeing positions in a row cost 8 and do not end it; a fifth does.
+/// The give-up margin unless `--extend-xdrop` sets another. The extension ends when the score
+/// is more than this below its best. With a penalty of 2, four disagreeing positions in a
+/// row, counted from the best score, cost 8 and do not end it; a fifth does.
 pub const DEFAULT_XDROP: f64 = 8.0;
 
 /// The two numbers that decide how a region grows past its seed and what its score is.
@@ -99,7 +99,7 @@ pub struct ExtensionScoring {
     /// Must be positive.
     pub mismatch_penalty: f64,
     /// The give-up margin (BLAST's X-drop): extension stops once the running score has
-    /// fallen this far below its best so far.
+    /// fallen more than this below its best so far.
     pub xdrop: f64,
 }
 
@@ -140,7 +140,7 @@ impl Default for ExtensionScoring {
 /// notebooks 230 and 232), so an exact run is a seed, not the match. `extend_regions` walks
 /// outward from each seed along the stored encoded sequences, +1 per agreeing position and
 /// `-mismatch_penalty` per disagreeing one, and stops when the running score has fallen
-/// `xdrop` below its best. Two seeds on one diagonal whose extensions meet become one
+/// more than `xdrop` below its best. Two seeds on one diagonal whose extensions meet become one
 /// region.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ExtensionParams {

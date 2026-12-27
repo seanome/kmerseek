@@ -54,12 +54,13 @@ fn main() -> Result<()> {
     let [proteins, out] = args.as_slice() else {
         bail!("usage: chance_region_tables PROTEINS.fasta OUT_DIR");
     };
+    // Counted first, so that unusable proteins leave the existing tables as they are.
+    let counts = count_amino_acids(proteins)?;
     let out = Path::new(out);
     fs::create_dir_all(out)?;
     write_lambda_and_k(out)?;
     write_seed_probabilities(out)?;
     write_drops(out)?;
-    let counts = count_amino_acids(proteins)?;
     write_alphabets(&counts, out)?;
     write_scores_for_bits(&counts, out)?;
     write_mismatches(&counts, out)?;
@@ -79,6 +80,8 @@ fn write_lambda_and_k(out: &Path) -> Result<()> {
         let walk = ChanceWalk::new(u)?;
         writeln!(file, "{u}\t{:.12}\t{:.12}", walk.lambda(), walk.k_unseeded())?;
     }
+    // A `BufWriter` that is dropped hides a failed write.
+    file.flush()?;
     Ok(())
 }
 
@@ -95,6 +98,7 @@ fn write_seed_probabilities(out: &Path) -> Result<()> {
             )?;
         }
     }
+    file.flush()?;
     Ok(())
 }
 
@@ -107,19 +111,24 @@ fn write_drops(out: &Path) -> Result<()> {
             writeln!(file, "{u}\t{drop}\t{:.12}\t{stopped:.12}", walk.lambda())?;
         }
     }
+    file.flush()?;
     Ok(())
 }
 
-/// Counts of the 20 amino acids. Every other letter (X, U, B, ...) is left out.
+/// Counts of the 20 amino acids, in upper or lower case, which `kmerseek index` treats alike
+/// too. Every other letter (X, U, B, ...) is left out.
 fn count_amino_acids(path: &str) -> Result<BTreeMap<u8, u64>> {
     let mut counts: BTreeMap<u8, u64> = AMINO_ACIDS.iter().map(|&aa| (aa, 0)).collect();
     let mut reader = needletail::parse_fastx_file(path).with_context(|| path.to_string())?;
     while let Some(record) = reader.next() {
         for residue in record?.seq().iter() {
-            if let Some(count) = counts.get_mut(residue) {
+            if let Some(count) = counts.get_mut(&residue.to_ascii_uppercase()) {
                 *count += 1;
             }
         }
+    }
+    if counts.values().all(|&count| count == 0) {
+        bail!("{path} holds none of the 20 amino acids");
     }
     Ok(counts)
 }
@@ -146,6 +155,7 @@ fn write_scores_for_bits(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
             writeln!(file, "{name}\t{u:.6}\t{bits}\t{}", walk.score_for_bits(bits.into())?)?;
         }
     }
+    file.flush()?;
     Ok(())
 }
 
@@ -162,6 +172,7 @@ fn write_mismatches(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
             writeln!(file, "{name}\t{REGION_BITS}\t{score}\t{length}\t{allowed}")?;
         }
     }
+    file.flush()?;
     Ok(())
 }
 
@@ -173,6 +184,7 @@ fn write_search_sizes(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
         let bits = (250.0 * residues as f64).log2();
         writeln!(file, "{name}\t250\t{residues}\t{bits:.2}")?;
     }
+    file.flush()?;
     Ok(())
 }
 
@@ -192,5 +204,6 @@ fn write_alphabets(counts: &BTreeMap<u8, u64>, out: &Path) -> Result<()> {
             Err(_) => writeln!(file, "{name}\t{u:.6}\t\t\tunsupported: u is 2/3 or more")?,
         }
     }
+    file.flush()?;
     Ok(())
 }
