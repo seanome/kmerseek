@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New library module `chance_regions`: for +1/-2 scoring, how often a chance region that reaches a score also holds a run of k matches, and how much an extension that gives up early makes high scores rarer. Search output does not change. [What chance alone produces on one diagonal](docs/chance_regions/README.md).
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

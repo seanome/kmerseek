@@ -42,6 +42,7 @@ pub enum ChanceError {
     /// value and long high-scoring regions are what chance does by default.
     #[error("+1/-2 scoring needs a match probability above 0 and below 2/3, got {0}")]
     MatchProbability(f64),
+    /// A score, drop or k-mer size of 0, named in the message.
     #[error("the {0} must be at least 1")]
     Zero(&'static str),
     /// The chance of reaching the score is too small for a 64-bit float.
@@ -70,8 +71,11 @@ pub struct ChanceWalk {
 /// one" for `high`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SeedProbability {
+    /// The seed probability is at least this.
     pub low: f64,
+    /// The seed probability is at most this.
     pub high: f64,
+    /// The highest score with an equation of its own.
     pub highest_score: usize,
     /// The largest relative error when the solution is put back into its equations.
     pub residual: f64,
