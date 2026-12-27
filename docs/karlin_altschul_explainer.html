@@ -422,7 +422,7 @@ window.MathJax = {
   <ul class="defs tight">
     <li>\(E\): the expected number of regions scoring at least \(S\) between an unrelated query of length \(m\) and a database of \(n\) residues. Smaller is better.</li>
     <li>\(m\): query length in residues. \(n\): residues in the database.</li>
-    <li>\(K\): one number per database, the fraction of the \(m \cdot n\) grid squares that can start an independent region; measured when the index is built, section 5.</li>
+    <li>\(K\): one number per database, the fraction of the \(m \cdot n\) grid squares that can start an independent region; measured when the index is built, or computed for an alphabet with many classes such as protein20, section 5.</li>
     <li>\(r_{\text{database}}\): one number per database, the share of a region's score that counts as evidence; 0.865 on Swiss-Prot, so 40 points are judged as 35. Section 5.</li>
     <li>bits: the same evidence on BLAST's bit scale; larger is better.</li>
   </ul>
@@ -639,7 +639,7 @@ window.MathJax = {
     <li>\(E\): expected number of chance regions scoring at least \(S\) between an unrelated query of length \(m\) and a database of \(n\) residues, Equation (6a). Smaller is better.</li>
     <li>\(f_{\text{query}}(c)\), \(f_{\text{target}}(c)\): the share of class \(c\) in the query, in the target, counted from that sequence; for two classes these are \(h\) and \(p\).</li>
     <li>\(h_{\text{query}}, h_{\text{target}}\): hydrophobic share of the query, of the target, under the chosen alphabet. \(h\) is a class letter and nothing else.</li>
-    <li>\(K\): the per-database constant in front of \(E\), the fraction of the \(m \cdot n\) grid squares that can start an independent region; from the intercept of the calibration fit, Equation (7c). <code>--ka-k</code> overrides it.</li>
+    <li>\(K\): the per-database constant in front of \(E\), the fraction of the \(m \cdot n\) grid squares that can start an independent region; from the intercept of the calibration fit, Equation (7c), or computed from the database's class composition for an alphabet with many classes such as protein20. <code>--ka-k</code> overrides it.</li>
     <li>\(k\): seed length; a region is found only if it contains an exact shared k-mer. 12 in the calibration.</li>
     <li>\(L_{\text{queries}}\): residues in the calibration queries.</li>
     <li>\(m\): query length in residues.</li>

@@ -73,8 +73,8 @@ pub struct KaCalibration {
     /// Regions the calibration queries produced, at any score.
     pub n_regions: usize,
     /// Chance that two positions drawn from the sampled database sequences share a class
-    /// (a of the database against itself). For reporting only: the search solves lambda
-    /// per pair.
+    /// (a of the database against itself). The closed-form K is computed at it. Lambda is
+    /// solved per pair.
     pub match_probability: f64,
     /// The closed-form lambda at `match_probability`, for reporting next to `r_database`.
     pub lambda_analytic: f64,
@@ -163,7 +163,7 @@ impl KaCalibration {
 // items. In the code: the count of raw scores is `raw_scores_in_fit`, the four is
 // `MIN_RAW_SCORES_IN_FIT` and the closed-form K is `karlin_altschul_k_theory`.
 //
-// Stored in the index by position (`KaConstantsRecord::asked`): add new variants at the end.
+// Stored in the index by position (`ProteomeIndex::ka_constants_choice`): add new variants at the end.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum, Serialize, Deserialize)]
 pub enum KaConstants {
     /// The closed form when 4 nats of score hold fewer than four whole raw scores, too few to
@@ -204,16 +204,17 @@ pub struct CalibrationDefaults {
 /// how many its E-values promise (`docs/evalue.md`, "Which alphabets keep the line"), at the k-mer
 /// sizes in `scripts/evalue_check/alphabets.tsv`. An alphabet whose closed form fails the control
 /// on random proteins keeps the line; otherwise a line with a reading above 1.25 is not used.
+/// `dayhoff6` is the one exception, explained there.
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let constants = match canonical_moltype(alphabet) {
-        // The closed form fails the control: it promises more regions than a random search finds,
+        // The closed form fails the control: it promises more pairs than a random search finds,
         // because it leaves out the seed and many regions with a mismatch hold none.
-        "polarity4"
-        | "aro_hyd_chg_pol4"
-        | "aro_hyd_arg_chg_pol5"
-        | "wwmj5"
-        | "dayhoff6"
-        | "funcgroups8" => KaConstants::Fitted,
+        "polarity4" | "aro_hyd_chg_pol4" | "aro_hyd_arg_chg_pol5" | "wwmj5" | "funcgroups8" => {
+            KaConstants::Fitted
+        }
+        // The closed form just passes (0.80, limit 0.8). The line has one reading above 1.25
+        // (1.34) and is closer to the pairs found in 110 of 132 groups.
+        "dayhoff6" => KaConstants::Fitted,
         // Both ways pass, and the line's E-values are closer to the pairs found.
         "sdm12" => KaConstants::Fitted,
         _ => KaConstants::Auto,
@@ -249,10 +250,6 @@ pub struct KaConstantsRecord {
     pub constants_source: ConstantsSource,
     /// Whole raw scores a full fit window holds at the database's lambda (`raw_scores_in_fit`).
     pub n_raw_scores_in_fit: f64,
-    /// The choice (`--ka-constants` or the alphabet's default) that led here. A search at
-    /// another mismatch penalty or give-up margin makes the same choice
-    /// (`ProteomeIndex::ka_constants_asked`).
-    pub asked: KaConstants,
 }
 
 impl KaConstantsRecord {
@@ -262,7 +259,6 @@ impl KaConstantsRecord {
             scoring: fit.scoring,
             constants_source: ConstantsSource::Fitted,
             n_raw_scores_in_fit: raw_scores_in_fit(fit.lambda_analytic),
-            asked: KaConstants::Fitted,
         }
     }
 
@@ -348,8 +344,8 @@ pub const FIT_WINDOW: usize = 8;
 pub const MIN_FIT_POINTS: usize = 4;
 
 /// Fewest whole raw scores a full fit window has to hold for `KaConstants::Auto` to keep the
-/// fitted line. The same number as `MIN_FIT_POINTS`, for the same reason: four points are the
-/// fewest that can show a line is wrong. Raw scores are whole numbers, so in a large alphabet,
+/// fitted line. A choice: a line needs two points, and four leave two more to show that it
+/// does not hold. The same number as `MIN_FIT_POINTS`. Raw scores are whole numbers, so in a large alphabet,
 /// where one of them is worth several nats, most of the fitted bins hold no score of an
 /// ordinary pair and the slope is noise.
 pub const MIN_RAW_SCORES_IN_FIT: f64 = 4.0;
@@ -1061,6 +1057,36 @@ pub fn closed_form_scaled_warning(source: ConstantsSource, scaled: u32) -> Optio
     })
 }
 
+/// Everything to print when `source` is the closed form, about what it does not account for on
+/// `index`: `--scaled` (`closed_form_scaled_warning`), a `--pr-same-from` rule it was not
+/// measured with, and a match probability read off a sample. Empty for a fitted line.
+pub fn closed_form_notes(
+    source: ConstantsSource,
+    index: &ProteomeIndex,
+    rule: crate::search::PrSameScope,
+) -> Vec<String> {
+    if source != ConstantsSource::ClosedForm {
+        return Vec::new();
+    }
+    let mut notes: Vec<String> =
+        closed_form_scaled_warning(source, index.scaled()).into_iter().collect();
+    let measured = crate::search::PrSameScope::default();
+    if rule != measured {
+        notes.push(format!(
+            "NOTE: the closed form was measured only with --pr-same-from {measured}, not {rule}"
+        ));
+    }
+    if index.class_composition() == crate::index::StoredComposition::Missing {
+        notes.push(
+            "NOTE: this index stores no class composition, so K is computed from a sample of its \
+             proteins; run `kmerseek calibrate --ka-queries 0` and then `kmerseek calibrate` to \
+             use every residue"
+                .to_string(),
+        );
+    }
+    notes
+}
+
 /// What the index log says about the line when the closed form is used instead of it.
 fn unused_line_note(line: Option<KaParams>) -> String {
     match line {
@@ -1120,6 +1146,11 @@ pub fn calibrate_index(
         searcher.ensure_database_composition()?;
     }
     searcher.set_pr_same_scope(rule)?;
+    // Fails before the calibration search, not after it, when the records cannot be added to.
+    searcher.index().ka_constants_records(rule)?;
+    // Stored even when no line can be fitted below, so that a later search or `calibrate` of
+    // this index still makes the same choice.
+    searcher.index().put_ka_constants_choice(settings.constants)?;
     let source = if searcher.index().stores_pr_same_rule()? {
         "the rule stored in the index"
     } else {
@@ -1143,12 +1174,10 @@ pub fn calibrate_index(
             eprintln!("  {}", constants.log_line(fit.ka_params()));
             eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone()), constants));
             let index = searcher.index();
-            let notes = [
-                short_fit_warning(fit, source),
-                closed_form_scaled_warning(source, index.scaled()),
-                replaced_source_note(index, &constants)?,
-            ];
-            for note in notes.iter().flatten() {
+            let mut notes = closed_form_notes(source, index, rule);
+            notes.extend(short_fit_warning(fit, source));
+            notes.extend(replaced_source_note(index, &constants)?);
+            for note in notes {
                 eprintln!("  {note}");
             }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
@@ -1176,6 +1205,9 @@ pub fn calibrate_index(
                 eprintln!("  {}", constants.log_line(earlier.ka_params()));
                 eprintln!("  {}", KaSource::Index(Box::new(earlier), constants));
             }
+            if let Some(path) = survival_out {
+                eprintln!("  No line was fitted, so {} was not written", path.display());
+            }
         }
     }
     Ok(())
@@ -1186,7 +1218,8 @@ pub fn calibrate_index(
 /// index has no earlier fit for this scoring either, so a search has nothing to read.
 fn refused_fit_message(report: &KaCalibrationReport, none_stored: bool) -> String {
     let tail = if none_stored {
-        "A search will have to fit its own r_database and K or be given --ka-k."
+        "A search keeps regions as exact runs. With --extend-mismatch-penalty it extends them \
+         and makes its own r_database and K, or takes --ka-k."
     } else {
         ""
     };

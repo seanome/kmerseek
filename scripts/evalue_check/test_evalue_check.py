@@ -18,6 +18,7 @@ import found_over_expected as foe  # noqa: E402
 import make_alphabet_tables as mat  # noqa: E402
 import make_queries as mq  # noqa: E402
 import make_tables as mt  # noqa: E402
+import whole_number_correction as wnc  # noqa: E402
 
 FASTA = (
     HERE.parents[1]
@@ -147,8 +148,9 @@ def test_command_line(proteins, tmp_path):
 
 
 def test_closed_form_control_counts_pairs_by_their_best_raw_score():
-    """At k = 5 the count starts at score 6. One query of 100 residues against 1,000 with
-    K 0.5 and lambda ln 2 promises 0.5 x 100 x 1000 / 2^6 = 781.25 regions of score 6 or more."""
+    """At k = 5 the count starts at score 6. A query of 100 residues against one of 60 targets of
+    16 with K 0.5 and lambda ln 2 has 0.5 x 100 x 16 / 2^6 = 12.5 regions of score 6 or more, and
+    3.125 of score 8, so all but e^-12.5 and e^-3.125 of the pairs should have one."""
     region = dict(region_n_mismatches="0")
     # 8 positions with one mismatch score 7 - 2 = 5, below the pair's own exact run of 6.
     weak = dict(query_name="q", target_name="t0", region_length="8", region_n_mismatches="1")
@@ -158,12 +160,12 @@ def test_closed_form_control_counts_pairs_by_their_best_raw_score():
     ]
     best = cfc.best_scores(hits)
     assert best["q", "t0"] == 6 and len(best) == 60
-    table = cfc.control(best.values(), [100], 0.5, math.log(2), 1000, 5)
+    table = cfc.control(best.values(), [100], [16] * 60, 0.5, math.log(2), 5)
     assert [(s, pairs) for s, pairs, *_ in table] == [(6, 60), (7, 40), (8, 20)]
-    assert table[0][2] == pytest.approx(781.25)
-    assert table[2][3] == pytest.approx(20 / 195.3125)
+    assert table[0][2] == pytest.approx(60 * (1 - math.exp(-12.5)))
+    assert table[2][3] == pytest.approx(20 / (60 * (1 - math.exp(-3.125))))
     with pytest.raises(ValueError, match="fewer than 30 pairs"):
-        cfc.control([6] * 29, [100], 0.5, math.log(2), 1000, 5)
+        cfc.control([6] * 29, [100], [16] * 60, 0.5, math.log(2), 5)
 
 
 def test_control_passes_within_a_quarter_either_way():
@@ -189,5 +191,44 @@ def test_make_tables_stops_on_a_missing_before_folder(tmp_path):
 
 def test_too_few_pairs_has_its_own_exit_status():
     with pytest.raises(cfc.TooFewPairs):
-        cfc.control([9], [100], 0.9, 2.8, 1000, 5)
+        cfc.control([9], [100], [1000], 0.9, 2.8, 5)
     assert cfc.TOO_FEW_PAIRS == 3
+
+
+def test_expected_pairs_add_up_over_lengths():
+    """Two queries (10, 20) and targets (5, 5, 30) at 0.01 regions per residue pair."""
+    products = [50, 50, 300, 100, 100, 600]
+    by_hand = sum(1 - math.exp(-0.01 * p) for p in products)
+    assert cfc.expected_pairs([10, 20], [5, 5, 30], 0.01) == pytest.approx(by_hand)
+    # With rare regions the pairs are the regions: 1e-9 x 30 x 40.
+    assert cfc.expected_pairs([10, 20], [5, 5, 30], 1e-9) == pytest.approx(1.2e-6)
+
+
+def test_scored_with_says_when_no_line_was_fitted(tmp_path):
+    (tmp_path / "ecoli.fit.csv").touch()
+    real, random = "yeast.sub8.on.ecoli.classes.tsv", "ecoli.sub8.random.on.ecoli.random_db.tsv"
+    assert mt.scored_with(tmp_path, "fitted", real) == "line"
+    assert mt.scored_with(tmp_path, "fitted", random) == "exact runs, no line"
+    assert mt.scored_with(tmp_path, "closed-form", random) == "closed form"
+
+
+def test_make_alphabet_tables_refuses_a_folder_without_controls(tmp_path):
+    listing = tmp_path / "alphabets.tsv"
+    listing.touch()
+    done = subprocess.run(
+        [sys.executable, HERE / "make_alphabet_tables.py", "--auto", listing, "--default", listing,
+         "--control", tmp_path, "--out", tmp_path],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert done.returncode == 2 and "holds no *.control.tsv" in done.stderr
+    assert not (tmp_path / "table3_control.tsv").exists()
+
+
+def test_whole_number_correction():
+    """u = 1/2: e^lambda is the golden ratio, lambda 0.4812, factor (1 - 1/1.6180) / 0.4812."""
+    assert wnc.region_lambda(0.5) == pytest.approx(math.log((1 + math.sqrt(5)) / 2))
+    assert wnc.region_lambda(0.0612) == pytest.approx(2.790, abs=1e-3)
+    assert wnc.region_lambda(0.7) is None
+    row = dict(region_pr_same="0.5", region_evalue_source="ka", region_evalue="2")
+    assert wnc.corrected(dict(row))["region_evalue"] == pytest.approx(2 * 0.381966 / 0.481212)
+    assert wnc.corrected(dict(row, region_evalue_source="run"))["region_evalue"] == "2"

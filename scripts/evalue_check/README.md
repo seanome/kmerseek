@@ -16,6 +16,7 @@ low, so a chance hit looks better than it is.
 | `run_matrix.sbatch` | `run_checks.sbatch` for several alphabets and `--ka-constants` options |
 | `make_tables.py` | table1.tsv and why.tsv: the readings of every alphabet and option |
 | `make_alphabet_tables.py` | table2 and table3: what each alphabet uses, and the control |
+| `whole_number_correction.py` | the readings if Karlin-Altschul E-values were corrected for raw scores being whole numbers, which they are not |
 | `plot_readings.py` | the figure in docs/evalue.md, from why.tsv |
 
 The k-mer size of each alphabet in `alphabets.tsv` is the smallest k at which some possible k-mer is
@@ -40,7 +41,9 @@ ROOT=$SCRATCH/readings/yeast DATABASES="yeast yeast.random_db" \
     sbatch --array=0-3 $SCRIPTS/run_matrix.sbatch
 ```
 
-`make_tables.py --root` is the folder that holds `ecoli/` and `yeast/`.
+`make_tables.py --root` is the folder that holds `ecoli/` and `yeast/`. For its `--before`, build a
+second binary with `NAME=before` and run it with `OPTIONS=default`. For `hp_lehninger2` at another
+k-mer size, write `hp_lehninger2_k19` in `ALPHABETS`.
 
 ## Data
 

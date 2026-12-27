@@ -12,6 +12,8 @@
 #       sbatch run_checks.sbatch
 # E. coli is the database to choose on. Set DATABASES="yeast yeast.random_db" for the one check
 # on yeast after the choice is made; the default is both species.
+# Refuses an OUT that holds a finished run (the file `finished`); the rest of a run that stopped
+# early is written again.
 # Writes into OUT: DB.fit.csv, DB.index.log, QUERIES.on.DB.log, .hits.csv.gz and .tsv
 # (found over expected), and QUERIES.on.DB.classes.tsv for real queries.
 set -euo pipefail
@@ -29,9 +31,9 @@ Q=$SHARED/queries
 # failed one left behind would stop the next.
 WORK=$(mktemp -d "$L_SCRATCH_JOB/XXXXXX")
 trap 'rm -rf "$WORK"' EXIT
-score() { python3 "$SHARED/scripts/found_over_expected.py" "$@"; }
+score() { python3 "${SCRIPTS:-$SHARED/scripts}/found_over_expected.py" "$@"; }
 
-if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi
+if [[ -e $OUT/finished ]]; then echo "$OUT holds a finished run; give a new folder" >&2; exit 1; fi
 mkdir -p "$OUT"
 printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX_ARGS:-}" \
     "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASES=$DATABASES" "sha256=$(sha256sum < "$BIN")" \
@@ -69,4 +71,5 @@ for db in $DATABASES; do
     esac
     rm -rf "${WORK:?}/$db.db"
 done
+touch "$OUT/finished"
 echo finished

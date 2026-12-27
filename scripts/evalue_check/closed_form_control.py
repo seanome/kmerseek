@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Known-answer control for the closed-form K: random queries against a random database.
 
-    python closed_form_control.py --hits OUT.csv --queries Q.fasta --fit DB.fit.csv --ksize 5
+    python closed_form_control.py --hits OUT.csv --queries Q.fasta --targets DB.fasta \\
+        --fit DB.fit.csv --ksize 5
 
-For a raw score s, the pairs whose best region scores at least s, over the regions the closed
-form promises: the sum over queries of K m n e^(-lambda_database s). Raw score = matches minus
-2 x mismatches. Printed for s0, s0 + 1 and s0 + 2, where s0 = ksize + 1. The count starts one
+For a raw score s, the pairs whose best region scores at least s, over the pairs the closed form
+promises. It promises E = K q t e^(-lambda_database s) regions between a query of q residues and a
+target of t, so the pair has at least one with probability 1 - e^(-E), and these are summed over
+all pairs. Dividing by the regions promised instead would read below 1 with a correct K wherever a
+pair has several chance regions: gbmr4 at k = 10 has 6 per pair. Raw score = matches minus 2 x
+mismatches. Printed for s0, s0 + 1 and s0 + 2, where s0 = ksize + 1. The count starts one
 above the score of a bare seed, an exact run of ksize positions.
 The hits must come from a search with --max-evalue inf and --min-shared-kmers 1: with the default
 2, a run of ksize followed by a mismatch and more matches would be dropped, though it can score
@@ -16,6 +20,7 @@ import argparse
 import csv
 import math
 import sys
+from collections import Counter
 
 from make_queries import read_fasta
 
@@ -39,7 +44,17 @@ def best_scores(rows):
     return best
 
 
-def control(scores, query_lengths, ka_k, lam, residues, ksize):
+def expected_pairs(query_lengths, target_lengths, regions_per_cell):
+    """Pairs with at least one region, at `regions_per_cell` regions per query x target residue."""
+    targets = Counter(target_lengths)
+    return sum(
+        n_q * n_t * -math.expm1(-regions_per_cell * q * t)
+        for q, n_q in Counter(query_lengths).items()
+        for t, n_t in targets.items()
+    )
+
+
+def control(scores, query_lengths, target_lengths, ka_k, lam, ksize):
     """[(s, pairs, expected, ratio)] at s0, s0 + 1 and s0 + 2; `ka_k` is Karlin-Altschul K."""
     def at_least(s):
         return sum(score >= s for score in scores)
@@ -49,7 +64,7 @@ def control(scores, query_lengths, ka_k, lam, residues, ksize):
         raise TooFewPairs(f"fewer than {MIN_PAIRS} pairs score above ksize = {ksize}")
     out = []
     for s in range(start, start + 3):
-        expected = ka_k * sum(query_lengths) * residues * math.exp(-lam * s)
+        expected = expected_pairs(query_lengths, target_lengths, ka_k * math.exp(-lam * s))
         out.append((s, at_least(s), expected, at_least(s) / expected))
     return out
 
@@ -58,6 +73,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--hits", required=True)
     parser.add_argument("--queries", required=True)
+    parser.add_argument("--targets", required=True, help="FASTA the index was built from")
     parser.add_argument("--fit", required=True, help="--ka-survival-out of the index")
     parser.add_argument("--ksize", type=int, required=True)
     args = parser.parse_args()
@@ -70,12 +86,13 @@ def main():
         parser.error(f"{args.fit} is a fitted line, not the closed form")
     with open(args.hits, newline="") as f:
         scores = best_scores(csv.DictReader(f)).values()
-    lengths = [len(s) for _, s in read_fasta(args.queries)]
-    ka_k, lam, n = (
-        float(fit[c]) for c in ("k", "lambda_analytic", "database_residues")
-    )
+    queries, targets = ([len(s) for _, s in read_fasta(p)] for p in (args.queries, args.targets))
+    if sum(targets) != int(fit["database_residues"]):
+        parser.error(f"{args.targets} is not the database of {args.fit}")
     try:
-        table = control(scores, lengths, ka_k, lam, n, args.ksize)
+        table = control(
+            scores, queries, targets, float(fit["k"]), float(fit["lambda_analytic"]), args.ksize
+        )
     except TooFewPairs as error:
         print(error, file=sys.stderr)
         sys.exit(TOO_FEW_PAIRS)

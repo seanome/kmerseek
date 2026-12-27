@@ -17,7 +17,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::aminoacid::AminoAcidAmbiguity;
 use crate::errors::{IndexError, IndexResult};
-use crate::evalue::{ConstantsSource, KaCalibration, KaConstants, KaConstantsRecord};
+use crate::evalue::{
+    calibration_defaults, ConstantsSource, KaCalibration, KaConstants, KaConstantsRecord,
+};
 use crate::kmer_protein_index::{KmerProteinIndex, KmerProteinIndexWriter};
 use crate::search::{ExtensionScoring, PrSameScope};
 use crate::sketch::{ProteinSketch, ProteinSketchStore, StoredSequences};
@@ -83,6 +85,12 @@ fn ka_calibration_key(rule: PrSameScope) -> &'static [u8] {
         PrSameScope::RegionLengthScaled => b"ka_calibration_region-length-scaled",
     }
 }
+
+/// The key of the last `--ka-constants` choice made for this index, a bincode `KaConstants`:
+/// the flag of `kmerseek index` or `calibrate`, or the alphabet's default. Stored apart from
+/// the fits because it has to outlive a fit that was refused. kmerseek 0.6.1 and earlier
+/// ignore it.
+const KA_CONSTANTS_CHOICE_KEY: &[u8] = b"ka_constants_choice";
 
 /// The key that says where each fit's K and r_database came from, for Pr(same) rule `rule`:
 /// a bincode `Vec<KaConstantsRecord>`, one per fit under `ka_calibration_key(rule)`, joined to
@@ -1716,37 +1724,74 @@ impl ProteomeIndex {
         Ok(())
     }
 
-    /// The choice between fitted line and closed form that this index's fits were made with
-    /// (`KaConstantsRecord::asked`), or None when none is stored or they differ. A search that
-    /// needs constants for another penalty or give-up margin makes the same choice.
-    pub fn ka_constants_asked(&self) -> IndexResult<Option<KaConstants>> {
-        let Some(rule) = self.pr_same_rule()? else { return Ok(None) };
-        let records = self.readable_ka_constants_records(rule);
-        let first = records.first().map(|r| r.asked);
-        Ok(first.filter(|asked| records.iter().all(|r| r.asked == *asked)))
+    /// Remember `choice` between fitted line and closed form for every later search and
+    /// `calibrate` of this index.
+    pub fn put_ka_constants_choice(&self, choice: KaConstants) -> IndexResult<()> {
+        self.db.put(KA_CONSTANTS_CHOICE_KEY, bincode::serialize(&choice)?)?;
+        Ok(())
+    }
+
+    /// The choice between fitted line and closed form to make when no flag gives one: the one
+    /// this index remembers, else the default of its alphabet. The default is also used, with a
+    /// warning, when a later kmerseek stored a choice this version does not know.
+    pub fn ka_constants_choice(&self) -> IndexResult<KaConstants> {
+        let default = calibration_defaults(self.moltype()).constants;
+        let Some(bytes) = self.db.get(KA_CONSTANTS_CHOICE_KEY)? else { return Ok(default) };
+        Ok(bincode::deserialize(&bytes).unwrap_or_else(|_| {
+            eprintln!(
+                "  WARNING: this version cannot read the --ka-constants choice stored in the \
+                 index; the default of {} is used",
+                self.moltype()
+            );
+            default
+        }))
     }
 
     /// Every stored record of where a fit's constants came from (`ka_constants_source_key`).
-    fn ka_constants_records(&self, rule: PrSameScope) -> IndexResult<Vec<KaConstantsRecord>> {
-        match self.db.get(ka_constants_source_key(rule))? {
-            Some(bytes) => Ok(bincode::deserialize(&bytes)?),
-            None => Ok(Vec::new()),
-        }
+    /// An error when this version cannot read them.
+    pub(crate) fn ka_constants_records(
+        &self,
+        rule: PrSameScope,
+    ) -> IndexResult<Vec<KaConstantsRecord>> {
+        let Some(bytes) = self.db.get(ka_constants_source_key(rule))? else {
+            return Ok(Vec::new());
+        };
+        bincode::deserialize(&bytes).map_err(|_| {
+            anyhow::anyhow!(
+                "this version cannot read where the K and r_database of {} came from, so it \
+                 cannot store new ones; use the kmerseek version that calibrated the index, or \
+                 build it again",
+                self.path().display()
+            )
+            .into()
+        })
     }
 
-    /// The records, or none when this version cannot read them, as when a later kmerseek wrote
-    /// them. For reading only: they say where K and r_database came from, and a search can use
+    /// The records, or none and a warning when this version cannot read them, as when a later
+    /// kmerseek wrote them. A database that cannot be read is an error. For reading only: they say where K and r_database came from, and a search can use
     /// the numbers without that. Storing one still fails (`ka_constants_entry`), so that the
     /// other version's records are not dropped.
-    fn readable_ka_constants_records(&self, rule: PrSameScope) -> Vec<KaConstantsRecord> {
-        self.ka_constants_records(rule).unwrap_or_default()
+    fn readable_ka_constants_records(
+        &self,
+        rule: PrSameScope,
+    ) -> IndexResult<Vec<KaConstantsRecord>> {
+        let Some(bytes) = self.db.get(ka_constants_source_key(rule))? else {
+            return Ok(Vec::new());
+        };
+        Ok(bincode::deserialize(&bytes).unwrap_or_else(|_| {
+            eprintln!(
+                "  WARNING: this version cannot read where the index's K and r_database came \
+                 from, and describes them as a fitted line; the numbers are used as stored"
+            );
+            Vec::new()
+        }))
     }
 
     /// Where the K and r_database of `fit`, one of this index's stored fits, came from. A fit
     /// with no record reads as a fitted line.
     pub fn ka_constants(&self, fit: &KaCalibration) -> IndexResult<KaConstantsRecord> {
         let stored = match self.pr_same_rule()? {
-            Some(rule) => self.readable_ka_constants_records(rule),
+            Some(rule) => self.readable_ka_constants_records(rule)?,
             None => Vec::new(),
         };
         Ok(stored
@@ -5412,8 +5457,30 @@ mod tests {
         value[24] = 7;
         index.put_ka_calibration(&fit, &[(key, value)])?;
         assert_eq!(index.ka_constants(&fit)?, record);
-        assert_eq!(index.ka_constants_asked()?, None);
         assert!(index.ka_constants_entry(record).is_err());
+        Ok(())
+    }
+
+    /// The index remembers the last `--ka-constants` choice. Without one, or with one this
+    /// version cannot read, the alphabet's default is used: `Auto` for protein20, `Fitted` for
+    /// dayhoff6.
+    #[test]
+    fn test_ka_constants_choice() -> Result<()> {
+        use crate::evalue::KaConstants;
+        let dir = tempfile::tempdir()?;
+        for (alphabet, default) in
+            [("protein20", KaConstants::Auto), ("dayhoff6", KaConstants::Fitted)]
+        {
+            let index = ProteomeIndex::new(dir.path().join(alphabet), 10, 1, alphabet, false)?;
+            assert_eq!(index.ka_constants_choice()?, default);
+            for choice in [KaConstants::ClosedForm, KaConstants::Fitted, KaConstants::Auto] {
+                index.put_ka_constants_choice(choice)?;
+                assert_eq!(index.ka_constants_choice()?, choice);
+            }
+            // bincode writes the variant's position in 4 bytes; there are three variants.
+            index.db.put(super::KA_CONSTANTS_CHOICE_KEY, [3, 0, 0, 0])?;
+            assert_eq!(index.ka_constants_choice()?, default);
+        }
         Ok(())
     }
 

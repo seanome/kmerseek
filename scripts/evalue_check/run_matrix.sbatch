@@ -11,7 +11,9 @@
 #   ALPHABETS="protein20 sdm12" OPTIONS="fitted closed-form" DATABASES="ecoli ecoli.random_db" \
 #   N_TASKS=4 sbatch --array=0-3 run_matrix.sbatch
 # N_TASKS is the number of tasks the settings are shared out over. To run task 2 again, keep it:
-# N_TASKS=4 sbatch --array=2 run_matrix.sbatch.
+# N_TASKS=4 sbatch --array=2 run_matrix.sbatch. Settings that finished are skipped.
+# An alphabet is measured at its k-mer size in alphabets.tsv; hp_lehninger2_k19 is hp_lehninger2
+# at k = 19.
 # Writes ROOT/ALPHABET.OPTION/. The option "default" passes no --ka-constants.
 set -euo pipefail
 
@@ -28,11 +30,20 @@ for alphabet in $ALPHABETS; do
         ran=$((ran + 1))
         flags="--ka-constants $option"
         [[ $option != default ]] || flags=""
-        ksize=$(awk -v a="$alphabet" '$1 == a { print $2 }' "$SCRIPTS/alphabets.tsv")
+        if [[ $alphabet =~ ^(.+)_k([0-9]+)$ ]]; then
+            name=${BASH_REMATCH[1]} ksize=${BASH_REMATCH[2]}
+        else
+            name=$alphabet
+            ksize=$(awk -v a="$alphabet" '$1 == a { print $2 }' "$SCRIPTS/alphabets.tsv")
+        fi
+        if [[ -e $ROOT/$alphabet.$option/finished ]]; then
+            echo "$alphabet k=$ksize $option: already finished"
+            continue
+        fi
         start=$SECONDS
         # One failed setting must not lose the others of this task, but the task still fails.
-        OUT=$ROOT/$alphabet.$option ALPHABET=$alphabet KSIZE=$ksize INDEX_ARGS=$flags \
-            bash "$SHARED/scripts/run_checks.sbatch" || { status=1; echo "FAILED $alphabet $option"; }
+        OUT=$ROOT/$alphabet.$option ALPHABET=$name KSIZE=$ksize INDEX_ARGS=$flags \
+            bash "$SCRIPTS/run_checks.sbatch" || { status=1; echo "FAILED $alphabet $option"; }
         echo "$alphabet k=$ksize $option: $((SECONDS - start)) s"
     done
 done

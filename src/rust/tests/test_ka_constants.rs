@@ -117,8 +117,8 @@ fn auto_path_by_count() {
     assert_eq!(calibration_defaults("an alphabet nobody listed").constants, KaConstants::Auto);
 }
 
-/// The seven alphabets measured to do better with the line keep it although it spans few raw
-/// scores. Every other alphabet kmerseek has gets the general rule. An alias resolves first.
+/// Seven alphabets keep the line although it spans few raw scores: for five the closed form
+/// fails the control on random proteins, and for dayhoff6 and sdm12 the line reads closer to 1. Every other alphabet kmerseek has gets the general rule. An alias resolves first.
 #[test]
 fn alphabets_that_keep_the_line() {
     let fitted = [
@@ -148,7 +148,6 @@ fn log_rounds_the_count_down() {
         scoring: ExtensionScoring::default(),
         constants_source: ConstantsSource::ClosedForm,
         n_raw_scores_in_fit: 3.99,
-        asked: KaConstants::Auto,
     };
     assert_eq!(
         record.to_string(),
@@ -191,7 +190,7 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
     assert!(log.contains("nothing stored"));
     assert!(log.contains("The index keeps the calibration it already had"));
     assert!(log.contains(&constants.log_line(fit.ka_params())));
-    assert!(!log.contains("A search will have to fit its own"));
+    assert!(!log.contains("A search keeps regions as exact runs"));
     assert_eq!(stored_fit(&auto)?, (fit, constants));
     Ok(())
 }
@@ -213,9 +212,9 @@ fn log_names_the_path() -> Result<()> {
     assert!(index_log.contains(&line), "{index_log}");
     assert!(!index_log.contains("WARNING"), "{index_log}");
     assert!(index_log.contains("No line could be fitted to these regions"), "{index_log}");
-    // 2024-kmerseek-analysis scripts look for this phrase to tell that an index has constants.
     // The 125 entries hold 121 different sequences.
-    assert!(index_log.contains("fitted now: 121 database queries, "), "{index_log}");
+    assert!(index_log.contains("computed now: 121 database queries, "), "{index_log}");
+    assert!(!index_log.contains("fitted now"), "{index_log}");
     let search = |extra: &[&str]| {
         let mut cmd = kmerseek();
         cmd.args(["search", "--query", TEST_CED9_FASTA, "--target", db.to_str().unwrap()]);
@@ -277,6 +276,7 @@ fn each_fit_keeps_its_own_constants_source() -> Result<()> {
         .stderr(predicate::str::contains("  The fitted line, not used: K 0.0"));
     kmerseek()
         .args(["calibrate", "--target", path.to_str().unwrap(), "--extend-xdrop", "6"])
+        .args(["--ka-constants", "fitted"])
         .assert()
         .success()
         .stderr(predicate::str::contains("K and r_database: fitted (8.3 raw scores"));
@@ -348,7 +348,10 @@ fn search_at_another_penalty_follows_the_index() -> Result<()> {
     let protein = dir.path().join("protein20.db");
     index(RIBONUCLEASES, &protein, "protein20", "5", &[]).assert().success();
     let log = search_log(&protein, &at_3)?;
-    assert!(log.contains("(fitted now: no calibration search needed; closed-form lambda"), "{log}");
+    assert!(
+        log.contains("(computed now: no calibration search needed; closed-form lambda"),
+        "{log}"
+    );
 
     let closed = dir.path().join("closed.db");
     index(TEST_FASTA_GZ, &closed, "hp_lehninger2", "12", &["--ka-constants", "closed-form"])
@@ -391,13 +394,70 @@ fn calibrate_says_when_the_source_changes() -> Result<()> {
     index(TEST_FASTA_GZ, &db, "hp_lehninger2", "12", &["--ka-constants", "closed-form"])
         .assert()
         .success();
-    let calibrate = || {
+    let calibrate = |extra: &[&str]| {
         let mut cmd = kmerseek();
-        cmd.args(["calibrate", "--target", db.to_str().unwrap()]).assert().success()
+        cmd.args(["calibrate", "--target", db.to_str().unwrap()]).args(extra).assert().success()
     };
     let note = "NOTE: this replaces constants from the other source, K 0.1631 and r_database 1.000";
-    calibrate().stderr(predicate::str::contains(note));
-    calibrate().stderr(predicate::str::contains("NOTE: this replaces").not());
+    let quiet = || predicate::str::contains("NOTE: this replaces").not();
+    // Without the flag `calibrate` makes the choice the index remembers.
+    calibrate(&[]).stderr(quiet()).stderr(predicate::str::contains("closed form (8.3 raw"));
+    calibrate(&["--ka-constants", "fitted"]).stderr(predicate::str::contains(note));
+    calibrate(&[]).stderr(quiet()).stderr(predicate::str::contains("fitted (8.3 raw"));
+    Ok(())
+}
+
+/// `--ka-constants fitted` is remembered although no line can be fitted: neither a search at
+/// another penalty nor `calibrate` falls back to the closed form, which `auto` would take. The
+/// log says that no survival curve was written.
+#[test]
+fn refused_line_keeps_the_choice() -> Result<()> {
+    let dir = tempdir()?;
+    let (db, csv) = (dir.path().join("p.db"), dir.path().join("fit.csv"));
+    let flags = ["--ka-constants", "fitted", "--ka-survival-out", csv.to_str().unwrap()];
+    index(RIBONUCLEASES, &db, "protein20", "5", &flags)
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("A search keeps regions as exact runs."))
+        .stderr(predicate::str::contains("fit.csv was not written"));
+    assert!(!csv.exists());
+    let log = search_log(&db, &["--extend-mismatch-penalty", "3", "--ka-queries", "0"])?;
+    assert!(log.contains("--ka-queries 0 forbids fitting one now"), "{log}");
+    let mut calibrate = kmerseek();
+    calibrate.args(["calibrate", "--target", db.to_str().unwrap()]);
+    calibrate.assert().success().stderr(predicate::str::contains("nothing stored"));
+    Ok(())
+}
+
+/// With fits from both sources in one index, a search at a third penalty makes the choice given
+/// last.
+#[test]
+fn mixed_fits_follow_the_last_choice() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("hp.db");
+    index(TEST_FASTA_GZ, &db, "hp_lehninger2", "12", &["--ka-constants", "fitted"])
+        .assert()
+        .success();
+    let mut calibrate = kmerseek();
+    calibrate.args(["calibrate", "--target", db.to_str().unwrap(), "--extend-xdrop", "6"]);
+    calibrate.args(["--ka-constants", "closed-form"]).assert().success();
+    let log = search_log(&db, &["--extend-mismatch-penalty", "3", "--ka-queries", "0"])?;
+    assert!(log.contains("K and r_database: closed form ("), "{log}");
+    Ok(())
+}
+
+/// The closed form was measured with one `--pr-same-from` rule; another gets a note.
+#[test]
+fn closed_form_notes_another_pr_same_rule() -> Result<()> {
+    let dir = tempdir()?;
+    let db = dir.path().join("p.db");
+    let note = "NOTE: the closed form was measured only with --pr-same-from region-length-scaled";
+    index(RIBONUCLEASES, &db, "protein20", "5", &[])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(note).not());
+    assert!(!search_log(&db, &[])?.contains(note));
+    assert!(search_log(&db, &["--pr-same-from", "pair"])?.contains(&format!("{note}, not pair")));
     Ok(())
 }
 

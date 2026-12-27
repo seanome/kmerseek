@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Every found-over-expected reading per alphabet, with the fitted line and with the closed form.
 
-    python plot_readings.py --table why.tsv --out docs/images/closed_form_k_ecoli_yeast
+    python plot_readings.py --table docs/validation/closed_form_k/why.tsv \\
+        --out docs/images/closed_form_k_found_over_expected_ecoli_yeast
 
 One dot is one kind of unrelated query, one E-value cutoff and one query-length group. The
-constants an alphabet uses by default are drawn full, the other ones pale.
+constants an alphabet uses by default are drawn full, the other ones pale. Where no line could be
+fitted, `--ka-constants fitted` leaves regions as exact runs: crosses, in the line's row.
 """
 
 import argparse
@@ -25,6 +27,7 @@ STYLES = {
     "fitted": ("fitted line", pf.OKABE_ITO["vermillion"], 0.2),
     "closed-form": ("closed form", pf.OKABE_ITO["blue"], -0.2),
 }
+NO_LINE = "exact runs, no line"  # in the column scored_with
 TITLES = {"ecoli": "E. coli database", "yeast": "Yeast database"}
 
 
@@ -68,12 +71,19 @@ def draw(ax, rows, height):
         ax.axhline(y, color="0.88", lw=0.3, zorder=0)
     for chosen, note in (("no", "not used"), ("yes", "used by default")):
         for option, (name, colour, shift) in STYLES.items():
-            here = [r for r in rows if (r["option"], r["chosen"]) == (option, chosen)]
+            here = [r for r in rows if (r["option"], r["chosen"]) == (option, chosen)
+                    and r["scored_with"] != NO_LINE]
             ax.scatter(
                 [max(float(r["found_over_expected"]), FLOOR) for r in here],
                 [height[r["setting"]] + shift for r in here],
                 s=5, color=colour if chosen == "yes" else pale(colour), lw=0, label=f"{name}, {note}",
             )  # fmt: skip
+    here = [r for r in rows if r["scored_with"] == NO_LINE]
+    ax.scatter(
+        [max(float(r["found_over_expected"]), FLOOR) for r in here],
+        [height[r["setting"]] + STYLES["fitted"][2] for r in here],
+        s=6, marker="x", color="0.35", lw=0.5, label="no line could be fitted: exact runs",
+    )  # fmt: skip
 
 
 def main():

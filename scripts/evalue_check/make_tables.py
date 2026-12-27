@@ -3,13 +3,15 @@
 
     python make_tables.py --root ROOT --before BEFORE --chosen protein20=closed-form ... --out DIR
 
-ROOT/ecoli and ROOT/yeast hold one ALPHABET.OPTION folder each, BEFORE one folder per alphabet
-made with the binary the branch starts from. An alphabet with no folder there takes `fitted` as
+ROOT/ecoli and ROOT/yeast hold one ALPHABET.OPTION folder each, BEFORE one folder per alphabet,
+ALPHABET or ALPHABET.default, made with the binary the branch starts from. An alphabet with no folder there takes `fitted` as
 its "before", since that option is what the older binary always did; each one is printed.
 Writes table1.tsv (before and after) and why.tsv (every option), one row per group and kind of
 query, and prints the count of rows that moved closer to 1 and every reading above LIMIT.
 The k-mer size is the one in alphabets.tsv. A setting at another size is named ALPHABET_kSIZE, as
 in hp_lehninger2_k19, in the folder names and in --chosen.
+`scored_with` in why.tsv says what gave the E-values: a run of `fitted` whose folder has no
+DB.fit.csv found no line, and its searches kept regions as exact runs.
 Stops when BEFORE is not a folder, or a chosen alphabet lacks the run it needs.
 """
 
@@ -65,6 +67,14 @@ def ksize_of(setting):
         return int(dict(line.split() for line in f)[setting])
 
 
+def scored_with(folder, option, name):
+    """What gave the E-values in `name`, a QUERIES.on.DATABASE table of `folder`."""
+    if option == "closed-form":
+        return "closed form"
+    database = re.search(r"\.on\.(\w+(\.random_db)?)", name)[1]
+    return "line" if (folder / f"{database}.fit.csv").exists() else "exact runs, no line"
+
+
 def closer(before, after):
     if before == after:
         return "same"
@@ -99,14 +109,16 @@ def main():
             folders = {o: f for o, f in folders.items() if f.is_dir()}
             if option not in folders:
                 parser.error(f"no run of {alphabet}.{option} in {args.root / db}")
-            old = args.before / alphabet
-            if not old.is_dir():
+            named = (args.before / alphabet, args.before / f"{alphabet}.default")
+            old = next((f for f in named if f.is_dir()), None)
+            if old is None:
                 if "fitted" not in folders:
                     parser.error(f"{alphabet} on {db} has no run to use as its before")
                 old = folders["fitted"]
                 print(f"before of {alphabet} on {db}: {old}")
             for kind, name, wanted in kinds:
                 read_all = {o: read(f, name, wanted) for o, f in folders.items()}
+                with_what = {o: scored_with(f, o, name) for o, f in folders.items()}
                 before, after = read(old, name, wanted), read_all[option]
                 for cutoff in CUTOFFS:
                     for group in GROUPS:
@@ -120,7 +132,7 @@ def main():
                             mark = "yes" if o == option else "no"
                             why.append(
                                 (alphabet, ksize_of(alphabet), o, db, kind, cutoff, group,
-                                 got[cutoff, group][2], mark)
+                                 got[cutoff, group][2], mark, with_what[o])
                             )  # fmt: skip
     write(
         args.out / "table1.tsv",
@@ -130,7 +142,8 @@ def main():
     )
     write(
         args.out / "why.tsv",
-        "setting k option database query_kind cutoff group found_over_expected chosen".split(),
+        "setting k option database query_kind cutoff group found_over_expected chosen "
+        "scored_with".split(),
         why,
     )
     yes = sum(r[-1] == "yes" for r in table1)

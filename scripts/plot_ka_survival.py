@@ -11,8 +11,8 @@ Bottom row: the same regions summed (x at or above the bin). Grey band: the bins
 Dotted line: 30 regions, the floor below which a bin is not fitted. The title of each
 column gives r_database (1 means the closed-form per-pair lambda holds) with its
 standard error over the fitted bins, and K. For an index that uses the closed form the line drawn
-is the closed form's, r_database is 1 by definition and has no error, and the band, if there is
-one, is where a line was fitted and not used.
+is the closed form's, in green, r_database is 1 by definition and has no error, and the dashed
+outline, if there is one, is where a line was fitted and not used.
 """
 
 import argparse
@@ -27,6 +27,7 @@ import matplotlib.pyplot as plt
 OBSERVED = "#1f77b4"
 REFERENCE = "#7f7f7f"
 FITTED = "#d62728"
+CLOSED_FORM = "#009E73"
 WINDOW = "#cfcfcf"
 FLOOR = "#111111"
 MIN_BIN_COUNT = 30
@@ -94,16 +95,18 @@ def draw_column(axes, path, first_column, args_label=None):
             keep = [i for i, o in enumerate(reference) if o > 0 and scores[i] <= xmax]
             ax.plot([scores[i] for i in keep], [reference[i] for i in keep], "^", ms=3.5, mfc="none",
                     color=REFERENCE, label="the same queries shuffled keeping dipeptides: the fit stops where the real curve rises above this")
-        if window:
+        if window and closed:
+            ax.axvspan(min(window), max(window) + width, fill=False, ec=REFERENCE, ls="--", lw=1,
+                       label="score bins of the fitted line, which is not used")
+        elif window:
             ax.axvspan(min(window), max(window) + width, color=WINDOW, lw=0,
-                       label="score bins of the fitted line, which is not used" if closed
-                       else f"score bins the line is fitted on (≥ {MIN_BIN_COUNT} regions each)")
+                       label=f"score bins the line is fitted on (≥ {MIN_BIN_COUNT} regions each)")
         keep = [i for i, o in enumerate(observed) if o > 0 and scores[i] <= xmax]
         style = dict(mfc=face) if face else {}
         ax.plot([scores[i] for i in keep], [observed[i] for i in keep], marker, ms=3.5,
                 color=OBSERVED, label=label, **style)
         keep = [i for i in range(len(scores)) if scores[i] <= xmax]
-        ax.plot([scores[i] for i in keep], [fitted[i] for i in keep], "-", color=FITTED, lw=1.8,
+        ax.plot([scores[i] for i in keep], [fitted[i] for i in keep], "-", color=CLOSED_FORM if closed else FITTED, lw=1.8,
                 label="closed form: K from the composition, r_database 1" if closed
                 else "fitted line: its slope, sign flipped, is r_database; K from its height")
         if ax is axes[0]:  # the floor is on regions in one bin, not on the summed counts
@@ -116,8 +119,8 @@ def draw_column(axes, path, first_column, args_label=None):
     axes[0].set_title(f"{label}\nr_database = {lam:.3f}{error}, K = {k:.4f}", fontsize=10, loc="left")
     axes[1].set_xlabel("x = λ_pair · S (nats)")
     if first_column:
-        axes[0].set_ylabel(f"regions in each bin of x ({width:g} nat)\n(what the line is fitted to)")
-        axes[1].set_ylabel("regions with x at or above the bin\n(the same fit, summed)")
+        axes[0].set_ylabel(f"regions in each bin of x ({width:g} nat)")
+        axes[1].set_ylabel("regions with x at or above the bin")
 
 
 def main():
@@ -139,7 +142,10 @@ def main():
             handles.setdefault(l, h)
     fig.legend(handles.values(), handles.keys(), loc="upper center", bbox_to_anchor=(0.5, 0.92),
                ncol=2, frameon=False, fontsize=9)
-    title = "r_database is the slope and K the height of ln(regions at x); the fit stops where the real curve rises above the shuffled one"
+    with_line = "r_database is the slope and K the height of ln(regions at x); the fit stops where the real curve rises above the shuffled one"
+    computed = "closed form: K is computed from the database's class composition and r_database is 1; nothing is fitted"
+    ways = {is_closed_form(load(path)[0]) for path in args.csv}
+    title = "\n".join(text for closed, text in ((False, with_line), (True, computed)) if closed in ways)
     title += "\nS = matches − C × mismatches; λ_pair is the closed-form lambda for the pair's own compositions; ± is the slope's standard error"
     if args.subtitle:
         title += "\n" + args.subtitle

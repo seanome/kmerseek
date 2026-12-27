@@ -1,16 +1,16 @@
-alphabet	k	S0	ratio_S0	ratio_S0_plus_1	ratio_S0_plus_2	pass	chosen
-protein20	6	7	0.9484	1.1800	1.5363	no	closed form
-dayhoff6	8	9	0.6638	0.7717	0.8196	no	fitted
-hp_lehninger2	29	30	0.0050	0.0057	0.0060	no	no fit
-gbmr4	10	11	0.1169	0.1995	0.3049	no	fitted
-polarity4	12	13	0.3212	0.3765	0.4220	no	fitted
-aro_hyd_chg_pol4	11	12	0.5280	0.5735	0.5973	no	fitted
-aro_hyd_arg_chg_pol5	9	10	0.5238	0.6380	0.7043	no	fitted
-wwmj5	11	12	0.6897	0.6764	0.7588	no	fitted
-funcgroups8	8	9	0.6919	0.7838	0.8513	no	fitted
-sdm12	6	7	0.8476	0.9669	0.9926	yes	fitted
-mmseqs12	6	7	0.9131	0.9421	0.9538	yes	closed form
-wass14	6	7	0.9347	0.9245	0.8434	yes	closed form
-hsdm17	6	7	0.9847	1.0424	1.0885	yes	closed form
-uniprot18	6	7	0.9521	0.9370	0.9923	yes	closed form
-massspec18	6	7	0.9443	0.9325	1.0532	yes	closed form
+alphabet	k	S0	pairs_S0	pairs_S0_plus_1	pairs_S0_plus_2	ratio_S0	ratio_S0_plus_1	ratio_S0_plus_2	pass	chosen
+protein20	6	7	654	50	4	0.9487	1.1801	1.5363	no	closed form
+dayhoff6	8	9	328855	94391	24747	0.8013	0.8122	0.8303	yes	fitted
+hp_lehninger2	29	30	175	127	84	0.0051	0.0058	0.0061	no	no fit
+gbmr4	10	11	1779206	1401600	989428	0.8217	0.7518	0.6977	no	fitted
+polarity4	12	13	269431	129570	59569	0.4322	0.4312	0.4475	no	fitted
+aro_hyd_chg_pol4	11	12	88892	31454	10674	0.5660	0.5871	0.6020	no	fitted
+aro_hyd_arg_chg_pol5	9	10	454823	168931	56868	0.7111	0.7096	0.7288	no	fitted
+wwmj5	11	12	7661	1921	551	0.6930	0.6772	0.7590	no	fitted
+funcgroups8	8	9	178809	46289	11490	0.7678	0.8037	0.8563	no	fitted
+sdm12	6	7	243295	41211	6282	0.9506	0.9847	0.9953	yes	fitted
+mmseqs12	6	7	65983	8241	1010	0.9415	0.9457	0.9542	yes	closed form
+wass14	6	7	12903	1212	105	0.9403	0.9251	0.8435	yes	closed form
+hsdm17	6	7	24751	2716	294	0.9954	1.0436	1.0886	yes	closed form
+uniprot18	6	7	1875	132	10	0.9529	0.9370	0.9923	yes	closed form
+massspec18	6	7	3500	271	24	0.9458	0.9326	1.0532	yes	closed form

@@ -35,7 +35,7 @@ for alphabet in $ALPHABETS; do
     # Too few pairs (status 3) is a result: go on to the next alphabet. Anything else stops the job.
     status=0
     python3 "$SCRIPTS/closed_form_control.py" --hits "$WORK/hits.csv" --queries "$queries" \
-        --fit "$OUT/$alphabet.fit.csv" --ksize "$ksize" > "$OUT/$alphabet.control.tsv" || status=$?
+        --targets "$SHARED/queries/ecoli.random_db.fasta" --fit "$OUT/$alphabet.fit.csv" --ksize "$ksize" > "$OUT/$alphabet.control.tsv" || status=$?
     case $status in
         0) cat "$OUT/$alphabet.control.tsv" ;;
         3) rm "$OUT/$alphabet.control.tsv"; echo "too few pairs for $alphabet" >&2 ;;

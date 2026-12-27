@@ -147,8 +147,8 @@ pub struct ExtensionParams {
     /// Mismatch penalty and give-up margin.
     pub scoring: ExtensionScoring,
     /// K and r_database for the E-value: from the fit stored in the index for this
-    /// `scoring`, a fit run before the search, or `--ka-k` (`ProteinSearcher::resolve_ka`).
-    /// None when there is no fit: regions are still extended, `region_ka_bits` and
+    /// `scoring`, the closed form, a fit run before the search, or `--ka-k`
+    /// (`ProteinSearcher::resolve_ka`). None when there is none of these: regions are still extended, `region_ka_bits` and
     /// `region_ka_evalue` stay empty, no region is chained, and `region_evalue` is
     /// `region_run_evalue` times the step factor (`evalue::run_step_factor`), which needs
     /// no K.
@@ -168,7 +168,8 @@ pub struct ExtensionParams {
 pub struct KaParams {
     /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
     /// depends on the alphabet, the seed length, the penalty, the give-up margin and the
-    /// database, so it is fitted on the index in use.
+    /// database, so it is fitted on the index in use, or computed from the index's class
+    /// composition (`karlin_altschul_k_theory`), which leaves out the seed and the margin.
     pub k: f64,
     /// Factor on every pair's closed-form lambda; 1 keeps the closed form.
     pub r_database: f64,
@@ -204,9 +205,9 @@ pub struct KaCalibrationReport {
     /// K and r_database of the line fitted to the calibration queries' regions, also when the
     /// closed form is used instead. None when no line could be fitted.
     pub line: Option<KaParams>,
-    /// Chance that two positions drawn from the sampled database sequences share a class:
-    /// the `match_prob` (`u` in the explainer) of the database against itself. Counted on
-    /// every stored residue when the index holds its class composition.
+    /// Chance that two positions of the database share a class: the `match_prob` (`u` in the
+    /// explainer) of the database against itself. Counted on every stored residue when the
+    /// index holds its class composition, else on the calibration's sample of proteins.
     pub match_probability: f64,
     /// Calibration queries searched.
     pub n_queries: usize,
@@ -254,7 +255,7 @@ fn choose_constants(
         Some(_) => ConstantsSource::ClosedForm,
         None => ConstantsSource::Fitted,
     };
-    (closed, KaConstantsRecord { scoring, constants_source, n_raw_scores_in_fit, asked })
+    (closed, KaConstantsRecord { scoring, constants_source, n_raw_scores_in_fit })
 }
 
 /// What a calibration run is asked for; see `ProteinSearcher::calibrate_ka`.
@@ -333,7 +334,10 @@ impl Display for KaSource {
             }
             KaSource::Fitted(fit, constants) => {
                 let what = describe_calibration(fit, constants.constants_source);
-                write!(f, "fitted now: {what}")
+                match constants.constants_source {
+                    ConstantsSource::Fitted => write!(f, "fitted now: {what}"),
+                    ConstantsSource::ClosedForm => write!(f, "computed now: {what}"),
+                }
             }
             KaSource::Unfitted(reason) => write!(
                 f,

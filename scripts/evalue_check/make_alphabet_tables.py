@@ -7,9 +7,9 @@
 AUTO and DEFAULT are the OUT folders of list_alphabets.sh, run with
 INDEX_ARGS="--ka-constants auto" and without. CONTROL_* are the OUT folders of
 closed_form_control.sbatch. In table 3 `pass` is yes when all three ratios lie in 1 / LIMIT to
-LIMIT, 0.8 to 1.25. An alphabet of alphabets.tsv that no listing holds is "not run" in table 2.
+LIMIT, 0.8 to 1.25, however few pairs a ratio rests on: pairs_* says how many. An alphabet of alphabets.tsv that no listing holds is "not run" in table 2.
 --control-more takes folders made with QUERIES=ecoli.random_x3.fasta and writes them to
-table3_control_more_queries.tsv.
+table3_control_more_queries.tsv. Without it that table is left alone.
 """
 
 import argparse
@@ -55,7 +55,8 @@ def controls(folders, ways_rows):
             continue
         rows = read_tsv(files[alphabet])
         ratios = [float(r["ratio"]) for r in rows]
-        out.append((alphabet, ksize, rows[0]["raw_score"], *(r["ratio"] for r in rows),
+        out.append((alphabet, ksize, rows[0]["raw_score"], *(r["pairs"] for r in rows),
+                    *(r["ratio"] for r in rows),
                     "yes" if passes(ratios) else "no", chosen))  # fmt: skip
     return out
 
@@ -68,6 +69,9 @@ def main():
     parser.add_argument("--control-more", type=Path, nargs="+", default=[])
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
+    for folder in args.control + args.control_more:
+        if not any(folder.glob("*.control.tsv")):
+            parser.error(f"{folder} holds no *.control.tsv")
     table2 = ways(*([r for p in paths for r in read_tsv(p)] for paths in (args.auto, args.default)))
     write(
         args.out / "table2_alphabets.tsv",
@@ -75,12 +79,15 @@ def main():
         table2,
     )
     print(f"table 2: {len(table2)} rows")
-    named = {"table3_control": args.control, "table3_control_more_queries": args.control_more}
+    named = {"table3_control": args.control}
+    if args.control_more:
+        named["table3_control_more_queries"] = args.control_more
     for name, folders in named.items():
         table3 = controls(folders, table2)
         write(
             args.out / f"{name}.tsv",
-            "alphabet k S0 ratio_S0 ratio_S0_plus_1 ratio_S0_plus_2 pass chosen".split(),
+            "alphabet k S0 pairs_S0 pairs_S0_plus_1 pairs_S0_plus_2 "
+            "ratio_S0 ratio_S0_plus_1 ratio_S0_plus_2 pass chosen".split(),
             table3,
         )
         print(f"{name}: {len(table3)} rows")

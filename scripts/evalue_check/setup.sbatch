@@ -20,9 +20,12 @@ CPATH=$(printf '%s' "${CPATH:-}" | tr ':' '\n' | { grep -v "^$llvm" || true; } |
 export CPATH LIBCLANG_PATH=$llvm/lib CC=gcc CXX=g++ CARGO_HOME=$SCRATCH/.cargo
 mkdir -p "$SHARED/bin"
 if [[ ! -d $SHARED/queries ]]; then
-    python3 "$SHARED/scripts/make_queries.py" --out "$SHARED/queries.part" \
+    # A folder per job, because one setup job per binary can run at the same time. The queries are
+    # the same in each, so the first to finish puts them in place.
+    part=$SHARED/queries.part.$SLURM_JOB_ID
+    python3 "$SHARED/scripts/make_queries.py" --out "$part" \
         "$SHARED/uniprot/ecoli.fasta" "$SHARED/uniprot/yeast.fasta"
-    mv "$SHARED/queries.part" "$SHARED/queries"
+    mv -T "$part" "$SHARED/queries" || { [[ -d $SHARED/queries ]] && rm -r "$part"; }
 fi
 git -C "$REPO" archive "$COMMIT" | tar -x -C "$L_SCRATCH_JOB"
 cd "$L_SCRATCH_JOB"
