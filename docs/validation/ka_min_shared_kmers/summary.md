@@ -1,4 +1,4 @@
-| setting | database | closer with 2 | closer with 1 | same | found / promised at E ≤ 1, fit on 1 | fit on 2 | fit stored on 1 | fit stored on 2 |
+| setting | database | closer with 2 | closer with 1 | same | found / promised at E ≤ 1, pairs sharing at least 1 k-mer | at least 2 | fit stored, at least 1 k-mer | at least 2 |
 |---|---|---|---|---|---|---|---|---|
 | protein20, k = 5 | E. coli | 6 | 0 | 6 | 0.18 | 0.18 | yes | yes |
 | protein20, k = 5 | random E. coli | 1 | 2 | 0 | 0.44 | 0.12 | yes | yes |

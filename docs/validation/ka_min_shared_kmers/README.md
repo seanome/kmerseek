@@ -19,7 +19,8 @@ where a fit is stored, not how it is made or used. With 1, it gives the same fit
 kmerseek before the option existed, which the test `fit_on_one_matches_before` checks.
 
 The k-mer sizes are those from which UniRef50 no longer holds every possible k-mer. The two-letter
-alphabets were also run at 19 and 23, the same point for the human proteome and Swiss-Prot.
+alphabets were also run at 19 and 23. For `hp_lehninger2` those are the same point for the human
+proteome and Swiss-Prot. For the other five that point is 18 to 20 and 20 to 22.
 `hp_lehninger2` at 15 and `protein20` at 5 are shorter than anyone should search with. They are here
 to show whether k changes the answer. `protein20` at 5 gives no clear one: of its 27 readings over
 all query lengths, 11 are closer to 1 with a fit on 1, 10 with a fit on 2, and 6 are the same.

@@ -21,7 +21,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from alphabet_order import position
+from alphabet_order import rank
 
 DATABASES = {
     "ecoli": "E. coli",
@@ -96,7 +96,7 @@ def setting(folder):
 def in_order(folder):
     """Sort key: Olga's alphabet order, then k, seed, scaled and fitted proteins."""
     alphabet, *numbers = setting(folder)
-    return (position(alphabet), *numbers)
+    return (rank(alphabet), *numbers)
 
 
 def databases(folder):
@@ -210,8 +210,8 @@ def main():
         writer.writerow(HEADER)
         writer.writerows(row for rows in by_folder.values() for row in rows)
     header = ["setting", "database", "closer with 2", "closer with 1", "same"]
-    header += ["found / promised at E ≤ 1, fit on 1", "fit on 2"]
-    header += ["fit stored on 1", "fit stored on 2"]
+    header += ["found / promised at E ≤ 1, pairs sharing at least 1 k-mer", "at least 2"]
+    header += ["fit stored, at least 1 k-mer", "at least 2"]
     rows = [row for folder in folders for row in summary(folder, by_folder[folder])]
     (args.out / "summary.md").write_text(markdown(header, rows))
     header = ["setting", "database", "k-mers a pair must share", "K", "r_database"]

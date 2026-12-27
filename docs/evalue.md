@@ -231,10 +231,15 @@ whose hits are all chance. A search promises E chance pairs per query at E-value
 the pairs found by the pairs promised says how right it is: 1 is right, below 1 the E-values are
 too high, above 1 too low. The k-mer sizes are those from which UniRef50 no longer holds every
 possible k-mer, for example 6 for `protein20`. The two-letter hydrophobic-polar alphabets were
-also run at 19, the same point for the human proteome, because E. coli's proteins give too few
-chance regions at 26 to 29.
+also run at 19, because E. coli's proteins give too few chance regions at 26 to 29. For
+`hp_lehninger2` 19 is where the human proteome no longer holds every possible k-mer; for the
+others that is 18 to 20.
 
 ![Pairs found divided by pairs promised at E ≤ 1 for 20 alphabets, with the fit counting pairs sharing 1 or 2 k-mers](images/ka_min_shared_kmers_found_over_promised_ecoli_yeast.png)
+
+Every point is at E ≤ 1 with all query lengths together, and none is above 1.25, the limit set
+for this work (dashed). At the other cutoffs, or at single query lengths, some readings are: see
+"Where the default does worse".
 
 The choice was made on E. coli's proteins:
 
@@ -257,7 +262,7 @@ The choice was made on E. coli's proteins:
 Only five alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
 pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 
-| alphabet | k | fit on 1: three draws | fit on 2: three draws | default |
+| alphabet | k | pairs sharing at least 1 k-mer: three draws | at least 2: three draws | default |
 |---|---|---|---|---|
 | `wass14` | 6 | 0.61, 0.61, 0.53 | 0.65, 0.64, 0.54 | 2 |
 | `funcgroups8` | 8 | 0.60, 0.19, 0.00 | 0.10, 0.09, 0.09 | 1 |

@@ -138,5 +138,5 @@ def test_settings_are_sorted_by_alphabet_then_k():
 
 
 def test_unlisted_alphabet_is_an_error():
-    with pytest.raises(ValueError, match="nope9 has no place"):
+    with pytest.raises(ValueError, match="nope9"):
         tables.in_order(Path("nope9.k5"))

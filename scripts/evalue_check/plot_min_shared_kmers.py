@@ -29,6 +29,7 @@ PANELS = (
 DEFAULT_ONE = ("wwmj5", "funcgroups8")
 COLORS = {1: "#D55E00", 2: "#0072B2"}
 CUTOFF = 1.0
+LIMIT = 1.25
 # The rest of src/rust/alphabets.rs's hydrophobic class: the six alphabets agree on AFILMV.
 ALSO_HYDROPHOBIC = {
     "hp_kyte_doolittle2": "C",
@@ -94,12 +95,13 @@ def legend(fig):
         )
 
     handles = [
-        mark("o", COLORS[2], COLORS[2], "fit on pairs sharing 2 k-mers"),
-        mark("o", COLORS[1], COLORS[1], "fit on pairs sharing 1 k-mer"),
+        mark("o", COLORS[2], COLORS[2], "fit on pairs sharing at least 2 k-mers"),
+        mark("o", COLORS[1], COLORS[1], "fit on pairs sharing at least 1 k-mer"),
         mark("o", "#555555", "#555555", "filled: the default"),
         mark("o", "#555555", "white", "open: not the default"),
         mark("x", "#555555", "none", "no fit could be made: E-value of the exact run"),
-        Line2D([], [], color="black", lw=0.8, label="right: found = promised"),
+        Line2D([], [], color="black", lw=0.8, label="1: found = promised"),
+        Line2D([], [], color="black", lw=0.8, ls=(0, (4, 3)), label="1.25: the limit set for this work"),  # fmt: skip
         Line2D([], [], color="#999999", lw=0.8, label="joins the two fits of one row"),
     ]
     fig.legend(
@@ -124,12 +126,13 @@ def main():
     for ax, (title, queries, database) in zip(axes, PANELS):
         ax.set_title(title)
         ax.axvline(1, color="black", lw=0.8, zorder=0)
+        ax.axvline(LIMIT, color="black", lw=0.8, ls=(0, (4, 3)), zorder=0)
         ax.set_yticks(list(rows.values()))
         ax.grid(axis="y", color="#E5E5E5", lw=0.5)
         ax.set_axisbelow(True)
         draw(ax, rows, queries, database)
         ax.set_xlabel("pairs found / pairs promised at E ≤ 1")
-        ax.set_xlim(-0.05, None)
+        ax.set_xlim(-0.05, 1.35)
     axes[0].set_yticklabels(row_label(a, k) for a, k, *_ in map(setting, rows))
     for heading, y in headings.items():
         axes[0].annotate(heading, (0, y), xytext=(-3, 0), xycoords=("axes fraction", "data"),
