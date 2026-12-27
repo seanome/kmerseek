@@ -1,7 +1,40 @@
 # Starting the E-value fit at the score of one k-mer
 
 `--ka-fit-from one-kmer` against the default, scored as [decision_rule.md](decision_rule.md)
-says. Results so far: polarity4 at k = 12 on E. coli. The other alphabets are running.
+says. Results so far are on E. coli: polarity4 at k = 12 and the 15 alphabet and k-mer size pairs
+that run fastest. The slower ones are running. Yeast has not been checked.
+
+## 16 alphabet and k-mer size pairs, E. coli
+
+![Distance from 1 and readings above 1.25 for each setting, default fit and one-kmer fit](figures/compare_ecoli_quick.png)
+
+Each row has six settings: three lambda rules, each without and with the mask. Where the
+default fit already starts at or above the score of one k-mer, the option changes nothing.
+
+Of the 88 settings scored in the fast set (`compare_ecoli_quick.tsv`), 78 come out the same. By
+the decision rule 5 are better and 4 are worse, and one has no default fit to compare with:
+
+- polarity4, k = 9: with region-length-scaled and region-scaled, no mask, the default finds
+  almost no chance pairs, as at k = 12. r_database goes from 0.221 to 0.750 and from 0.267 to
+  0.785, and the distance from 1 from 3.57 to 0.36 and from 3.57 to 0.27. Readings above 1.25 go
+  from 9 to 10 and from 10 to 14, so the rule calls both worse. Of the other four settings, one
+  is better, one is worse and two are the same.
+- funcgroups8, k = 8: better in the three settings without the mask (12 to 11, 23 to 22 and 25 to
+  20 readings above 1.25), the same in the three with it. In two of the three the distance grows
+  a little (0.663 to 0.713, 0.325 to 0.334).
+- gbmr4, k = 10: one of four settings differs, 11 to 10 readings above 1.25, while the distance
+  grows from 0.153 to 0.211. The two region-database settings are being run again: the job was
+  given 2 hours and needed about 2.5.
+- hp_lehninger_c_nonpolar2, k = 22, region-database: without the mask the default fit is refused
+  (fewer than 4 usable score bins), and `one-kmer` gives one, with no reading above 1.25. With
+  the mask the distance goes from 0.343 to 0.345.
+
+No alphabet here meets the decision rule's test for a new default, better in most of its settings.
+
+The option does not repair every bad fit. sdm12 at k = 5 with region-database and no mask is as
+far from 1 (3.615) with either fit. Its fit already starts above one k-mer, but only 2.1 raw
+scores fall in the fitted range, so the line runs through a staircase (rms 1.11). PR 196's `auto`
+uses the closed form when fewer than 4 do.
 
 ## polarity4, k = 12, E. coli
 
@@ -30,6 +63,6 @@ Control: the test build with the default gives the same fits and hits as the bui
 used, for region-length-scaled with and without the mask.
 
 Tables: `polarity4_k12_ecoli_before.tsv` (from PR 198), `polarity4_k12_ecoli_after.tsv`,
-`compare_ecoli_polarity4_k12.tsv`. The test build is commit 0de5b264 on
+`compare_ecoli_polarity4_k12.tsv`, `compare_ecoli_quick.tsv`. The test build is commit 0de5b264 on
 `claude/evalue-from-one-kmer-combined`. Scripts: `scripts/evalue_check/`, run in a folder
 that also holds PR 198's scripts of that name.
