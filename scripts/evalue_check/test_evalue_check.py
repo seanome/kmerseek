@@ -15,7 +15,9 @@ sys.path.insert(0, str(HERE))
 
 import closed_form_control as cfc  # noqa: E402
 import found_over_expected as foe  # noqa: E402
+import make_alphabet_tables as mat  # noqa: E402
 import make_queries as mq  # noqa: E402
+import make_tables as mt  # noqa: E402
 
 FASTA = (
     HERE.parents[1]
@@ -149,3 +151,30 @@ def test_closed_form_control_counts_pairs_by_their_best_raw_score():
     assert table[2][3] == pytest.approx(20 / 195.3125)
     with pytest.raises(ValueError, match="fewer than 30 pairs"):
         cfc.control([6] * 29, [100], 0.5, math.log(2), 1000, 5)
+
+
+def test_control_passes_within_a_quarter_either_way():
+    assert mat.passes([0.8, 1.0, 1.25])
+    assert not mat.passes([0.79, 1.0, 1.0])
+    assert not mat.passes([1.0, 1.0, 1.26])
+
+
+def test_ksize_from_the_name_or_the_table():
+    assert mt.ksize_of("hp_lehninger2_k19") == 19
+    assert mt.ksize_of("hp_lehninger2") == 29
+    assert mt.ksize_of("protein20") == 6
+
+
+def test_make_tables_stops_on_a_missing_before_folder(tmp_path):
+    done = subprocess.run(
+        [sys.executable, HERE / "make_tables.py", "--root", tmp_path, "--before",
+         tmp_path / "missing", "--chosen", "protein20=closed-form", "--out", tmp_path / "out"],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    assert done.returncode == 2 and "is not a folder" in done.stderr
+
+
+def test_too_few_pairs_has_its_own_exit_status():
+    with pytest.raises(cfc.TooFewPairs):
+        cfc.control([9], [100], 0.9, 2.8, 1000, 5)
+    assert cfc.TOO_FEW_PAIRS == 3

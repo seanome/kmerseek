@@ -8,11 +8,14 @@ made with the binary the branch starts from. An alphabet with no folder there ta
 its "before", since that option is what the older binary always did; each one is printed.
 Writes table1.tsv (before and after) and why.tsv (every option), one row per group and kind of
 query, and prints the count of rows that moved closer to 1 and every reading above LIMIT.
+The k-mer size is the one in alphabets.tsv. A setting at another size is named ALPHABET_kSIZE, as
+in hp_lehninger2_k19, in the folder names and in --chosen.
 Stops when BEFORE is not a folder, or a chosen alphabet lacks the run it needs.
 """
 
 import argparse
 import csv
+import re
 from pathlib import Path
 
 GROUPS = ("pooled", "under 150", "150 to 299", "300 to 499", "500 and more")
@@ -51,6 +54,15 @@ def read(folder, name, wanted):
             for r in csv.DictReader(f, delimiter="\t")
             if r["class"] == wanted
         }
+
+
+def ksize_of(setting):
+    """The k-mer size a setting was measured at."""
+    named = re.search(r"_k(\d+)$", setting)
+    if named:
+        return int(named[1])
+    with open(Path(__file__).with_name("alphabets.tsv")) as f:
+        return int(dict(line.split() for line in f)[setting])
 
 
 def closer(before, after):
@@ -101,36 +113,36 @@ def main():
                         n, pairs, ratio = before[cutoff, group]
                         _, pairs_after, ratio_after = after[cutoff, group]
                         table1.append(
-                            (alphabet, db, kind, cutoff, group, n, pairs, ratio,
+                            (alphabet, ksize_of(alphabet), db, kind, cutoff, group, n, pairs, ratio,
                              pairs_after, ratio_after, closer(ratio, ratio_after))
                         )  # fmt: skip
                         for o, got in read_all.items():
                             mark = "yes" if o == option else "no"
                             why.append(
-                                (alphabet, o, db, kind, cutoff, group,
+                                (alphabet, ksize_of(alphabet), o, db, kind, cutoff, group,
                                  got[cutoff, group][2], mark)
                             )  # fmt: skip
     write(
         args.out / "table1.tsv",
-        "setting database query_kind cutoff group queries pairs_before "
+        "setting k database query_kind cutoff group queries pairs_before "
         "found_over_expected_before pairs_after found_over_expected_after closer_to_1".split(),
         table1,
     )
     write(
         args.out / "why.tsv",
-        "alphabet option database query_kind cutoff group found_over_expected chosen".split(),
+        "setting k option database query_kind cutoff group found_over_expected chosen".split(),
         why,
     )
     yes = sum(r[-1] == "yes" for r in table1)
     changed = [r for r in table1 if r[-1] != "same"]
-    top = max(table1, key=lambda r: r[9])
+    top = max(table1, key=lambda r: r[10])
     print(f"{yes} of {len(table1)} rows moved closer to 1 ({len(changed)} changed);")
-    print(f"the highest reading after is {top[9]} ({', '.join(map(str, top[:5]))})")
+    print(f"the highest reading after is {top[10]} ({', '.join(map(str, top[:6]))})")
     for row in table1:
-        if row[9] > LIMIT:
+        if row[10] > LIMIT:
             print("ABOVE", LIMIT, *row, sep="\t")
     for row in why:
-        if row[6] > LIMIT:
+        if row[7] > LIMIT:
             print("OPTION ABOVE", LIMIT, *row, sep="\t")
 
 

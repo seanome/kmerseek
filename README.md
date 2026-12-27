@@ -212,7 +212,8 @@ bits = (λS - ln K) / ln 2
 `m` is the query's length in the encoded alphabet. `n` is the number of residues in the
 database, counted when the index is built: the same `n` as the run E-value below. `K` is
 fitted with that same `n`, and takes up the scaled factor, so a `K` measured at one
-`--scaled` does not carry over to another. `λ` is solved
+`--scaled` does not carry over to another. A `K` computed from the composition (below) does
+not take it up: use it at `--scaled 1` only. Both logs warn otherwise. `λ` is solved
 per region from class compositions (after Schäffer et al. 2001): the chance `u` that a
 query and a target position fall in the same class, `region_pr_same`, follows the index's
 stored rule unless search overrides it. New indexes default to `region-length-scaled`;
@@ -230,11 +231,11 @@ a region. It depends on the alphabet, the seed length, the penalty, the give-up 
 and the database, so `kmerseek index` fits it on the index itself (`--ka-queries`, 200 by
 default): it searches that many of the index's own sequences against it, and reads K and
 a correction to λ, `r_database`, off the straight line that ln(regions at score S) makes
-against S below the related pairs. Where that line would rest on fewer than four raw scores,
-as under `protein20`, K is computed from the index's composition instead and `r_database` is
-1. Seven alphabets that were measured to do better with the line, `dayhoff6` and `sdm12` among
+against S below the related pairs. Where 4 nats, the width of the fit, hold fewer than four raw
+scores, as under `protein20`, K is computed from the index's composition instead and
+`r_database` is 1. Seven alphabets that were measured to do better with the line, `dayhoff6` and `sdm12` among
 them, keep it ([which and why](docs/evalue.md#which-alphabets-keep-the-line)). `--ka-constants`
-chooses by hand, and the log says which one an index has.
+chooses by hand, the index remembers the choice, and the log says which one it has.
 A search with the penalty and give-up margin the index was fitted for reads the fit
 back; with another pair it fits its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`

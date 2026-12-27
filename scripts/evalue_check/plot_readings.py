@@ -1,31 +1,67 @@
 #!/usr/bin/env python3
-"""Every found-over-expected reading per alphabet, before and after, from table1.tsv.
+"""Every found-over-expected reading per alphabet, with the fitted line and with the closed form.
 
-    python plot_readings.py --table table1.tsv --out docs/images/closed_form_k_before_after
+    python plot_readings.py --table why.tsv --out docs/images/closed_form_k_ecoli_yeast
 
-One dot is one kind of unrelated query, one E-value cutoff and one query-length group.
+One dot is one kind of unrelated query, one E-value cutoff and one query-length group. The
+constants an alphabet uses by default are drawn full, the other ones pale.
 """
 
 import argparse
 import csv
+import re
 import sys
 from pathlib import Path
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parents[2] / ".agents/skills/publication-figures")
-)
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import pubfig as pf  # noqa: E402
+from make_tables import LIMIT  # noqa: E402
 
-LIMIT = 1.25
 FLOOR = 0.01  # readings below this, 0 included, are drawn here
+# option: name, colour, place above or below the alphabet's line
 STYLES = {
-    "before (0.6.1)": ("found_over_expected_before", pf.GREY, 0.17),
-    "after (this change)": ("found_over_expected_after", pf.OKABE_ITO["blue"], -0.17),
+    "fitted": ("fitted line", pf.OKABE_ITO["vermillion"], 0.2),
+    "closed-form": ("closed form", pf.OKABE_ITO["blue"], -0.2),
 }
+TITLES = {"ecoli": "E. coli database", "yeast": "Yeast database"}
 
 
-def label(alphabet, ksizes):
-    return f"{alphabet}, k={ksizes[alphabet]}"
+def classes(setting):
+    """Number of residue classes, the number an alphabet's name ends in."""
+    return int(re.search(r"(\d+)(_k\d+)?$", setting)[1])
+
+
+def size_group(setting):
+    """0 for 2 or 3 classes, 1 for 4 to 9, 2 for 10 to 19, 3 for the 20 amino acids."""
+    return sum(classes(setting) >= first for first in (4, 10, 20))
+
+
+def heights(settings):
+    """Height of each setting's line, with a gap between groups of alphabet sizes."""
+    at, out, previous = 0.0, {}, None
+    for setting in sorted(settings, key=lambda s: (classes(s), s)):
+        if previous and size_group(previous) != size_group(setting):
+            at -= 0.6
+        out[setting], previous = at, setting
+        at -= 1
+    return out
+
+
+def draw(ax, rows, height):
+    ax.axvspan(LIMIT, 20, color="0.92", lw=0, zorder=0,
+               label=f"above {LIMIT}: E-values too low")  # fmt: skip
+    ax.axvline(1, color="black", lw=0.5, label="1: E-values right")
+    for y in height.values():
+        ax.axhline(y, color="0.88", lw=0.3, zorder=0)
+    for chosen, alpha, note in (("no", 0.15, "not used"), ("yes", 0.7, "used by default")):
+        for option, (name, colour, shift) in STYLES.items():
+            here = [r for r in rows if (r["option"], r["chosen"]) == (option, chosen)]
+            ax.scatter(
+                [max(float(r["found_over_expected"]), FLOOR) for r in here],
+                [height[r["setting"]] + shift for r in here],
+                s=5, color=colour, alpha=alpha, lw=0, label=f"{name}, {note}",
+            )  # fmt: skip
 
 
 def main():
@@ -35,45 +71,25 @@ def main():
     args = parser.parse_args()
     with open(args.table, newline="") as f:
         rows = [r for r in csv.DictReader(f, delimiter="\t") if r["group"] != "pooled"]
-    with open(Path(__file__).with_name("alphabets.tsv")) as f:
-        ksizes = dict(line.split() for line in f)
-    classes = {a: int("".join(filter(str.isdigit, a[-2:]))) for a in ksizes}
-    alphabets = sorted({r["setting"] for r in rows}, key=lambda a: (classes[a], a))
-    # A gap between alphabets of 2 to 9 classes, 10 to 19, and the 20 amino acids.
-    height, at = {}, 0.0
-    for previous, alphabet in zip([None, *alphabets], alphabets):
-        if previous and classes[previous] // 10 != classes[alphabet] // 10:
-            at -= 0.6
-        height[alphabet] = at
-        at -= 1
+    height = heights({r["setting"] for r in rows})
+    names = {r["setting"]: f"{re.sub(r'_k[0-9]+$', '', r['setting'])}, k={r['k']}" for r in rows}
 
     pf.use_style()
-    fig, axs = pf.figure(pf.TWO_COLUMN_MM, 105, ncols=2, sharex=True, sharey=True)
-    titles = {"ecoli": "E. coli database (chosen on)", "yeast": "Yeast database (checked once)"}
-    for ax, letter, (db, title) in zip(axs, "ab", titles.items()):
-        ax.axvspan(LIMIT, 20, color=pf.OKABE_ITO["vermillion"], alpha=0.12, lw=0,
-                   label="above 1.25: E-values too low")  # fmt: skip
-        ax.axvline(1, color="black", lw=0.5, label="1: E-values right")
-        for y in height.values():
-            ax.axhline(y, color="0.88", lw=0.3, zorder=0)
-        n = 0
-        for name, (column, colour, shift) in STYLES.items():
-            here = [r for r in rows if r["database"] == db]
-            x = [max(float(r[column]), FLOOR) for r in here]
-            y = [height[r["setting"]] + shift for r in here]
-            n = len(x)
-            ax.scatter(x, y, s=5, color=colour, alpha=0.55, lw=0, label=name)
-        print(f"{db}: {n} readings before and {n} after")
+    fig, axs = pf.figure(pf.TWO_COLUMN_MM, 125, ncols=2, sharex=True, sharey=True)
+    for ax, letter, (db, title) in zip(axs, "ab", TITLES.items()):
+        here = [r for r in rows if r["database"] == db]
+        draw(ax, here, height)
+        print(f"{db}: {len(here)} readings")
         ax.set_xscale("log")
         ax.set_xlim(0.008, 10)
         ax.set_xticks([FLOOR, 0.05, 0.1, 0.25, 0.5, 1, 2, 5],
                       ["0 to 0.01", "0.05", "0.1", "0.25", "0.5", "1", "2", "5"])  # fmt: skip
         ax.minorticks_off()
-        ax.set_yticks(list(height.values()), [label(a, ksizes) for a in height])
+        ax.set_yticks(list(height.values()), [names[s] for s in height])
         ax.set_xlabel("Unrelated pairs found / pairs the E-values promise")
         ax.text(0.5, 1.01, title, transform=ax.transAxes, ha="center", va="bottom")
         pf.panel_label(ax, letter)
-    pf.shared_legend(fig)
+    pf.shared_legend(fig, ncol=3)
     pf.save(fig, args.out)
 
 

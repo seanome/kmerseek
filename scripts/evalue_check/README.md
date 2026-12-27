@@ -14,13 +14,33 @@ low, so a chance hit looks better than it is.
 | `list_alphabets.sh` | K, r_database and where they came from, for every alphabet on both proteomes |
 | `closed_form_control.sbatch`, `closed_form_control.py` | does the closed-form K promise the right number of random pairs at each raw score? |
 | `run_matrix.sbatch` | `run_checks.sbatch` for several alphabets and `--ka-constants` options |
-| `make_tables.py` | puts the readings of every alphabet and option in two tables |
+| `make_tables.py` | table1.tsv and why.tsv: the readings of every alphabet and option |
+| `make_alphabet_tables.py` | table2 and table3: what each alphabet uses, and the control |
+| `plot_readings.py` | the figure in docs/evalue.md, from why.tsv |
 
-The k-mer sizes in `alphabets.tsv`: 15 for the hydrophobic-polar alphabets, 10 for gbmr4 and 5 for
-protein20. For an alphabet that `--ka-constants auto` puts on the closed form, it is the largest k
-whose k-mer matches by chance at least as often as a 5-mer of protein20.
+The k-mer size of each alphabet in `alphabets.tsv` is the smallest k at which some possible k-mer is
+absent from UniRef50. `hp_lehninger2` is also measured at 19 and 23, the same size for the human
+proteome and for Swiss-Prot.
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
+
+## Run
+
+```bash
+SHARED=$SCRATCH/evalue_check/shared
+mkdir -p $SHARED/scripts $SHARED/uniprot
+cp scripts/evalue_check/* $SHARED/scripts/     # and the four UniProt files below into uniprot/
+SHARED=$SHARED REPO=<kmerseek clone> COMMIT=<commit> NAME=new sbatch $SHARED/scripts/setup.sbatch
+
+export BIN=$SHARED/bin/kmerseek.new SHARED SCRIPTS=$SHARED/scripts N_TASKS=4
+export ALPHABETS="protein20 sdm12" OPTIONS="fitted closed-form"
+ROOT=$SCRATCH/readings/ecoli DATABASES="ecoli ecoli.random_db" \
+    sbatch --array=0-3 $SCRIPTS/run_matrix.sbatch
+ROOT=$SCRATCH/readings/yeast DATABASES="yeast yeast.random_db" \
+    sbatch --array=0-3 $SCRIPTS/run_matrix.sbatch
+```
+
+`make_tables.py --root` is the folder that holds `ecoli/` and `yeast/`.
 
 ## Data
 

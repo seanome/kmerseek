@@ -88,7 +88,8 @@ The λ_pair equation assumes each residue is drawn like a weighted coin flip wit
 memory of the residue before it. Real proteins have memory: a hydrophobic residue is more
 often followed by another (membrane segments, cores), and helices and strands repeat
 with a period. So real sequences may reach a given score more easily than coin flips
-would, and the E-value needs two corrections that the closed form cannot give:
+would, and the E-value needs two corrections that the closed form cannot give (an alphabet with
+too few raw scores to measure them goes without: [below](#when-the-line-is-not-used-too-few-raw-scores)):
 
 - `r_database`: the factor by which real sequences in this database change the value of a
   point. 1.00 means the equation is right as it stands. 0.947 (SCOPe40) means one point is
@@ -193,21 +194,33 @@ at x = 15 and 0.54 times at x = 25. A smaller sample makes E-values smaller, so 
 larger one; with one sample of each size, how much of the gap is sample size and how much
 is the draw is not known.
 
+What these `hp_thomas_dill2` fits mean for a hit, for a 200-residue query:
+
+| database | E at x = 15 | E at x = 20 | E at x = 25 |
+|---|---|---|---|
+| SCOPe40 (n = 2.8 M) | 7.8 | 0.068 | 6.0e-4 |
+| Swiss-Prot, full (n = 209 M, 60,000-sample fit) | 1.7e3 | 25 | 0.36 |
+
 ### When the line is not used: too few raw scores
 
-The line is read off 8 bins of half a nat, 4 nats in all. A raw score S is a whole number, and
-one unit of it is worth λ nats, so for ordinary pairs only a few places in those 4 nats can hold
-a region. How many depends on the alphabet:
+The line is read off up to 8 bins of half a nat, 4 nats in all. A raw score S is a whole number,
+and one unit of it is worth λ nats, so for ordinary pairs only a few places in 4 nats can hold a
+region. How many depends on the alphabet:
 
 ```
 N_scores = 8 × 0.5 / λ_database
 ```
 
-λ_database is λ at the database's own chance match rate u. On *E. coli* K-12, N_scores is 8.7
-under `hp_lehninger2` (u 0.508), 5.2 under `gbmr4` (0.403) and 1.4 under `protein20` (0.061).
-With 1.4 raw scores in the range, one score holds nearly all the regions and the slope is
-noise: on three draws of 200 calibration proteins, r_database under `protein20` came out
-0.550, 0.835 and 0.404.
+λ_database is λ at the database's own chance match rate u. N_scores does not depend on k, or on
+how many bins one fit ends up with. On *E. coli* K-12 it is 8.7 under `hp_lehninger2` (u 0.507),
+5.2 under `gbmr4` (0.404) and 1.4 under `protein20` (0.061).
+
+![Regions per bin and the two lines, hp_lehninger2 at k=19 and protein20 at k=6 on E. coli](images/ka_fit_bins_ecoli_hp_k19_protein20_k6.png)
+
+Under `hp_lehninger2` the regions fall on the line. Under `protein20` they come in clumps 2.8 nats
+apart, one per raw score, and a line through six bins between two clumps is nearly flat:
+r_database 0.14. `scripts/plot_fit_bins.py` draws it from the two curves in
+`docs/images/ka_fit_curves/`.
 
 So `kmerseek index` and `kmerseek calibrate` have `--ka-constants`:
 
@@ -226,22 +239,31 @@ a positive λ; where it does not exist, the fitted line is kept with a warning. 
 the search log name the one in use:
 
 ```
-K and r_database: closed form (1.4 raw scores in the fitted range, fewer than 4): K 0.9286, r_database 1
-K and r_database: fitted (8.7 raw scores in the fitted range)
+K and r_database: closed form (1.4 raw scores in a full 4-nat fit window, fewer than 4): K 0.9282, r_database 1
+K and r_database: fitted (8.6 raw scores in a full 4-nat fit window)
 ```
 
-With the closed form, the `--ka-survival-out` CSV still holds the calibration curve, and its `k`,
-`r_database` and `fitted_n_regions_at_least` columns are the closed form's. When no line could
-be fitted at all, as on a small protein20 database, the CSV has only its header and the log
-gives K.
+With the closed form, the `--ka-survival-out` CSV still holds the calibration curve. Its `k`,
+`r_database` and `fitted_n_regions_at_least` columns are the closed form's, `in_fit` marks the bins
+of the line that is not used (none, when no line could be fitted), and the last column,
+`constants_source`, says `closed-form`.
 
 The choice is stored in the index beside the fit. An index made by kmerseek 0.6.1 or earlier
 does not have it and reads as `fitted`, with its K and r_database unchanged; run
-`kmerseek calibrate` on it to get the closed form.
+`kmerseek calibrate` on it to get the closed form. kmerseek 0.6.1 can search an index made by
+this version. It uses the stored K, and may print a warning about a fit with too few bins, which
+does not apply to the closed form.
 
-`--ka-constants` applies to the one mismatch penalty and give-up margin it is given with. A
-search at another pair makes its own fit and takes the alphabet's default, whatever the index was
-built with. To choose there too, run `kmerseek calibrate --ka-constants` for that pair first.
+A search at another mismatch penalty, give-up margin or `--pr-same-from` makes the choice the
+index was built with, or the alphabet's default when the index stores none. The closed form needs
+no calibration search, so such a search starts at once.
+
+Two limits of the closed form:
+
+- **`--scaled` above 1.** A fitted K takes up the regions that scaled sampling misses; the closed
+  form does not know of them. Under `protein20` at k=5 on *E. coli*, a search found 0.24 of the
+  chance pairs promised at E ≤ 1 with `--scaled 1`, 0.03 with 5 and none with 10. Both logs warn.
+- **`--pr-same-from`.** It was measured only with the default, `region-length-scaled`.
 
 #### Which alphabets keep the line
 
@@ -277,13 +299,6 @@ choice may differ.
 
 The closed form errs on the safe side: its readings are mostly 0.2 to 0.4. One raw score changes a
 `protein20` E-value 16-fold, so the readings can sit near 0.3 even when every E-value is right.
-
-What the numbers mean for a hit, for a 200-residue query:
-
-| database | E at x = 15 | E at x = 20 | E at x = 25 |
-|---|---|---|---|
-| SCOPe40 (n = 2.8 M) | 7.8 | 0.068 | 6.0e-4 |
-| Swiss-Prot, full (n = 209 M, 60,000-sample fit) | 1.7e3 | 25 | 0.36 |
 
 ## What the calibration queries are: `--ka-null`
 

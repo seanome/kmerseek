@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- `kmerseek index` and `kmerseek calibrate` compute K from the database's composition and set `r_database` to 1 when the fitted range holds fewer than four raw scores, as under `protein20`, where the fitted line was noise. This changes the E-values of `protein20`, `mmseqs12`, `wass14`, `hsdm17`, `massspec18` and `uniprot18` in a new index. `--ka-constants auto|fitted|closed-form` chooses by hand, and the logs name the one in use. An existing index keeps its constants ([docs](docs/evalue.md#when-the-line-is-not-used-too-few-raw-scores)).
+- `kmerseek index` and `kmerseek calibrate` compute K from the database's composition and set `r_database` to 1 when 4 nats, the width of the fit, hold fewer than four raw scores, as under `protein20`, where the fitted line was noise. This changes the E-values of `protein20`, `mmseqs12`, `wass14`, `hsdm17`, `massspec18` and `uniprot18` in a new index. `--ka-constants auto|fitted|closed-form` chooses by hand, the index remembers the choice, and the logs name the one in use. An existing index keeps its stored constants; a search on it that makes its own fit (another mismatch penalty, give-up margin or `--pr-same-from`) uses the alphabet's default ([docs](docs/evalue.md#when-the-line-is-not-used-too-few-raw-scores)).
+- Under those six alphabets a default search of a small database now extends regions. In 0.6.1 a database with too few regions to fit a line stored no constants, and its searches kept regions as exact runs. The closed form needs no fit, so constants are always stored. On 125 ribonucleases searched against themselves (`protein20`, k=5) the output goes from 6,294 rows to 2,731. `--extend-mismatch-penalty 0` gives exact runs as before.
+- The closed form does not account for `--scaled` above 1, where its E-values come out much too high; the index and search logs warn.
+- `--ka-survival-out` has a last column, `constants_source` (`fitted` or `closed-form`), and is written also when no line could be fitted.
 
 ## 0.6.1
 
