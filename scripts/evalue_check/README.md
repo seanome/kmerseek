@@ -39,4 +39,4 @@ Choose a calibration with E. coli as the database. Then check it once on yeast.
 `docs/evalue_check/chosen_settings_uniref50_k.tsv` ranks 160 of the 180 settings of its 15
 alphabets. `missing_settings_uniref50_k.tsv` lists the other 20. "not finished" means the searches
 had not finished when the scores were made. "not recorded" means the repository does not say
-whether the searches had not finished or K could not be fitted; the job log on Sherlock does.
+whether the searches had not finished or K could not be fitted. `run_at_each_score.sbatch` prints the reason to its job log only.
