@@ -1,0 +1,1321 @@
+alphabet	option	database	query_kind	cutoff	group	queries	pairs	expected	found_over_expected	chosen
+gbmr4	default	ecoli	random	10	pooled	551	5218	5510.0000	0.9470	yes
+gbmr4	default	ecoli	random	10	under 150	119	854	1190.0000	0.7176	yes
+gbmr4	default	ecoli	random	10	150 to 299	199	1880	1990.0000	0.9447	yes
+gbmr4	default	ecoli	random	10	300 to 499	168	1744	1680.0000	1.0381	yes
+gbmr4	default	ecoli	random	10	500 and more	65	740	650.0000	1.1385	yes
+gbmr4	default	ecoli	random	1	pooled	551	570	551.0000	1.0345	yes
+gbmr4	default	ecoli	random	1	under 150	119	87	119.0000	0.7311	yes
+gbmr4	default	ecoli	random	1	150 to 299	199	215	199.0000	1.0804	yes
+gbmr4	default	ecoli	random	1	300 to 499	168	186	168.0000	1.1071	yes
+gbmr4	default	ecoli	random	1	500 and more	65	82	65.0000	1.2615	yes
+gbmr4	default	ecoli	random	0.1	pooled	551	73	55.1000	1.3249	yes
+gbmr4	default	ecoli	random	0.1	under 150	119	8	11.9000	0.6723	yes
+gbmr4	default	ecoli	random	0.1	150 to 299	199	25	19.9000	1.2563	yes
+gbmr4	default	ecoli	random	0.1	300 to 499	168	26	16.8000	1.5476	yes
+gbmr4	default	ecoli	random	0.1	500 and more	65	14	6.5000	2.1538	yes
+gbmr4	default	ecoli	shuffled E. coli	10	pooled	551	3728	5510.0000	0.6766	yes
+gbmr4	default	ecoli	shuffled E. coli	10	under 150	119	689	1190.0000	0.5790	yes
+gbmr4	default	ecoli	shuffled E. coli	10	150 to 299	199	1412	1990.0000	0.7095	yes
+gbmr4	default	ecoli	shuffled E. coli	10	300 to 499	168	1176	1680.0000	0.7000	yes
+gbmr4	default	ecoli	shuffled E. coli	10	500 and more	65	451	650.0000	0.6938	yes
+gbmr4	default	ecoli	shuffled E. coli	1	pooled	551	268	551.0000	0.4864	yes
+gbmr4	default	ecoli	shuffled E. coli	1	under 150	119	48	119.0000	0.4034	yes
+gbmr4	default	ecoli	shuffled E. coli	1	150 to 299	199	89	199.0000	0.4472	yes
+gbmr4	default	ecoli	shuffled E. coli	1	300 to 499	168	100	168.0000	0.5952	yes
+gbmr4	default	ecoli	shuffled E. coli	1	500 and more	65	31	65.0000	0.4769	yes
+gbmr4	default	ecoli	shuffled E. coli	0.1	pooled	551	24	55.1000	0.4356	yes
+gbmr4	default	ecoli	shuffled E. coli	0.1	under 150	119	5	11.9000	0.4202	yes
+gbmr4	default	ecoli	shuffled E. coli	0.1	150 to 299	199	11	19.9000	0.5528	yes
+gbmr4	default	ecoli	shuffled E. coli	0.1	300 to 499	168	6	16.8000	0.3571	yes
+gbmr4	default	ecoli	shuffled E. coli	0.1	500 and more	65	2	6.5000	0.3077	yes
+gbmr4	default	ecoli	shuffled yeast	10	pooled	759	5179	7590.0000	0.6823	yes
+gbmr4	default	ecoli	shuffled yeast	10	under 150	119	716	1190.0000	0.6017	yes
+gbmr4	default	ecoli	shuffled yeast	10	150 to 299	152	1040	1520.0000	0.6842	yes
+gbmr4	default	ecoli	shuffled yeast	10	300 to 499	195	1341	1950.0000	0.6877	yes
+gbmr4	default	ecoli	shuffled yeast	10	500 and more	293	2082	2930.0000	0.7106	yes
+gbmr4	default	ecoli	shuffled yeast	1	pooled	759	379	759.0000	0.4993	yes
+gbmr4	default	ecoli	shuffled yeast	1	under 150	119	59	119.0000	0.4958	yes
+gbmr4	default	ecoli	shuffled yeast	1	150 to 299	152	74	152.0000	0.4868	yes
+gbmr4	default	ecoli	shuffled yeast	1	300 to 499	195	92	195.0000	0.4718	yes
+gbmr4	default	ecoli	shuffled yeast	1	500 and more	293	154	293.0000	0.5256	yes
+gbmr4	default	ecoli	shuffled yeast	0.1	pooled	759	29	75.9000	0.3821	yes
+gbmr4	default	ecoli	shuffled yeast	0.1	under 150	119	9	11.9000	0.7563	yes
+gbmr4	default	ecoli	shuffled yeast	0.1	150 to 299	152	3	15.2000	0.1974	yes
+gbmr4	default	ecoli	shuffled yeast	0.1	300 to 499	195	8	19.5000	0.4103	yes
+gbmr4	default	ecoli	shuffled yeast	0.1	500 and more	293	9	29.3000	0.3072	yes
+gbmr4	default	ecoli	reversed yeast	10	pooled	759	5518	7590.0000	0.7270	yes
+gbmr4	default	ecoli	reversed yeast	10	under 150	119	768	1190.0000	0.6454	yes
+gbmr4	default	ecoli	reversed yeast	10	150 to 299	152	1137	1520.0000	0.7480	yes
+gbmr4	default	ecoli	reversed yeast	10	300 to 499	195	1487	1950.0000	0.7626	yes
+gbmr4	default	ecoli	reversed yeast	10	500 and more	293	2126	2930.0000	0.7256	yes
+gbmr4	default	ecoli	reversed yeast	1	pooled	759	437	759.0000	0.5758	yes
+gbmr4	default	ecoli	reversed yeast	1	under 150	119	56	119.0000	0.4706	yes
+gbmr4	default	ecoli	reversed yeast	1	150 to 299	152	88	152.0000	0.5789	yes
+gbmr4	default	ecoli	reversed yeast	1	300 to 499	195	126	195.0000	0.6462	yes
+gbmr4	default	ecoli	reversed yeast	1	500 and more	293	167	293.0000	0.5700	yes
+gbmr4	default	ecoli	reversed yeast	0.1	pooled	759	41	75.9000	0.5402	yes
+gbmr4	default	ecoli	reversed yeast	0.1	under 150	119	0	11.9000	0.0000	yes
+gbmr4	default	ecoli	reversed yeast	0.1	150 to 299	152	6	15.2000	0.3947	yes
+gbmr4	default	ecoli	reversed yeast	0.1	300 to 499	195	13	19.5000	0.6667	yes
+gbmr4	default	ecoli	reversed yeast	0.1	500 and more	293	22	29.3000	0.7509	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	10	pooled	759	241	313.9428	0.7677	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	10	under 150	119	45	63.3568	0.7103	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	10	150 to 299	152	46	63.1479	0.7284	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	10	300 to 499	195	61	76.0277	0.8023	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	10	500 and more	293	89	111.4104	0.7988	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	1	pooled	759	18	31.3943	0.5734	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	1	under 150	119	4	6.3357	0.6313	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	1	150 to 299	152	3	6.3148	0.4751	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	1	300 to 499	195	4	7.6028	0.5261	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	1	500 and more	293	7	11.1410	0.6283	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	0.1	pooled	759	4	3.1394	1.2741	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	0.1	under 150	119	0	0.6336	0.0000	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	2	0.7603	2.6306	yes
+gbmr4	default	ecoli	real yeast, membrane pairs	0.1	500 and more	293	2	1.1141	1.7952	yes
+gbmr4	default	ecoli	real yeast, other pairs	10	pooled	759	5443	7230.7881	0.7528	yes
+gbmr4	default	ecoli	real yeast, other pairs	10	under 150	119	730	1125.8778	0.6484	yes
+gbmr4	default	ecoli	real yeast, other pairs	10	150 to 299	152	1123	1449.7683	0.7746	yes
+gbmr4	default	ecoli	real yeast, other pairs	10	300 to 499	195	1466	1863.2251	0.7868	yes
+gbmr4	default	ecoli	real yeast, other pairs	10	500 and more	293	2124	2791.9169	0.7608	yes
+gbmr4	default	ecoli	real yeast, other pairs	1	pooled	759	469	723.0788	0.6486	yes
+gbmr4	default	ecoli	real yeast, other pairs	1	under 150	119	65	112.5878	0.5773	yes
+gbmr4	default	ecoli	real yeast, other pairs	1	150 to 299	152	84	144.9768	0.5794	yes
+gbmr4	default	ecoli	real yeast, other pairs	1	300 to 499	195	123	186.3225	0.6601	yes
+gbmr4	default	ecoli	real yeast, other pairs	1	500 and more	293	197	279.1917	0.7056	yes
+gbmr4	default	ecoli	real yeast, other pairs	0.1	pooled	759	47	72.3079	0.6500	yes
+gbmr4	default	ecoli	real yeast, other pairs	0.1	under 150	119	6	11.2588	0.5329	yes
+gbmr4	default	ecoli	real yeast, other pairs	0.1	150 to 299	152	6	14.4977	0.4139	yes
+gbmr4	default	ecoli	real yeast, other pairs	0.1	300 to 499	195	10	18.6323	0.5367	yes
+gbmr4	default	ecoli	real yeast, other pairs	0.1	500 and more	293	25	27.9192	0.8954	yes
+gbmr4	default	yeast	random	10	pooled	551	4438	5510.0000	0.8054	yes
+gbmr4	default	yeast	random	10	under 150	119	777	1190.0000	0.6529	yes
+gbmr4	default	yeast	random	10	150 to 299	199	1723	1990.0000	0.8658	yes
+gbmr4	default	yeast	random	10	300 to 499	168	1378	1680.0000	0.8202	yes
+gbmr4	default	yeast	random	10	500 and more	65	560	650.0000	0.8615	yes
+gbmr4	default	yeast	random	1	pooled	551	372	551.0000	0.6751	yes
+gbmr4	default	yeast	random	1	under 150	119	62	119.0000	0.5210	yes
+gbmr4	default	yeast	random	1	150 to 299	199	153	199.0000	0.7688	yes
+gbmr4	default	yeast	random	1	300 to 499	168	120	168.0000	0.7143	yes
+gbmr4	default	yeast	random	1	500 and more	65	37	65.0000	0.5692	yes
+gbmr4	default	yeast	random	0.1	pooled	551	34	55.1000	0.6171	yes
+gbmr4	default	yeast	random	0.1	under 150	119	7	11.9000	0.5882	yes
+gbmr4	default	yeast	random	0.1	150 to 299	199	12	19.9000	0.6030	yes
+gbmr4	default	yeast	random	0.1	300 to 499	168	13	16.8000	0.7738	yes
+gbmr4	default	yeast	random	0.1	500 and more	65	2	6.5000	0.3077	yes
+gbmr4	default	yeast	shuffled E. coli	10	pooled	551	3390	5510.0000	0.6152	yes
+gbmr4	default	yeast	shuffled E. coli	10	under 150	119	571	1190.0000	0.4798	yes
+gbmr4	default	yeast	shuffled E. coli	10	150 to 299	199	1226	1990.0000	0.6161	yes
+gbmr4	default	yeast	shuffled E. coli	10	300 to 499	168	1140	1680.0000	0.6786	yes
+gbmr4	default	yeast	shuffled E. coli	10	500 and more	65	453	650.0000	0.6969	yes
+gbmr4	default	yeast	shuffled E. coli	1	pooled	551	313	551.0000	0.5681	yes
+gbmr4	default	yeast	shuffled E. coli	1	under 150	119	67	119.0000	0.5630	yes
+gbmr4	default	yeast	shuffled E. coli	1	150 to 299	199	114	199.0000	0.5729	yes
+gbmr4	default	yeast	shuffled E. coli	1	300 to 499	168	88	168.0000	0.5238	yes
+gbmr4	default	yeast	shuffled E. coli	1	500 and more	65	44	65.0000	0.6769	yes
+gbmr4	default	yeast	shuffled E. coli	0.1	pooled	551	38	55.1000	0.6897	yes
+gbmr4	default	yeast	shuffled E. coli	0.1	under 150	119	8	11.9000	0.6723	yes
+gbmr4	default	yeast	shuffled E. coli	0.1	150 to 299	199	15	19.9000	0.7538	yes
+gbmr4	default	yeast	shuffled E. coli	0.1	300 to 499	168	12	16.8000	0.7143	yes
+gbmr4	default	yeast	shuffled E. coli	0.1	500 and more	65	3	6.5000	0.4615	yes
+gbmr4	default	yeast	reversed E. coli	10	pooled	551	3586	5510.0000	0.6508	yes
+gbmr4	default	yeast	reversed E. coli	10	under 150	119	679	1190.0000	0.5706	yes
+gbmr4	default	yeast	reversed E. coli	10	150 to 299	199	1240	1990.0000	0.6231	yes
+gbmr4	default	yeast	reversed E. coli	10	300 to 499	168	1168	1680.0000	0.6952	yes
+gbmr4	default	yeast	reversed E. coli	10	500 and more	65	499	650.0000	0.7677	yes
+gbmr4	default	yeast	reversed E. coli	1	pooled	551	400	551.0000	0.7260	yes
+gbmr4	default	yeast	reversed E. coli	1	under 150	119	80	119.0000	0.6723	yes
+gbmr4	default	yeast	reversed E. coli	1	150 to 299	199	124	199.0000	0.6231	yes
+gbmr4	default	yeast	reversed E. coli	1	300 to 499	168	150	168.0000	0.8929	yes
+gbmr4	default	yeast	reversed E. coli	1	500 and more	65	46	65.0000	0.7077	yes
+gbmr4	default	yeast	reversed E. coli	0.1	pooled	551	66	55.1000	1.1978	yes
+gbmr4	default	yeast	reversed E. coli	0.1	under 150	119	6	11.9000	0.5042	yes
+gbmr4	default	yeast	reversed E. coli	0.1	150 to 299	199	13	19.9000	0.6533	yes
+gbmr4	default	yeast	reversed E. coli	0.1	300 to 499	168	43	16.8000	2.5595	yes
+gbmr4	default	yeast	reversed E. coli	0.1	500 and more	65	4	6.5000	0.6154	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	10	pooled	551	155	255.5233	0.6066	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	10	under 150	119	11	44.5657	0.2468	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	10	150 to 299	199	42	76.9145	0.5461	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	10	300 to 499	168	69	89.5978	0.7701	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	10	500 and more	65	33	44.4454	0.7425	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	1	pooled	551	20	25.5523	0.7827	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	1	under 150	119	1	4.4566	0.2244	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	1	150 to 299	199	7	7.6914	0.9101	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	1	300 to 499	168	10	8.9598	1.1161	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	1	500 and more	65	2	4.4445	0.4500	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	0.1	pooled	551	3	2.5552	1.1741	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	0	0.7691	0.0000	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	3	0.8960	3.3483	yes
+gbmr4	default	yeast	real E. coli, membrane pairs	0.1	500 and more	65	0	0.4445	0.0000	yes
+gbmr4	default	yeast	real E. coli, other pairs	10	pooled	551	3533	5219.0869	0.6769	yes
+gbmr4	default	yeast	real E. coli, other pairs	10	under 150	119	553	1144.4487	0.4832	yes
+gbmr4	default	yeast	real E. coli, other pairs	10	150 to 299	199	1446	1899.6275	0.7612	yes
+gbmr4	default	yeast	real E. coli, other pairs	10	300 to 499	168	1103	1575.5744	0.7001	yes
+gbmr4	default	yeast	real E. coli, other pairs	10	500 and more	65	431	599.4363	0.7190	yes
+gbmr4	default	yeast	real E. coli, other pairs	1	pooled	551	345	521.9087	0.6610	yes
+gbmr4	default	yeast	real E. coli, other pairs	1	under 150	119	41	114.4449	0.3583	yes
+gbmr4	default	yeast	real E. coli, other pairs	1	150 to 299	199	141	189.9627	0.7423	yes
+gbmr4	default	yeast	real E. coli, other pairs	1	300 to 499	168	128	157.5574	0.8124	yes
+gbmr4	default	yeast	real E. coli, other pairs	1	500 and more	65	35	59.9436	0.5839	yes
+gbmr4	default	yeast	real E. coli, other pairs	0.1	pooled	551	50	52.1909	0.9580	yes
+gbmr4	default	yeast	real E. coli, other pairs	0.1	under 150	119	3	11.4445	0.2621	yes
+gbmr4	default	yeast	real E. coli, other pairs	0.1	150 to 299	199	15	18.9963	0.7896	yes
+gbmr4	default	yeast	real E. coli, other pairs	0.1	300 to 499	168	29	15.7557	1.8406	yes
+gbmr4	default	yeast	real E. coli, other pairs	0.1	500 and more	65	3	5.9944	0.5005	yes
+gbmr4	region-scaled	ecoli	random	10	pooled	551	5289	5510.0000	0.9599	no
+gbmr4	region-scaled	ecoli	random	10	under 150	119	908	1190.0000	0.7630	no
+gbmr4	region-scaled	ecoli	random	10	150 to 299	199	1928	1990.0000	0.9688	no
+gbmr4	region-scaled	ecoli	random	10	300 to 499	168	1722	1680.0000	1.0250	no
+gbmr4	region-scaled	ecoli	random	10	500 and more	65	731	650.0000	1.1246	no
+gbmr4	region-scaled	ecoli	random	1	pooled	551	578	551.0000	1.0490	no
+gbmr4	region-scaled	ecoli	random	1	under 150	119	97	119.0000	0.8151	no
+gbmr4	region-scaled	ecoli	random	1	150 to 299	199	217	199.0000	1.0905	no
+gbmr4	region-scaled	ecoli	random	1	300 to 499	168	184	168.0000	1.0952	no
+gbmr4	region-scaled	ecoli	random	1	500 and more	65	80	65.0000	1.2308	no
+gbmr4	region-scaled	ecoli	random	0.1	pooled	551	73	55.1000	1.3249	no
+gbmr4	region-scaled	ecoli	random	0.1	under 150	119	8	11.9000	0.6723	no
+gbmr4	region-scaled	ecoli	random	0.1	150 to 299	199	25	19.9000	1.2563	no
+gbmr4	region-scaled	ecoli	random	0.1	300 to 499	168	26	16.8000	1.5476	no
+gbmr4	region-scaled	ecoli	random	0.1	500 and more	65	14	6.5000	2.1538	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	10	pooled	551	3837	5510.0000	0.6964	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	10	under 150	119	742	1190.0000	0.6235	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	10	150 to 299	199	1439	1990.0000	0.7231	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	10	300 to 499	168	1195	1680.0000	0.7113	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	10	500 and more	65	461	650.0000	0.7092	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	1	pooled	551	294	551.0000	0.5336	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	1	under 150	119	58	119.0000	0.4874	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	1	150 to 299	199	97	199.0000	0.4874	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	1	300 to 499	168	107	168.0000	0.6369	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	1	500 and more	65	32	65.0000	0.4923	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	0.1	pooled	551	27	55.1000	0.4900	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	0.1	150 to 299	199	12	19.9000	0.6030	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	0.1	300 to 499	168	7	16.8000	0.4167	no
+gbmr4	region-scaled	ecoli	shuffled E. coli	0.1	500 and more	65	2	6.5000	0.3077	no
+gbmr4	region-scaled	ecoli	shuffled yeast	10	pooled	759	5778	7590.0000	0.7613	no
+gbmr4	region-scaled	ecoli	shuffled yeast	10	under 150	119	865	1190.0000	0.7269	no
+gbmr4	region-scaled	ecoli	shuffled yeast	10	150 to 299	152	1166	1520.0000	0.7671	no
+gbmr4	region-scaled	ecoli	shuffled yeast	10	300 to 499	195	1457	1950.0000	0.7472	no
+gbmr4	region-scaled	ecoli	shuffled yeast	10	500 and more	293	2290	2930.0000	0.7816	no
+gbmr4	region-scaled	ecoli	shuffled yeast	1	pooled	759	448	759.0000	0.5903	no
+gbmr4	region-scaled	ecoli	shuffled yeast	1	under 150	119	73	119.0000	0.6134	no
+gbmr4	region-scaled	ecoli	shuffled yeast	1	150 to 299	152	90	152.0000	0.5921	no
+gbmr4	region-scaled	ecoli	shuffled yeast	1	300 to 499	195	107	195.0000	0.5487	no
+gbmr4	region-scaled	ecoli	shuffled yeast	1	500 and more	293	178	293.0000	0.6075	no
+gbmr4	region-scaled	ecoli	shuffled yeast	0.1	pooled	759	44	75.9000	0.5797	no
+gbmr4	region-scaled	ecoli	shuffled yeast	0.1	under 150	119	13	11.9000	1.0924	no
+gbmr4	region-scaled	ecoli	shuffled yeast	0.1	150 to 299	152	6	15.2000	0.3947	no
+gbmr4	region-scaled	ecoli	shuffled yeast	0.1	300 to 499	195	12	19.5000	0.6154	no
+gbmr4	region-scaled	ecoli	shuffled yeast	0.1	500 and more	293	13	29.3000	0.4437	no
+gbmr4	region-scaled	ecoli	reversed yeast	10	pooled	759	6191	7590.0000	0.8157	no
+gbmr4	region-scaled	ecoli	reversed yeast	10	under 150	119	923	1190.0000	0.7756	no
+gbmr4	region-scaled	ecoli	reversed yeast	10	150 to 299	152	1266	1520.0000	0.8329	no
+gbmr4	region-scaled	ecoli	reversed yeast	10	300 to 499	195	1627	1950.0000	0.8344	no
+gbmr4	region-scaled	ecoli	reversed yeast	10	500 and more	293	2375	2930.0000	0.8106	no
+gbmr4	region-scaled	ecoli	reversed yeast	1	pooled	759	511	759.0000	0.6733	no
+gbmr4	region-scaled	ecoli	reversed yeast	1	under 150	119	72	119.0000	0.6050	no
+gbmr4	region-scaled	ecoli	reversed yeast	1	150 to 299	152	101	152.0000	0.6645	no
+gbmr4	region-scaled	ecoli	reversed yeast	1	300 to 499	195	148	195.0000	0.7590	no
+gbmr4	region-scaled	ecoli	reversed yeast	1	500 and more	293	190	293.0000	0.6485	no
+gbmr4	region-scaled	ecoli	reversed yeast	0.1	pooled	759	53	75.9000	0.6983	no
+gbmr4	region-scaled	ecoli	reversed yeast	0.1	under 150	119	2	11.9000	0.1681	no
+gbmr4	region-scaled	ecoli	reversed yeast	0.1	150 to 299	152	8	15.2000	0.5263	no
+gbmr4	region-scaled	ecoli	reversed yeast	0.1	300 to 499	195	17	19.5000	0.8718	no
+gbmr4	region-scaled	ecoli	reversed yeast	0.1	500 and more	293	26	29.3000	0.8874	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	10	pooled	759	269	313.9428	0.8568	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	10	under 150	119	52	63.3568	0.8207	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	10	150 to 299	152	54	63.1479	0.8551	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	10	300 to 499	195	62	76.0277	0.8155	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	10	500 and more	293	101	111.4104	0.9066	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	1	pooled	759	23	31.3943	0.7326	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	1	under 150	119	8	6.3357	1.2627	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	1	150 to 299	152	4	6.3148	0.6334	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	1	300 to 499	195	4	7.6028	0.5261	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	1	500 and more	293	7	11.1410	0.6283	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	0.1	pooled	759	6	3.1394	1.9112	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	0.1	under 150	119	1	0.6336	1.5784	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	2	0.7603	2.6306	no
+gbmr4	region-scaled	ecoli	real yeast, membrane pairs	0.1	500 and more	293	3	1.1141	2.6927	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	10	pooled	759	6086	7230.7881	0.8417	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	10	under 150	119	845	1125.8778	0.7505	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	10	150 to 299	152	1270	1449.7683	0.8760	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	10	300 to 499	195	1595	1863.2251	0.8560	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	10	500 and more	293	2376	2791.9169	0.8510	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	1	pooled	759	545	723.0788	0.7537	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	1	under 150	119	81	112.5878	0.7194	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	1	150 to 299	152	102	144.9768	0.7036	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	1	300 to 499	195	141	186.3225	0.7568	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	1	500 and more	293	221	279.1917	0.7916	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	0.1	pooled	759	57	72.3079	0.7883	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	0.1	under 150	119	7	11.2588	0.6217	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	0.1	150 to 299	152	7	14.4977	0.4828	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	0.1	300 to 499	195	14	18.6323	0.7514	no
+gbmr4	region-scaled	ecoli	real yeast, other pairs	0.1	500 and more	293	29	27.9192	1.0387	no
+gbmr4	region-scaled	yeast	random	10	pooled	551	4720	5510.0000	0.8566	no
+gbmr4	region-scaled	yeast	random	10	under 150	119	847	1190.0000	0.7118	no
+gbmr4	region-scaled	yeast	random	10	150 to 299	199	1829	1990.0000	0.9191	no
+gbmr4	region-scaled	yeast	random	10	300 to 499	168	1451	1680.0000	0.8637	no
+gbmr4	region-scaled	yeast	random	10	500 and more	65	593	650.0000	0.9123	no
+gbmr4	region-scaled	yeast	random	1	pooled	551	428	551.0000	0.7768	no
+gbmr4	region-scaled	yeast	random	1	under 150	119	76	119.0000	0.6387	no
+gbmr4	region-scaled	yeast	random	1	150 to 299	199	176	199.0000	0.8844	no
+gbmr4	region-scaled	yeast	random	1	300 to 499	168	137	168.0000	0.8155	no
+gbmr4	region-scaled	yeast	random	1	500 and more	65	39	65.0000	0.6000	no
+gbmr4	region-scaled	yeast	random	0.1	pooled	551	41	55.1000	0.7441	no
+gbmr4	region-scaled	yeast	random	0.1	under 150	119	9	11.9000	0.7563	no
+gbmr4	region-scaled	yeast	random	0.1	150 to 299	199	14	19.9000	0.7035	no
+gbmr4	region-scaled	yeast	random	0.1	300 to 499	168	15	16.8000	0.8929	no
+gbmr4	region-scaled	yeast	random	0.1	500 and more	65	3	6.5000	0.4615	no
+gbmr4	region-scaled	yeast	shuffled E. coli	10	pooled	551	3437	5510.0000	0.6238	no
+gbmr4	region-scaled	yeast	shuffled E. coli	10	under 150	119	618	1190.0000	0.5193	no
+gbmr4	region-scaled	yeast	shuffled E. coli	10	150 to 299	199	1230	1990.0000	0.6181	no
+gbmr4	region-scaled	yeast	shuffled E. coli	10	300 to 499	168	1150	1680.0000	0.6845	no
+gbmr4	region-scaled	yeast	shuffled E. coli	10	500 and more	65	439	650.0000	0.6754	no
+gbmr4	region-scaled	yeast	shuffled E. coli	1	pooled	551	333	551.0000	0.6044	no
+gbmr4	region-scaled	yeast	shuffled E. coli	1	under 150	119	71	119.0000	0.5966	no
+gbmr4	region-scaled	yeast	shuffled E. coli	1	150 to 299	199	119	199.0000	0.5980	no
+gbmr4	region-scaled	yeast	shuffled E. coli	1	300 to 499	168	100	168.0000	0.5952	no
+gbmr4	region-scaled	yeast	shuffled E. coli	1	500 and more	65	43	65.0000	0.6615	no
+gbmr4	region-scaled	yeast	shuffled E. coli	0.1	pooled	551	39	55.1000	0.7078	no
+gbmr4	region-scaled	yeast	shuffled E. coli	0.1	under 150	119	8	11.9000	0.6723	no
+gbmr4	region-scaled	yeast	shuffled E. coli	0.1	150 to 299	199	16	19.9000	0.8040	no
+gbmr4	region-scaled	yeast	shuffled E. coli	0.1	300 to 499	168	13	16.8000	0.7738	no
+gbmr4	region-scaled	yeast	shuffled E. coli	0.1	500 and more	65	2	6.5000	0.3077	no
+gbmr4	region-scaled	yeast	reversed E. coli	10	pooled	551	3697	5510.0000	0.6710	no
+gbmr4	region-scaled	yeast	reversed E. coli	10	under 150	119	724	1190.0000	0.6084	no
+gbmr4	region-scaled	yeast	reversed E. coli	10	150 to 299	199	1242	1990.0000	0.6241	no
+gbmr4	region-scaled	yeast	reversed E. coli	10	300 to 499	168	1225	1680.0000	0.7292	no
+gbmr4	region-scaled	yeast	reversed E. coli	10	500 and more	65	506	650.0000	0.7785	no
+gbmr4	region-scaled	yeast	reversed E. coli	1	pooled	551	412	551.0000	0.7477	no
+gbmr4	region-scaled	yeast	reversed E. coli	1	under 150	119	87	119.0000	0.7311	no
+gbmr4	region-scaled	yeast	reversed E. coli	1	150 to 299	199	124	199.0000	0.6231	no
+gbmr4	region-scaled	yeast	reversed E. coli	1	300 to 499	168	154	168.0000	0.9167	no
+gbmr4	region-scaled	yeast	reversed E. coli	1	500 and more	65	47	65.0000	0.7231	no
+gbmr4	region-scaled	yeast	reversed E. coli	0.1	pooled	551	64	55.1000	1.1615	no
+gbmr4	region-scaled	yeast	reversed E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+gbmr4	region-scaled	yeast	reversed E. coli	0.1	150 to 299	199	12	19.9000	0.6030	no
+gbmr4	region-scaled	yeast	reversed E. coli	0.1	300 to 499	168	41	16.8000	2.4405	no
+gbmr4	region-scaled	yeast	reversed E. coli	0.1	500 and more	65	5	6.5000	0.7692	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	10	pooled	551	169	255.5233	0.6614	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	10	under 150	119	15	44.5657	0.3366	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	10	150 to 299	199	44	76.9145	0.5721	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	10	300 to 499	168	76	89.5978	0.8482	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	10	500 and more	65	34	44.4454	0.7650	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	1	pooled	551	21	25.5523	0.8218	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	1	under 150	119	1	4.4566	0.2244	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	1	150 to 299	199	8	7.6914	1.0401	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	1	300 to 499	168	11	8.9598	1.2277	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	1	500 and more	65	1	4.4445	0.2250	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	0.1	pooled	551	5	2.5552	1.9568	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	0	0.7691	0.0000	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	5	0.8960	5.5805	no
+gbmr4	region-scaled	yeast	real E. coli, membrane pairs	0.1	500 and more	65	0	0.4445	0.0000	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	10	pooled	551	3632	5219.0869	0.6959	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	10	under 150	119	609	1144.4487	0.5321	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	10	150 to 299	199	1445	1899.6275	0.7607	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	10	300 to 499	168	1138	1575.5744	0.7223	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	10	500 and more	65	440	599.4363	0.7340	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	1	pooled	551	347	521.9087	0.6649	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	1	under 150	119	42	114.4449	0.3670	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	1	150 to 299	199	142	189.9627	0.7475	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	1	300 to 499	168	125	157.5574	0.7934	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	1	500 and more	65	38	59.9436	0.6339	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	0.1	pooled	551	48	52.1909	0.9197	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	0.1	under 150	119	2	11.4445	0.1748	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	0.1	150 to 299	199	14	18.9963	0.7370	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	0.1	300 to 499	168	29	15.7557	1.8406	no
+gbmr4	region-scaled	yeast	real E. coli, other pairs	0.1	500 and more	65	3	5.9944	0.5005	no
+gbmr4	region-scaled with mask	ecoli	random	10	pooled	551	5303	5510.0000	0.9624	no
+gbmr4	region-scaled with mask	ecoli	random	10	under 150	119	910	1190.0000	0.7647	no
+gbmr4	region-scaled with mask	ecoli	random	10	150 to 299	199	1930	1990.0000	0.9698	no
+gbmr4	region-scaled with mask	ecoli	random	10	300 to 499	168	1733	1680.0000	1.0315	no
+gbmr4	region-scaled with mask	ecoli	random	10	500 and more	65	730	650.0000	1.1231	no
+gbmr4	region-scaled with mask	ecoli	random	1	pooled	551	564	551.0000	1.0236	no
+gbmr4	region-scaled with mask	ecoli	random	1	under 150	119	94	119.0000	0.7899	no
+gbmr4	region-scaled with mask	ecoli	random	1	150 to 299	199	214	199.0000	1.0754	no
+gbmr4	region-scaled with mask	ecoli	random	1	300 to 499	168	177	168.0000	1.0536	no
+gbmr4	region-scaled with mask	ecoli	random	1	500 and more	65	79	65.0000	1.2154	no
+gbmr4	region-scaled with mask	ecoli	random	0.1	pooled	551	71	55.1000	1.2886	no
+gbmr4	region-scaled with mask	ecoli	random	0.1	under 150	119	9	11.9000	0.7563	no
+gbmr4	region-scaled with mask	ecoli	random	0.1	150 to 299	199	24	19.9000	1.2060	no
+gbmr4	region-scaled with mask	ecoli	random	0.1	300 to 499	168	25	16.8000	1.4881	no
+gbmr4	region-scaled with mask	ecoli	random	0.1	500 and more	65	13	6.5000	2.0000	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	10	pooled	551	4019	5510.0000	0.7294	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	10	under 150	119	735	1190.0000	0.6176	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	10	150 to 299	199	1490	1990.0000	0.7487	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	10	300 to 499	168	1274	1680.0000	0.7583	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	10	500 and more	65	520	650.0000	0.8000	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	1	pooled	551	363	551.0000	0.6588	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	1	under 150	119	65	119.0000	0.5462	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	1	150 to 299	199	122	199.0000	0.6131	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	1	300 to 499	168	132	168.0000	0.7857	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	1	500 and more	65	44	65.0000	0.6769	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	0.1	pooled	551	40	55.1000	0.7260	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	0.1	under 150	119	7	11.9000	0.5882	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	0.1	150 to 299	199	17	19.9000	0.8543	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	0.1	300 to 499	168	12	16.8000	0.7143	no
+gbmr4	region-scaled with mask	ecoli	shuffled E. coli	0.1	500 and more	65	4	6.5000	0.6154	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	10	pooled	759	6166	7590.0000	0.8124	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	10	under 150	119	809	1190.0000	0.6798	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	10	150 to 299	152	1229	1520.0000	0.8086	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	10	300 to 499	195	1549	1950.0000	0.7944	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	10	500 and more	293	2579	2930.0000	0.8802	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	1	pooled	759	569	759.0000	0.7497	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	1	under 150	119	84	119.0000	0.7059	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	1	150 to 299	152	124	152.0000	0.8158	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	1	300 to 499	195	135	195.0000	0.6923	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	1	500 and more	293	226	293.0000	0.7713	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	0.1	pooled	759	55	75.9000	0.7246	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	0.1	under 150	119	17	11.9000	1.4286	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	0.1	150 to 299	152	9	15.2000	0.5921	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	0.1	300 to 499	195	13	19.5000	0.6667	no
+gbmr4	region-scaled with mask	ecoli	shuffled yeast	0.1	500 and more	293	16	29.3000	0.5461	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	10	pooled	759	6193	7590.0000	0.8159	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	10	under 150	119	816	1190.0000	0.6857	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	10	150 to 299	152	1233	1520.0000	0.8112	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	10	300 to 499	195	1699	1950.0000	0.8713	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	10	500 and more	293	2445	2930.0000	0.8345	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	1	pooled	759	605	759.0000	0.7971	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	1	under 150	119	86	119.0000	0.7227	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	1	150 to 299	152	116	152.0000	0.7632	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	1	300 to 499	195	169	195.0000	0.8667	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	1	500 and more	293	234	293.0000	0.7986	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	0.1	pooled	759	54	75.9000	0.7115	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	0.1	under 150	119	4	11.9000	0.3361	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	0.1	150 to 299	152	7	15.2000	0.4605	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	0.1	300 to 499	195	20	19.5000	1.0256	no
+gbmr4	region-scaled with mask	ecoli	reversed yeast	0.1	500 and more	293	23	29.3000	0.7850	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	10	pooled	759	258	313.9428	0.8218	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	10	under 150	119	42	63.3568	0.6629	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	10	150 to 299	152	47	63.1479	0.7443	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	10	300 to 499	195	59	76.0277	0.7760	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	10	500 and more	293	110	111.4104	0.9873	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	1	pooled	759	24	31.3943	0.7645	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	1	under 150	119	5	6.3357	0.7892	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	1	150 to 299	152	4	6.3148	0.6334	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	1	300 to 499	195	6	7.6028	0.7892	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	1	500 and more	293	9	11.1410	0.8078	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	pooled	759	7	3.1394	2.2297	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	under 150	119	1	0.6336	1.5784	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	3	0.7603	3.9459	no
+gbmr4	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	500 and more	293	3	1.1141	2.6927	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	10	pooled	759	6143	7230.7881	0.8496	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	10	under 150	119	779	1125.8778	0.6919	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	10	150 to 299	152	1204	1449.7683	0.8305	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	10	300 to 499	195	1681	1863.2251	0.9022	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	10	500 and more	293	2479	2791.9169	0.8879	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	1	pooled	759	632	723.0788	0.8740	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	1	under 150	119	89	112.5878	0.7905	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	1	150 to 299	152	122	144.9768	0.8415	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	1	300 to 499	195	167	186.3225	0.8963	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	1	500 and more	293	254	279.1917	0.9098	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	0.1	pooled	759	61	72.3079	0.8436	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	0.1	under 150	119	10	11.2588	0.8882	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	0.1	150 to 299	152	8	14.4977	0.5518	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	0.1	300 to 499	195	14	18.6323	0.7514	no
+gbmr4	region-scaled with mask	ecoli	real yeast, other pairs	0.1	500 and more	293	29	27.9192	1.0387	no
+gbmr4	region-scaled with mask	yeast	random	10	pooled	551	4781	5510.0000	0.8677	no
+gbmr4	region-scaled with mask	yeast	random	10	under 150	119	841	1190.0000	0.7067	no
+gbmr4	region-scaled with mask	yeast	random	10	150 to 299	199	1854	1990.0000	0.9317	no
+gbmr4	region-scaled with mask	yeast	random	10	300 to 499	168	1470	1680.0000	0.8750	no
+gbmr4	region-scaled with mask	yeast	random	10	500 and more	65	616	650.0000	0.9477	no
+gbmr4	region-scaled with mask	yeast	random	1	pooled	551	433	551.0000	0.7858	no
+gbmr4	region-scaled with mask	yeast	random	1	under 150	119	76	119.0000	0.6387	no
+gbmr4	region-scaled with mask	yeast	random	1	150 to 299	199	179	199.0000	0.8995	no
+gbmr4	region-scaled with mask	yeast	random	1	300 to 499	168	138	168.0000	0.8214	no
+gbmr4	region-scaled with mask	yeast	random	1	500 and more	65	40	65.0000	0.6154	no
+gbmr4	region-scaled with mask	yeast	random	0.1	pooled	551	39	55.1000	0.7078	no
+gbmr4	region-scaled with mask	yeast	random	0.1	under 150	119	9	11.9000	0.7563	no
+gbmr4	region-scaled with mask	yeast	random	0.1	150 to 299	199	14	19.9000	0.7035	no
+gbmr4	region-scaled with mask	yeast	random	0.1	300 to 499	168	13	16.8000	0.7738	no
+gbmr4	region-scaled with mask	yeast	random	0.1	500 and more	65	3	6.5000	0.4615	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	10	pooled	551	3805	5510.0000	0.6906	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	10	under 150	119	709	1190.0000	0.5958	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	10	150 to 299	199	1379	1990.0000	0.6930	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	10	300 to 499	168	1220	1680.0000	0.7262	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	10	500 and more	65	497	650.0000	0.7646	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	1	pooled	551	356	551.0000	0.6461	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	1	under 150	119	74	119.0000	0.6218	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	1	150 to 299	199	141	199.0000	0.7085	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	1	300 to 499	168	94	168.0000	0.5595	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	1	500 and more	65	47	65.0000	0.7231	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	0.1	pooled	551	39	55.1000	0.7078	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	0.1	150 to 299	199	19	19.9000	0.9548	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	0.1	300 to 499	168	11	16.8000	0.6548	no
+gbmr4	region-scaled with mask	yeast	shuffled E. coli	0.1	500 and more	65	3	6.5000	0.4615	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	10	pooled	551	4061	5510.0000	0.7370	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	10	under 150	119	768	1190.0000	0.6454	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	10	150 to 299	199	1452	1990.0000	0.7296	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	10	300 to 499	168	1278	1680.0000	0.7607	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	10	500 and more	65	563	650.0000	0.8662	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	1	pooled	551	420	551.0000	0.7623	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	1	under 150	119	83	119.0000	0.6975	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	1	150 to 299	199	142	199.0000	0.7136	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	1	300 to 499	168	144	168.0000	0.8571	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	1	500 and more	65	51	65.0000	0.7846	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	0.1	pooled	551	45	55.1000	0.8167	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	0.1	150 to 299	199	12	19.9000	0.6030	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	0.1	300 to 499	168	22	16.8000	1.3095	no
+gbmr4	region-scaled with mask	yeast	reversed E. coli	0.1	500 and more	65	5	6.5000	0.7692	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	10	pooled	551	156	255.5233	0.6105	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	10	under 150	119	17	44.5657	0.3815	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	10	150 to 299	199	41	76.9145	0.5331	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	10	300 to 499	168	66	89.5978	0.7366	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	10	500 and more	65	32	44.4454	0.7200	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	1	pooled	551	19	25.5523	0.7436	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	1	under 150	119	1	4.4566	0.2244	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	1	150 to 299	199	8	7.6914	1.0401	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	1	300 to 499	168	8	8.9598	0.8929	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	1	500 and more	65	2	4.4445	0.4500	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	pooled	551	1	2.5552	0.3914	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	0	0.7691	0.0000	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	1	0.8960	1.1161	no
+gbmr4	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	500 and more	65	0	0.4445	0.0000	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	10	pooled	551	3975	5219.0869	0.7616	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	10	under 150	119	664	1144.4487	0.5802	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	10	150 to 299	199	1618	1899.6275	0.8517	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	10	300 to 499	168	1229	1575.5744	0.7800	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	10	500 and more	65	464	599.4363	0.7741	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	1	pooled	551	368	521.9087	0.7051	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	1	under 150	119	42	114.4449	0.3670	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	1	150 to 299	199	150	189.9627	0.7896	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	1	300 to 499	168	136	157.5574	0.8632	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	1	500 and more	65	40	59.9436	0.6673	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	0.1	pooled	551	45	52.1909	0.8622	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	0.1	under 150	119	1	11.4445	0.0874	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	0.1	150 to 299	199	16	18.9963	0.8423	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	0.1	300 to 499	168	24	15.7557	1.5233	no
+gbmr4	region-scaled with mask	yeast	real E. coli, other pairs	0.1	500 and more	65	4	5.9944	0.6673	no
+gbmr4	default with mask	ecoli	random	10	pooled	551	5222	5510.0000	0.9477	no
+gbmr4	default with mask	ecoli	random	10	under 150	119	855	1190.0000	0.7185	no
+gbmr4	default with mask	ecoli	random	10	150 to 299	199	1877	1990.0000	0.9432	no
+gbmr4	default with mask	ecoli	random	10	300 to 499	168	1749	1680.0000	1.0411	no
+gbmr4	default with mask	ecoli	random	10	500 and more	65	741	650.0000	1.1400	no
+gbmr4	default with mask	ecoli	random	1	pooled	551	559	551.0000	1.0145	no
+gbmr4	default with mask	ecoli	random	1	under 150	119	87	119.0000	0.7311	no
+gbmr4	default with mask	ecoli	random	1	150 to 299	199	212	199.0000	1.0653	no
+gbmr4	default with mask	ecoli	random	1	300 to 499	168	180	168.0000	1.0714	no
+gbmr4	default with mask	ecoli	random	1	500 and more	65	80	65.0000	1.2308	no
+gbmr4	default with mask	ecoli	random	0.1	pooled	551	71	55.1000	1.2886	no
+gbmr4	default with mask	ecoli	random	0.1	under 150	119	8	11.9000	0.6723	no
+gbmr4	default with mask	ecoli	random	0.1	150 to 299	199	25	19.9000	1.2563	no
+gbmr4	default with mask	ecoli	random	0.1	300 to 499	168	25	16.8000	1.4881	no
+gbmr4	default with mask	ecoli	random	0.1	500 and more	65	13	6.5000	2.0000	no
+gbmr4	default with mask	ecoli	shuffled E. coli	10	pooled	551	3753	5510.0000	0.6811	no
+gbmr4	default with mask	ecoli	shuffled E. coli	10	under 150	119	704	1190.0000	0.5916	no
+gbmr4	default with mask	ecoli	shuffled E. coli	10	150 to 299	199	1407	1990.0000	0.7070	no
+gbmr4	default with mask	ecoli	shuffled E. coli	10	300 to 499	168	1180	1680.0000	0.7024	no
+gbmr4	default with mask	ecoli	shuffled E. coli	10	500 and more	65	462	650.0000	0.7108	no
+gbmr4	default with mask	ecoli	shuffled E. coli	1	pooled	551	281	551.0000	0.5100	no
+gbmr4	default with mask	ecoli	shuffled E. coli	1	under 150	119	52	119.0000	0.4370	no
+gbmr4	default with mask	ecoli	shuffled E. coli	1	150 to 299	199	93	199.0000	0.4673	no
+gbmr4	default with mask	ecoli	shuffled E. coli	1	300 to 499	168	104	168.0000	0.6190	no
+gbmr4	default with mask	ecoli	shuffled E. coli	1	500 and more	65	32	65.0000	0.4923	no
+gbmr4	default with mask	ecoli	shuffled E. coli	0.1	pooled	551	26	55.1000	0.4719	no
+gbmr4	default with mask	ecoli	shuffled E. coli	0.1	under 150	119	5	11.9000	0.4202	no
+gbmr4	default with mask	ecoli	shuffled E. coli	0.1	150 to 299	199	13	19.9000	0.6533	no
+gbmr4	default with mask	ecoli	shuffled E. coli	0.1	300 to 499	168	6	16.8000	0.3571	no
+gbmr4	default with mask	ecoli	shuffled E. coli	0.1	500 and more	65	2	6.5000	0.3077	no
+gbmr4	default with mask	ecoli	shuffled yeast	10	pooled	759	5195	7590.0000	0.6845	no
+gbmr4	default with mask	ecoli	shuffled yeast	10	under 150	119	707	1190.0000	0.5941	no
+gbmr4	default with mask	ecoli	shuffled yeast	10	150 to 299	152	1060	1520.0000	0.6974	no
+gbmr4	default with mask	ecoli	shuffled yeast	10	300 to 499	195	1341	1950.0000	0.6877	no
+gbmr4	default with mask	ecoli	shuffled yeast	10	500 and more	293	2087	2930.0000	0.7123	no
+gbmr4	default with mask	ecoli	shuffled yeast	1	pooled	759	370	759.0000	0.4875	no
+gbmr4	default with mask	ecoli	shuffled yeast	1	under 150	119	54	119.0000	0.4538	no
+gbmr4	default with mask	ecoli	shuffled yeast	1	150 to 299	152	78	152.0000	0.5132	no
+gbmr4	default with mask	ecoli	shuffled yeast	1	300 to 499	195	93	195.0000	0.4769	no
+gbmr4	default with mask	ecoli	shuffled yeast	1	500 and more	293	145	293.0000	0.4949	no
+gbmr4	default with mask	ecoli	shuffled yeast	0.1	pooled	759	30	75.9000	0.3953	no
+gbmr4	default with mask	ecoli	shuffled yeast	0.1	under 150	119	8	11.9000	0.6723	no
+gbmr4	default with mask	ecoli	shuffled yeast	0.1	150 to 299	152	3	15.2000	0.1974	no
+gbmr4	default with mask	ecoli	shuffled yeast	0.1	300 to 499	195	10	19.5000	0.5128	no
+gbmr4	default with mask	ecoli	shuffled yeast	0.1	500 and more	293	9	29.3000	0.3072	no
+gbmr4	default with mask	ecoli	reversed yeast	10	pooled	759	5247	7590.0000	0.6913	no
+gbmr4	default with mask	ecoli	reversed yeast	10	under 150	119	738	1190.0000	0.6202	no
+gbmr4	default with mask	ecoli	reversed yeast	10	150 to 299	152	1085	1520.0000	0.7138	no
+gbmr4	default with mask	ecoli	reversed yeast	10	300 to 499	195	1451	1950.0000	0.7441	no
+gbmr4	default with mask	ecoli	reversed yeast	10	500 and more	293	1973	2930.0000	0.6734	no
+gbmr4	default with mask	ecoli	reversed yeast	1	pooled	759	406	759.0000	0.5349	no
+gbmr4	default with mask	ecoli	reversed yeast	1	under 150	119	54	119.0000	0.4538	no
+gbmr4	default with mask	ecoli	reversed yeast	1	150 to 299	152	84	152.0000	0.5526	no
+gbmr4	default with mask	ecoli	reversed yeast	1	300 to 499	195	119	195.0000	0.6103	no
+gbmr4	default with mask	ecoli	reversed yeast	1	500 and more	293	149	293.0000	0.5085	no
+gbmr4	default with mask	ecoli	reversed yeast	0.1	pooled	759	26	75.9000	0.3426	no
+gbmr4	default with mask	ecoli	reversed yeast	0.1	under 150	119	0	11.9000	0.0000	no
+gbmr4	default with mask	ecoli	reversed yeast	0.1	150 to 299	152	5	15.2000	0.3289	no
+gbmr4	default with mask	ecoli	reversed yeast	0.1	300 to 499	195	10	19.5000	0.5128	no
+gbmr4	default with mask	ecoli	reversed yeast	0.1	500 and more	293	11	29.3000	0.3754	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	10	pooled	759	213	313.9428	0.6785	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	10	under 150	119	37	63.3568	0.5840	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	10	150 to 299	152	37	63.1479	0.5859	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	10	300 to 499	195	57	76.0277	0.7497	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	10	500 and more	293	82	111.4104	0.7360	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	1	pooled	759	15	31.3943	0.4778	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	1	under 150	119	3	6.3357	0.4735	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	1	150 to 299	152	2	6.3148	0.3167	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	1	300 to 499	195	4	7.6028	0.5261	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	1	500 and more	293	6	11.1410	0.5385	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	0.1	pooled	759	4	3.1394	1.2741	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	0.1	under 150	119	0	0.6336	0.0000	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	2	0.7603	2.6306	no
+gbmr4	default with mask	ecoli	real yeast, membrane pairs	0.1	500 and more	293	2	1.1141	1.7952	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	10	pooled	759	5221	7230.7881	0.7221	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	10	under 150	119	699	1125.8778	0.6208	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	10	150 to 299	152	1075	1449.7683	0.7415	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	10	300 to 499	195	1448	1863.2251	0.7771	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	10	500 and more	293	1999	2791.9169	0.7160	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	1	pooled	759	437	723.0788	0.6044	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	1	under 150	119	69	112.5878	0.6129	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	1	150 to 299	152	82	144.9768	0.5656	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	1	300 to 499	195	114	186.3225	0.6118	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	1	500 and more	293	172	279.1917	0.6161	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	0.1	pooled	759	34	72.3079	0.4702	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	0.1	under 150	119	6	11.2588	0.5329	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	0.1	150 to 299	152	6	14.4977	0.4139	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	0.1	300 to 499	195	7	18.6323	0.3757	no
+gbmr4	default with mask	ecoli	real yeast, other pairs	0.1	500 and more	293	15	27.9192	0.5373	no
+gbmr4	default with mask	yeast	random	10	pooled	551	4551	5510.0000	0.8260	no
+gbmr4	default with mask	yeast	random	10	under 150	119	793	1190.0000	0.6664	no
+gbmr4	default with mask	yeast	random	10	150 to 299	199	1759	1990.0000	0.8839	no
+gbmr4	default with mask	yeast	random	10	300 to 499	168	1412	1680.0000	0.8405	no
+gbmr4	default with mask	yeast	random	10	500 and more	65	587	650.0000	0.9031	no
+gbmr4	default with mask	yeast	random	1	pooled	551	379	551.0000	0.6878	no
+gbmr4	default with mask	yeast	random	1	under 150	119	62	119.0000	0.5210	no
+gbmr4	default with mask	yeast	random	1	150 to 299	199	158	199.0000	0.7940	no
+gbmr4	default with mask	yeast	random	1	300 to 499	168	121	168.0000	0.7202	no
+gbmr4	default with mask	yeast	random	1	500 and more	65	38	65.0000	0.5846	no
+gbmr4	default with mask	yeast	random	0.1	pooled	551	33	55.1000	0.5989	no
+gbmr4	default with mask	yeast	random	0.1	under 150	119	7	11.9000	0.5882	no
+gbmr4	default with mask	yeast	random	0.1	150 to 299	199	13	19.9000	0.6533	no
+gbmr4	default with mask	yeast	random	0.1	300 to 499	168	11	16.8000	0.6548	no
+gbmr4	default with mask	yeast	random	0.1	500 and more	65	2	6.5000	0.3077	no
+gbmr4	default with mask	yeast	shuffled E. coli	10	pooled	551	3798	5510.0000	0.6893	no
+gbmr4	default with mask	yeast	shuffled E. coli	10	under 150	119	654	1190.0000	0.5496	no
+gbmr4	default with mask	yeast	shuffled E. coli	10	150 to 299	199	1383	1990.0000	0.6950	no
+gbmr4	default with mask	yeast	shuffled E. coli	10	300 to 499	168	1243	1680.0000	0.7399	no
+gbmr4	default with mask	yeast	shuffled E. coli	10	500 and more	65	518	650.0000	0.7969	no
+gbmr4	default with mask	yeast	shuffled E. coli	1	pooled	551	373	551.0000	0.6770	no
+gbmr4	default with mask	yeast	shuffled E. coli	1	under 150	119	71	119.0000	0.5966	no
+gbmr4	default with mask	yeast	shuffled E. coli	1	150 to 299	199	143	199.0000	0.7186	no
+gbmr4	default with mask	yeast	shuffled E. coli	1	300 to 499	168	105	168.0000	0.6250	no
+gbmr4	default with mask	yeast	shuffled E. coli	1	500 and more	65	54	65.0000	0.8308	no
+gbmr4	default with mask	yeast	shuffled E. coli	0.1	pooled	551	41	55.1000	0.7441	no
+gbmr4	default with mask	yeast	shuffled E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+gbmr4	default with mask	yeast	shuffled E. coli	0.1	150 to 299	199	19	19.9000	0.9548	no
+gbmr4	default with mask	yeast	shuffled E. coli	0.1	300 to 499	168	12	16.8000	0.7143	no
+gbmr4	default with mask	yeast	shuffled E. coli	0.1	500 and more	65	4	6.5000	0.6154	no
+gbmr4	default with mask	yeast	reversed E. coli	10	pooled	551	4140	5510.0000	0.7514	no
+gbmr4	default with mask	yeast	reversed E. coli	10	under 150	119	759	1190.0000	0.6378	no
+gbmr4	default with mask	yeast	reversed E. coli	10	150 to 299	199	1498	1990.0000	0.7528	no
+gbmr4	default with mask	yeast	reversed E. coli	10	300 to 499	168	1298	1680.0000	0.7726	no
+gbmr4	default with mask	yeast	reversed E. coli	10	500 and more	65	585	650.0000	0.9000	no
+gbmr4	default with mask	yeast	reversed E. coli	1	pooled	551	444	551.0000	0.8058	no
+gbmr4	default with mask	yeast	reversed E. coli	1	under 150	119	79	119.0000	0.6639	no
+gbmr4	default with mask	yeast	reversed E. coli	1	150 to 299	199	147	199.0000	0.7387	no
+gbmr4	default with mask	yeast	reversed E. coli	1	300 to 499	168	161	168.0000	0.9583	no
+gbmr4	default with mask	yeast	reversed E. coli	1	500 and more	65	57	65.0000	0.8769	no
+gbmr4	default with mask	yeast	reversed E. coli	0.1	pooled	551	51	55.1000	0.9256	no
+gbmr4	default with mask	yeast	reversed E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+gbmr4	default with mask	yeast	reversed E. coli	0.1	150 to 299	199	16	19.9000	0.8040	no
+gbmr4	default with mask	yeast	reversed E. coli	0.1	300 to 499	168	23	16.8000	1.3690	no
+gbmr4	default with mask	yeast	reversed E. coli	0.1	500 and more	65	6	6.5000	0.9231	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	10	pooled	551	152	255.5233	0.5949	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	10	under 150	119	13	44.5657	0.2917	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	10	150 to 299	199	40	76.9145	0.5201	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	10	300 to 499	168	63	89.5978	0.7031	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	10	500 and more	65	36	44.4454	0.8100	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	1	pooled	551	17	25.5523	0.6653	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	1	under 150	119	1	4.4566	0.2244	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	1	150 to 299	199	7	7.6914	0.9101	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	1	300 to 499	168	7	8.9598	0.7813	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	1	500 and more	65	2	4.4445	0.4500	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	0.1	pooled	551	1	2.5552	0.3914	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	0	0.7691	0.0000	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	1	0.8960	1.1161	no
+gbmr4	default with mask	yeast	real E. coli, membrane pairs	0.1	500 and more	65	0	0.4445	0.0000	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	10	pooled	551	4075	5219.0869	0.7808	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	10	under 150	119	641	1144.4487	0.5601	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	10	150 to 299	199	1654	1899.6275	0.8707	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	10	300 to 499	168	1281	1575.5744	0.8130	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	10	500 and more	65	499	599.4363	0.8324	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	1	pooled	551	382	521.9087	0.7319	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	1	under 150	119	44	114.4449	0.3845	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	1	150 to 299	199	156	189.9627	0.8212	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	1	300 to 499	168	137	157.5574	0.8695	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	1	500 and more	65	45	59.9436	0.7507	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	0.1	pooled	551	48	52.1909	0.9197	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	0.1	under 150	119	1	11.4445	0.0874	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	0.1	150 to 299	199	18	18.9963	0.9476	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	0.1	300 to 499	168	24	15.7557	1.5233	no
+gbmr4	default with mask	yeast	real E. coli, other pairs	0.1	500 and more	65	5	5.9944	0.8341	no
+hp	default	ecoli	random	10	pooled	551	4838	5510.0000	0.8780	yes
+hp	default	ecoli	random	10	under 150	119	623	1190.0000	0.5235	yes
+hp	default	ecoli	random	10	150 to 299	199	1825	1990.0000	0.9171	yes
+hp	default	ecoli	random	10	300 to 499	168	1649	1680.0000	0.9815	yes
+hp	default	ecoli	random	10	500 and more	65	741	650.0000	1.1400	yes
+hp	default	ecoli	random	1	pooled	551	477	551.0000	0.8657	yes
+hp	default	ecoli	random	1	under 150	119	56	119.0000	0.4706	yes
+hp	default	ecoli	random	1	150 to 299	199	182	199.0000	0.9146	yes
+hp	default	ecoli	random	1	300 to 499	168	167	168.0000	0.9940	yes
+hp	default	ecoli	random	1	500 and more	65	72	65.0000	1.1077	yes
+hp	default	ecoli	random	0.1	pooled	551	56	55.1000	1.0163	yes
+hp	default	ecoli	random	0.1	under 150	119	4	11.9000	0.3361	yes
+hp	default	ecoli	random	0.1	150 to 299	199	21	19.9000	1.0553	yes
+hp	default	ecoli	random	0.1	300 to 499	168	24	16.8000	1.4286	yes
+hp	default	ecoli	random	0.1	500 and more	65	7	6.5000	1.0769	yes
+hp	default	ecoli	shuffled E. coli	10	pooled	551	4363	5510.0000	0.7918	yes
+hp	default	ecoli	shuffled E. coli	10	under 150	119	549	1190.0000	0.4613	yes
+hp	default	ecoli	shuffled E. coli	10	150 to 299	199	1731	1990.0000	0.8698	yes
+hp	default	ecoli	shuffled E. coli	10	300 to 499	168	1467	1680.0000	0.8732	yes
+hp	default	ecoli	shuffled E. coli	10	500 and more	65	616	650.0000	0.9477	yes
+hp	default	ecoli	shuffled E. coli	1	pooled	551	413	551.0000	0.7495	yes
+hp	default	ecoli	shuffled E. coli	1	under 150	119	37	119.0000	0.3109	yes
+hp	default	ecoli	shuffled E. coli	1	150 to 299	199	172	199.0000	0.8643	yes
+hp	default	ecoli	shuffled E. coli	1	300 to 499	168	139	168.0000	0.8274	yes
+hp	default	ecoli	shuffled E. coli	1	500 and more	65	65	65.0000	1.0000	yes
+hp	default	ecoli	shuffled E. coli	0.1	pooled	551	32	55.1000	0.5808	yes
+hp	default	ecoli	shuffled E. coli	0.1	under 150	119	1	11.9000	0.0840	yes
+hp	default	ecoli	shuffled E. coli	0.1	150 to 299	199	15	19.9000	0.7538	yes
+hp	default	ecoli	shuffled E. coli	0.1	300 to 499	168	10	16.8000	0.5952	yes
+hp	default	ecoli	shuffled E. coli	0.1	500 and more	65	6	6.5000	0.9231	yes
+hp	default	ecoli	shuffled yeast	10	pooled	759	5251	7590.0000	0.6918	yes
+hp	default	ecoli	shuffled yeast	10	under 150	119	542	1190.0000	0.4555	yes
+hp	default	ecoli	shuffled yeast	10	150 to 299	152	964	1520.0000	0.6342	yes
+hp	default	ecoli	shuffled yeast	10	300 to 499	195	1480	1950.0000	0.7590	yes
+hp	default	ecoli	shuffled yeast	10	500 and more	293	2265	2930.0000	0.7730	yes
+hp	default	ecoli	shuffled yeast	1	pooled	759	429	759.0000	0.5652	yes
+hp	default	ecoli	shuffled yeast	1	under 150	119	37	119.0000	0.3109	yes
+hp	default	ecoli	shuffled yeast	1	150 to 299	152	78	152.0000	0.5132	yes
+hp	default	ecoli	shuffled yeast	1	300 to 499	195	126	195.0000	0.6462	yes
+hp	default	ecoli	shuffled yeast	1	500 and more	293	188	293.0000	0.6416	yes
+hp	default	ecoli	shuffled yeast	0.1	pooled	759	35	75.9000	0.4611	yes
+hp	default	ecoli	shuffled yeast	0.1	under 150	119	4	11.9000	0.3361	yes
+hp	default	ecoli	shuffled yeast	0.1	150 to 299	152	4	15.2000	0.2632	yes
+hp	default	ecoli	shuffled yeast	0.1	300 to 499	195	11	19.5000	0.5641	yes
+hp	default	ecoli	shuffled yeast	0.1	500 and more	293	16	29.3000	0.5461	yes
+hp	default	ecoli	reversed yeast	10	pooled	759	5761	7590.0000	0.7590	yes
+hp	default	ecoli	reversed yeast	10	under 150	119	528	1190.0000	0.4437	yes
+hp	default	ecoli	reversed yeast	10	150 to 299	152	1092	1520.0000	0.7184	yes
+hp	default	ecoli	reversed yeast	10	300 to 499	195	1673	1950.0000	0.8579	yes
+hp	default	ecoli	reversed yeast	10	500 and more	293	2468	2930.0000	0.8423	yes
+hp	default	ecoli	reversed yeast	1	pooled	759	520	759.0000	0.6851	yes
+hp	default	ecoli	reversed yeast	1	under 150	119	37	119.0000	0.3109	yes
+hp	default	ecoli	reversed yeast	1	150 to 299	152	103	152.0000	0.6776	yes
+hp	default	ecoli	reversed yeast	1	300 to 499	195	151	195.0000	0.7744	yes
+hp	default	ecoli	reversed yeast	1	500 and more	293	229	293.0000	0.7816	yes
+hp	default	ecoli	reversed yeast	0.1	pooled	759	46	75.9000	0.6061	yes
+hp	default	ecoli	reversed yeast	0.1	under 150	119	5	11.9000	0.4202	yes
+hp	default	ecoli	reversed yeast	0.1	150 to 299	152	7	15.2000	0.4605	yes
+hp	default	ecoli	reversed yeast	0.1	300 to 499	195	15	19.5000	0.7692	yes
+hp	default	ecoli	reversed yeast	0.1	500 and more	293	19	29.3000	0.6485	yes
+hp	default	ecoli	real yeast, membrane pairs	10	pooled	759	346	313.9428	1.1021	yes
+hp	default	ecoli	real yeast, membrane pairs	10	under 150	119	30	63.3568	0.4735	yes
+hp	default	ecoli	real yeast, membrane pairs	10	150 to 299	152	73	63.1479	1.1560	yes
+hp	default	ecoli	real yeast, membrane pairs	10	300 to 499	195	97	76.0277	1.2759	yes
+hp	default	ecoli	real yeast, membrane pairs	10	500 and more	293	146	111.4104	1.3105	yes
+hp	default	ecoli	real yeast, membrane pairs	1	pooled	759	40	31.3943	1.2741	yes
+hp	default	ecoli	real yeast, membrane pairs	1	under 150	119	2	6.3357	0.3157	yes
+hp	default	ecoli	real yeast, membrane pairs	1	150 to 299	152	6	6.3148	0.9502	yes
+hp	default	ecoli	real yeast, membrane pairs	1	300 to 499	195	19	7.6028	2.4991	yes
+hp	default	ecoli	real yeast, membrane pairs	1	500 and more	293	13	11.1410	1.1669	yes
+hp	default	ecoli	real yeast, membrane pairs	0.1	pooled	759	4	3.1394	1.2741	yes
+hp	default	ecoli	real yeast, membrane pairs	0.1	under 150	119	1	0.6336	1.5784	yes
+hp	default	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	yes
+hp	default	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	2	0.7603	2.6306	yes
+hp	default	ecoli	real yeast, membrane pairs	0.1	500 and more	293	1	1.1141	0.8976	yes
+hp	default	ecoli	real yeast, other pairs	10	pooled	759	5226	7230.7881	0.7227	yes
+hp	default	ecoli	real yeast, other pairs	10	under 150	119	490	1125.8778	0.4352	yes
+hp	default	ecoli	real yeast, other pairs	10	150 to 299	152	1033	1449.7683	0.7125	yes
+hp	default	ecoli	real yeast, other pairs	10	300 to 499	195	1450	1863.2251	0.7782	yes
+hp	default	ecoli	real yeast, other pairs	10	500 and more	293	2253	2791.9169	0.8070	yes
+hp	default	ecoli	real yeast, other pairs	1	pooled	759	474	723.0788	0.6555	yes
+hp	default	ecoli	real yeast, other pairs	1	under 150	119	46	112.5878	0.4086	yes
+hp	default	ecoli	real yeast, other pairs	1	150 to 299	152	108	144.9768	0.7449	yes
+hp	default	ecoli	real yeast, other pairs	1	300 to 499	195	112	186.3225	0.6011	yes
+hp	default	ecoli	real yeast, other pairs	1	500 and more	293	208	279.1917	0.7450	yes
+hp	default	ecoli	real yeast, other pairs	0.1	pooled	759	33	72.3079	0.4564	yes
+hp	default	ecoli	real yeast, other pairs	0.1	under 150	119	2	11.2588	0.1776	yes
+hp	default	ecoli	real yeast, other pairs	0.1	150 to 299	152	7	14.4977	0.4828	yes
+hp	default	ecoli	real yeast, other pairs	0.1	300 to 499	195	8	18.6323	0.4294	yes
+hp	default	ecoli	real yeast, other pairs	0.1	500 and more	293	16	27.9192	0.5731	yes
+hp	default	yeast	random	10	pooled	551	3777	5510.0000	0.6855	yes
+hp	default	yeast	random	10	under 150	119	470	1190.0000	0.3950	yes
+hp	default	yeast	random	10	150 to 299	199	1441	1990.0000	0.7241	yes
+hp	default	yeast	random	10	300 to 499	168	1319	1680.0000	0.7851	yes
+hp	default	yeast	random	10	500 and more	65	547	650.0000	0.8415	yes
+hp	default	yeast	random	1	pooled	551	289	551.0000	0.5245	yes
+hp	default	yeast	random	1	under 150	119	32	119.0000	0.2689	yes
+hp	default	yeast	random	1	150 to 299	199	119	199.0000	0.5980	yes
+hp	default	yeast	random	1	300 to 499	168	93	168.0000	0.5536	yes
+hp	default	yeast	random	1	500 and more	65	45	65.0000	0.6923	yes
+hp	default	yeast	random	0.1	pooled	551	24	55.1000	0.4356	yes
+hp	default	yeast	random	0.1	under 150	119	0	11.9000	0.0000	yes
+hp	default	yeast	random	0.1	150 to 299	199	9	19.9000	0.4523	yes
+hp	default	yeast	random	0.1	300 to 499	168	9	16.8000	0.5357	yes
+hp	default	yeast	random	0.1	500 and more	65	6	6.5000	0.9231	yes
+hp	default	yeast	shuffled E. coli	10	pooled	551	3462	5510.0000	0.6283	yes
+hp	default	yeast	shuffled E. coli	10	under 150	119	520	1190.0000	0.4370	yes
+hp	default	yeast	shuffled E. coli	10	150 to 299	199	1355	1990.0000	0.6809	yes
+hp	default	yeast	shuffled E. coli	10	300 to 499	168	1129	1680.0000	0.6720	yes
+hp	default	yeast	shuffled E. coli	10	500 and more	65	458	650.0000	0.7046	yes
+hp	default	yeast	shuffled E. coli	1	pooled	551	265	551.0000	0.4809	yes
+hp	default	yeast	shuffled E. coli	1	under 150	119	43	119.0000	0.3613	yes
+hp	default	yeast	shuffled E. coli	1	150 to 299	199	85	199.0000	0.4271	yes
+hp	default	yeast	shuffled E. coli	1	300 to 499	168	110	168.0000	0.6548	yes
+hp	default	yeast	shuffled E. coli	1	500 and more	65	27	65.0000	0.4154	yes
+hp	default	yeast	shuffled E. coli	0.1	pooled	551	35	55.1000	0.6352	yes
+hp	default	yeast	shuffled E. coli	0.1	under 150	119	17	11.9000	1.4286	yes
+hp	default	yeast	shuffled E. coli	0.1	150 to 299	199	7	19.9000	0.3518	yes
+hp	default	yeast	shuffled E. coli	0.1	300 to 499	168	7	16.8000	0.4167	yes
+hp	default	yeast	shuffled E. coli	0.1	500 and more	65	4	6.5000	0.6154	yes
+hp	default	yeast	reversed E. coli	10	pooled	551	3691	5510.0000	0.6699	yes
+hp	default	yeast	reversed E. coli	10	under 150	119	551	1190.0000	0.4630	yes
+hp	default	yeast	reversed E. coli	10	150 to 299	199	1447	1990.0000	0.7271	yes
+hp	default	yeast	reversed E. coli	10	300 to 499	168	1185	1680.0000	0.7054	yes
+hp	default	yeast	reversed E. coli	10	500 and more	65	508	650.0000	0.7815	yes
+hp	default	yeast	reversed E. coli	1	pooled	551	300	551.0000	0.5445	yes
+hp	default	yeast	reversed E. coli	1	under 150	119	26	119.0000	0.2185	yes
+hp	default	yeast	reversed E. coli	1	150 to 299	199	124	199.0000	0.6231	yes
+hp	default	yeast	reversed E. coli	1	300 to 499	168	105	168.0000	0.6250	yes
+hp	default	yeast	reversed E. coli	1	500 and more	65	45	65.0000	0.6923	yes
+hp	default	yeast	reversed E. coli	0.1	pooled	551	23	55.1000	0.4174	yes
+hp	default	yeast	reversed E. coli	0.1	under 150	119	2	11.9000	0.1681	yes
+hp	default	yeast	reversed E. coli	0.1	150 to 299	199	9	19.9000	0.4523	yes
+hp	default	yeast	reversed E. coli	0.1	300 to 499	168	8	16.8000	0.4762	yes
+hp	default	yeast	reversed E. coli	0.1	500 and more	65	4	6.5000	0.6154	yes
+hp	default	yeast	real E. coli, membrane pairs	10	pooled	551	217	255.5233	0.8492	yes
+hp	default	yeast	real E. coli, membrane pairs	10	under 150	119	31	44.5657	0.6956	yes
+hp	default	yeast	real E. coli, membrane pairs	10	150 to 299	199	69	76.9145	0.8971	yes
+hp	default	yeast	real E. coli, membrane pairs	10	300 to 499	168	75	89.5978	0.8371	yes
+hp	default	yeast	real E. coli, membrane pairs	10	500 and more	65	42	44.4454	0.9450	yes
+hp	default	yeast	real E. coli, membrane pairs	1	pooled	551	17	25.5523	0.6653	yes
+hp	default	yeast	real E. coli, membrane pairs	1	under 150	119	3	4.4566	0.6732	yes
+hp	default	yeast	real E. coli, membrane pairs	1	150 to 299	199	2	7.6914	0.2600	yes
+hp	default	yeast	real E. coli, membrane pairs	1	300 to 499	168	9	8.9598	1.0045	yes
+hp	default	yeast	real E. coli, membrane pairs	1	500 and more	65	3	4.4445	0.6750	yes
+hp	default	yeast	real E. coli, membrane pairs	0.1	pooled	551	2	2.5552	0.7827	yes
+hp	default	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	yes
+hp	default	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	1	0.7691	1.3001	yes
+hp	default	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	0	0.8960	0.0000	yes
+hp	default	yeast	real E. coli, membrane pairs	0.1	500 and more	65	1	0.4445	2.2500	yes
+hp	default	yeast	real E. coli, other pairs	10	pooled	551	3379	5219.0869	0.6474	yes
+hp	default	yeast	real E. coli, other pairs	10	under 150	119	456	1144.4487	0.3984	yes
+hp	default	yeast	real E. coli, other pairs	10	150 to 299	199	1396	1899.6275	0.7349	yes
+hp	default	yeast	real E. coli, other pairs	10	300 to 499	168	1054	1575.5744	0.6690	yes
+hp	default	yeast	real E. coli, other pairs	10	500 and more	65	473	599.4363	0.7891	yes
+hp	default	yeast	real E. coli, other pairs	1	pooled	551	263	521.9087	0.5039	yes
+hp	default	yeast	real E. coli, other pairs	1	under 150	119	37	114.4449	0.3233	yes
+hp	default	yeast	real E. coli, other pairs	1	150 to 299	199	91	189.9627	0.4790	yes
+hp	default	yeast	real E. coli, other pairs	1	300 to 499	168	89	157.5574	0.5649	yes
+hp	default	yeast	real E. coli, other pairs	1	500 and more	65	46	59.9436	0.7674	yes
+hp	default	yeast	real E. coli, other pairs	0.1	pooled	551	28	52.1909	0.5365	yes
+hp	default	yeast	real E. coli, other pairs	0.1	under 150	119	5	11.4445	0.4369	yes
+hp	default	yeast	real E. coli, other pairs	0.1	150 to 299	199	9	18.9963	0.4738	yes
+hp	default	yeast	real E. coli, other pairs	0.1	300 to 499	168	11	15.7557	0.6982	yes
+hp	default	yeast	real E. coli, other pairs	0.1	500 and more	65	3	5.9944	0.5005	yes
+hp	region-scaled	ecoli	random	10	pooled	551	4821	5510.0000	0.8750	no
+hp	region-scaled	ecoli	random	10	under 150	119	648	1190.0000	0.5445	no
+hp	region-scaled	ecoli	random	10	150 to 299	199	1812	1990.0000	0.9106	no
+hp	region-scaled	ecoli	random	10	300 to 499	168	1637	1680.0000	0.9744	no
+hp	region-scaled	ecoli	random	10	500 and more	65	724	650.0000	1.1138	no
+hp	region-scaled	ecoli	random	1	pooled	551	484	551.0000	0.8784	no
+hp	region-scaled	ecoli	random	1	under 150	119	56	119.0000	0.4706	no
+hp	region-scaled	ecoli	random	1	150 to 299	199	184	199.0000	0.9246	no
+hp	region-scaled	ecoli	random	1	300 to 499	168	168	168.0000	1.0000	no
+hp	region-scaled	ecoli	random	1	500 and more	65	76	65.0000	1.1692	no
+hp	region-scaled	ecoli	random	0.1	pooled	551	57	55.1000	1.0345	no
+hp	region-scaled	ecoli	random	0.1	under 150	119	6	11.9000	0.5042	no
+hp	region-scaled	ecoli	random	0.1	150 to 299	199	21	19.9000	1.0553	no
+hp	region-scaled	ecoli	random	0.1	300 to 499	168	23	16.8000	1.3690	no
+hp	region-scaled	ecoli	random	0.1	500 and more	65	7	6.5000	1.0769	no
+hp	region-scaled	ecoli	shuffled E. coli	10	pooled	551	4609	5510.0000	0.8365	no
+hp	region-scaled	ecoli	shuffled E. coli	10	under 150	119	602	1190.0000	0.5059	no
+hp	region-scaled	ecoli	shuffled E. coli	10	150 to 299	199	1719	1990.0000	0.8638	no
+hp	region-scaled	ecoli	shuffled E. coli	10	300 to 499	168	1638	1680.0000	0.9750	no
+hp	region-scaled	ecoli	shuffled E. coli	10	500 and more	65	650	650.0000	1.0000	no
+hp	region-scaled	ecoli	shuffled E. coli	1	pooled	551	460	551.0000	0.8348	no
+hp	region-scaled	ecoli	shuffled E. coli	1	under 150	119	41	119.0000	0.3445	no
+hp	region-scaled	ecoli	shuffled E. coli	1	150 to 299	199	186	199.0000	0.9347	no
+hp	region-scaled	ecoli	shuffled E. coli	1	300 to 499	168	168	168.0000	1.0000	no
+hp	region-scaled	ecoli	shuffled E. coli	1	500 and more	65	65	65.0000	1.0000	no
+hp	region-scaled	ecoli	shuffled E. coli	0.1	pooled	551	45	55.1000	0.8167	no
+hp	region-scaled	ecoli	shuffled E. coli	0.1	under 150	119	1	11.9000	0.0840	no
+hp	region-scaled	ecoli	shuffled E. coli	0.1	150 to 299	199	20	19.9000	1.0050	no
+hp	region-scaled	ecoli	shuffled E. coli	0.1	300 to 499	168	15	16.8000	0.8929	no
+hp	region-scaled	ecoli	shuffled E. coli	0.1	500 and more	65	9	6.5000	1.3846	no
+hp	region-scaled	ecoli	shuffled yeast	10	pooled	759	6560	7590.0000	0.8643	no
+hp	region-scaled	ecoli	shuffled yeast	10	under 150	119	624	1190.0000	0.5244	no
+hp	region-scaled	ecoli	shuffled yeast	10	150 to 299	152	1191	1520.0000	0.7836	no
+hp	region-scaled	ecoli	shuffled yeast	10	300 to 499	195	1752	1950.0000	0.8985	no
+hp	region-scaled	ecoli	shuffled yeast	10	500 and more	293	2993	2930.0000	1.0215	no
+hp	region-scaled	ecoli	shuffled yeast	1	pooled	759	609	759.0000	0.8024	no
+hp	region-scaled	ecoli	shuffled yeast	1	under 150	119	44	119.0000	0.3697	no
+hp	region-scaled	ecoli	shuffled yeast	1	150 to 299	152	105	152.0000	0.6908	no
+hp	region-scaled	ecoli	shuffled yeast	1	300 to 499	195	175	195.0000	0.8974	no
+hp	region-scaled	ecoli	shuffled yeast	1	500 and more	293	285	293.0000	0.9727	no
+hp	region-scaled	ecoli	shuffled yeast	0.1	pooled	759	55	75.9000	0.7246	no
+hp	region-scaled	ecoli	shuffled yeast	0.1	under 150	119	4	11.9000	0.3361	no
+hp	region-scaled	ecoli	shuffled yeast	0.1	150 to 299	152	9	15.2000	0.5921	no
+hp	region-scaled	ecoli	shuffled yeast	0.1	300 to 499	195	16	19.5000	0.8205	no
+hp	region-scaled	ecoli	shuffled yeast	0.1	500 and more	293	26	29.3000	0.8874	no
+hp	region-scaled	ecoli	reversed yeast	10	pooled	759	7482	7590.0000	0.9858	no
+hp	region-scaled	ecoli	reversed yeast	10	under 150	119	640	1190.0000	0.5378	no
+hp	region-scaled	ecoli	reversed yeast	10	150 to 299	152	1308	1520.0000	0.8605	no
+hp	region-scaled	ecoli	reversed yeast	10	300 to 499	195	2024	1950.0000	1.0379	no
+hp	region-scaled	ecoli	reversed yeast	10	500 and more	293	3510	2930.0000	1.1980	no
+hp	region-scaled	ecoli	reversed yeast	1	pooled	759	754	759.0000	0.9934	no
+hp	region-scaled	ecoli	reversed yeast	1	under 150	119	55	119.0000	0.4622	no
+hp	region-scaled	ecoli	reversed yeast	1	150 to 299	152	140	152.0000	0.9211	no
+hp	region-scaled	ecoli	reversed yeast	1	300 to 499	195	202	195.0000	1.0359	no
+hp	region-scaled	ecoli	reversed yeast	1	500 and more	293	357	293.0000	1.2184	no
+hp	region-scaled	ecoli	reversed yeast	0.1	pooled	759	75	75.9000	0.9881	no
+hp	region-scaled	ecoli	reversed yeast	0.1	under 150	119	6	11.9000	0.5042	no
+hp	region-scaled	ecoli	reversed yeast	0.1	150 to 299	152	14	15.2000	0.9211	no
+hp	region-scaled	ecoli	reversed yeast	0.1	300 to 499	195	19	19.5000	0.9744	no
+hp	region-scaled	ecoli	reversed yeast	0.1	500 and more	293	36	29.3000	1.2287	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	10	pooled	759	660	313.9428	2.1023	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	10	under 150	119	56	63.3568	0.8839	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	10	150 to 299	152	130	63.1479	2.0587	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	10	300 to 499	195	147	76.0277	1.9335	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	10	500 and more	293	327	111.4104	2.9351	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	1	pooled	759	90	31.3943	2.8668	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	1	under 150	119	2	6.3357	0.3157	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	1	150 to 299	152	10	6.3148	1.5836	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	1	300 to 499	195	26	7.6028	3.4198	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	1	500 and more	293	52	11.1410	4.6674	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	0.1	pooled	759	11	3.1394	3.5038	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	0.1	under 150	119	1	0.6336	1.5784	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	3	0.7603	3.9459	no
+hp	region-scaled	ecoli	real yeast, membrane pairs	0.1	500 and more	293	7	1.1141	6.2831	no
+hp	region-scaled	ecoli	real yeast, other pairs	10	pooled	759	6676	7230.7881	0.9233	no
+hp	region-scaled	ecoli	real yeast, other pairs	10	under 150	119	563	1125.8778	0.5001	no
+hp	region-scaled	ecoli	real yeast, other pairs	10	150 to 299	152	1237	1449.7683	0.8532	no
+hp	region-scaled	ecoli	real yeast, other pairs	10	300 to 499	195	1797	1863.2251	0.9645	no
+hp	region-scaled	ecoli	real yeast, other pairs	10	500 and more	293	3079	2791.9169	1.1028	no
+hp	region-scaled	ecoli	real yeast, other pairs	1	pooled	759	652	723.0788	0.9017	no
+hp	region-scaled	ecoli	real yeast, other pairs	1	under 150	119	60	112.5878	0.5329	no
+hp	region-scaled	ecoli	real yeast, other pairs	1	150 to 299	152	124	144.9768	0.8553	no
+hp	region-scaled	ecoli	real yeast, other pairs	1	300 to 499	195	150	186.3225	0.8051	no
+hp	region-scaled	ecoli	real yeast, other pairs	1	500 and more	293	318	279.1917	1.1390	no
+hp	region-scaled	ecoli	real yeast, other pairs	0.1	pooled	759	60	72.3079	0.8298	no
+hp	region-scaled	ecoli	real yeast, other pairs	0.1	under 150	119	4	11.2588	0.3553	no
+hp	region-scaled	ecoli	real yeast, other pairs	0.1	150 to 299	152	14	14.4977	0.9657	no
+hp	region-scaled	ecoli	real yeast, other pairs	0.1	300 to 499	195	15	18.6323	0.8051	no
+hp	region-scaled	ecoli	real yeast, other pairs	0.1	500 and more	293	27	27.9192	0.9671	no
+hp	region-scaled	yeast	random	10	pooled	551	4992	5510.0000	0.9060	no
+hp	region-scaled	yeast	random	10	under 150	119	650	1190.0000	0.5462	no
+hp	region-scaled	yeast	random	10	150 to 299	199	1867	1990.0000	0.9382	no
+hp	region-scaled	yeast	random	10	300 to 499	168	1753	1680.0000	1.0435	no
+hp	region-scaled	yeast	random	10	500 and more	65	722	650.0000	1.1108	no
+hp	region-scaled	yeast	random	1	pooled	551	436	551.0000	0.7913	no
+hp	region-scaled	yeast	random	1	under 150	119	48	119.0000	0.4034	no
+hp	region-scaled	yeast	random	1	150 to 299	199	170	199.0000	0.8543	no
+hp	region-scaled	yeast	random	1	300 to 499	168	153	168.0000	0.9107	no
+hp	region-scaled	yeast	random	1	500 and more	65	65	65.0000	1.0000	no
+hp	region-scaled	yeast	random	0.1	pooled	551	34	55.1000	0.6171	no
+hp	region-scaled	yeast	random	0.1	under 150	119	2	11.9000	0.1681	no
+hp	region-scaled	yeast	random	0.1	150 to 299	199	12	19.9000	0.6030	no
+hp	region-scaled	yeast	random	0.1	300 to 499	168	14	16.8000	0.8333	no
+hp	region-scaled	yeast	random	0.1	500 and more	65	6	6.5000	0.9231	no
+hp	region-scaled	yeast	shuffled E. coli	10	pooled	551	4610	5510.0000	0.8367	no
+hp	region-scaled	yeast	shuffled E. coli	10	under 150	119	655	1190.0000	0.5504	no
+hp	region-scaled	yeast	shuffled E. coli	10	150 to 299	199	1603	1990.0000	0.8055	no
+hp	region-scaled	yeast	shuffled E. coli	10	300 to 499	168	1785	1680.0000	1.0625	no
+hp	region-scaled	yeast	shuffled E. coli	10	500 and more	65	567	650.0000	0.8723	no
+hp	region-scaled	yeast	shuffled E. coli	1	pooled	551	363	551.0000	0.6588	no
+hp	region-scaled	yeast	shuffled E. coli	1	under 150	119	59	119.0000	0.4958	no
+hp	region-scaled	yeast	shuffled E. coli	1	150 to 299	199	107	199.0000	0.5377	no
+hp	region-scaled	yeast	shuffled E. coli	1	300 to 499	168	156	168.0000	0.9286	no
+hp	region-scaled	yeast	shuffled E. coli	1	500 and more	65	41	65.0000	0.6308	no
+hp	region-scaled	yeast	shuffled E. coli	0.1	pooled	551	47	55.1000	0.8530	no
+hp	region-scaled	yeast	shuffled E. coli	0.1	under 150	119	18	11.9000	1.5126	no
+hp	region-scaled	yeast	shuffled E. coli	0.1	150 to 299	199	13	19.9000	0.6533	no
+hp	region-scaled	yeast	shuffled E. coli	0.1	300 to 499	168	12	16.8000	0.7143	no
+hp	region-scaled	yeast	shuffled E. coli	0.1	500 and more	65	4	6.5000	0.6154	no
+hp	region-scaled	yeast	reversed E. coli	10	pooled	551	4929	5510.0000	0.8946	no
+hp	region-scaled	yeast	reversed E. coli	10	under 150	119	705	1190.0000	0.5924	no
+hp	region-scaled	yeast	reversed E. coli	10	150 to 299	199	1757	1990.0000	0.8829	no
+hp	region-scaled	yeast	reversed E. coli	10	300 to 499	168	1749	1680.0000	1.0411	no
+hp	region-scaled	yeast	reversed E. coli	10	500 and more	65	718	650.0000	1.1046	no
+hp	region-scaled	yeast	reversed E. coli	1	pooled	551	437	551.0000	0.7931	no
+hp	region-scaled	yeast	reversed E. coli	1	under 150	119	47	119.0000	0.3950	no
+hp	region-scaled	yeast	reversed E. coli	1	150 to 299	199	152	199.0000	0.7638	no
+hp	region-scaled	yeast	reversed E. coli	1	300 to 499	168	178	168.0000	1.0595	no
+hp	region-scaled	yeast	reversed E. coli	1	500 and more	65	60	65.0000	0.9231	no
+hp	region-scaled	yeast	reversed E. coli	0.1	pooled	551	39	55.1000	0.7078	no
+hp	region-scaled	yeast	reversed E. coli	0.1	under 150	119	6	11.9000	0.5042	no
+hp	region-scaled	yeast	reversed E. coli	0.1	150 to 299	199	13	19.9000	0.6533	no
+hp	region-scaled	yeast	reversed E. coli	0.1	300 to 499	168	14	16.8000	0.8333	no
+hp	region-scaled	yeast	reversed E. coli	0.1	500 and more	65	6	6.5000	0.9231	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	10	pooled	551	508	255.5233	1.9881	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	10	under 150	119	77	44.5657	1.7278	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	10	150 to 299	199	127	76.9145	1.6512	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	10	300 to 499	168	235	89.5978	2.6228	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	10	500 and more	65	69	44.4454	1.5525	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	1	pooled	551	43	25.5523	1.6828	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	1	under 150	119	11	4.4566	2.4683	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	1	150 to 299	199	4	7.6914	0.5201	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	1	300 to 499	168	22	8.9598	2.4554	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	1	500 and more	65	6	4.4445	1.3500	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	0.1	pooled	551	3	2.5552	1.1741	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	0.1	under 150	119	1	0.4457	2.2439	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	1	0.7691	1.3001	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	1	0.8960	1.1161	no
+hp	region-scaled	yeast	real E. coli, membrane pairs	0.1	500 and more	65	0	0.4445	0.0000	no
+hp	region-scaled	yeast	real E. coli, other pairs	10	pooled	551	4270	5219.0869	0.8182	no
+hp	region-scaled	yeast	real E. coli, other pairs	10	under 150	119	561	1144.4487	0.4902	no
+hp	region-scaled	yeast	real E. coli, other pairs	10	150 to 299	199	1655	1899.6275	0.8712	no
+hp	region-scaled	yeast	real E. coli, other pairs	10	300 to 499	168	1480	1575.5744	0.9393	no
+hp	region-scaled	yeast	real E. coli, other pairs	10	500 and more	65	574	599.4363	0.9576	no
+hp	region-scaled	yeast	real E. coli, other pairs	1	pooled	551	369	521.9087	0.7070	no
+hp	region-scaled	yeast	real E. coli, other pairs	1	under 150	119	57	114.4449	0.4981	no
+hp	region-scaled	yeast	real E. coli, other pairs	1	150 to 299	199	125	189.9627	0.6580	no
+hp	region-scaled	yeast	real E. coli, other pairs	1	300 to 499	168	130	157.5574	0.8251	no
+hp	region-scaled	yeast	real E. coli, other pairs	1	500 and more	65	57	59.9436	0.9509	no
+hp	region-scaled	yeast	real E. coli, other pairs	0.1	pooled	551	42	52.1909	0.8047	no
+hp	region-scaled	yeast	real E. coli, other pairs	0.1	under 150	119	5	11.4445	0.4369	no
+hp	region-scaled	yeast	real E. coli, other pairs	0.1	150 to 299	199	16	18.9963	0.8423	no
+hp	region-scaled	yeast	real E. coli, other pairs	0.1	300 to 499	168	17	15.7557	1.0790	no
+hp	region-scaled	yeast	real E. coli, other pairs	0.1	500 and more	65	4	5.9944	0.6673	no
+hp	region-scaled with mask	ecoli	random	10	pooled	551	4857	5510.0000	0.8815	no
+hp	region-scaled with mask	ecoli	random	10	under 150	119	655	1190.0000	0.5504	no
+hp	region-scaled with mask	ecoli	random	10	150 to 299	199	1820	1990.0000	0.9146	no
+hp	region-scaled with mask	ecoli	random	10	300 to 499	168	1660	1680.0000	0.9881	no
+hp	region-scaled with mask	ecoli	random	10	500 and more	65	722	650.0000	1.1108	no
+hp	region-scaled with mask	ecoli	random	1	pooled	551	497	551.0000	0.9020	no
+hp	region-scaled with mask	ecoli	random	1	under 150	119	68	119.0000	0.5714	no
+hp	region-scaled with mask	ecoli	random	1	150 to 299	199	187	199.0000	0.9397	no
+hp	region-scaled with mask	ecoli	random	1	300 to 499	168	169	168.0000	1.0060	no
+hp	region-scaled with mask	ecoli	random	1	500 and more	65	73	65.0000	1.1231	no
+hp	region-scaled with mask	ecoli	random	0.1	pooled	551	56	55.1000	1.0163	no
+hp	region-scaled with mask	ecoli	random	0.1	under 150	119	7	11.9000	0.5882	no
+hp	region-scaled with mask	ecoli	random	0.1	150 to 299	199	21	19.9000	1.0553	no
+hp	region-scaled with mask	ecoli	random	0.1	300 to 499	168	23	16.8000	1.3690	no
+hp	region-scaled with mask	ecoli	random	0.1	500 and more	65	5	6.5000	0.7692	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	10	pooled	551	4556	5510.0000	0.8269	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	10	under 150	119	651	1190.0000	0.5471	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	10	150 to 299	199	1745	1990.0000	0.8769	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	10	300 to 499	168	1555	1680.0000	0.9256	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	10	500 and more	65	605	650.0000	0.9308	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	1	pooled	551	380	551.0000	0.6897	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	1	under 150	119	35	119.0000	0.2941	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	1	150 to 299	199	156	199.0000	0.7839	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	1	300 to 499	168	133	168.0000	0.7917	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	1	500 and more	65	56	65.0000	0.8615	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	0.1	pooled	551	29	55.1000	0.5263	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	0.1	under 150	119	1	11.9000	0.0840	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	0.1	150 to 299	199	9	19.9000	0.4523	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	0.1	300 to 499	168	12	16.8000	0.7143	no
+hp	region-scaled with mask	ecoli	shuffled E. coli	0.1	500 and more	65	7	6.5000	1.0769	no
+hp	region-scaled with mask	ecoli	shuffled yeast	10	pooled	759	6462	7590.0000	0.8514	no
+hp	region-scaled with mask	ecoli	shuffled yeast	10	under 150	119	642	1190.0000	0.5395	no
+hp	region-scaled with mask	ecoli	shuffled yeast	10	150 to 299	152	1228	1520.0000	0.8079	no
+hp	region-scaled with mask	ecoli	shuffled yeast	10	300 to 499	195	1746	1950.0000	0.8954	no
+hp	region-scaled with mask	ecoli	shuffled yeast	10	500 and more	293	2846	2930.0000	0.9713	no
+hp	region-scaled with mask	ecoli	shuffled yeast	1	pooled	759	521	759.0000	0.6864	no
+hp	region-scaled with mask	ecoli	shuffled yeast	1	under 150	119	38	119.0000	0.3193	no
+hp	region-scaled with mask	ecoli	shuffled yeast	1	150 to 299	152	95	152.0000	0.6250	no
+hp	region-scaled with mask	ecoli	shuffled yeast	1	300 to 499	195	140	195.0000	0.7179	no
+hp	region-scaled with mask	ecoli	shuffled yeast	1	500 and more	293	248	293.0000	0.8464	no
+hp	region-scaled with mask	ecoli	shuffled yeast	0.1	pooled	759	36	75.9000	0.4743	no
+hp	region-scaled with mask	ecoli	shuffled yeast	0.1	under 150	119	4	11.9000	0.3361	no
+hp	region-scaled with mask	ecoli	shuffled yeast	0.1	150 to 299	152	6	15.2000	0.3947	no
+hp	region-scaled with mask	ecoli	shuffled yeast	0.1	300 to 499	195	9	19.5000	0.4615	no
+hp	region-scaled with mask	ecoli	shuffled yeast	0.1	500 and more	293	17	29.3000	0.5802	no
+hp	region-scaled with mask	ecoli	reversed yeast	10	pooled	759	6818	7590.0000	0.8983	no
+hp	region-scaled with mask	ecoli	reversed yeast	10	under 150	119	625	1190.0000	0.5252	no
+hp	region-scaled with mask	ecoli	reversed yeast	10	150 to 299	152	1197	1520.0000	0.7875	no
+hp	region-scaled with mask	ecoli	reversed yeast	10	300 to 499	195	1934	1950.0000	0.9918	no
+hp	region-scaled with mask	ecoli	reversed yeast	10	500 and more	293	3062	2930.0000	1.0451	no
+hp	region-scaled with mask	ecoli	reversed yeast	1	pooled	759	575	759.0000	0.7576	no
+hp	region-scaled with mask	ecoli	reversed yeast	1	under 150	119	42	119.0000	0.3529	no
+hp	region-scaled with mask	ecoli	reversed yeast	1	150 to 299	152	104	152.0000	0.6842	no
+hp	region-scaled with mask	ecoli	reversed yeast	1	300 to 499	195	164	195.0000	0.8410	no
+hp	region-scaled with mask	ecoli	reversed yeast	1	500 and more	293	265	293.0000	0.9044	no
+hp	region-scaled with mask	ecoli	reversed yeast	0.1	pooled	759	47	75.9000	0.6192	no
+hp	region-scaled with mask	ecoli	reversed yeast	0.1	under 150	119	2	11.9000	0.1681	no
+hp	region-scaled with mask	ecoli	reversed yeast	0.1	150 to 299	152	6	15.2000	0.3947	no
+hp	region-scaled with mask	ecoli	reversed yeast	0.1	300 to 499	195	14	19.5000	0.7179	no
+hp	region-scaled with mask	ecoli	reversed yeast	0.1	500 and more	293	25	29.3000	0.8532	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	10	pooled	759	467	313.9428	1.4875	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	10	under 150	119	38	63.3568	0.5998	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	10	150 to 299	152	85	63.1479	1.3460	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	10	300 to 499	195	118	76.0277	1.5521	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	10	500 and more	293	226	111.4104	2.0285	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	1	pooled	759	51	31.3943	1.6245	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	1	under 150	119	2	6.3357	0.3157	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	1	150 to 299	152	4	6.3148	0.6334	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	1	300 to 499	195	18	7.6028	2.3676	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	1	500 and more	293	27	11.1410	2.4235	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	pooled	759	6	3.1394	1.9112	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	under 150	119	1	0.6336	1.5784	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	3	0.7603	3.9459	no
+hp	region-scaled with mask	ecoli	real yeast, membrane pairs	0.1	500 and more	293	2	1.1141	1.7952	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	10	pooled	759	6248	7230.7881	0.8641	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	10	under 150	119	532	1125.8778	0.4725	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	10	150 to 299	152	1182	1449.7683	0.8153	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	10	300 to 499	195	1763	1863.2251	0.9462	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	10	500 and more	293	2771	2791.9169	0.9925	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	1	pooled	759	500	723.0788	0.6915	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	1	under 150	119	48	112.5878	0.4263	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	1	150 to 299	152	101	144.9768	0.6967	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	1	300 to 499	195	123	186.3225	0.6601	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	1	500 and more	293	228	279.1917	0.8166	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	0.1	pooled	759	35	72.3079	0.4840	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	0.1	under 150	119	3	11.2588	0.2665	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	0.1	150 to 299	152	10	14.4977	0.6898	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	0.1	300 to 499	195	11	18.6323	0.5904	no
+hp	region-scaled with mask	ecoli	real yeast, other pairs	0.1	500 and more	293	11	27.9192	0.3940	no
+hp	region-scaled with mask	yeast	random	10	pooled	551	4902	5510.0000	0.8897	no
+hp	region-scaled with mask	yeast	random	10	under 150	119	638	1190.0000	0.5361	no
+hp	region-scaled with mask	yeast	random	10	150 to 299	199	1833	1990.0000	0.9211	no
+hp	region-scaled with mask	yeast	random	10	300 to 499	168	1721	1680.0000	1.0244	no
+hp	region-scaled with mask	yeast	random	10	500 and more	65	710	650.0000	1.0923	no
+hp	region-scaled with mask	yeast	random	1	pooled	551	452	551.0000	0.8203	no
+hp	region-scaled with mask	yeast	random	1	under 150	119	51	119.0000	0.4286	no
+hp	region-scaled with mask	yeast	random	1	150 to 299	199	171	199.0000	0.8593	no
+hp	region-scaled with mask	yeast	random	1	300 to 499	168	158	168.0000	0.9405	no
+hp	region-scaled with mask	yeast	random	1	500 and more	65	72	65.0000	1.1077	no
+hp	region-scaled with mask	yeast	random	0.1	pooled	551	33	55.1000	0.5989	no
+hp	region-scaled with mask	yeast	random	0.1	under 150	119	2	11.9000	0.1681	no
+hp	region-scaled with mask	yeast	random	0.1	150 to 299	199	12	19.9000	0.6030	no
+hp	region-scaled with mask	yeast	random	0.1	300 to 499	168	13	16.8000	0.7738	no
+hp	region-scaled with mask	yeast	random	0.1	500 and more	65	6	6.5000	0.9231	no
+hp	region-scaled with mask	yeast	shuffled E. coli	10	pooled	551	5069	5510.0000	0.9200	no
+hp	region-scaled with mask	yeast	shuffled E. coli	10	under 150	119	734	1190.0000	0.6168	no
+hp	region-scaled with mask	yeast	shuffled E. coli	10	150 to 299	199	1772	1990.0000	0.8905	no
+hp	region-scaled with mask	yeast	shuffled E. coli	10	300 to 499	168	1920	1680.0000	1.1429	no
+hp	region-scaled with mask	yeast	shuffled E. coli	10	500 and more	65	643	650.0000	0.9892	no
+hp	region-scaled with mask	yeast	shuffled E. coli	1	pooled	551	395	551.0000	0.7169	no
+hp	region-scaled with mask	yeast	shuffled E. coli	1	under 150	119	64	119.0000	0.5378	no
+hp	region-scaled with mask	yeast	shuffled E. coli	1	150 to 299	199	125	199.0000	0.6281	no
+hp	region-scaled with mask	yeast	shuffled E. coli	1	300 to 499	168	159	168.0000	0.9464	no
+hp	region-scaled with mask	yeast	shuffled E. coli	1	500 and more	65	47	65.0000	0.7231	no
+hp	region-scaled with mask	yeast	shuffled E. coli	0.1	pooled	551	50	55.1000	0.9074	no
+hp	region-scaled with mask	yeast	shuffled E. coli	0.1	under 150	119	18	11.9000	1.5126	no
+hp	region-scaled with mask	yeast	shuffled E. coli	0.1	150 to 299	199	12	19.9000	0.6030	no
+hp	region-scaled with mask	yeast	shuffled E. coli	0.1	300 to 499	168	15	16.8000	0.8929	no
+hp	region-scaled with mask	yeast	shuffled E. coli	0.1	500 and more	65	5	6.5000	0.7692	no
+hp	region-scaled with mask	yeast	reversed E. coli	10	pooled	551	5332	5510.0000	0.9677	no
+hp	region-scaled with mask	yeast	reversed E. coli	10	under 150	119	706	1190.0000	0.5933	no
+hp	region-scaled with mask	yeast	reversed E. coli	10	150 to 299	199	1898	1990.0000	0.9538	no
+hp	region-scaled with mask	yeast	reversed E. coli	10	300 to 499	168	1873	1680.0000	1.1149	no
+hp	region-scaled with mask	yeast	reversed E. coli	10	500 and more	65	855	650.0000	1.3154	no
+hp	region-scaled with mask	yeast	reversed E. coli	1	pooled	551	473	551.0000	0.8584	no
+hp	region-scaled with mask	yeast	reversed E. coli	1	under 150	119	49	119.0000	0.4118	no
+hp	region-scaled with mask	yeast	reversed E. coli	1	150 to 299	199	173	199.0000	0.8693	no
+hp	region-scaled with mask	yeast	reversed E. coli	1	300 to 499	168	186	168.0000	1.1071	no
+hp	region-scaled with mask	yeast	reversed E. coli	1	500 and more	65	65	65.0000	1.0000	no
+hp	region-scaled with mask	yeast	reversed E. coli	0.1	pooled	551	40	55.1000	0.7260	no
+hp	region-scaled with mask	yeast	reversed E. coli	0.1	under 150	119	5	11.9000	0.4202	no
+hp	region-scaled with mask	yeast	reversed E. coli	0.1	150 to 299	199	14	19.9000	0.7035	no
+hp	region-scaled with mask	yeast	reversed E. coli	0.1	300 to 499	168	15	16.8000	0.8929	no
+hp	region-scaled with mask	yeast	reversed E. coli	0.1	500 and more	65	6	6.5000	0.9231	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	10	pooled	551	393	255.5233	1.5380	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	10	under 150	119	53	44.5657	1.1893	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	10	150 to 299	199	106	76.9145	1.3782	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	10	300 to 499	168	179	89.5978	1.9978	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	10	500 and more	65	55	44.4454	1.2375	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	1	pooled	551	36	25.5523	1.4089	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	1	under 150	119	7	4.4566	1.5707	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	1	150 to 299	199	5	7.6914	0.6501	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	1	300 to 499	168	19	8.9598	2.1206	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	1	500 and more	65	5	4.4445	1.1250	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	pooled	551	3	2.5552	1.1741	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	1	0.7691	1.3001	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	1	0.8960	1.1161	no
+hp	region-scaled with mask	yeast	real E. coli, membrane pairs	0.1	500 and more	65	1	0.4445	2.2500	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	10	pooled	551	4682	5219.0869	0.8971	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	10	under 150	119	596	1144.4487	0.5208	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	10	150 to 299	199	1805	1899.6275	0.9502	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	10	300 to 499	168	1651	1575.5744	1.0479	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	10	500 and more	65	630	599.4363	1.0510	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	1	pooled	551	415	521.9087	0.7952	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	1	under 150	119	56	114.4449	0.4893	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	1	150 to 299	199	150	189.9627	0.7896	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	1	300 to 499	168	143	157.5574	0.9076	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	1	500 and more	65	66	59.9436	1.1010	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	0.1	pooled	551	43	52.1909	0.8239	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	0.1	under 150	119	7	11.4445	0.6116	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	0.1	150 to 299	199	16	18.9963	0.8423	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	0.1	300 to 499	168	15	15.7557	0.9520	no
+hp	region-scaled with mask	yeast	real E. coli, other pairs	0.1	500 and more	65	5	5.9944	0.8341	no
+hp	default with mask	ecoli	random	10	pooled	551	4873	5510.0000	0.8844	no
+hp	default with mask	ecoli	random	10	under 150	119	627	1190.0000	0.5269	no
+hp	default with mask	ecoli	random	10	150 to 299	199	1835	1990.0000	0.9221	no
+hp	default with mask	ecoli	random	10	300 to 499	168	1677	1680.0000	0.9982	no
+hp	default with mask	ecoli	random	10	500 and more	65	734	650.0000	1.1292	no
+hp	default with mask	ecoli	random	1	pooled	551	480	551.0000	0.8711	no
+hp	default with mask	ecoli	random	1	under 150	119	61	119.0000	0.5126	no
+hp	default with mask	ecoli	random	1	150 to 299	199	180	199.0000	0.9045	no
+hp	default with mask	ecoli	random	1	300 to 499	168	165	168.0000	0.9821	no
+hp	default with mask	ecoli	random	1	500 and more	65	74	65.0000	1.1385	no
+hp	default with mask	ecoli	random	0.1	pooled	551	54	55.1000	0.9800	no
+hp	default with mask	ecoli	random	0.1	under 150	119	5	11.9000	0.4202	no
+hp	default with mask	ecoli	random	0.1	150 to 299	199	21	19.9000	1.0553	no
+hp	default with mask	ecoli	random	0.1	300 to 499	168	23	16.8000	1.3690	no
+hp	default with mask	ecoli	random	0.1	500 and more	65	5	6.5000	0.7692	no
+hp	default with mask	ecoli	shuffled E. coli	10	pooled	551	4468	5510.0000	0.8109	no
+hp	default with mask	ecoli	shuffled E. coli	10	under 150	119	601	1190.0000	0.5050	no
+hp	default with mask	ecoli	shuffled E. coli	10	150 to 299	199	1758	1990.0000	0.8834	no
+hp	default with mask	ecoli	shuffled E. coli	10	300 to 499	168	1488	1680.0000	0.8857	no
+hp	default with mask	ecoli	shuffled E. coli	10	500 and more	65	621	650.0000	0.9554	no
+hp	default with mask	ecoli	shuffled E. coli	1	pooled	551	381	551.0000	0.6915	no
+hp	default with mask	ecoli	shuffled E. coli	1	under 150	119	34	119.0000	0.2857	no
+hp	default with mask	ecoli	shuffled E. coli	1	150 to 299	199	158	199.0000	0.7940	no
+hp	default with mask	ecoli	shuffled E. coli	1	300 to 499	168	126	168.0000	0.7500	no
+hp	default with mask	ecoli	shuffled E. coli	1	500 and more	65	63	65.0000	0.9692	no
+hp	default with mask	ecoli	shuffled E. coli	0.1	pooled	551	27	55.1000	0.4900	no
+hp	default with mask	ecoli	shuffled E. coli	0.1	under 150	119	1	11.9000	0.0840	no
+hp	default with mask	ecoli	shuffled E. coli	0.1	150 to 299	199	11	19.9000	0.5528	no
+hp	default with mask	ecoli	shuffled E. coli	0.1	300 to 499	168	9	16.8000	0.5357	no
+hp	default with mask	ecoli	shuffled E. coli	0.1	500 and more	65	6	6.5000	0.9231	no
+hp	default with mask	ecoli	shuffled yeast	10	pooled	759	5444	7590.0000	0.7173	no
+hp	default with mask	ecoli	shuffled yeast	10	under 150	119	565	1190.0000	0.4748	no
+hp	default with mask	ecoli	shuffled yeast	10	150 to 299	152	1007	1520.0000	0.6625	no
+hp	default with mask	ecoli	shuffled yeast	10	300 to 499	195	1544	1950.0000	0.7918	no
+hp	default with mask	ecoli	shuffled yeast	10	500 and more	293	2328	2930.0000	0.7945	no
+hp	default with mask	ecoli	shuffled yeast	1	pooled	759	412	759.0000	0.5428	no
+hp	default with mask	ecoli	shuffled yeast	1	under 150	119	35	119.0000	0.2941	no
+hp	default with mask	ecoli	shuffled yeast	1	150 to 299	152	80	152.0000	0.5263	no
+hp	default with mask	ecoli	shuffled yeast	1	300 to 499	195	113	195.0000	0.5795	no
+hp	default with mask	ecoli	shuffled yeast	1	500 and more	293	184	293.0000	0.6280	no
+hp	default with mask	ecoli	shuffled yeast	0.1	pooled	759	31	75.9000	0.4084	no
+hp	default with mask	ecoli	shuffled yeast	0.1	under 150	119	3	11.9000	0.2521	no
+hp	default with mask	ecoli	shuffled yeast	0.1	150 to 299	152	3	15.2000	0.1974	no
+hp	default with mask	ecoli	shuffled yeast	0.1	300 to 499	195	9	19.5000	0.4615	no
+hp	default with mask	ecoli	shuffled yeast	0.1	500 and more	293	16	29.3000	0.5461	no
+hp	default with mask	ecoli	reversed yeast	10	pooled	759	5647	7590.0000	0.7440	no
+hp	default with mask	ecoli	reversed yeast	10	under 150	119	522	1190.0000	0.4387	no
+hp	default with mask	ecoli	reversed yeast	10	150 to 299	152	1019	1520.0000	0.6704	no
+hp	default with mask	ecoli	reversed yeast	10	300 to 499	195	1675	1950.0000	0.8590	no
+hp	default with mask	ecoli	reversed yeast	10	500 and more	293	2431	2930.0000	0.8297	no
+hp	default with mask	ecoli	reversed yeast	1	pooled	759	473	759.0000	0.6232	no
+hp	default with mask	ecoli	reversed yeast	1	under 150	119	29	119.0000	0.2437	no
+hp	default with mask	ecoli	reversed yeast	1	150 to 299	152	90	152.0000	0.5921	no
+hp	default with mask	ecoli	reversed yeast	1	300 to 499	195	141	195.0000	0.7231	no
+hp	default with mask	ecoli	reversed yeast	1	500 and more	293	213	293.0000	0.7270	no
+hp	default with mask	ecoli	reversed yeast	0.1	pooled	759	40	75.9000	0.5270	no
+hp	default with mask	ecoli	reversed yeast	0.1	under 150	119	2	11.9000	0.1681	no
+hp	default with mask	ecoli	reversed yeast	0.1	150 to 299	152	7	15.2000	0.4605	no
+hp	default with mask	ecoli	reversed yeast	0.1	300 to 499	195	14	19.5000	0.7179	no
+hp	default with mask	ecoli	reversed yeast	0.1	500 and more	293	17	29.3000	0.5802	no
+hp	default with mask	ecoli	real yeast, membrane pairs	10	pooled	759	275	313.9428	0.8760	no
+hp	default with mask	ecoli	real yeast, membrane pairs	10	under 150	119	31	63.3568	0.4893	no
+hp	default with mask	ecoli	real yeast, membrane pairs	10	150 to 299	152	53	63.1479	0.8393	no
+hp	default with mask	ecoli	real yeast, membrane pairs	10	300 to 499	195	78	76.0277	1.0259	no
+hp	default with mask	ecoli	real yeast, membrane pairs	10	500 and more	293	113	111.4104	1.0143	no
+hp	default with mask	ecoli	real yeast, membrane pairs	1	pooled	759	32	31.3943	1.0193	no
+hp	default with mask	ecoli	real yeast, membrane pairs	1	under 150	119	2	6.3357	0.3157	no
+hp	default with mask	ecoli	real yeast, membrane pairs	1	150 to 299	152	4	6.3148	0.6334	no
+hp	default with mask	ecoli	real yeast, membrane pairs	1	300 to 499	195	16	7.6028	2.1045	no
+hp	default with mask	ecoli	real yeast, membrane pairs	1	500 and more	293	10	11.1410	0.8976	no
+hp	default with mask	ecoli	real yeast, membrane pairs	0.1	pooled	759	4	3.1394	1.2741	no
+hp	default with mask	ecoli	real yeast, membrane pairs	0.1	under 150	119	1	0.6336	1.5784	no
+hp	default with mask	ecoli	real yeast, membrane pairs	0.1	150 to 299	152	0	0.6315	0.0000	no
+hp	default with mask	ecoli	real yeast, membrane pairs	0.1	300 to 499	195	2	0.7603	2.6306	no
+hp	default with mask	ecoli	real yeast, membrane pairs	0.1	500 and more	293	1	1.1141	0.8976	no
+hp	default with mask	ecoli	real yeast, other pairs	10	pooled	759	5262	7230.7881	0.7277	no
+hp	default with mask	ecoli	real yeast, other pairs	10	under 150	119	496	1125.8778	0.4405	no
+hp	default with mask	ecoli	real yeast, other pairs	10	150 to 299	152	1026	1449.7683	0.7077	no
+hp	default with mask	ecoli	real yeast, other pairs	10	300 to 499	195	1540	1863.2251	0.8265	no
+hp	default with mask	ecoli	real yeast, other pairs	10	500 and more	293	2200	2791.9169	0.7880	no
+hp	default with mask	ecoli	real yeast, other pairs	1	pooled	759	426	723.0788	0.5891	no
+hp	default with mask	ecoli	real yeast, other pairs	1	under 150	119	42	112.5878	0.3730	no
+hp	default with mask	ecoli	real yeast, other pairs	1	150 to 299	152	96	144.9768	0.6622	no
+hp	default with mask	ecoli	real yeast, other pairs	1	300 to 499	195	110	186.3225	0.5904	no
+hp	default with mask	ecoli	real yeast, other pairs	1	500 and more	293	178	279.1917	0.6376	no
+hp	default with mask	ecoli	real yeast, other pairs	0.1	pooled	759	24	72.3079	0.3319	no
+hp	default with mask	ecoli	real yeast, other pairs	0.1	under 150	119	2	11.2588	0.1776	no
+hp	default with mask	ecoli	real yeast, other pairs	0.1	150 to 299	152	5	14.4977	0.3449	no
+hp	default with mask	ecoli	real yeast, other pairs	0.1	300 to 499	195	8	18.6323	0.4294	no
+hp	default with mask	ecoli	real yeast, other pairs	0.1	500 and more	293	9	27.9192	0.3224	no
+hp	default with mask	yeast	random	10	pooled	551	3732	5510.0000	0.6773	no
+hp	default with mask	yeast	random	10	under 150	119	475	1190.0000	0.3992	no
+hp	default with mask	yeast	random	10	150 to 299	199	1403	1990.0000	0.7050	no
+hp	default with mask	yeast	random	10	300 to 499	168	1304	1680.0000	0.7762	no
+hp	default with mask	yeast	random	10	500 and more	65	550	650.0000	0.8462	no
+hp	default with mask	yeast	random	1	pooled	551	308	551.0000	0.5590	no
+hp	default with mask	yeast	random	1	under 150	119	33	119.0000	0.2773	no
+hp	default with mask	yeast	random	1	150 to 299	199	118	199.0000	0.5930	no
+hp	default with mask	yeast	random	1	300 to 499	168	104	168.0000	0.6190	no
+hp	default with mask	yeast	random	1	500 and more	65	53	65.0000	0.8154	no
+hp	default with mask	yeast	random	0.1	pooled	551	25	55.1000	0.4537	no
+hp	default with mask	yeast	random	0.1	under 150	119	1	11.9000	0.0840	no
+hp	default with mask	yeast	random	0.1	150 to 299	199	9	19.9000	0.4523	no
+hp	default with mask	yeast	random	0.1	300 to 499	168	9	16.8000	0.5357	no
+hp	default with mask	yeast	random	0.1	500 and more	65	6	6.5000	0.9231	no
+hp	default with mask	yeast	shuffled E. coli	10	pooled	551	3949	5510.0000	0.7167	no
+hp	default with mask	yeast	shuffled E. coli	10	under 150	119	576	1190.0000	0.4840	no
+hp	default with mask	yeast	shuffled E. coli	10	150 to 299	199	1538	1990.0000	0.7729	no
+hp	default with mask	yeast	shuffled E. coli	10	300 to 499	168	1280	1680.0000	0.7619	no
+hp	default with mask	yeast	shuffled E. coli	10	500 and more	65	555	650.0000	0.8538	no
+hp	default with mask	yeast	shuffled E. coli	1	pooled	551	294	551.0000	0.5336	no
+hp	default with mask	yeast	shuffled E. coli	1	under 150	119	51	119.0000	0.4286	no
+hp	default with mask	yeast	shuffled E. coli	1	150 to 299	199	94	199.0000	0.4724	no
+hp	default with mask	yeast	shuffled E. coli	1	300 to 499	168	112	168.0000	0.6667	no
+hp	default with mask	yeast	shuffled E. coli	1	500 and more	65	37	65.0000	0.5692	no
+hp	default with mask	yeast	shuffled E. coli	0.1	pooled	551	36	55.1000	0.6534	no
+hp	default with mask	yeast	shuffled E. coli	0.1	under 150	119	18	11.9000	1.5126	no
+hp	default with mask	yeast	shuffled E. coli	0.1	150 to 299	199	7	19.9000	0.3518	no
+hp	default with mask	yeast	shuffled E. coli	0.1	300 to 499	168	7	16.8000	0.4167	no
+hp	default with mask	yeast	shuffled E. coli	0.1	500 and more	65	4	6.5000	0.6154	no
+hp	default with mask	yeast	reversed E. coli	10	pooled	551	4226	5510.0000	0.7670	no
+hp	default with mask	yeast	reversed E. coli	10	under 150	119	593	1190.0000	0.4983	no
+hp	default with mask	yeast	reversed E. coli	10	150 to 299	199	1624	1990.0000	0.8161	no
+hp	default with mask	yeast	reversed E. coli	10	300 to 499	168	1338	1680.0000	0.7964	no
+hp	default with mask	yeast	reversed E. coli	10	500 and more	65	671	650.0000	1.0323	no
+hp	default with mask	yeast	reversed E. coli	1	pooled	551	338	551.0000	0.6134	no
+hp	default with mask	yeast	reversed E. coli	1	under 150	119	36	119.0000	0.3025	no
+hp	default with mask	yeast	reversed E. coli	1	150 to 299	199	128	199.0000	0.6432	no
+hp	default with mask	yeast	reversed E. coli	1	300 to 499	168	126	168.0000	0.7500	no
+hp	default with mask	yeast	reversed E. coli	1	500 and more	65	48	65.0000	0.7385	no
+hp	default with mask	yeast	reversed E. coli	0.1	pooled	551	26	55.1000	0.4719	no
+hp	default with mask	yeast	reversed E. coli	0.1	under 150	119	2	11.9000	0.1681	no
+hp	default with mask	yeast	reversed E. coli	0.1	150 to 299	199	14	19.9000	0.7035	no
+hp	default with mask	yeast	reversed E. coli	0.1	300 to 499	168	6	16.8000	0.3571	no
+hp	default with mask	yeast	reversed E. coli	0.1	500 and more	65	4	6.5000	0.6154	no
+hp	default with mask	yeast	real E. coli, membrane pairs	10	pooled	551	187	255.5233	0.7318	no
+hp	default with mask	yeast	real E. coli, membrane pairs	10	under 150	119	24	44.5657	0.5385	no
+hp	default with mask	yeast	real E. coli, membrane pairs	10	150 to 299	199	64	76.9145	0.8321	no
+hp	default with mask	yeast	real E. coli, membrane pairs	10	300 to 499	168	62	89.5978	0.6920	no
+hp	default with mask	yeast	real E. coli, membrane pairs	10	500 and more	65	37	44.4454	0.8325	no
+hp	default with mask	yeast	real E. coli, membrane pairs	1	pooled	551	16	25.5523	0.6262	no
+hp	default with mask	yeast	real E. coli, membrane pairs	1	under 150	119	3	4.4566	0.6732	no
+hp	default with mask	yeast	real E. coli, membrane pairs	1	150 to 299	199	3	7.6914	0.3900	no
+hp	default with mask	yeast	real E. coli, membrane pairs	1	300 to 499	168	7	8.9598	0.7813	no
+hp	default with mask	yeast	real E. coli, membrane pairs	1	500 and more	65	3	4.4445	0.6750	no
+hp	default with mask	yeast	real E. coli, membrane pairs	0.1	pooled	551	2	2.5552	0.7827	no
+hp	default with mask	yeast	real E. coli, membrane pairs	0.1	under 150	119	0	0.4457	0.0000	no
+hp	default with mask	yeast	real E. coli, membrane pairs	0.1	150 to 299	199	1	0.7691	1.3001	no
+hp	default with mask	yeast	real E. coli, membrane pairs	0.1	300 to 499	168	0	0.8960	0.0000	no
+hp	default with mask	yeast	real E. coli, membrane pairs	0.1	500 and more	65	1	0.4445	2.2500	no
+hp	default with mask	yeast	real E. coli, other pairs	10	pooled	551	3878	5219.0869	0.7430	no
+hp	default with mask	yeast	real E. coli, other pairs	10	under 150	119	500	1144.4487	0.4369	no
+hp	default with mask	yeast	real E. coli, other pairs	10	150 to 299	199	1605	1899.6275	0.8449	no
+hp	default with mask	yeast	real E. coli, other pairs	10	300 to 499	168	1227	1575.5744	0.7788	no
+hp	default with mask	yeast	real E. coli, other pairs	10	500 and more	65	546	599.4363	0.9109	no
+hp	default with mask	yeast	real E. coli, other pairs	1	pooled	551	306	521.9087	0.5863	no
+hp	default with mask	yeast	real E. coli, other pairs	1	under 150	119	42	114.4449	0.3670	no
+hp	default with mask	yeast	real E. coli, other pairs	1	150 to 299	199	115	189.9627	0.6054	no
+hp	default with mask	yeast	real E. coli, other pairs	1	300 to 499	168	94	157.5574	0.5966	no
+hp	default with mask	yeast	real E. coli, other pairs	1	500 and more	65	55	59.9436	0.9175	no
+hp	default with mask	yeast	real E. coli, other pairs	0.1	pooled	551	27	52.1909	0.5173	no
+hp	default with mask	yeast	real E. coli, other pairs	0.1	under 150	119	5	11.4445	0.4369	no
+hp	default with mask	yeast	real E. coli, other pairs	0.1	150 to 299	199	10	18.9963	0.5264	no
+hp	default with mask	yeast	real E. coli, other pairs	0.1	300 to 499	168	8	15.7557	0.5078	no
+hp	default with mask	yeast	real E. coli, other pairs	0.1	500 and more	65	4	5.9944	0.6673	no
