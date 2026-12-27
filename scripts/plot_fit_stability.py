@@ -18,9 +18,9 @@ import csv
 import pubfig as pf
 
 SETTINGS = {
-    "HP": "HP, k = 15",
-    "gbmr4": "gbmr4, k = 10",
     "protein20": "protein20, k = 5",
+    "gbmr4": "gbmr4, k = 10",
+    "HP": "HP, k = 15",
 }
 DATABASES = {
     "E. coli": "E. coli",

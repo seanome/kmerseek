@@ -440,11 +440,13 @@ def draw_slopes(ax, indexes, colours):
 
 
 def draw_apart(ax, groups, colours):
-    names, y = [], 0
+    names, y, last = [], 0, None
     for (setting, database), indexes in groups.items():
         shared = None if setting == "protein20" else shared_fits(indexes)
         if not shared:
             continue
+        if last not in (None, setting):
+            y += 0.6  # a gap between alphabets
         own = times_apart([params_of(i, i["fit"]) for i in indexes], 1e-3)
         same = times_apart([params_of(i, f) for i, f in zip(indexes, shared)], 1e-3)
         first = not names
@@ -470,6 +472,7 @@ def draw_apart(ax, groups, colours):
         names.append(
             (y, f"{setting}, {database.replace('random E. coli', 'random proteins')}")
         )
+        last = setting
         y += 1
     ax.set_yticks([n[0] for n in names], [n[1] for n in names])
     ax.set_ylim(y - 0.5, -0.5)

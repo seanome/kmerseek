@@ -1,37 +1,37 @@
 setting	database	seed	r_database	mean r_database of a half	chance of a warning	chance the full slope is outside both halves
-HP	E. coli	1	0.946	0.951	0.09	0.43
-HP	E. coli	2	0.921	0.945	0.12	0.73
-HP	E. coli	3	0.966	0.942	0.35	0.43
-HP	E. coli	4	0.896	0.936	0.13	0.87
-HP	yeast	1	0.912	0.923	0.31	0.39
-HP	yeast	2	0.954	0.934	0.14	0.55
-HP	yeast	3	0.927	0.926	0.10	0.50
-HP	yeast	4	0.948	0.947	0.09	0.34
-HP	random E. coli	1	0.934	0.934	0.16	0.06
-HP	random E. coli	2	0.952	0.928	0.13	0.71
-HP	random E. coli	3	0.905	0.904	0.11	0.33
-HP	random E. coli	4	0.976	0.960	0.12	0.50
-gbmr4	E. coli	1	0.721	0.746	0.23	0.69
-gbmr4	E. coli	2	0.670	0.706	0.34	0.81
-gbmr4	E. coli	3	0.796	0.779	0.20	0.56
-gbmr4	E. coli	4	0.695	0.726	0.47	0.44
-gbmr4	yeast	1	0.764	0.764	0.00	0.11
-gbmr4	yeast	2	0.749	0.753	0.11	0.53
-gbmr4	yeast	3	0.758	0.760	0.00	0.49
-gbmr4	yeast	4	0.760	0.763	0.00	0.50
-gbmr4	random E. coli	1	0.857	0.849	0.17	0.28
-gbmr4	random E. coli	2	0.774	0.784	0.14	0.39
-gbmr4	random E. coli	3	0.758	0.783	0.23	0.59
-gbmr4	random E. coli	4	0.744	0.824	0.23	1.00
-protein20	E. coli	1	0.550	0.385	0.63	0.99
-protein20	E. coli	2	0.471	0.459	0.84	0.42
-protein20	E. coli	3	0.835	0.410	0.52	1.00
-protein20	E. coli	4	0.404	0.352	0.76	0.60
-protein20	yeast	1	0.664	0.187	0.10	1.00
-protein20	yeast	2	0.738	0.588	0.78	0.31
+protein20	E. coli	1	0.550	0.387	0.63	0.98
+protein20	E. coli	2	0.471	0.455	0.85	0.41
+protein20	E. coli	3	0.835	0.410	0.53	1.00
+protein20	E. coli	4	0.404	0.354	0.76	0.58
+protein20	yeast	1	0.664	0.187	0.09	1.00
+protein20	yeast	2	0.738	0.586	0.79	0.28
 protein20	yeast	3	0.700	0.650	0.30	0.10
-protein20	yeast	4	0.735	0.733	0.18	0.01
-protein20	random E. coli	1	0.711	0.769	0.68	0.43
-protein20	random E. coli	2	0.681	0.880	0.66	0.93
-protein20	random E. coli	3	0.413	0.935	0.37	1.00
-protein20	random E. coli	4	0.716	0.763	0.56	0.32
+protein20	yeast	4	0.735	0.731	0.17	0.01
+protein20	random E. coli	1	0.711	0.769	0.68	0.42
+protein20	random E. coli	2	0.681	0.879	0.67	0.93
+protein20	random E. coli	3	0.413	0.935	0.39	1.00
+protein20	random E. coli	4	0.716	0.759	0.53	0.33
+gbmr4	E. coli	1	0.721	0.746	0.23	0.70
+gbmr4	E. coli	2	0.670	0.705	0.35	0.80
+gbmr4	E. coli	3	0.796	0.780	0.19	0.56
+gbmr4	E. coli	4	0.695	0.727	0.47	0.45
+gbmr4	yeast	1	0.764	0.764	0.00	0.10
+gbmr4	yeast	2	0.749	0.753	0.11	0.51
+gbmr4	yeast	3	0.758	0.760	0.00	0.51
+gbmr4	yeast	4	0.760	0.763	0.00	0.49
+gbmr4	random E. coli	1	0.857	0.849	0.15	0.28
+gbmr4	random E. coli	2	0.774	0.784	0.14	0.39
+gbmr4	random E. coli	3	0.758	0.782	0.21	0.59
+gbmr4	random E. coli	4	0.744	0.823	0.21	1.00
+HP	E. coli	1	0.946	0.951	0.10	0.42
+HP	E. coli	2	0.921	0.946	0.10	0.72
+HP	E. coli	3	0.966	0.941	0.36	0.42
+HP	E. coli	4	0.896	0.935	0.14	0.88
+HP	yeast	1	0.912	0.924	0.31	0.38
+HP	yeast	2	0.954	0.933	0.15	0.58
+HP	yeast	3	0.927	0.926	0.10	0.50
+HP	yeast	4	0.948	0.949	0.08	0.34
+HP	random E. coli	1	0.934	0.934	0.14	0.08
+HP	random E. coli	2	0.952	0.929	0.13	0.69
+HP	random E. coli	3	0.905	0.903	0.12	0.32
+HP	random E. coli	4	0.976	0.961	0.13	0.46

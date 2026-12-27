@@ -1,8 +1,10 @@
 # How much the E-value fit moves with the proteins drawn for it
 
 `kmerseek index` fits K and r_database on 200 proteins drawn from the database. These tables
-fit three settings (HP k = 15, gbmr4 k = 10, protein20 k = 5) on E. coli, yeast and a random
+fit three settings (protein20 k = 5, gbmr4 k = 10, HP k = 15) on E. coli, yeast and a random
 copy of E. coli, each with `--ka-seed` 1 to 4, and once more on two halves of each draw.
+A seed on this page is the random number that picks the proteins (`--ka-seed`), not the matching
+k-mer that `--ka-fit-from seed` in PR 199 means.
 
 | File | One row is |
 |---|---|
@@ -41,15 +43,15 @@ apart the E-values of the four seeds are, lower is better.
   time, and with fewer than 200 regions in each bin above x = 18 this slow rise mostly stays
   within the noise.
 - **Both halves bend the same way, so they agree.** In random splits of seeds 1, 2 and 4 a half's
-  slope is 0.706 to 0.746 on average, also below 0.789 to 0.799. The check sees how far the halves are from
+  slope is 0.705 to 0.746 on average, also below 0.789 to 0.799. The check sees how far the halves are from
   each other, not how far both are from the right slope.
 - **Few regions add noise.** A fit reads up to the last bin with 30 regions, so its top bins are
   always noisy. The random database has no relatives, and its four gbmr4 fits are still 1.45
   times apart at E = 1 (1.08 at x = 12 to 15.5).
 - **The check is also weak.** From counting noise alone, the four gbmr4 E. coli indexes would warn
-  20% to 47% of the time each, so all four stay silent about 1 time in 5.
+  19% to 47% of the time each, so all four stay silent about 1 time in 5.
 
-Counting noise also explains most of the full slopes that lie outside both halves: 12.8 of the 24
+Counting noise also explains most of the full slopes that lie outside both halves: 12.7 of the 24
 E. coli and yeast indexes are expected to, and 15 do.
 
 Reading every fit at x = 12 to 15.5 is a test, not a proposed fix. It brings the seeds closer in
@@ -69,24 +71,25 @@ takes the level part for relatives, and stops there.
 
 | Setting | Database | r_database now | from one k-mer up | times apart at E = 1, now | from one k-mer up |
 |---|---|---|---|---|---|
-| polarity4, k = 12 | E. coli | 0.339 to 0.457 | 0.688 to 0.774 | 8.66 | 1.51 |
-| polarity4, k = 12 | yeast | 0.172 to 0.224 | 0.797 to 0.875 | 7.34 | 1.36 |
+| protein20, k = 5 | yeast | 0.664 to 0.738 | 0.339 to 0.604 | 1.62 | 8.05 |
 | funcgroups8, k = 8 | E. coli | 0.438 to 0.934 | 0.881 to 0.937 | 313 | 1.51 |
 | funcgroups8, k = 8 | yeast | 0.874 to 0.916 | 0.775 to 0.874 | 1.29 | 1.84 |
 | gbmr4, k = 10 | E. coli | 0.670 to 0.796 | 0.670 to 0.721 | 1.75 | 1.26 |
-| protein20, k = 5 | yeast | 0.664 to 0.738 | 0.339 to 0.604 | 1.62 | 8.05 |
+| polarity4, k = 12 | E. coli | 0.339 to 0.457 | 0.688 to 0.774 | 8.66 | 1.51 |
+| polarity4, k = 12 | yeast | 0.172 to 0.224 | 0.797 to 0.875 | 7.34 | 1.36 |
 
 Rows where the start changes little are in `one_kmer.tsv`, which has 24.
 
 - **The warning catches these fits.** In the four-seed runs, 18 fits read at least one bin that
   starts below one k-mer, and all 18 warned.
 - **Other alphabets.** Of 720 different fits in the logs of the E-value test runs, 33 read two or
-  more such bins: polarity4 15 of 30, funcgroups8 12 of 39, gbmr7 2 of 3, aro_hyd_arg_chg_pol5 2
-  of 31, wwmj5 2 of 44, and none in the other 18 alphabets. The runs mix builds and settings, so
+  more such bins: funcgroups8 12 of 39, gbmr7 2 of 3, aro_hyd_arg_chg_pol5 2 of 31, wwmj5 2 of 44,
+  polarity4 15 of 30, and none in the other 18 alphabets. The runs mix builds and settings, so
   this shows where it happens, not how often.
 - **Dropping those bins but keeping the point where relatives start** leaves 25 of the 33 with
   fewer than the four bins a fit needs, so no fit.
-- **Starting both the fit and the comparison with shuffled proteins at one k-mer** gives every
+- **Starting both the fit and the comparison with shuffled proteins at one full matching k-mer**
+  (`--ka-fit-from seed` in PR 199) gives every
   index a fit. The four seeds come closer for polarity4, for funcgroups8 on E. coli and for gbmr4
   on E. coli. They move further apart for funcgroups8 and protein20 on yeast.
 - This is a refit from saved counts. kmerseek does not do it, and found over expected was not
@@ -98,19 +101,19 @@ E-value tests now use sizes set by which k-mers exist: the smallest k at which a
 possible k-mer is absent from the human proteome, Swiss-Prot or UniRef50. For HP
 (`hp_lehninger2`) that is 19, 23 and 29. gbmr4 uses its UniRef50 size, 10, and protein20 its
 UniRef50 size, 6.
-Everything above and the other tables use k = 15, 10 and 5.
+Everything above and the other tables use HP k = 15, gbmr4 k = 10 and protein20 k = 5.
 
 The two numbers are how many times apart the four seeds' E-values are at E = 1 and at E = 0.001;
 1 means they agree.
 
 | Setting | E. coli | yeast | random E. coli |
 |---|---|---|---|
+| protein20, k = 6 | half-fit failed, with a warning, in 4 of 4 | warned in 4 of 4 | no fit in 4 of 4 |
+| gbmr4, k = 10 | warned in 0 of 4; 1.75 and 5.83 | warned in 1 of 4; 1.11 and 1.28 | warned in 0 of 4; 1.45 and 3.92 |
 | HP, k = 15 (older size) | warned in 1 of 4; 1.22 and 2.04 | warned in 1 of 4; 1.20 and 1.63 | warned in 0 of 4; 1.26 and 2.12 |
 | HP, k = 19 | warned in 0 of 4; 1.47 and 3.20 | warned in 1 of 4; 1.40 and 2.36 | warned in 0 of 4; 1.04 and 1.29 |
 | HP, k = 23 | warned in 2 of 4; 1.16 and 1.81 | warned in 2 of 4; 1.48 and 4.23 | warned in 0 of 4; 1.33 and 2.96 |
 | HP, k = 29 | no fit in 4 of 4 | no fit in 4 of 4 | no fit in 4 of 4 |
-| gbmr4, k = 10 | warned in 0 of 4; 1.75 and 5.83 | warned in 1 of 4; 1.11 and 1.28 | warned in 0 of 4; 1.45 and 3.92 |
-| protein20, k = 6 | half-fit failed, with a warning, in 4 of 4 | warned in 4 of 4 | no fit in 4 of 4 |
 
 - **HP fits at k = 19 and 23, not at 29.** 200 E. coli proteins give 143,000 to 160,000 matched
   regions at k = 19, 11,800 to 13,500 at 23 and 358 to 417 at 29. The fit needs four score bins
@@ -130,7 +133,7 @@ the "before" build is commit 84cda78 (0.6.1).
 
 ```bash
 T=scripts/evalue_check/fit_stability_table.py
-python $T fits --setting HP=fits_hp_lehninger2 --setting gbmr4=fits_gbmr4 --setting protein20=fits_protein20 > fits.tsv
+python $T fits --setting protein20=fits_protein20 --setting gbmr4=fits_gbmr4 --setting HP=fits_hp_lehninger2 > fits.tsv
 W=scripts/evalue_check/fit_window.py
 python $W table docs/validation/evalue-fit-stability/bins.tsv > windows.tsv
 python $W halves docs/validation/evalue-fit-stability/bins.tsv > split_halves.tsv
