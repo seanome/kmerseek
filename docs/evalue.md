@@ -213,7 +213,7 @@ N_scores = 8 × 0.5 / λ_database
 
 λ_database is λ at the database's own chance match rate u. N_scores does not depend on k, or on
 how many bins one fit ends up with. On *E. coli* K-12 it is 8.7 under `hp_lehninger2` (u 0.507),
-5.2 under `gbmr4` (0.404) and 1.4 under `protein20` (0.061).
+5.1 under `gbmr4` (0.403) and 1.4 under `protein20` (0.061).
 
 ![Regions per bin and the two lines, hp_lehninger2 at k=19 and protein20 at k=6 on E. coli](images/ka_fit_bins_ecoli_hp_k19_protein20_k6.png)
 
@@ -239,8 +239,8 @@ a positive λ; where it does not exist, the fitted line is kept with a warning. 
 the search log name the one in use:
 
 ```
-K and r_database: closed form (1.4 raw scores in a full 4-nat fit window, fewer than 4): K 0.9282, r_database 1
-K and r_database: fitted (8.6 raw scores in a full 4-nat fit window)
+K and r_database: closed form (1.4 raw scores in a full 4-nat fit window, fewer than 4): K 0.9286, r_database 1
+K and r_database: fitted (8.7 raw scores in a full 4-nat fit window)
 ```
 
 With the closed form, the `--ka-survival-out` CSV still holds the calibration curve. Its `k`,
@@ -283,7 +283,8 @@ The choice follows two rules:
 
 1. An alphabet whose closed form fails a control keeps the line. The control searches random
    proteins against random proteins and counts the pairs at three raw scores. It passes when
-   the pairs found are 0.8 to 1.25 times those the closed form promises.
+   the pairs found are 0.8 to 1.25 times those the closed form promises. With 24 times more
+   random queries, the six alphabets on the closed form read 0.86 to 0.96.
 2. Otherwise a line with a reading above 1.25 is not used, and if neither has one, the one closer to
    1 is.
 

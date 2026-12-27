@@ -1,0 +1,7 @@
+alphabet	k	S0	ratio_S0	ratio_S0_plus_1	ratio_S0_plus_2	pass	chosen
+protein20	6	7	0.9503	0.9637	0.8617	yes	closed form
+mmseqs12	6	7	0.9099	0.9410	0.9497	yes	closed form
+wass14	6	7	0.9432	0.9449	0.9545	yes	closed form
+hsdm17	6	7	0.9240	0.9408	0.9517	yes	closed form
+uniprot18	6	7	0.9500	0.9500	0.9309	yes	closed form
+massspec18	6	7	0.9465	0.9525	0.9183	yes	closed form
