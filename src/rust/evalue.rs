@@ -762,6 +762,18 @@ impl FitFrom {
             FitFrom::OneKmer => one_kmer_bin(ksize, lambda),
         }
     }
+
+    /// What to add to the message of a refused fit: under `one-kmer` the bins that were too
+    /// few are those from one k-mer up, and `every-score` may still fit.
+    pub fn refusal_note(self) -> &'static str {
+        match self {
+            FitFrom::EveryScore => "",
+            FitFrom::OneKmer => {
+                " (--ka-fit-from one-kmer left out the scores below one matching k-mer; \
+                 every-score may still fit)"
+            }
+        }
+    }
 }
 
 /// Deterministic generator for picking calibration queries, so an index built twice from
@@ -977,7 +989,9 @@ pub fn calibrate_index(
                 eprintln!("  Survival curve written to {}", path.display());
             }
         }
-        None => eprintln!("  {}", refused_fit_message(&report)),
+        None => {
+            eprintln!("  {}{}", refused_fit_message(&report), settings.fit_from.refusal_note())
+        }
     }
     Ok(())
 }

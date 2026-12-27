@@ -1907,8 +1907,10 @@ impl ProteinSearcher {
                 let reason = format!(
                     "mismatch penalty {mismatch_penalty}, give-up margin {xdrop}: {} \
                      calibration queries gave {} regions, but fewer than {MIN_FIT_POINTS} score \
-                     bins held {MIN_BIN_COUNT} regions each",
-                    report.n_queries, report.n_regions,
+                     bins held {MIN_BIN_COUNT} regions each{}",
+                    report.n_queries,
+                    report.n_regions,
+                    settings.fit_from.refusal_note(),
                 );
                 Ok((None, KaSource::Unfitted(reason)))
             }
@@ -8393,6 +8395,16 @@ mod ka_calibration_tests {
             reason,
             "mismatch penalty 0.14, give-up margin 0.57: 25 calibration queries gave 64 \
              regions, but fewer than 4 score bins held 30 regions each"
+        );
+        let from_one_kmer =
+            KaCalibrationSettings { fit_from: FitFrom::OneKmer, ..nb342_protein20_settings() };
+        let (_, source) = searcher.resolve_ka(None, from_one_kmer)?;
+        let KaSource::Unfitted(with_note) = source else { panic!("{source}") };
+        assert_eq!(
+            with_note,
+            reason
+                + " (--ka-fit-from one-kmer left out the scores below one matching k-mer; \
+                   every-score may still fit)"
         );
         Ok(())
     }

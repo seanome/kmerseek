@@ -1665,6 +1665,19 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
         ),
     );
 
+    // Under one-kmer the refusal says which scores were left out.
+    let out = temp_dir.path().join("index_one_kmer.db");
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", out.to_str().unwrap()])
+        .args(["--ksize", "12", "--alphabet", "hp", "--ka-queries", "1"])
+        .args(["--ka-fit-from", "one-kmer"])
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(
+            "be given --ka-k. (--ka-fit-from one-kmer left out the scores below one matching \
+             k-mer; every-score may still fit)",
+        ));
+
     // Shuffled queries have no relatives, so no reference is searched and none is announced.
     index("3", "shuffled", &temp_dir.path().join("shuffled.csv"))?
         .success()
