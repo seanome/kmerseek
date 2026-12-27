@@ -1175,9 +1175,11 @@ fn main() -> IndexResult<()> {
                             eprintln!("  {note}");
                         }
                     }
-                    KaSource::Index(_) if ka_fit_from == FitFrom::OneKmer => eprintln!(
+                    KaSource::Index(fit) if ka_fit_from == FitFrom::OneKmer => eprintln!(
                         "  --ka-fit-from one-kmer was not used: the index already holds a fit. \
-                         `kmerseek calibrate --ka-fit-from one-kmer` replaces it."
+                         `kmerseek calibrate --ka-fit-from one-kmer --extend-mismatch-penalty {} \
+                         --extend-xdrop {}` replaces it.",
+                        fit.scoring.mismatch_penalty, fit.scoring.xdrop
                     ),
                     _ => {}
                 }

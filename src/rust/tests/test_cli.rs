@@ -2273,3 +2273,59 @@ fn test_cli_ka_fit_from_one_kmer() -> Result<(), Box<dyn std::error::Error>> {
     run("search", &[]).stderr(contains(ONE_KMER)).stderr(contains(NOT_USED).not());
     Ok(())
 }
+
+/// When a stored fit makes `--ka-fit-from one-kmer` do nothing, the command that `search` prints
+/// names that fit's own penalty and give-up margin. `kmerseek calibrate` defaults to 2 and 8, so
+/// without them it would add a second fit, and the next search would switch to 2 and 8.
+#[test]
+fn test_cli_ka_fit_from_note_names_the_stored_fits_scoring(
+) -> Result<(), Box<dyn std::error::Error>> {
+    const SCORING: &str = "Seed extension: mismatch penalty 3, give-up margin 9,";
+    let refit = [
+        "calibrate",
+        "--ka-fit-from",
+        "one-kmer",
+        "--extend-mismatch-penalty",
+        "3",
+        "--extend-xdrop",
+        "9",
+    ];
+    let temp_dir = tempdir()?;
+    let db = temp_dir.path().join("polarity4.db");
+    let db = db.to_str().unwrap();
+    kmerseek()
+        .args(["index", "--input", TEST_FASTA_GZ, "--output", db, "--ksize", "9"])
+        .args(["--alphabet", "polarity4", "--pr-same-from", "region", "--ka-queries", "25"])
+        .args(["--extend-mismatch-penalty", "3", "--extend-xdrop", "9"])
+        .assert()
+        .success();
+    let search = || {
+        kmerseek()
+            .args(["search", "--query", TEST_FASTA_GZ, "--target", db])
+            .args(["--ksize", "9", "--alphabet", "polarity4", "--ka-fit-from", "one-kmer"])
+            .args(["--output", temp_dir.path().join("hits.csv").to_str().unwrap()])
+            .assert()
+            .success()
+            .stderr(predicate::str::contains(SCORING))
+    };
+    search()
+        .stderr(predicate::str::contains("(stored in the index: "))
+        .stderr(predicate::str::contains("r_database 0.703 per nat"))
+        .stderr(predicate::str::contains(format!("`kmerseek {}`", refit.join(" "))));
+    // That command replaces the fit: the next search has the same scoring and the new fit.
+    let calibrated = kmerseek()
+        .args(refit)
+        .args(["--target", db, "--ka-queries", "25"])
+        .assert()
+        .success()
+        .get_output()
+        .stderr
+        .clone();
+    let calibrated = String::from_utf8(calibrated)?;
+    let new_fit = calibrated.lines().find_map(|l| l.trim().strip_prefix("fitted now: "));
+    let new_fit = new_fit.expect("calibrate prints the fit it made");
+    assert!(new_fit.contains("r_database 0.770 per nat"), "{new_fit}");
+    search().stderr(predicate::str::contains(format!("stored in the index: {new_fit}")));
+    assert_eq!(crate::ProteomeIndex::open_for_calibration(db)?.ka_calibrations()?.len(), 1);
+    Ok(())
+}
