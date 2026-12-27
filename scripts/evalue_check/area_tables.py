@@ -20,7 +20,11 @@ from fractions import Fraction
 from pathlib import Path
 
 AREAS = ("residues", "score-length")
-LIMIT = Fraction("1.25")  # found over expected above this fails: E-values are too low
+# Found over expected above this fails: E-values are too low. A quarter over what was promised
+# was set as the limit before these runs. On the committed tables any limit from 1.177 to 1.457
+# gives every alphabet the same choice.
+LIMIT = Fraction("1.25")
+ROWS = 15  # rows of a found_over_expected.py table for one class: 3 cutoffs x 5 groups
 # Name of an option in the tables, the argument its runs are in, and their --ka-area.
 OPTIONS = (
     ("residues", "residues", "residues"),
@@ -54,6 +58,8 @@ def counts(path, kind):
     """(cutoff, group) to the row of a found_over_expected.py table."""
     with open(path, newline="") as f:
         rows = [r for r in csv.DictReader(f, delimiter="\t") if r["class"] == kind]
+    if len(rows) != ROWS:
+        raise ValueError(f"{path}: {len(rows)} rows for {kind}, not {ROWS}; did its job finish?")
     return {(r["cutoff"], r["group"]): r for r in rows}
 
 
@@ -88,8 +94,8 @@ def choose(old, new):
     Returns the choice, how many groups are closer and further, and how many are lifted.
     """
     old, new = ([Fraction(x) for x in ratios] for ratios in (old, new))
-    moves = [closer(a, b) for a, b in zip(old, new)]
-    lifted = sum(a <= LIMIT < b for a, b in zip(old, new))
+    moves = [closer(a, b) for a, b in zip(old, new, strict=True)]
+    lifted = sum(a <= LIMIT < b for a, b in zip(old, new, strict=True))
     fails = [any(x > LIMIT for x in ratios) for ratios in (old, new)]
     if fails[0] != fails[1]:
         take_new = fails[0]

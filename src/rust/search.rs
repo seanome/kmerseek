@@ -16,10 +16,10 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_area, fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp,
-    run_evalue_step, score_bin, search_area, AreaFit, DecoyNull, EllTable, EvalueSource, KaArea,
-    KaCalibration, RegionBins, ScoreFit, ScoreLengthCalibration, SplitMix64, BIN_WIDTH,
-    MIN_BIN_COUNT, MIN_FIT_POINTS,
+    calibration_defaults, database_places, fit_area, fit_bins, fit_bins_with_reference, make_decoy,
+    query_places, run_evalue, run_evalue_midp, run_evalue_step, score_bin, search_area, AreaFit,
+    DecoyNull, EllTable, EvalueSource, KaArea, KaCalibration, RegionBins, ScoreFit,
+    ScoreLengthCalibration, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -1790,8 +1790,11 @@ impl ProteinSearcher {
         let length_counts = self.length_counts.as_ref()?;
         let ell = EllTable::new(regions, fit.score_lo, fit.score_hi)?;
         let query_lengths: Vec<f64> = queries.iter().map(|(_, q)| class_length(q)).collect();
+        // The sum of `search_area` over the queries; the database's factor is the same in each.
         let places_in = |bin: i64| -> f64 {
-            query_lengths.iter().map(|&m| search_area(m, length_counts, ell.ell(bin))).sum()
+            let ell = ell.ell(bin);
+            let queries: f64 = query_lengths.iter().map(|&m| query_places(m, ell)).sum();
+            queries * database_places(length_counts, ell)
         };
         let points: Vec<(i64, f64, f64)> =
             fit.window.iter().map(|&(bin, n)| (bin, n as f64, places_in(bin))).collect();
@@ -1954,15 +1957,16 @@ impl ProteinSearcher {
         let stored = self.index.ka_calibration(settings.scoring)?;
         let stored_rule_differs = stored.is_some() && !self.stored_fits_apply();
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
-            self.ell_table = self.index.ka_ell_table(&stored)?;
-            if self.ell_table.is_some() && self.length_counts.is_none() {
+            let ell_table = self.index.ka_ell_table(&stored)?;
+            if ell_table.is_some() && self.length_counts.is_none() {
                 return Err(IndexError::CorruptIndex(format!(
                     "the index at {} holds a score-length fit but no usable sequence lengths; \
-                     run `kmerseek calibrate --target {0} --ka-area score-length`, which counts \
-                     them again, or rebuild it with `kmerseek index`",
-                    self.index.path().display()
+                     run `{}`, which counts them again, or rebuild it with `kmerseek index`",
+                    self.index.path().display(),
+                    self.score_length_command(stored.scoring)
                 )));
             }
+            self.ell_table = ell_table;
             return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored))));
         }
         let ExtensionScoring { mismatch_penalty, xdrop } = settings.scoring;
@@ -2010,10 +2014,12 @@ impl ProteinSearcher {
     }
 
     /// How the K that `resolve_ka` returned with `source` counts the places where a region
-    /// could start, for the search log. None when there is no K.
-    pub fn search_area_line(&self, source: &KaSource) -> Option<String> {
+    /// could start, for the search log. None when there is no K. On an index made by kmerseek
+    /// 0.6.1 or earlier it gives the command for the count new indexes in its alphabet use,
+    /// when that is another one.
+    pub fn search_area_line(&self, source: &KaSource) -> IndexResult<Option<String>> {
         let line = match source {
-            KaSource::Unfitted(_) => return None,
+            KaSource::Unfitted(_) => return Ok(None),
             KaSource::Given | KaSource::GivenFit => {
                 "Search area: residues (--ka-k comes with no count of places, so m x n is used)"
             }
@@ -2026,15 +2032,35 @@ impl ProteinSearcher {
                  now could not)"
             }
             KaSource::Fitted(_) => "Search area: residues (the fit made now counts m x n places)",
-            KaSource::Index(fit) if self.index.stores_ka_area(fit).unwrap_or(false) => {
+            KaSource::Index(fit) if self.index.stores_ka_area(fit)? => {
                 "Search area: residues (the index's fit counts m x n places)"
             }
-            KaSource::Index(_) => {
-                "Search area: residues (index stores no score-length fit); run kmerseek \
-                 calibrate --ka-area score-length for the new count"
+            KaSource::Index(fit) => {
+                let line = "Search area: residues (the index does not say how its fit counts \
+                            places, so it was made by kmerseek 0.6.1 or earlier: m x n)";
+                return Ok(Some(match calibration_defaults(self.index.moltype()).area {
+                    KaArea::Residues => line.to_string(),
+                    KaArea::ScoreLength => format!(
+                        "{line}. To count only the places where a chance region fits, run `{}`",
+                        self.score_length_command(fit.scoring)
+                    ),
+                }));
             }
         };
-        Some(line.to_string())
+        Ok(Some(line.to_string()))
+    }
+
+    /// The command that makes this index's fit for `scoring` again with `KaArea::ScoreLength`.
+    /// It names the penalty and the give-up margin: left out, `kmerseek calibrate` would fit
+    /// the default pair, which searches without `--extend-*` flags then prefer.
+    fn score_length_command(&self, scoring: ExtensionScoring) -> String {
+        format!(
+            "kmerseek calibrate --target {} --extend-mismatch-penalty {} --extend-xdrop {} \
+             --ka-area score-length",
+            self.index.path().display(),
+            scoring.mismatch_penalty,
+            scoring.xdrop
+        )
     }
 
     /// Make sure the index stores its sequence lengths, which a `KaArea::ScoreLength` fit
@@ -2817,7 +2843,8 @@ impl ProteinSearcher {
     fn places(&self, query: &PreparedQuery<'_>, ell: &EllTable, x: f64) -> f64 {
         let bin = score_bin(x);
         let count = || {
-            let length_counts = self.length_counts.as_deref().unwrap_or_default();
+            // INVARIANT: `resolve_ka` sets `ell_table` only when the lengths are known.
+            let length_counts = self.length_counts.as_deref().expect("lengths with ell_table");
             search_area(class_length(query.sketch), length_counts, ell.ell(bin))
         };
         match usize::try_from(bin).ok().and_then(|bin| query.places.get(bin)) {
@@ -3871,9 +3898,11 @@ pub struct ChainContext<'a> {
 /// divides it by the summed `n_shared`. Its E-value is the sum P-value times the number
 /// of targets: each member's normalised score is lambda S_i - ln(K m n_t) with n_t the
 /// target length, so for a single region this reduces to the per-region E within the
-/// approximation n = N n_t. So a chained row's `evalue` uses N n_t for the database size
-/// and an unchained row's uses the database's residues n; the two are close but not the
-/// same formula.
+/// approximation n = N n_t, when K and r_database come from a `KaArea::Residues` fit. So a
+/// chained row's `evalue` uses N n_t for the database size and an unchained row's uses the
+/// database's residues n; the two are close but not the same formula. An unchained row of a
+/// `KaArea::ScoreLength` fit counts fewer places, and a chain, which keeps m n_t with that
+/// fit's larger K, gets a higher E-value, more so with each member (`docs/evalue.md`).
 ///
 /// Members must each have a positive normalised score: the sum statistic assumes it, and
 /// a member at or below 0 lowers the sum, which would give the chain a worse E-value than
@@ -3893,7 +3922,8 @@ pub struct ChainContext<'a> {
 /// that keeps a pair by that value keeps it with chaining too. The comparison is between the
 /// E-values the rows are written with, which use different search sizes (N n_t for the chain, n
 /// for a single region, above): for a target longer than the mean a chain has to beat its
-/// member by that ratio to be made, and for a shorter one it can be made a little weaker.
+/// member by that ratio to be made, and for a shorter one it can be made a little weaker. With
+/// a `KaArea::ScoreLength` fit it has to beat it by more, so fewer chains are made.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -5758,7 +5788,7 @@ mod tests {
         // An index that stores no rule, as kmerseek 0.5.1 wrote it.
         index.drop_pr_same_rule()?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), None)?;
         let mut searcher = ProteinSearcher::new(index)?;
         let settings = KaCalibrationSettings {
             scoring,
@@ -8353,7 +8383,7 @@ mod ka_calibration_tests {
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Fitted(Box::new(fit.clone())));
 
-        searcher.index().put_ka_calibration(&fit, &[])?;
+        searcher.index().put_ka_calibration(&fit, None)?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
         assert_eq!(params, Some(fit.ka_params()));
         assert_eq!(source, KaSource::Index(Box::new(fit.clone())));
@@ -8432,7 +8462,7 @@ mod ka_calibration_tests {
             KaCalibrationSettings { area: KaArea::ScoreLength, ..shuffled_settings(2.0, 25) };
         let (ka, source) = searcher.resolve_ka(None, settings)?;
         assert_eq!(
-            searcher.search_area_line(&source).as_deref(),
+            searcher.search_area_line(&source)?.as_deref(),
             Some(
                 "Search area: score-length (the places where a chance region of the same score \
                  fits)"
@@ -8444,7 +8474,10 @@ mod ka_calibration_tests {
     /// `score-length` reads the same bins as `residues`: the region counts, the window and the
     /// curve do not change, only K, r_database and the residual do. Longer chance regions fit
     /// in fewer places, so part of the fall in the counts comes from the places, and
-    /// r_database, the part left to the score, goes down from 0.847.
+    /// r_database, the part left to the score, goes down from 0.847. Both numbers are worked out
+    /// again below from the counts and places of the eight bins: the textbook least-squares
+    /// slope and height of ln(count / places), then r_database = -slope / 0.5 and
+    /// K = e^height / (1 - e^slope).
     #[test]
     fn score_length_fit_reads_the_same_bins() -> Result<()> {
         let (_dir, mut searcher) = searcher_on_first25()?;
@@ -8457,6 +8490,17 @@ mod ka_calibration_tests {
         assert_eq!((new.score_lo, new.score_hi, &new.survival), (15, 22, &old.survival));
         assert_relative_eq!(new.r_database, 0.819_129_446_544_823_6, epsilon = 1e-12);
         assert_relative_eq!(new.k, 0.012_920_660_019_701_6, epsilon = 1e-12);
+        let at_least = |bin: i64| new.survival.iter().find(|s| s.0 == bin).map_or(0, |s| s.1);
+        let places = by_length.score_length.unwrap().places;
+        let places_in = |bin: i64| places.iter().find(|p| p.0 == bin).unwrap().1;
+        let y: Vec<f64> = (15..=22)
+            .map(|b| ((at_least(b) - at_least(b + 1)) as f64 / places_in(b)).ln())
+            .collect();
+        // The bins are 15 to 22: their mean is 18.5 and their squared distances from it sum to 42.
+        let slope = (0..8).map(|i| (i as f64 - 3.5) * y[i]).sum::<f64>() / 42.0;
+        let height = y.iter().sum::<f64>() / 8.0 - slope * 18.5;
+        assert_relative_eq!(new.r_database, -slope / 0.5, epsilon = 1e-9);
+        assert_relative_eq!(new.k, height.exp() / (1.0 - slope.exp()), epsilon = 1e-9);
         let expected = KaCalibration {
             k: new.k,
             r_database: new.r_database,
@@ -8471,9 +8515,13 @@ mod ka_calibration_tests {
     /// over 20 positions, and 138 and 62 over 200, both score 14 and get one E-value.
     ///
     /// The same score in the first 51 of BCL-2's 239 residues, a query as short as the random
-    /// one whose chance region got E = 4.5e-9 on E. coli: 14 is scored by chance regions
-    /// shorter than that, and 40 by longer ones. At 40 the query counts one place and the
-    /// database keeps all the places it has at that length.
+    /// one in `evalue::tests::query_shorter_than_the_mean_region_keeps_the_database`. Chance
+    /// regions that score 14 are shorter than that, those that score 40 longer. At 40 the query
+    /// counts one place and the database keeps all the places it has at that length.
+    ///
+    /// `docs/images/ka_area_bcl2_places.png` draws the lengths and places of this index, with
+    /// one floor under the query's places and one under the database's, from
+    /// `docs/ka_area/bcl2_places.csv`, which this test checks row by row.
     #[test]
     fn same_x_same_evalue() -> Result<()> {
         let (_dir, searcher, ka) = searcher_with_score_length_fit()?;
@@ -8513,6 +8561,18 @@ mod ka_calibration_tests {
         let short = evalues(&short);
         assert_relative_eq!(short[0], by_hand(52.0 - ell(14.0), 14.0), max_relative = 1e-9);
         assert_relative_eq!(short[2], by_hand(1.0, 40.0), max_relative = 1e-9);
+
+        let drawn = include_str!("../../docs/ka_area/bcl2_places.csv");
+        assert_eq!(drawn.lines().skip(1).count(), 45);
+        for row in drawn.lines().skip(1) {
+            let fields: Vec<&str> = row.split(',').collect();
+            let number = |i: usize| fields[i].parse::<f64>().unwrap();
+            let ell = searcher.ell_table.as_ref().unwrap().ell(score_bin(number(0)));
+            assert_relative_eq!(number(1), ell, max_relative = 1e-9);
+            assert_relative_eq!(number(3), query_places(239.0, ell), max_relative = 1e-9);
+            assert_relative_eq!(number(4), query_places(51.0, ell), max_relative = 1e-9);
+            assert_relative_eq!(number(5), database_places(lengths, ell), max_relative = 1e-9);
+        }
         Ok(())
     }
 

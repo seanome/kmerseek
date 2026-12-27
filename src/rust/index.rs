@@ -111,11 +111,23 @@ pub struct KaAreaEntry {
     /// version made and does not know of this entry, so an entry whose two numbers are not
     /// the stored fit's belongs to a fit that is gone, and is not used.
     pub k: f64,
+    /// The fit's own r_database; see `k`.
     pub r_database: f64,
-    /// The count the fit's K was made with.
+    /// The count the fit's K was made with. Written for a reader of the raw entry; the code
+    /// goes by `ell`, which is there exactly when this is `KaArea::ScoreLength`.
     pub area: KaArea,
     /// Mean length of chance regions by score; None for `KaArea::Residues`.
     pub ell: Option<EllTable>,
+}
+
+impl KaAreaEntry {
+    /// The entry of `fit`: `KaArea::ScoreLength` with a table of mean lengths, else
+    /// `KaArea::Residues`.
+    fn new(fit: &KaCalibration, ell: Option<EllTable>) -> Self {
+        let &KaCalibration { scoring, k, r_database, .. } = fit;
+        let area = if ell.is_some() { KaArea::ScoreLength } else { KaArea::Residues };
+        Self { scoring, k, r_database, area, ell }
+    }
 }
 
 /// Key of the database's sequence lengths: a bincode `Vec<(u32, u64)>`, each length and how
@@ -1753,37 +1765,34 @@ impl ProteomeIndex {
         Ok(self.ka_calibrations()?.into_iter().find(|c| c.scoring == scoring))
     }
 
-    /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
-    /// same penalty and give-up margin, and `extra` (key, value) pairs that describe it, such
-    /// as `ka_area_pair`. All are written in one batch, so a fit is never stored without them.
-    /// A fit given without a `ka_area_pair` counts `KaArea::Residues`, and any entry of the
-    /// fit it replaces is removed. Refused when the index's rule is one this version does not
-    /// know.
+    /// Store a fit, made with the index's Pr(same) rule. It takes the place of an earlier fit
+    /// for the same penalty and give-up margin, so the index's first fit stays the first when
+    /// it is made again. `ell` is the table the fit's K was made with, for a fit that counts
+    /// `KaArea::ScoreLength` places; None for one that counts `KaArea::Residues`. The fit and
+    /// its count are written in one batch, so neither is stored without the other. Refused
+    /// when the index's rule is one this version does not know.
     pub fn put_ka_calibration(
         &self,
         calibration: &KaCalibration,
-        extra: &[(&[u8], Vec<u8>)],
+        ell: Option<&EllTable>,
     ) -> IndexResult<()> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut all = self.ka_calibrations()?;
-        all.retain(|c| c.scoring != calibration.scoring);
-        all.push(calibration.clone());
+        match all.iter_mut().find(|c| c.scoring == calibration.scoring) {
+            Some(earlier) => *earlier = calibration.clone(),
+            None => all.push(calibration.clone()),
+        }
+        let mut areas = self.ka_areas()?;
+        areas.retain(|entry| entry.scoring != calibration.scoring);
+        areas.push(KaAreaEntry::new(calibration, ell.cloned()));
         let mut batch = WriteBatch::default();
         batch.put(ka_calibration_key(rule), bincode::serialize(&all)?);
-        let mut areas = self.ka_areas()?;
-        if areas.iter().any(|entry| entry.scoring == calibration.scoring) {
-            areas.retain(|entry| entry.scoring != calibration.scoring);
-            batch.put(ka_area_key(rule), bincode::serialize(&areas)?);
-        }
-        // After the removal above: the last write to a key in a batch is the one kept.
-        for (key, value) in extra {
-            batch.put(key, value);
-        }
+        batch.put(ka_area_key(rule), bincode::serialize(&areas)?);
         self.db.write(batch)?;
         Ok(())
     }
 
-    /// How each stored fit counts places, in the order they were stored; see `ka_area_key`.
+    /// How each stored fit counts places, in no particular order; see `ka_area_key`.
     /// Empty for an index made by kmerseek 0.6.1 or earlier.
     fn ka_areas(&self) -> IndexResult<Vec<KaAreaEntry>> {
         let Some(rule) = self.pr_same_rule()? else { return Ok(Vec::new()) };
@@ -1814,23 +1823,6 @@ impl ProteomeIndex {
         Ok(self.ka_area_entry(fit)?.and_then(|entry| entry.ell))
     }
 
-    /// The (key, value) pair that says `fit` counts `KaArea::ScoreLength` places with `ell`,
-    /// or `KaArea::Residues` without one, for `put_ka_calibration`. The entries of the
-    /// index's other fits are kept.
-    pub fn ka_area_pair(
-        &self,
-        fit: &KaCalibration,
-        ell: Option<EllTable>,
-    ) -> IndexResult<(&'static [u8], Vec<u8>)> {
-        let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
-        let mut areas = self.ka_areas()?;
-        areas.retain(|entry| entry.scoring != fit.scoring);
-        let area = if ell.is_some() { KaArea::ScoreLength } else { KaArea::Residues };
-        let &KaCalibration { scoring, k, r_database, .. } = fit;
-        areas.push(KaAreaEntry { scoring, k, r_database, area, ell });
-        Ok((ka_area_key(rule), bincode::serialize(&areas)?))
-    }
-
     /// The count a new fit for `scoring` uses when no `--ka-area` is given: that of the
     /// stored fit it replaces, else that of the first stored fit, else `KaArea::Residues`.
     pub fn stored_ka_area(&self, scoring: ExtensionScoring) -> IndexResult<KaArea> {
@@ -1838,7 +1830,7 @@ impl ProteomeIndex {
         let Some(fit) = fits.iter().find(|fit| fit.scoring == scoring).or(fits.first()) else {
             return Ok(KaArea::Residues);
         };
-        Ok(self.ka_area_entry(fit)?.map_or(KaArea::Residues, |entry| entry.area))
+        Ok(self.ka_ell_table(fit)?.map_or(KaArea::Residues, |_| KaArea::ScoreLength))
     }
 
     /// The saved sequence lengths (`SEQUENCE_LENGTH_COUNTS_KEY`), or None for an index saved
@@ -1860,10 +1852,25 @@ impl ProteomeIndex {
             .then(|| counts.iter().map(|(&length, &n)| (length, n)).collect())
     }
 
+    /// An error when the index is open read-only, so `what` cannot be stored in it.
+    fn refuse_read_only(&self, what: &str) -> IndexResult<()> {
+        if !self.read_only {
+            return Ok(());
+        }
+        Err(anyhow::anyhow!(
+            "the index at {} is open read-only, so {what} cannot be stored in it; open it with \
+             `ProteomeIndex::open_for_calibration`",
+            self.db.path().display()
+        )
+        .into())
+    }
+
     /// Count the database's sequence lengths by reading every stored sequence once, and store
-    /// them, for an index saved without usable ones. Refused when they do not add up to
-    /// `total_residues`: then nothing is stored.
+    /// them, for an index saved without usable ones. Refused on an index opened read-only,
+    /// before anything is read, and when they do not add up to `total_residues`: then nothing
+    /// is stored.
     pub fn count_and_store_length_counts(&self) -> IndexResult<()> {
+        self.refuse_read_only("sequence lengths")?;
         eprintln!("  Counting the lengths of {} stored sequences...", self.signature_count());
         let mut counts: BTreeMap<u32, u64> = BTreeMap::new();
         for item in self.db.iterator(IteratorMode::From(b"sig_", Direction::Forward)) {
@@ -1947,14 +1954,7 @@ impl ProteomeIndex {
     /// Refused on an index opened read-only, before anything is read, and when the count
     /// does not come to `total_residues`: then nothing is stored.
     pub fn count_and_store_class_counts(&self) -> IndexResult<()> {
-        if self.read_only {
-            return Err(anyhow::anyhow!(
-                "the index at {} is open read-only, so class counts cannot be stored in it; \
-                 open it with `ProteomeIndex::open_for_calibration`",
-                self.db.path().display()
-            )
-            .into());
-        }
+        self.refuse_read_only("class counts")?;
         let n_sequences = self.signature_count();
         eprintln!("  Counting the database's classes over {n_sequences} stored sequences...");
         let counts = self.count_class_residues()?;
@@ -3189,6 +3189,8 @@ mod tests {
         assert_eq!(read_only.class_composition(), StoredComposition::Missing);
         let refused = read_only.count_and_store_class_counts().unwrap_err().to_string();
         assert!(refused.contains("is open read-only"), "{refused}");
+        let refused = read_only.count_and_store_length_counts().unwrap_err().to_string();
+        assert!(refused.contains("sequence lengths cannot be stored"), "{refused}");
         drop(read_only);
         let writable = ProteomeIndex::open_for_calibration(&db_path)?;
         assert_eq!(writable.read_class_counts()?, None);
@@ -3253,12 +3255,12 @@ mod tests {
         let index = ProteomeIndex::new(dir.path().join("u.db"), 10, 1, "protein20", false)?;
         index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), None)?;
         // Every position up to 4 is a rule this version knows; 5 is one it does not.
         index.db.put(super::PR_SAME_RULE_KEY, 5u32.to_le_bytes())?;
         assert_eq!(index.pr_same_rule()?, None);
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[]);
+        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), None);
         assert!(refused.unwrap_err().to_string().contains("does not know"));
         let searcher = ProteinSearcher::new(index)?;
         assert_eq!(searcher.index_pr_same_rule(), None);
@@ -3303,7 +3305,7 @@ mod tests {
             let index = ProteomeIndex::open_for_calibration(&db_path)?;
             assert_eq!(index.total_residues(), 9288, "the 25 test proteins' residues");
             assert_eq!(index.ka_calibration(scoring)?, None);
-            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
+            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), None)?;
         }
         let index = ProteomeIndex::open_for_search(&db_path)?;
         assert_eq!(index.ka_calibration(scoring)?.map(|c| c.k), Some(0.04));
@@ -5485,15 +5487,18 @@ mod tests {
         let scoring =
             |mismatch_penalty: f64, xdrop: f64| ExtensionScoring { mismatch_penalty, xdrop };
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01), &[])?;
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01), None)?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02), None)?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
 
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03), None)?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
         assert_eq!(index.ka_calibration(scoring(2.0, 8.0))?.map(|c| c.k), Some(0.03));
         assert_eq!(index.ka_calibration(scoring(3.0, 8.0))?.map(|c| c.k), Some(0.02));
         assert_eq!(index.ka_calibration(scoring(2.0, 6.0))?, None);
+        // A fit made again keeps its place, so the index's first fit stays the first.
+        let order: Vec<_> = index.ka_calibrations()?.iter().map(|c| c.scoring).collect();
+        assert_eq!(order, [scoring(2.0, 8.0), scoring(3.0, 8.0)]);
         Ok(())
     }
 
@@ -5549,15 +5554,15 @@ mod tests {
         assert_eq!(index.stored_ka_area(scoring(2.0))?, KaArea::Residues, "no fit yet");
         let fit = |penalty: f64, k: f64| KaCalibration::placeholder(scoring(penalty), k);
         for penalty in [2.0, 3.0] {
-            let pair = index.ka_area_pair(&fit(penalty, 0.01), ell.clone())?;
-            index.put_ka_calibration(&fit(penalty, 0.01), &[pair])?;
+            index.put_ka_calibration(&fit(penalty, 0.01), ell.as_ref())?;
         }
         assert_eq!(index.ka_ell_table(&fit(2.0, 0.01))?, ell);
         assert_eq!(index.stored_ka_area(scoring(1.0))?, KaArea::ScoreLength, "the first fit's");
 
-        index.put_ka_calibration(&fit(2.0, 0.02), &[])?;
+        index.put_ka_calibration(&fit(2.0, 0.02), None)?;
         assert_eq!(index.ka_ell_table(&fit(2.0, 0.02))?, None);
         assert_eq!(index.stored_ka_area(scoring(2.0))?, KaArea::Residues);
+        assert_eq!(index.stored_ka_area(scoring(1.0))?, KaArea::Residues, "the first fit's");
         assert_eq!(index.ka_ell_table(&fit(3.0, 0.01))?, ell);
         Ok(())
     }
@@ -5574,8 +5579,7 @@ mod tests {
         let mut bins = RegionBins::default();
         (0..100).for_each(|_| bins.add(20.5, 40));
         let [ours, theirs] = [0.01, 0.02].map(|k| KaCalibration::placeholder(scoring, k));
-        let pair = index.ka_area_pair(&ours, EllTable::new(&bins, 20, 20))?;
-        index.put_ka_calibration(&ours, &[pair])?;
+        index.put_ka_calibration(&ours, EllTable::new(&bins, 20, 20).as_ref())?;
         assert_eq!(index.stored_ka_area(scoring)?, KaArea::ScoreLength);
 
         let key = super::ka_calibration_key(index.pr_same_rule()?.unwrap());
@@ -5630,16 +5634,16 @@ mod tests {
         let dir = tempdir()?;
         let region = ProteomeIndex::new(dir.path().join("r.db"), 10, 1, "protein20", false)?;
         region.put_pr_same_rule(PrSameScope::Region)?;
-        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
+        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), None)?;
         assert_eq!(raw_keys(&region)?, ["ka_calibration"]);
 
         let database = ProteomeIndex::new(dir.path().join("d.db"), 10, 1, "protein20", false)?;
         database.put_pr_same_rule(PrSameScope::RegionDatabase)?;
-        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[])?;
+        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), None)?;
         assert_eq!(raw_keys(&database)?, ["ka_calibration_region-database"]);
 
         let default = ProteomeIndex::new(dir.path().join("p.db"), 10, 1, "protein20", false)?;
-        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03), &[])?;
+        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03), None)?;
         assert_eq!(raw_keys(&default)?, ["ka_calibration_region-length-scaled"]);
         assert_eq!(database.ka_calibration(scoring)?.map(|c| c.k), Some(0.02));
         Ok(())

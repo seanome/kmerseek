@@ -10,7 +10,8 @@
 #   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<new folder> \
 #   ALPHABET=hp_lehninger2 KSIZE=15 [INDEX_ARGS="--flag x"] [SEARCH_ARGS="--flag y"] \
 #       sbatch run_checks.sbatch
-# E. coli is the database to choose on. Set DATABASES="yeast yeast.random_db" for the one check
+# SHARED/scripts must hold a copy of this folder, SHARED/python and SHARED/queries come from
+# setup.sbatch. E. coli is the database to choose on. Set DATABASES="yeast yeast.random_db" for the one check
 # on yeast after the choice is made; the default is both species.
 # Writes into OUT: DB.fit.csv, DB.index.log, QUERIES.on.DB.log, .hits.csv.gz and .tsv
 # (found over expected), and QUERIES.on.DB.classes.tsv for real queries.
@@ -23,11 +24,14 @@ read -ra index_args <<< "${INDEX_ARGS:-}"
 read -ra search_args <<< "${SEARCH_ARGS:-}"
 setting=(--alphabet "$ALPHABET" --ksize "$KSIZE")
 module load python/3.12.1 gcc/14.2.0
-export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export RAYON_NUM_THREADS=$SLURM_CPUS_PER_TASK PYTHONPATH=$SHARED/python
 Q=$SHARED/queries
 WORK=$L_SCRATCH_JOB
 score() { python3 "$SHARED/scripts/found_over_expected.py" "$@"; }
 
+if [[ ! -f $SHARED/scripts/found_over_expected.py || ! -d $SHARED/python ]]; then
+    echo "$SHARED needs scripts/ (a copy of this folder) and python/ (setup.sbatch)" >&2; exit 1
+fi
 if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi
 mkdir -p "$OUT"
 printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX_ARGS:-}" \

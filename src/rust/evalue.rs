@@ -38,7 +38,7 @@
 //! m n counts every pair of positions as a place where a region could start. A region of l
 //! residues cannot start in the last l - 1 positions of a sequence, so for a short query m n
 //! is too many places and E too high. `KaArea::ScoreLength` counts only the places where a
-//! chance region of that score fits (`search_area`), with l the mean length of the chance
+//! chance region of that score fits (`search_area`), with ell, the mean length of the chance
 //! regions of that score (`EllTable`), and K and r_database are fitted with the same count
 //! (`fit_area`). BLAST and MMseqs2 shorten both sequences for the same reason (Altschul &
 //! Gish 1996).
@@ -58,8 +58,9 @@ use crate::search::{
 /// E-value and in the fit that gives its K (`--ka-area`). A K holds only for the count it was
 /// fitted with.
 ///
-/// An index stores the variant's position (`index::KaAreaEntry`): add a variant only at the
-/// end, and move `index::SCHEMA_VERSION` with any other change to this list.
+/// An index stores the variant's position (`index::KaAreaEntry`), and a version that does not
+/// know a variant cannot read the entries at all: move `index::SCHEMA_VERSION` with any change
+/// to this list, an added variant included.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 pub enum KaArea {
     /// m n: every pair of a query position and a database position, whatever the region's
@@ -95,8 +96,11 @@ pub struct CalibrationDefaults {
 /// Measured with E. coli as the database, k = 15 for the two-class `hp_` alphabets and 10 for
 /// `gbmr4`. In the four named here `score-length` brings chance pairs found over expected
 /// closer to 1 in more groups of queries than it moves away, but lifts one to four groups
-/// above 1.25 that `residues` keeps below it, so they count `residues`.
+/// above 1.25 that `residues` keeps below it, so they count `residues`. In `gbmr4` and
+/// `hp_pbotc_1st_ed2` those groups hold 15 to 18 pairs where 11.9 are expected, which chance
+/// alone often gives.
 /// `scripts/evalue_check/area_tables.py` has the rule and `docs/ka_area/choice.csv` the counts.
+#[must_use]
 pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let area = match alphabet {
         "hp_lehninger2" | "hp_lehninger_c_nonpolar2" | "hp_pbotc_1st_ed2" | "gbmr4" => {
@@ -117,14 +121,27 @@ pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
 /// shorter regions with the same score exist and can start in a query shorter than `ell`:
 /// such a query counts as one place, and the database still counts all of its own. At
 /// ell = 1 it is m n.
+#[must_use]
 pub fn search_area(m: f64, length_counts: &[(u32, u64)], ell: f64) -> f64 {
-    let starts = |length: f64| (length - ell + 1.0).max(0.0);
-    let database: f64 =
-        length_counts.iter().map(|&(n_t, count)| count as f64 * starts(f64::from(n_t))).sum();
-    starts(m).max(1.0) * database.max(1.0)
+    query_places(m, ell) * database_places(length_counts, ell)
+}
+
+/// The query's factor of `search_area`: max(1, m - ell + 1).
+#[must_use]
+pub fn query_places(m: f64, ell: f64) -> f64 {
+    (m - ell + 1.0).max(1.0)
+}
+
+/// The database's factor of `search_area`: max(1, sum over sequences t of (n_t - ell + 1)+).
+#[must_use]
+pub fn database_places(length_counts: &[(u32, u64)], ell: f64) -> f64 {
+    let starts = |n_t: u32| (f64::from(n_t) - ell + 1.0).max(0.0);
+    let places: f64 = length_counts.iter().map(|&(n_t, count)| count as f64 * starts(n_t)).sum();
+    places.max(1.0)
 }
 
 /// The bin of normalised score x = lambda S, in nats: x / `BIN_WIDTH`, rounded down.
+#[must_use]
 pub fn score_bin(x: f64) -> i64 {
     (x / BIN_WIDTH).floor() as i64
 }
@@ -159,7 +176,9 @@ impl RegionBins {
     }
 
     /// (bin, regions, their mean length) for every bin that holds at least `MIN_BIN_COUNT`
-    /// regions and is not above `highest`.
+    /// regions and is not above `highest`. `DEGENERATE_BIN` also holds the regions without a
+    /// score, so its mean is not that of regions with x near 0. The fit never uses that bin,
+    /// and a region that scores in it has an E-value far above any cutoff.
     fn mean_lengths(&self, highest: i64) -> Vec<(i64, u64, f64)> {
         self.length_sums
             .range(..=highest)
@@ -242,6 +261,7 @@ impl EllTable {
     }
 
     /// Mean length of chance regions whose score falls in `bin`.
+    #[must_use]
     pub fn ell(&self, bin: i64) -> f64 {
         match self.stored(bin) {
             Some(&(ell, _)) => ell,
@@ -293,8 +313,8 @@ pub struct AreaFit {
 }
 
 /// Fit ln(regions in bin b / places in bin b) against b over `points`, each (bin, regions,
-/// places). Places are `search_area` summed over the calibration queries at that bin's mean
-/// length. With a the fall per bin and h the line's height at b = 0:
+/// places). The places of bin b, A_b, are `search_area` summed over the calibration queries at
+/// that bin's mean length. With a the fall per bin and h the line's height at b = 0:
 ///
 /// count_b = K A_b (1 - e^-a) e^(-a b), so r_database = a / `BIN_WIDTH`, K = e^h / (1 - e^-a)
 ///
@@ -474,7 +494,8 @@ impl std::fmt::Display for KaCalibration {
         if let Some(reference_lambda) = self.reference_lambda {
             write!(
                 f,
-                "; {} reference slope {:.3} over the same bins",
+                "; {} reference slope {:.3} over the same bins, from region counts not \
+                 divided by places",
                 self.reference.map_or("shuffled".to_string(), |r| r.to_string()),
                 reference_lambda / self.bin_width
             )?;
@@ -861,8 +882,9 @@ pub enum EvalueSource {
     /// the places counted with `KaArea::ScoreLength`.
     Ka,
     /// `region_ka_evalue` of a chain of extended regions: the sum P-value times the number
-    /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
-    /// equal.
+    /// of targets (see `search::chain_regions`), with m times the target's length as the
+    /// places. Close to `Ka` on the same evidence with a `KaArea::Residues` fit, not equal;
+    /// too high with a `KaArea::ScoreLength` fit, more so with each member.
     KaChain,
     /// `region_run_evalue` times the step factor, (1 - pr_same) / ln(1 / pr_same)
     /// (`run_evalue_step`).
@@ -1223,8 +1245,7 @@ pub fn calibrate_index(
             eprintln!("  {}", fitted_area_line(area, report.score_length.is_some()));
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             let index = searcher.index();
-            let ell = report.score_length.as_ref().map(|s| s.ell.clone());
-            index.put_ka_calibration(fit, &[index.ka_area_pair(fit, ell)?])?;
+            index.put_ka_calibration(fit, report.score_length.as_ref().map(|s| &s.ell))?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"
@@ -1236,7 +1257,7 @@ pub fn calibrate_index(
                 eprintln!("  Survival curve written to {}", path.display());
             }
         }
-        None => eprintln!("  {}", refused_fit_message(&report)),
+        None => eprintln!("  {}", refused_fit_message(&report, area)),
     }
     Ok(())
 }
@@ -1251,17 +1272,27 @@ fn fitted_area_line(asked: KaArea, has_ell: bool) -> String {
         ),
         (KaArea::ScoreLength, false) => format!(
             "Search area: residues ({asked} was asked for, but the regions counted per place it \
-             gives do not fall along a line that can be fitted, as with a database of sequences \
-             little longer than its chance regions)"
+             gives do not fall along a line that can be fitted: from one score to the next the \
+             places fall as fast as the regions do)"
         ),
         (KaArea::Residues, _) => format!("Search area: {asked} (E-values count m x n places)"),
     }
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
-/// shuffled reference queries, so only it can run out of chance regions.
-fn refused_fit_message(report: &KaCalibrationReport) -> String {
-    let tail = "A search will have to fit its own r_database and K or be given --ka-k.";
+/// shuffled reference queries, so only it can run out of chance regions. Nothing in the index
+/// says that `area` was asked for, so the message names the flag that asks again.
+fn refused_fit_message(report: &KaCalibrationReport, area: KaArea) -> String {
+    let keep = match area {
+        KaArea::Residues => "",
+        KaArea::ScoreLength => {
+            " Give `kmerseek calibrate` --ka-area score-length to count places that way: \
+             without it, it counts them as the index's stored fit does, or as `residues` when \
+             the index holds none."
+        }
+    };
+    let tail =
+        format!("A search will have to fit its own r_database and K or be given --ka-k.{keep}");
     if report.n_reference_queries == 0 {
         return format!(
             "{} queries gave {} regions, but fewer than {MIN_FIT_POINTS} score bins above the \
@@ -1286,7 +1317,7 @@ fn refused_fit_message(report: &KaCalibrationReport) -> String {
 /// --ka-r-database must count Pr(same) by the same rule, and `ka_area` must be `residues`,
 /// the only count such a search uses. For a `score-length` fit, `mean_region_length` is
 /// `EllTable::ell` of the bin and `mean_region_length_from` its `EllSource`.
-/// `scripts/plot_ka_survival.py` draws it.
+/// `scripts/plot_ka_survival.py` draws it for a `residues` fit.
 pub fn write_survival_csv(
     path: &std::path::Path,
     fit: &KaCalibration,
@@ -1368,7 +1399,8 @@ pub fn write_survival_csv(
 }
 
 /// The regions a `score-length` fit expects at or above each bin of `places`: K A_b
-/// (1 - e^-a) e^(-a b) added up from the last bin down, a being r_database x bin width. The
+/// (1 - e^-a) e^(-a b) added up from the last bin down, A_b being the places of bin b and a
+/// r_database x bin width. The
 /// bins past the last one are added as if they had its number of places.
 fn fitted_survival_by_places(
     fit: &KaCalibration,
@@ -1398,15 +1430,18 @@ mod tests {
     use approx::assert_relative_eq;
     use serde_json::{json, Value};
 
-    /// The per-alphabet choices, and the general default for an alphabet without one.
+    /// Every alphabet kmerseek has: four count `residues`, the other 20 `score-length`.
     #[test]
     fn calibration_defaults_by_alphabet() {
         use crate::alphabets::Alphabet::{self, *};
-        let area = |alphabet: Alphabet| calibration_defaults(alphabet.to_moltype()).area;
         let residues = [HpLehninger2, HpLehningerCNonpolar2, HpPBotC1stEd2, Gbmr4];
-        assert_eq!(residues.map(area), [KaArea::Residues; 4]);
-        let by_length = [HpThomasDill2, HpKyteDoolittle2, HpThomasDillNoC2, Protein20, Dayhoff6];
-        assert_eq!(by_length.map(area), [KaArea::ScoreLength; 5]);
+        assert_eq!(Alphabet::all().len(), 24);
+        for &alphabet in Alphabet::all() {
+            let expected =
+                if residues.contains(&alphabet) { KaArea::Residues } else { KaArea::ScoreLength };
+            let moltype = alphabet.to_moltype();
+            assert_eq!(calibration_defaults(moltype).area, expected, "{moltype}");
+        }
     }
 
     /// max(1, m - ell + 1) x max(1, sum of (n_t - ell + 1)+) by hand, for a query of 120
@@ -1432,7 +1467,8 @@ mod tests {
     }
 
     /// A real chance region: 43 residues at x = 16.319 between a random 51-residue query and the
-    /// random E. coli database, `hp_lehninger2`, k = 15. Chance regions with that score are
+    /// random E. coli database, `hp_lehninger2`, k = 15 (its residues are in `docs/evalue.md`,
+    /// "How close the two counts come to 1"). Chance regions with that score are
     /// 62.636 residues long on average, longer than the query, which counts one place. The
     /// 4,178 sequences of 62 and more residues hold 1,346,222 (written here as two lengths with
     /// the same totals), so the database counts 1,346,222 - 4,178 x 61.636 = 1,088,709. With
@@ -1517,7 +1553,8 @@ mod tests {
     }
 
     /// Counts made from a known K and r_database, over places that shrink as the score rises,
-    /// give both back: count_b = K A_b (1 - e^-a) e^(-a b), a = 0.45 per half-nat bin.
+    /// give both back: count_b = K A_b (1 - e^-a) e^(-a b), A_b the places of bin b and a = 0.45
+    /// per half-nat bin.
     #[test]
     fn area_fit_recovers_known_line() {
         let places = |bin: i64| 1e9 - 1e7 * bin as f64;

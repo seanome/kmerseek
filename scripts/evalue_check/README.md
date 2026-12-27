@@ -14,7 +14,9 @@ low, so a chance hit looks better than it is.
 | `area_tables.py` | tables of `run_checks.sbatch` runs for each `--ka-area`, and which one the rule picks |
 | `plot_area_tables.py` | the three figures of `docs/evalue.md` drawn from those tables |
 
-The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
+The jobs run on Sherlock, from one folder, `SHARED`: copy this folder to `SHARED/scripts` and the
+downloads below to `SHARED/uniprot`, then submit `setup.sbatch`, which adds the query sets, the
+kmerseek binary and screed. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 
 ## Data
 

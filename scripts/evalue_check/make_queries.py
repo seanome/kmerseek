@@ -19,6 +19,8 @@ import random
 from collections import Counter
 from pathlib import Path
 
+import screed
+
 QUERY_SEED = 1
 DATABASE_SEED = 2
 EVERY = 8
@@ -26,11 +28,8 @@ EVERY = 8
 
 def read_fasta(path):
     """Records of a FASTA file as (header without '>', sequence)."""
-    records = []
-    for block in ("\n" + Path(path).read_text()).split("\n>")[1:]:
-        header, _, body = block.partition("\n")
-        records.append((header.strip(), "".join(body.split())))
-    return records
+    with screed.open(str(path)) as records:
+        return [(record.name, record.sequence) for record in records]
 
 
 def write_fasta(path, records):

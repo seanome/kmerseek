@@ -152,7 +152,8 @@ enum Commands {
         /// fits, and makes its E-values too high. `score-length`: only the pairs where a region
         /// of the mean length of chance regions with the same score fits. Default: the
         /// alphabet's own: `residues` for `hp_lehninger2`, `hp_lehninger_c_nonpolar2`,
-        /// `hp_pbotc_1st_ed2` and `gbmr4`, where `score-length` made some E-values too low, else
+        /// `hp_pbotc_1st_ed2` and `gbmr4`, where some groups of unrelated queries found over
+        /// 1.25 times the chance pairs promised with `score-length` and not with `residues`, else
         /// `score-length`. Stored in the index with the fit and printed; a search uses the
         /// count of the fit it uses. Not stored with --ka-queries 0, which makes no fit.
         #[arg(long, value_enum)]
@@ -336,7 +337,8 @@ enum Commands {
         /// margin, a fit on --ka-queries database sequences runs before the search. With
         /// it, no fit is read or run, and every pair's lambda is used as the closed form
         /// gives it (r_database 1). A K copied from a fit holds only for the --pr-same-from
-        /// rule that fit was made with: search with the same rule.
+        /// rule that fit was made with: search with the same rule. It also has to come from a
+        /// fit made with `--ka-area residues`, the count a search with --ka-k uses.
         ///
         /// The closed form: with +1 for each position where query and target fall in the
         /// same class and -C for each where they differ, lambda is the positive root of
@@ -1173,7 +1175,7 @@ fn main() -> IndexResult<()> {
                     ),
                     None => eprintln!("  Karlin-Altschul: {source}"),
                 }
-                if let Some(line) = searcher.search_area_line(&source) {
+                if let Some(line) = searcher.search_area_line(&source)? {
                     eprintln!("  {line}");
                 }
                 if let KaSource::Index(fit) | KaSource::Fitted(fit) = &source {

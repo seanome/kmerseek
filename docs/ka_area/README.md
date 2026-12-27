@@ -10,11 +10,13 @@ result.
 | `choice.csv` | the rule that picks a default, on random and shuffled queries with E. coli as the database |
 | `fits.csv` | K and r_database of every fit |
 | `region_lengths.csv` | mean chance region length per half-nat score bin; bins without a region are left out |
+| `bcl2_places.csv` | mean length and places per score bin for BCL-2 and its first 51 residues against 25 BCL-2 family proteins, `hp_lehninger2`, k = 12; checked by the test `same_x_same_evalue` |
 
 The counts, in the column `option`:
 
-- `residues`: m x n, as in kmerseek 0.6.1. Search rows (sorted) and fits are byte-identical to
-  those of commit 84cda78: 39 files, `hp_lehninger2`, `gbmr4` and `protein20` on both proteomes and
+- `residues`: m x n, as in kmerseek 0.6.1. A build of commit 9bb0c9c gives search rows (sorted)
+  byte-identical to those of commit 84cda78, and so are the fits' 20 columns that both write (this
+  version adds three): 39 files, `hp_lehninger2`, `gbmr4` and `protein20` on both proteomes and
   their random databases, on Sherlock.
 - `score-length`: `--ka-area score-length`, built at commit fa50cd1.
 - `score-length, one floor`: the same with `max(1, query places x database places)`, built at

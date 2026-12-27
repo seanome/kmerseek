@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `kmerseek index` and `kmerseek calibrate` take `--ka-area residues|score-length`: whether K, r_database and the Karlin-Altschul E-value count every pair of a query and a database position, as before, or only the places where a chance region of the same score fits. `score-length` is the default for new indexes except in `hp_lehninger2`, `hp_lehninger_c_nonpolar2`, `hp_pbotc_1st_ed2` and `gbmr4`, which keep `residues` because `score-length` made some of their E-values too low ([measured](docs/evalue.md#how-close-the-two-counts-come-to-1)). An index made by 0.6.1 or earlier reads as `residues`. Do not search a `score-length` index with 0.6.1: it opens the index but uses its K with the old count.
+- `kmerseek index` and `kmerseek calibrate` take `--ka-area residues|score-length`: whether K, r_database and the Karlin-Altschul E-value count every pair of a query and a database position, as before, or only the places where a chance region of the same score fits. `score-length` is the default for new indexes except in `hp_lehninger2`, `hp_lehninger_c_nonpolar2`, `hp_pbotc_1st_ed2` and `gbmr4`, which keep `residues` because `score-length` put some groups of unrelated queries above 1.25 times the chance pairs promised ([measured](docs/evalue.md#how-close-the-two-counts-come-to-1), and partly within counting noise). `--ka-survival-out` gets three last columns: `ka_area`, `mean_region_length` and `mean_region_length_from`. An index made by 0.6.1 or earlier reads as `residues`. Do not search a `score-length` index with 0.6.1: it opens the index but uses its K with the old count.
+- `kmerseek calibrate` keeps a fit's place when it makes it again. Before, the new fit moved to the end of the index's list, so a search without `--extend-*` flags could change to another penalty when the index had no fit at the default one.
 
 ## 0.6.1
 
