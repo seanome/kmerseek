@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `kmerseek index` and `kmerseek calibrate` no longer fit K and r_database on scores below that of one matching k-mer. With `polarity4` and `funcgroups8` on E. coli the fit could stop there, with an `r_database` about half of what higher scores give. E-values change for alphabets whose fit started that low. An index keeps the fit it was built with until `kmerseek calibrate` runs on it again.
+- `--ka-fit-from one-kmer` on `kmerseek index`, `calibrate` and `search` fits K and r_database only on scores of at least one matching k-mer. The default, `every-score`, is the fit of 0.6.1. With `polarity4` and `funcgroups8` on E. coli the default fit can stop below one k-mer, with an `r_database` about half of what higher scores give.
 
 ## 0.6.1
 

@@ -480,7 +480,7 @@ pub fn fit_scores_with_reference(scores: &[f64], reference: &[f64]) -> Option<Sc
 /// `fit_scores_with_reference` on scores already counted per bin, leaving the bins below
 /// `lowest_bin` out of the line and out of the baseline. The survival curves keep every bin.
 ///
-/// Calibration passes `one_kmer_bin`. Below it real sequences can have up to 1.9 times the
+/// `FitFrom::OneKmer` passes `one_kmer_bin`. Below it real sequences can have up to 1.9 times the
 /// regions of their shuffled copies, a ratio that falls with the score and then levels off
 /// (`polarity4` at k = 13 on E. coli). A baseline fitted on the falling part takes the
 /// level part for related pairs and ends the fit below one k-mer.
@@ -738,6 +738,28 @@ impl std::fmt::Display for DecoyNull {
             DecoyNull::Reversed => write!(f, "reversed"),
             DecoyNull::Shuffled => write!(f, "shuffled"),
             DecoyNull::ShuffledDipeptide => write!(f, "shuffled-dipeptide"),
+        }
+    }
+}
+
+/// The lowest scores a calibration fits its line on (`--ka-fit-from`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum FitFrom {
+    /// Every score bin from the tallest one up.
+    #[default]
+    EveryScore,
+    /// Only bins from the one that holds the score of one matching k-mer.
+    /// Lower bins are left out of the line and of the baseline that finds relatives.
+    OneKmer,
+}
+
+impl FitFrom {
+    /// The lowest bin the fit may read, for an index of k-mer size `ksize` whose database
+    /// has the closed-form `lambda`.
+    pub fn lowest_bin(self, ksize: u32, lambda: f64) -> i64 {
+        match self {
+            FitFrom::EveryScore => i64::MIN,
+            FitFrom::OneKmer => one_kmer_bin(ksize, lambda),
         }
     }
 }
