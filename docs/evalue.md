@@ -267,38 +267,62 @@ Two limits of the closed form:
 
 #### Which alphabets keep the line
 
-The rule by count does not suit every alphabet. Each one below was indexed both ways and
-searched with shuffled, random, reversed and real but unannotated proteins. The pairs found
-were divided by the pairs the E-values promise (`scripts/evalue_check`). 1 is right; above 1
-means E-values are too low. The choice was made with *E. coli* as the database.
+The rule by count does not suit every alphabet, so each one below was indexed both ways and
+searched with shuffled, random, reversed and real but unannotated proteins. The pairs found were
+divided by the pairs the E-values promise. 1 is right; above 1 the E-values are too low, and a
+reading above 1.25 fails. The k-mer size of each alphabet is the smallest k at which some possible
+k-mer is absent from UniRef50; `hp_lehninger2` was also measured at 19 and 23, the same size for the
+human proteome and for Swiss-Prot.
 
-| alphabet | K and r_database | why |
-|---|---|---|
-| `protein20`, `mmseqs12`, `wass14`, `hsdm17`, `massspec18`, `uniprot18` | `auto`, which gives the closed form | the line's E-values are too low in some group (1.39 to 5.12) |
-| `sdm12` | `fitted` | both pass, and the line reads closer to 1 |
-| `polarity4`, `aro_hyd_chg_pol4`, `aro_hyd_arg_chg_pol5`, `wwmj5`, `dayhoff6`, `funcgroups8` | `fitted` | the closed form promises 1.3 to 4 times the random pairs found |
-| `hp_lehninger2`, `gbmr4` | `auto`, which gives the line | enough raw scores, and the closed form promises 3 to 19 times the random pairs found |
-| every other alphabet | `auto` | not measured |
-
-![Unrelated pairs found over expected, before and after, for every alphabet measured](images/closed_form_k_before_after_ecoli_yeast.png)
+![Unrelated pairs found over expected with the line and with the closed form, for every alphabet measured](images/closed_form_k_found_over_expected_ecoli_yeast.png)
 
 One dot is one kind of unrelated query, one cutoff (E ≤ 10, 1 or 0.1) and one query-length group.
-Yeast was searched once, after the choice. The numbers are in `docs/validation/closed_form_k/`.
-Four alphabets still have a group above 1.25 with the line: `gbmr4` (up to 2.56), `wwmj5` (1.85),
-`hp_lehninger2` (1.43) and `aro_hyd_arg_chg_pol5` (1.26).
+The choice was made on *E. coli*. Yeast was searched once after it and changed nothing.
 
-The line of `polarity4`, `funcgroups8` and (on yeast) `aro_hyd_arg_chg_pol5` can be far too cautious
-on a real proteome: half the readings with shuffled, reversed or unannotated queries are 0.02 or
-less on at least one of the two databases, where the closed form's middle reading is 0.27 to 0.51.
-`--ka-constants closed-form` is worth trying there.
+The choice follows two rules:
 
-The closed form promises too many pairs where k is long, because it leaves out the seed: a region
-is only found if it holds k matches in a row, and many regions with a mismatch do not. Each
-alphabet was measured at one k (`scripts/evalue_check/alphabets.tsv`); at another k the better
-choice may differ.
+1. An alphabet whose closed form fails a control keeps the line. The control searches random
+   proteins against random proteins and counts the pairs at three raw scores. It passes when
+   the pairs found are 0.8 to 1.25 times those the closed form promises.
+2. Otherwise a line with a reading above 1.25 is not used, and if neither has one, the one closer to
+   1 is.
 
-The closed form errs on the safe side: its readings are mostly 0.2 to 0.4. One raw score changes a
-`protein20` E-value 16-fold, so the readings can sit near 0.3 even when every E-value is right.
+| alphabet (k) | K and r_database | why |
+|---|---|---|
+| `protein20`, `mmseqs12`, `wass14`, `hsdm17` (all 6) | `auto`, which gives the closed form | the line reads up to 1.45 to 2.31, the closed form at most 0.86 |
+| `uniprot18` (6) | `auto`, which gives the closed form | neither is above 1.25, and the line is mostly near 0 |
+| `massspec18` (6) | `auto`, which gives the closed form | a close call, below |
+| `sdm12` (6) | `fitted` | neither is above 1.25, and the line is closer to 1 |
+| `polarity4` (12), `aro_hyd_chg_pol4` (11), `aro_hyd_arg_chg_pol5` (9), `wwmj5` (11), `dayhoff6` (8), `funcgroups8` (8) | `fitted` | the closed form fails the control: 0.32 to 0.85 |
+| `hp_lehninger2` (19, 23, 29), `gbmr4` (10) | `auto`, which gives the line | enough raw scores, and the closed form fails the control (`hp_lehninger2` at 29: 0.01, `gbmr4`: 0.12 to 0.30) |
+| every other alphabet | `auto` | not measured |
+
+For the six alphabets on the closed form, none of the 810 readings is above 1.25, where the line has
+29. The closed form is also steadier: half of its readings lie between 0.19 and 0.34, half of
+the line's between 0.01 and 0.62. It is not always closer to 1. On *E. coli* the line of
+`mmseqs12`, `wass14`, `hsdm17` and `massspec18` is closer in most groups; on yeast the same lines
+mostly read far too low.
+
+Readings near 0.3 can come from E-values that are all right. One raw score changes a `protein20`
+E-value 16-fold, so few pairs have an E-value just below a cutoff.
+
+What to know about single alphabets:
+
+- `massspec18`: at k=6 on *E. coli* the line has no reading above 1.25 and is closer to 1. At k=5 it
+  had one above. One default covers every k, so it stays on the closed form, which passed at both.
+  On yeast the line then read 1.38.
+- `polarity4`: the line is far too cautious on real proteomes. Its middle reading with shuffled,
+  reversed and unannotated queries is 0.00 on both databases, so real matches can be lost.
+  `--ka-constants closed-form` gives 0.67 and 0.58 there, but fails the control and reads up to
+  2.00 on *E. coli*.
+- `gbmr4`: do not use the closed form. 107 of its 135 readings are above 1.25, up to 6.13.
+- The line still reads above 1.25 in some group for `gbmr4` (up to 2.56), `funcgroups8` (1.78),
+  `wwmj5` (1.69), `hp_lehninger2` (1.51 at k=23), `aro_hyd_arg_chg_pol5` (1.46), `dayhoff6` (1.34) and
+  `polarity4` (1.31).
+- `hp_lehninger2` at k=29: 200 proteins of a bacterium or yeast give too few regions to fit a line,
+  so regions stay exact runs. Calibrate on more proteins (`--ka-queries`) or a larger database.
+
+The numbers are in `docs/validation/closed_form_k/`, and `scripts/evalue_check` makes them.
 
 ## What the calibration queries are: `--ka-null`
 

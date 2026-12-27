@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import pubfig as pf  # noqa: E402
 from make_tables import LIMIT  # noqa: E402
+from matplotlib.colors import to_rgb  # noqa: E402
 
 FLOOR = 0.01  # readings below this, 0 included, are drawn here
 # option: name, colour, place above or below the alphabet's line
@@ -32,6 +33,17 @@ def classes(setting):
     return int(re.search(r"(\d+)(_k\d+)?$", setting)[1])
 
 
+def ksize(setting):
+    """The k-mer size in a setting's name, for the order; 99 for the size in alphabets.tsv."""
+    named = re.search(r"_k(\d+)$", setting)
+    return int(named[1]) if named else 99
+
+
+def pale(colour):
+    """A solid tint, so that dots on top of each other do not add up to the full colour."""
+    return tuple(1 - 0.28 * (1 - c) for c in to_rgb(colour))
+
+
 def size_group(setting):
     """0 for 2 or 3 classes, 1 for 4 to 9, 2 for 10 to 19, 3 for the 20 amino acids."""
     return sum(classes(setting) >= first for first in (4, 10, 20))
@@ -40,7 +52,7 @@ def size_group(setting):
 def heights(settings):
     """Height of each setting's line, with a gap between groups of alphabet sizes."""
     at, out, previous = 0.0, {}, None
-    for setting in sorted(settings, key=lambda s: (classes(s), s)):
+    for setting in sorted(settings, key=lambda s: (classes(s), re.sub(r"_k\d+$", "", s), ksize(s))):
         if previous and size_group(previous) != size_group(setting):
             at -= 0.6
         out[setting], previous = at, setting
@@ -54,13 +66,13 @@ def draw(ax, rows, height):
     ax.axvline(1, color="black", lw=0.5, label="1: E-values right")
     for y in height.values():
         ax.axhline(y, color="0.88", lw=0.3, zorder=0)
-    for chosen, alpha, note in (("no", 0.15, "not used"), ("yes", 0.7, "used by default")):
+    for chosen, note in (("no", "not used"), ("yes", "used by default")):
         for option, (name, colour, shift) in STYLES.items():
             here = [r for r in rows if (r["option"], r["chosen"]) == (option, chosen)]
             ax.scatter(
                 [max(float(r["found_over_expected"]), FLOOR) for r in here],
                 [height[r["setting"]] + shift for r in here],
-                s=5, color=colour, alpha=alpha, lw=0, label=f"{name}, {note}",
+                s=5, color=colour if chosen == "yes" else pale(colour), lw=0, label=f"{name}, {note}",
             )  # fmt: skip
 
 
