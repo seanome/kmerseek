@@ -5,7 +5,7 @@
         -o docs/images/evalue_fit_halves_ecoli_yeast
 
 Reads the table of `scripts/evalue_check/fit_stability_table.py fits`. One row is one index:
-a kmerseek setting, a database and a --ka-seed. Left: r_database, the slope of the fit, from
+a kmerseek setting, a database and a draw of 200 proteins (its --ka-seed). Left: r_database, the slope of the fit, from
 all calibration proteins and from each half. Right: how many times apart the E-values of the
 two halves are at E = 1, and whether the index warned. It warns past the dashed line, or when
 the two slopes are more than 0.10 apart. Settings must be named HP, gbmr4 or protein20, and
@@ -105,7 +105,7 @@ def draw_folds(ax, rows, ys, colours):
 
 
 def label_rows(ax, rows, ys):
-    ax.set_yticks(ys, [f"seed {r['seed']}" for r in rows])
+    ax.set_yticks(ys, [f"draw {r['seed']}" for r in rows])
     for setting, setting_name in SETTINGS.items():
         for database, database_name in DATABASES.items():
             group = [

@@ -38,7 +38,7 @@ SEEDS = (1, 2, 3, 4)
 SHARED_LOW = 24
 # No fit reads a score above 23; the few regions higher up are not kept.
 HIGHEST_X = 30
-# Where each seed's name goes in the figure, in points, clear of both lines.
+# Where each draw's name goes in the figure, in points, clear of both lines.
 LABEL_OFFSETS = {1: (5, 0), 2: (-5, 0), 3: (24, -9), 4: (-5, 0)}
 COLUMNS = (
     "setting database seed x regions shuffled_regions K r_database "
@@ -363,7 +363,7 @@ def one_kmer_table(settings):
 
 
 def plot_one_kmer(settings, output):
-    """Regions of real over shuffled proteins against x, one line per seed, E. coli."""
+    """Regions of real over shuffled proteins against x, one line per draw, E. coli."""
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     import pubfig as pf
 
@@ -409,8 +409,8 @@ def draw_slopes(ax, indexes, colours):
     """r_database read on every window of 8 bins, and where each seed's fit was read."""
     lows = range(20, 37)
     for of, colour, label in (
-        ("shuffled", "0.55", "shuffled copies, four seeds added up"),
-        ("counts", colours["blue"], "calibration proteins, four seeds added up"),
+        ("shuffled", "0.55", "shuffled copies, four draws added up"),
+        ("counts", colours["blue"], "calibration proteins, four draws added up"),
     ):
         total = {b: sum(i[of].get(b, 0) for i in indexes) for b in range(20, 60)}
         ys = [
@@ -420,13 +420,13 @@ def draw_slopes(ax, indexes, colours):
         ]
         middles = [low / 2 + 1.75 for low in lows][: len(ys)]
         ax.plot(middles, ys, color=colour, label=label, zorder=2)
-    label = "the fits kmerseek makes, one per seed"
+    label = "the fits kmerseek makes, one per draw"
     for index in indexes:
         r, _, low, high = index["fit"]
         ax.scatter((low + high) / 4, r, marker="D", s=14, zorder=3, label=label)
         ax.collections[-1].set_color(colours["vermillion"])
         ax.annotate(
-            f"seed {index['seed']}",
+            f"draw {index['seed']}",
             ((low + high) / 4, r),
             xytext=LABEL_OFFSETS[index["seed"]],
             textcoords="offset points",
@@ -467,7 +467,7 @@ def draw_apart(ax, groups, colours):
             facecolor="white",
             edgecolor=colours["blue"],
             zorder=3,
-            label="all four seeds read at x 12 to 15.5" if first else None,
+            label="all four draws read at x 12 to 15.5" if first else None,
         )
         names.append(
             (y, f"{setting}, {database.replace('random E. coli', 'random proteins')}")
@@ -480,7 +480,7 @@ def draw_apart(ax, groups, colours):
     ax.set_xticks([1, 2, 3, 5], ["1", "2", "3", "5"])
     ax.minorticks_off()
     ax.set_xlim(0.95, 7)
-    ax.set_xlabel("E-values of the four seeds, times apart at E = 0.001")
+    ax.set_xlabel("E-values of the four draws, times apart at E = 0.001")
 
 
 def plot(groups, output):
