@@ -1,0 +1,25 @@
+alphabet	u	lambda	k_unseeded	status
+protein20	0.061201	2.790043	0.928610	supported
+massspec18	0.077954	2.545957	0.905934	supported
+uniprot18	0.071149	2.638221	0.915289	supported
+hsdm17	0.102711	2.266141	0.870337	supported
+wass14	0.094190	2.354243	0.882855	supported
+mmseqs12	0.119536	2.111140	0.844855	supported
+sdm12	0.145791	1.906539	0.803231	supported
+funcgroups8	0.219280	1.475746	0.676970	supported
+gbmr7	0.439031	0.661292	0.266871	supported
+dayhoff6	0.235321	1.399101	0.647923	supported
+aro_hyd_arg_chg_pol5	0.284712	1.187416	0.556251	supported
+wwmj5	0.243154	1.363259	0.633591	supported
+aro_hyd_chg_pol4	0.301629	1.121550	0.524310	supported
+gbmr4	0.403180	0.772076	0.332316	supported
+polarity4	0.366576	0.890766	0.400987	supported
+hp_lehninger_hpc3	0.497643	0.488037	0.166885	supported
+hp_pbotc_1st_ed_hpc3	0.488652	0.514156	0.181465	supported
+hp_kyte_doolittle2	0.515676	0.435998	0.138698	supported
+hp_lehninger2	0.507572	0.459335	0.151182	supported
+hp_lehninger_c_nonpolar2	0.510705	0.450305	0.146320	supported
+hp_pbotc_1st_ed2	0.500000	0.481211	0.163118	supported
+hp_thomas_dill2	0.504008	0.469622	0.156768	supported
+hp_thomas_dill_no_c2	0.506361	0.462828	0.153073	supported
+cys2	0.977010			unsupported: u is 2/3 or more

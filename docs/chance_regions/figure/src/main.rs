@@ -1,0 +1,347 @@
+//! Draws the four-panel figure of `docs/chance_regions` as SVG and PNG.
+//!
+//! cargo run --release --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
+
+use std::fmt::Write as _;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use resvg::{tiny_skia, usvg};
+
+const WIDTH: f64 = 1200.0;
+const HEIGHT: f64 = 1010.0;
+const INK: &str = "#1b2a33";
+const QUIET: &str = "#55636b";
+const GRID: &str = "#e3e8ea";
+/// One colour per match probability, the same in panels c and d.
+const BY_U: [(&str, &str); 3] = [("0.5", "#1e3d6b"), ("0.55", "#2d8a8f"), ("0.6", "#b5651d")];
+
+type Point = (f64, f64);
+
+/// A plot area: data ranges and where they sit on the page.
+struct Panel {
+    x: (f64, f64),
+    y: (f64, f64),
+    left: f64,
+    top: f64,
+    width: f64,
+    height: f64,
+}
+
+impl Panel {
+    fn at(&self, (x, y): Point) -> Point {
+        let across = (x - self.x.0) / (self.x.1 - self.x.0);
+        let up = (y - self.y.0) / (self.y.1 - self.y.0);
+        (self.left + across * self.width, self.top + (1.0 - up) * self.height)
+    }
+}
+
+#[derive(Default)]
+struct Svg(String);
+
+impl Svg {
+    fn text(&mut self, (x, y): Point, size: u32, anchor: &str, style: &str, text: &str) {
+        let text = text.replace('&', "&amp;").replace('<', "&lt;");
+        let _ = writeln!(
+            self.0,
+            r#"<text x="{x:.1}" y="{y:.1}" font-size="{size}" text-anchor="{anchor}" {style}>{text}</text>"#
+        );
+    }
+
+    fn line(&mut self, a: Point, b: Point, colour: &str, width: f64) {
+        let _ = writeln!(
+            self.0,
+            r#"<line x1="{:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="{colour}" stroke-width="{width}"/>"#,
+            a.0, a.1, b.0, b.1
+        );
+    }
+
+    fn curve(&mut self, panel: &Panel, points: &[Point], colour: &str) {
+        let path: Vec<String> =
+            points.iter().map(|&p| panel.at(p)).map(|(x, y)| format!("{x:.1},{y:.1}")).collect();
+        let _ = writeln!(
+            self.0,
+            r#"<polyline points="{}" fill="none" stroke="{colour}" stroke-width="2.6" stroke-linejoin="round"/>"#,
+            path.join(" ")
+        );
+    }
+
+    fn dot(&mut self, (x, y): Point, radius: f64, fill: &str, stroke: &str) {
+        let _ = writeln!(
+            self.0,
+            r#"<circle cx="{x:.1}" cy="{y:.1}" r="{radius}" fill="{fill}" stroke="{stroke}" stroke-width="2.4"/>"#
+        );
+    }
+
+    fn heading(&mut self, panel: &Panel, letter: &str, title: &str, notes: [&str; 2]) {
+        let left = panel.left - 62.0;
+        self.text((left, panel.top - 78.0), 22, "start", r#"font-weight="bold""#, letter);
+        self.text((left + 26.0, panel.top - 78.0), 19, "start", r#"font-weight="bold""#, title);
+        for (i, note) in notes.iter().enumerate() {
+            let y = panel.top - 55.0 + 19.0 * i as f64;
+            self.text((left + 26.0, y), 15, "start", &format!(r#"fill="{QUIET}""#), note);
+        }
+    }
+
+    fn axes(&mut self, panel: &Panel, ticks: (&[f64], &[f64]), titles: (&str, &str), unit: &str) {
+        for &y in ticks.1 {
+            let (a, b) = (panel.at((panel.x.0, y)), panel.at((panel.x.1, y)));
+            self.line(a, b, GRID, 1.2);
+            self.text((a.0 - 9.0, a.1 + 5.0), 15, "end", "", &format!("{y}{unit}"));
+        }
+        let (origin, end) = (panel.at((panel.x.0, panel.y.0)), panel.at((panel.x.1, panel.y.0)));
+        self.line(origin, end, INK, 1.4);
+        for &x in ticks.0 {
+            let at = panel.at((x, panel.y.0));
+            self.line(at, (at.0, at.1 + 6.0), INK, 1.4);
+            self.text((at.0, at.1 + 23.0), 15, "middle", "", &format!("{x}"));
+        }
+        let (middle, bottom) = (panel.left + panel.width / 2.0, panel.top + panel.height);
+        self.text((middle, bottom + 47.0), 16, "middle", "", titles.0);
+        let (x, y) = (panel.left - 48.0, panel.top + panel.height / 2.0);
+        let turn = format!(r#"transform="rotate(-90 {x:.1} {y:.1})""#);
+        self.text((x, y), 16, "middle", &turn, titles.1);
+    }
+
+    fn key_by_u(&mut self, panel: &Panel, notes: [String; 3]) {
+        for (i, (u, colour)) in BY_U.iter().enumerate() {
+            let x = panel.left + 5.0 + 157.0 * i as f64;
+            let y = panel.top - 14.0;
+            self.line((x, y), (x + 26.0, y), colour, 3.0);
+            self.text((x + 33.0, y + 5.0), 15, "start", "", &format!("u = {u}{}", notes[i]));
+        }
+    }
+}
+
+/// The rows of a tab-separated table, without its header.
+fn rows(folder: &Path, name: &str) -> Result<Vec<Vec<String>>> {
+    let path = folder.join(name);
+    let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
+    Ok(text.lines().skip(1).map(|l| l.split('\t').map(String::from).collect()).collect())
+}
+
+fn number(row: &[String], column: usize) -> Result<f64> {
+    row[column].parse().with_context(|| format!("{row:?} column {column}"))
+}
+
+/// Panel a: k = 5 and score 6, a walk whose fifth match in a row comes after it reaches 6.
+fn late_seed(svg: &mut Svg) {
+    let panel = Panel {
+        x: (0.0, 10.5),
+        y: (0.0, 8.0),
+        left: 80.0,
+        top: 115.0,
+        width: 460.0,
+        height: 290.0,
+    };
+    svg.heading(
+        &panel,
+        "a",
+        "A seed can be completed after the score is reached",
+        [
+            "Search needs 5 matches in a row (k = 5) and a score of 6; u = 0.5.",
+            "Counting seeds only up to the arrival at 6 finds 85.9%, not 93.1%.",
+        ],
+    );
+    let ticks: Vec<f64> = (0..=10).map(f64::from).collect();
+    svg.axes(&panel, (&ticks, &[0.0, 2.0, 4.0, 6.0, 8.0]), ("Aligned position", "Score"), "");
+    svg.line(panel.at((0.0, 6.0)), panel.at((10.5, 6.0)), INK, 1.6);
+    let scores = [0.0, 1.0, 2.0, 3.0, 4.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+    let path: Vec<Point> = scores.iter().enumerate().map(|(i, &s)| (i as f64, s)).collect();
+    svg.curve(&panel, &path, INK);
+    for &point in &path[1..] {
+        svg.dot(panel.at(point), 4.0, INK, INK);
+    }
+    svg.dot(panel.at((10.0, 7.0)), 8.0, "#ffffff", INK);
+    let near = |x, y| panel.at((x, y));
+    svg.text(near(4.9, 1.35), 15, "middle", "", "mismatch, −2");
+    svg.text(near(8.7, 6.2), 15, "end", "", "reaches 6, longest run 4");
+    svg.text(near(9.6, 7.15), 15, "end", "", "fifth match in a row, at 7");
+}
+
+/// Panel b: lambda against u, with every alphabet at the u of the E. coli proteins.
+fn lambda(svg: &mut Svg, folder: &Path) -> Result<()> {
+    let panel = Panel {
+        x: (0.0, 1.0),
+        y: (0.0, 4.0),
+        left: 690.0,
+        top: 115.0,
+        width: 460.0,
+        height: 290.0,
+    };
+    svg.heading(
+        &panel,
+        "b",
+        "23 of 24 alphabets have a positive λ; cys2 has none",
+        [
+            "Dots: each alphabet at the match probability u of the E. coli proteins.",
+            "λ: each extra point makes a chance region e^λ times rarer.",
+        ],
+    );
+    let (edge, bottom) = (panel.at((2.0 / 3.0, 4.0)), panel.at((1.0, 0.0)));
+    let _ = writeln!(
+        svg.0,
+        r##"<rect x="{:.1}" y="{:.1}" width="{:.1}" height="{:.1}" fill="#eef0f1"/>"##,
+        edge.0,
+        edge.1,
+        bottom.0 - edge.0,
+        bottom.1 - edge.1
+    );
+    let titles = ("Chance that two unrelated residues match, u", "λ (nats per point)");
+    svg.axes(&panel, (&[0.0, 0.25, 0.5, 0.75, 1.0], &[0.0, 1.0, 2.0, 3.0, 4.0]), titles, "");
+    let middle = panel.at((0.833, 2.9));
+    svg.text(middle, 15, "middle", "", "u ≥ 2/3:");
+    svg.text((middle.0, middle.1 + 19.0), 15, "middle", "", "no positive λ");
+    let mut points = Vec::new();
+    for row in rows(folder, "lambda_and_k.tsv")? {
+        points.push((number(&row, 0)?, number(&row, 1)?));
+    }
+    points.retain(|p| p.1 <= 4.0);
+    points.push((2.0 / 3.0, 0.0));
+    svg.curve(&panel, &points, INK);
+    for row in rows(folder, "alphabets.tsv")? {
+        let u = number(&row, 1)?;
+        let supported = row[4] == "supported";
+        let at = panel.at((u, if supported { number(&row, 2)? } else { 0.0 }));
+        if supported {
+            svg.dot(at, 4.5, "#ffffff", INK);
+        } else {
+            svg.text((at.0, at.1 - 6.0), 24, "middle", "", "×");
+        }
+        let label = format!("{} {u:.3}", row[0]);
+        match row[0].as_str() {
+            "protein20" | "dayhoff6" | "gbmr4" => {
+                svg.text((at.0 + 11.0, at.1 - 7.0), 15, "start", "", &label)
+            }
+            "cys2" => svg.text((at.0 + 8.0, at.1 - 30.0), 15, "end", "", &label),
+            _ => {}
+        }
+    }
+    let hp = panel.at((0.49, 0.30));
+    svg.text((hp.0 - 6.0, hp.1 + 2.0), 15, "end", "", "8 HP alphabets 0.489–0.516");
+    Ok(())
+}
+
+/// Panel c: seed probability against k.
+fn seeds(svg: &mut Svg, folder: &Path) -> Result<()> {
+    let panel = Panel {
+        x: (17.7, 23.3),
+        y: (0.0, 30.0),
+        left: 80.0,
+        top: 625.0,
+        width: 460.0,
+        height: 290.0,
+    };
+    svg.heading(
+        &panel,
+        "c",
+        "Most chance regions of a two-letter alphabet hold no seed",
+        [
+            "Of the chance regions that reach the score, the share a search could find.",
+            "Scores: 30 for u = 0.5, 42 for 0.55, 72 for 0.6 (λS near 14). No give-up margin.",
+        ],
+    );
+    let ticks: Vec<f64> = (18..=23).map(f64::from).collect();
+    let titles = ("k, matches in a row that search needs", "Regions with a seed");
+    svg.axes(&panel, (&ticks, &[0.0, 10.0, 20.0, 30.0]), titles, "%");
+    svg.key_by_u(&panel, Default::default());
+    let table = rows(folder, "seed_probability.tsv")?;
+    for (u, colour) in BY_U {
+        let mut points = Vec::new();
+        for row in table.iter().filter(|row| row[0] == u) {
+            points.push((number(row, 2)?, 100.0 * number(row, 3)?));
+        }
+        svg.curve(&panel, &points, colour);
+        for &point in &points {
+            svg.dot(panel.at(point), 4.0, colour, colour);
+        }
+    }
+    Ok(())
+}
+
+/// Panel d: how much larger lambda is when the extension gives up after a drop.
+fn drops(svg: &mut Svg, folder: &Path) -> Result<()> {
+    let panel = Panel {
+        x: (5.5, 30.5),
+        y: (0.0, 40.0),
+        left: 690.0,
+        top: 625.0,
+        width: 460.0,
+        height: 290.0,
+    };
+    svg.heading(
+        &panel,
+        "d",
+        "Giving up early makes high scores rarer than λ says",
+        [
+            "One side of one extension. 0% means the stop changes nothing.",
+            "Search stops when the score has dropped by 9 (give-up margin 8.0).",
+        ],
+    );
+    let titles = ("Score drop at which the extension stops", "Increase in λ");
+    svg.axes(
+        &panel,
+        (&[6.0, 9.0, 15.0, 20.0, 25.0, 30.0], &[0.0, 10.0, 20.0, 30.0, 40.0]),
+        titles,
+        "%",
+    );
+    svg.line(panel.at((9.0, 0.0)), panel.at((9.0, 37.0)), QUIET, 1.6);
+    svg.text(
+        (panel.at((9.0, 35.0)).0 + 8.0, panel.at((9.0, 35.0)).1),
+        15,
+        "start",
+        "",
+        "kmerseek stops at 9 (values in the key)",
+    );
+    let table = rows(folder, "lambda_with_drop.tsv")?;
+    let mut notes = Vec::new();
+    for (u, colour) in BY_U {
+        let mut points = Vec::new();
+        for row in table.iter().filter(|row| row[0] == u) {
+            let excess = 100.0 * (number(row, 3)? / number(row, 2)? - 1.0);
+            points.push((number(row, 1)?, excess));
+        }
+        points.retain(|p| p.0 >= 6.0);
+        svg.curve(&panel, &points, colour);
+        for &point in points.iter() {
+            svg.dot(panel.at(point), 2.6, colour, colour);
+        }
+        let at_nine = points.iter().find(|p| p.0 == 9.0).context("no drop of 9")?;
+        notes.push(format!(": +{:.1}%", at_nine.1));
+    }
+    let notes = notes.try_into().expect("one note per match probability");
+    svg.key_by_u(&panel, notes);
+    Ok(())
+}
+
+fn save(svg: &str, folder: &Path) -> Result<()> {
+    let base = folder.join("chance_regions_ecoli");
+    fs::write(base.with_extension("svg"), svg)?;
+    let mut options = usvg::Options::default();
+    options.fontdb_mut().load_system_fonts();
+    let tree = usvg::Tree::from_str(svg, &options)?;
+    let scale = 1.6;
+    let size = ((WIDTH * scale) as u32, (HEIGHT * scale) as u32);
+    let mut image = tiny_skia::Pixmap::new(size.0, size.1).context("empty image")?;
+    let zoom = tiny_skia::Transform::from_scale(scale as f32, scale as f32);
+    resvg::render(&tree, zoom, &mut image.as_mut());
+    image.save_png(base.with_extension("png"))?;
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let folder = std::env::args().nth(1).context("usage: chance-region-figure TABLE_FOLDER")?;
+    let folder = Path::new(&folder);
+    let mut svg = Svg::default();
+    let _ = writeln!(
+        svg.0,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" height="{HEIGHT}" font-family="Arial, Helvetica, sans-serif" fill="{INK}"><rect width="100%" height="100%" fill="#ffffff"/>"##
+    );
+    late_seed(&mut svg);
+    lambda(&mut svg, folder)?;
+    seeds(&mut svg, folder)?;
+    drops(&mut svg, folder)?;
+    svg.0.push_str("</svg>\n");
+    save(&svg.0, folder)
+}

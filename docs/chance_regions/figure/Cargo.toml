@@ -1,0 +1,13 @@
+[package]
+name = "chance-region-figure"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Draws docs/chance_regions/chance_regions_ecoli.{svg,png} from the tables beside it"
+
+[dependencies]
+anyhow = "1.0"
+resvg = "0.45"
+
+# Not part of the kmerseek package, so its drawing libraries stay out of kmerseek's build.
+[workspace]

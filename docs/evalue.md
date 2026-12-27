@@ -308,6 +308,10 @@ is 0 (no significance) and the fit puts it at x = 0, but nothing rescues it. Mas
 hydrophobic runs (what BLAST's SEG filter does for low-complexity stretches) or a
 per-query fit at search time is a separate change.
 
+[What chance alone produces on one diagonal](chance_regions/README.md) gives the probability
+theory for how often a chance region holds the k-mer match search needs, and for how the
+give-up margin changes λ. Search does not use it.
+
 ## References
 
 - Karlin S, Altschul SF (1990). Methods for assessing the statistical significance of
