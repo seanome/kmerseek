@@ -21,6 +21,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from alphabet_order import position
+
 DATABASES = {
     "ecoli": "E. coli",
     "ecoli.random_db": "random E. coli",
@@ -89,6 +91,12 @@ def setting(folder):
         raise ValueError(f"{folder}: not ALPHABET.kK[.seedN][.scaledN][.queriesN]")
     numbers = (int(match[g] or 1) for g in ("k", "seed", "scaled"))
     return (match["alphabet"], *numbers, int(match["ka_queries"] or 200))
+
+
+def in_order(folder):
+    """Sort key: Olga's alphabet order, then k, seed, scaled and fitted proteins."""
+    alphabet, *numbers = setting(folder)
+    return (position(alphabet), *numbers)
 
 
 def databases(folder):
@@ -191,7 +199,7 @@ def main():
     parser.add_argument("results", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    folders = sorted((p for p in args.results.iterdir() if p.is_dir()), key=setting)
+    folders = sorted((p for p in args.results.iterdir() if p.is_dir()), key=in_order)
     if not folders:
         sys.exit(f"{args.results} holds no results; {args.out} is left as it was")
     args.out.mkdir(parents=True, exist_ok=True)

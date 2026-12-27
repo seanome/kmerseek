@@ -244,7 +244,7 @@ The choice was made on E. coli's proteins:
 - **1 for `wwmj5` and `funcgroups8`.** A fit on 2 found less for most draws of the 200 fitted
   proteins: all three for `wwmj5`, two of three for `funcgroups8`. The case for `funcgroups8` is
   weak. For the third draw a fit on 1 finds nothing at E ≤ 1, as the next table shows.
-- **`protein20`, `uniprot18` and `massspec18` at k = 6, and `hp_kyte_doolittle2` at k = 26, get
+- **`protein20`, `massspec18` and `uniprot18` at k = 6, and `hp_kyte_doolittle2` at k = 26, get
   closer to 1 for another reason.** Too few pairs share 2 k-mers for a line, so no fit is
   stored, and a default search reports exact runs with their own E-value, which is closer to
   right than the bad fit on 1 (`protein20`: 0.86 against 0.01). Such a search does not extend
@@ -259,11 +259,11 @@ pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 
 | alphabet | k | fit on 1: three draws | fit on 2: three draws | default |
 |---|---|---|---|---|
-| `wwmj5` | 11 | 0.65, 0.55, 0.70 | 0.00, 0.00, 0.51 | 1 |
-| `funcgroups8` | 8 | 0.60, 0.19, 0.00 | 0.10, 0.09, 0.09 | 1 |
-| `hp_lehninger2` | 19 | 0.75, 0.69, 0.52 | 0.92, 0.79, 0.75 | 2 |
 | `wass14` | 6 | 0.61, 0.61, 0.53 | 0.65, 0.64, 0.54 | 2 |
+| `funcgroups8` | 8 | 0.60, 0.19, 0.00 | 0.10, 0.09, 0.09 | 1 |
 | `dayhoff6` | 8 | 0.64, 0.54, 0.68 | 0.66, 0.54, 0.67 | 2 |
+| `wwmj5` | 11 | 0.65, 0.55, 0.70 | 0.00, 0.00, 0.51 | 1 |
+| `hp_lehninger2` | 19 | 0.75, 0.69, 0.52 | 0.92, 0.79, 0.75 | 2 |
 
 #### Where the default does worse
 
@@ -273,19 +273,19 @@ for `wwmj5`:
 
 | alphabet, k | shuffled or random proteins on | E ≤ 1: other number | default | E ≤ 10: other number | default |
 |---|---|---|---|---|---|
-| `wass14`, 6 | random E. coli | 0.03 | 0.00 | 0.87 | 0.00 |
-| `hp_kyte_doolittle2`, 26 | yeast | 0.34 | 0.00 | 0.38 | 0.01 |
-| `massspec18`, 6 | yeast | 0.31 | 0.00 | 0.42 | 0.15 |
 | `protein20`, 5 | yeast | 0.14 | 0.00 | 0.46 | 0.07 |
 | `protein20`, 5 | random E. coli | 0.44 | 0.12 | 1.07 | 1.02 |
+| `massspec18`, 6 | yeast | 0.31 | 0.00 | 0.42 | 0.15 |
 | `uniprot18`, 6 | random yeast | 0.40 | 0.06 | 0.51 | 0.49 |
+| `wass14`, 6 | random E. coli | 0.03 | 0.00 | 0.87 | 0.00 |
 | `sdm12`, 6 | yeast | 0.28 | 0.22 | 0.42 | 0.33 |
 | `wwmj5`, 11 | random yeast | 0.92 | 0.81 | 0.79 | 0.75 |
 | `wwmj5`, 11 | random E. coli | 0.89 | 0.90 | 0.74 | 0.62 |
 | `wwmj5`, 11 | yeast | 0.34 | 0.29 | 0.58 | 0.50 |
 | `polarity4`, 12 | random yeast | 1.00 | 1.11 | 0.91 | 0.99 |
+| `hp_kyte_doolittle2`, 26 | yeast | 0.34 | 0.00 | 0.38 | 0.01 |
 
-- The first row depends on which 200 proteins were fitted. Two other draws give `wass14` an
+- The `wass14` row depends on which 200 proteins were fitted. Two other draws give it an
   r_database of 0.93 and 1.00 with either number, and find 1.41 to 1.47 of the promise at
   E ≤ 10, which is too many.
 - `protein20` at k = 5, shorter than anyone should search with, gives no clear answer. On random
@@ -321,7 +321,7 @@ drops related proteins too.
 
 `kmerseek index`, `calibrate` and `search` warn when a fit's r_database is under 0.5. Of the 25
 such fits measured, none found more than 0.34 of the promise at E ≤ 1 with shuffled or random
-proteins. A fit can be as far off without a warning: on yeast `mmseqs12`, `hsdm17` and `wass14`
+proteins. A fit can be as far off without a warning: on yeast `hsdm17`, `wass14` and `mmseqs12`
 have an r_database of 0.61 to 0.66 and find 0.02 to 0.06. To check a fit, search again on exact runs
 with `--extend-mismatch-penalty 0`, which uses none.
 

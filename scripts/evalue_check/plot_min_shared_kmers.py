@@ -16,8 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pubfig as pf  # noqa: E402
+from alphabet_order import GROUPS  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from min_shared_kmers_tables import ALL_LENGTHS, fit_of, read, setting  # noqa: E402
+from min_shared_kmers_tables import ALL_LENGTHS, fit_of, in_order, read, setting  # noqa: E402
 
 PANELS = (
     ("shuffled E. coli queries,\nE. coli database", "ecoli.sub8.shuffled", "ecoli"),
@@ -27,7 +28,6 @@ PANELS = (
 # calibration_defaults in src/rust/evalue.rs: these keep 1, every other alphabet gets 2.
 DEFAULT_ONE = ("wwmj5", "funcgroups8")
 COLORS = {1: "#D55E00", 2: "#0072B2"}
-SIZE_GROUPS = ((2, 3), (4, 8), (12, 18), (20, 20))
 CUTOFF = 1.0
 # The rest of src/rust/alphabets.rs's hydrophobic class: the six alphabets agree on AFILMV.
 ALSO_HYDROPHOBIC = {
@@ -45,28 +45,26 @@ TITLE = (
 )
 
 
-def letters(alphabet):
-    """Number of letters: the digits a moltype name ends in."""
-    return int("".join(c if c.isdigit() else " " for c in alphabet).split()[-1])
-
-
 def row_label(alphabet, k):
     others = ALSO_HYDROPHOBIC.get(alphabet)
     return f"{alphabet} ({others}), k = {k}" if others else f"{alphabet}, k = {k}"
 
 
 def rows_of(folders):
-    """Folder to y position: grouped by alphabet size, a gap between groups."""
-    y, rows = 0, {}
-    for low, high in SIZE_GROUPS:
-        group = [f for f in folders if low <= letters(setting(f)[0]) <= high]
-        for folder in sorted(group, key=lambda f: (letters(setting(f)[0]), setting(f))):
-            rows[folder] = y
+    """(folder to y position, group heading to y position), in Olga's alphabet order."""
+    y, rows, headings = 0, {}, {}
+    for heading, names in GROUPS:
+        group = [f for f in folders if setting(f)[0] in names]
+        if not group:
+            continue
+        headings[heading] = y
+        for folder in sorted(group, key=in_order):
             y += 1
-        y += 0.8
+            rows[folder] = y
+        y += 1.4
     if len(rows) != len(folders):
-        raise ValueError("an alphabet's size is outside every group")
-    return rows
+        raise ValueError("an alphabet has no place in alphabet_order.py")
+    return rows, headings
 
 
 def draw(ax, rows, queries, database):
@@ -119,7 +117,7 @@ def main():
         for p in args.results.iterdir()
         if p.is_dir() and setting(p)[2:] == (1, 1, 200)
     ]
-    rows = rows_of(folders)
+    rows, headings = rows_of(folders)
 
     pf.use_style()
     fig, axes = pf.figure(pf.TWO_COLUMN_MM, 150, ncols=len(PANELS), sharey=True)
@@ -133,6 +131,10 @@ def main():
         ax.set_xlabel("pairs found / pairs promised at E ≤ 1")
         ax.set_xlim(-0.05, None)
     axes[0].set_yticklabels(row_label(a, k) for a, k, *_ in map(setting, rows))
+    for heading, y in headings.items():
+        axes[0].annotate(heading, (0, y), xytext=(-3, 0), xycoords=("axes fraction", "data"),
+                         textcoords="offset points", ha="right", va="center", style="italic",
+                         color="#777777", annotation_clip=False)  # fmt: skip
     axes[0].set_ylim(max(rows.values()) + 0.7, -0.7)
     legend(fig)
     pf.save(fig, str(args.out))

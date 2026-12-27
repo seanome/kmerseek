@@ -1,6 +1,7 @@
 """Known answers for min_shared_kmers_tables.py, on made-up counts laid out as run_checks.sbatch
 does."""
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 import min_shared_kmers_tables as tables  # noqa: E402
+from alphabet_order import ORDER  # noqa: E402
 
 HEADER = "class\tcutoff\tgroup\tqueries\tpairs\texpected\tfound_over_expected\n"
 
@@ -120,3 +122,21 @@ def test_rows_must_match(tmp_path):
     )
     with pytest.raises(ValueError, match="other rows"):
         tables.readings(folder)
+
+
+def test_alphabet_order_lists_every_alphabet_once():
+    source = (Path(__file__).parents[2] / "src/rust/alphabets.rs").read_text()
+    moltypes = re.findall(r'Self::\w+ => "(\w+)",', source)
+    assert len(set(moltypes)) == 24
+    assert sorted(ORDER) == sorted(set(moltypes))
+
+
+def test_settings_are_sorted_by_alphabet_then_k():
+    names = ["cys2.k12", "hp_lehninger2.k19", "wwmj5.k11", "protein20.k6", "protein20.k5"]
+    folders = sorted(map(Path, names), key=tables.in_order)
+    assert [f.name for f in folders] == [names[i] for i in (4, 3, 2, 1, 0)]
+
+
+def test_unlisted_alphabet_is_an_error():
+    with pytest.raises(ValueError, match="nope9 has no place"):
+        tables.in_order(Path("nope9.k5"))
