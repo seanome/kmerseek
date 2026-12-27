@@ -290,10 +290,11 @@ for `wwmj5`:
   E ≤ 10, which is too many.
 - `protein20` at k = 5, shorter than anyone should search with, gives no clear answer. On random
   yeast the default is the better one (0.21 against 0.02), and on E. coli both find 0.18.
-- With real proteins, the default finds more pairs of proteins annotated alike at E ≤ 10 for 26
-  of 32 settings on E. coli and fewer for 1. On yeast it finds more for 15 of 23 and fewer for 6.
-  Three of those 6 lose more than a fifth: `hp_kyte_doolittle2` at k = 26 (80 to 22 pairs),
-  `protein20` at k = 5 (310 to 174) and `massspec18` (308 to 239).
+- With real proteins, the default finds more pairs of proteins annotated alike at E ≤ 10 for 27
+  of 33 settings on E. coli and fewer for 1. On yeast it finds more for 16 of 24 and fewer for 7.
+  Three of those 7 lose more than a fifth: `hp_kyte_doolittle2` at k = 26 (80 to 22 pairs),
+  `protein20` at k = 5 (310 to 174) and `massspec18` (308 to 239). These counts are for the first
+  draw of 200 fitted proteins and `--scaled 1`.
 - Counting by query length too, 80 of 3,915 readings at the defaults are above 1.25, and 22 of
   them only since the default is 2. Most of those 22 are hydrophobic-polar alphabets at
   E ≤ 0.1. The clearest is `hp_pbotc_1st_ed2` at k = 23 with reversed yeast queries, which goes
