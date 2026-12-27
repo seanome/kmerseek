@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Plot the distribution of the normalised region score x = lambda_pair * S that
 `kmerseek index --ka-survival-out` wrote, with the fitted Karlin-Altschul line and the bins
-it was read from.
+it was read from. The fit must be made with `--ka-area residues`, which is not the default of
+most alphabets: the line drawn here divides every bin by the same number of places.
 
     python scripts/plot_ka_survival.py survival_database.csv [survival_shuffled.csv ...] \\
         -o fig.png --subtitle "SCOPe40, hp_thomas_dill2 k = 12, C = 2, X = 8"

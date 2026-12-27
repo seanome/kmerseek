@@ -12,11 +12,12 @@ low, so a chance hit looks better than it is.
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
 | `cut_pieces.py`, `cut_pieces.sbatch` | the same shuffled proteins searched whole and in 100-residue pieces |
 | `area_tables.py` | tables of `run_checks.sbatch` runs for each `--ka-area`, and which one the rule picks |
-| `plot_area_tables.py` | the three figures of `docs/evalue.md` drawn from those tables |
+| `plot_area_tables.py` | the `ka_area` figures of `docs/evalue.md`, drawn from those tables; the BCL-2 one from `docs/ka_area/bcl2_places.csv` |
 
 The jobs run on Sherlock, from one folder, `SHARED`: copy this folder to `SHARED/scripts` and the
 downloads below to `SHARED/uniprot`, then submit `setup.sbatch`, which adds the query sets, the
-kmerseek binary and screed. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
+kmerseek binary and screed. For `area_tables.py`, submit one `run_checks.sbatch` job per database, as
+that script's first lines say.
 
 ## Data
 

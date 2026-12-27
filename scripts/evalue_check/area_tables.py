@@ -8,7 +8,9 @@ Each DIR holds ALPHABET.AREA.DATABASE/, one run_checks.sbatch folder each: --res
 with --ka-area residues, --score-length those with score-length. --one-floor holds score-length
 runs of a kmerseek built before commit fa50cd1, which put one floor of one place under the
 product of the query's and the database's places instead of one under each. The fits do not say
-which of the two made them; settings.txt in each folder has the binary's sha256.
+which of the two made them; settings.txt in each folder has the binary's sha256, which is not
+compared. Runs of one alphabet with different KSIZE in settings.txt are refused; folders without
+a settings.txt, made before run_checks.sbatch wrote one, are not checked for it.
 
 Writes into --out: options.csv (every count), choice.csv (the rule of `choose` on E. coli),
 fits.csv and region_lengths.csv, which leaves out score bins that hold no region.
@@ -21,8 +23,8 @@ from pathlib import Path
 
 AREAS = ("residues", "score-length")
 # Found over expected above this fails: E-values are too low. A quarter over what was promised
-# was set as the limit before these runs. On the committed tables any limit from 1.177 to 1.457
-# gives every alphabet the same choice.
+# was set as the limit before these runs. On docs/ka_area/options.csv any limit from 1.177 to
+# 1.457 gives every alphabet the same choice; with the tables at longer k, from 1.177 to 1.260.
 LIMIT = Fraction("1.25")
 ROWS = 15  # rows of a found_over_expected.py table for one class: 3 cutoffs x 5 groups
 # Name of an option in the tables, the argument its runs are in, and their --ka-area.
@@ -138,9 +140,21 @@ def fit_rows(args, alphabet, option):
 def fits(args, alphabet):
     for option, _, area in args.options:
         for database, rows in fit_rows(args, alphabet, option):
-            if rows[0]["ka_area"] != area:
+            if rows[0].get("ka_area") != area:
                 raise SystemExit(f"{alphabet} on {database} is not a {area} fit")
             yield alphabet, database, option, rows[0]["k"], rows[0]["r_database"]
+
+
+def check_ksizes(args, alphabet):
+    """Stop when the runs compared for one alphabet were made at different k."""
+    found = set()
+    for option, _, _ in args.options:
+        for database in (d + end for d in args.databases for end in ("", ".random_db")):
+            path = folder(args, alphabet, option, database) / "settings.txt"
+            if path.exists():
+                found |= {x for x in path.read_text().splitlines() if x.startswith("KSIZE=")}
+    if len(found) > 1:
+        raise SystemExit(f"{alphabet}: runs at different k: {', '.join(sorted(found))}")
 
 
 def region_lengths(args, alphabet):
@@ -186,9 +200,16 @@ def main():
         parser.error("--chosen needs one count for each of --alphabets, in the same order")
     args.chosen = dict(zip(args.alphabets, args.chosen))
     args.options = [o for o in OPTIONS if getattr(args, o[1])]
+    for alphabet in args.alphabets:
+        check_ksizes(args, alphabet)
+    # Every table is made before the first is written, so a refused run leaves none behind.
+    tables = {
+        name: [row for alphabet in args.alphabets for row in make(args, alphabet)]
+        for name, (make, _) in TABLES.items()
+    }
     args.out.mkdir(parents=True, exist_ok=True)
-    for name, (make, header) in TABLES.items():
-        rows = [row for alphabet in args.alphabets for row in make(args, alphabet)]
+    for name, rows in tables.items():
+        header = TABLES[name][1]
         with open(args.out / f"{name}.csv", "w", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
             writer.writerow(header.split(","))

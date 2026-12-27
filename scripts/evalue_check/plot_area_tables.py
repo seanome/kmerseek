@@ -5,7 +5,10 @@
 
 Reads options.csv and region_lengths.csv, which area_tables.py writes. Makes
 STEM_found_over_expected, STEM_short_queries (queries under 150 residues, every alphabet, both
-databases) and STEM_region_lengths as .pdf, .svg and .png.
+databases) and STEM_region_lengths as .pdf, .svg and .png. With a bcl2_places.csv in DIR it also
+makes STEM_bcl2_places. That table is only in docs/ka_area: it holds the numbers of the Rust test
+`same_x_same_evalue`, which checks it, and no script writes it. The tables in docs/ka_area/ksizes
+and ksizes_uniref50 are for --only-short.
 """
 
 import argparse
@@ -112,6 +115,8 @@ def read(path):
 
 def plot_ratios(rows, database, stem):
     settings = [s for s in SETTINGS if any(r["alphabet"] == s for r in rows)]
+    if not settings:
+        raise SystemExit(f"none of {', '.join(SETTINGS)} in the tables; draw with --only-short")
     cutoffs = ("10.0", "1.0", "0.1")
     fig, axs = pf.figure(
         pf.TWO_COLUMN_MM, 20 + 48 * len(settings), nrows=len(settings), ncols=3,
@@ -239,7 +244,11 @@ def main():
     parser.add_argument("--tables", required=True, type=Path)
     parser.add_argument("--database", default="ecoli")
     parser.add_argument("--query-length", type=int, default=51, help="drawn over l(x)")
-    parser.add_argument("--only-short", action="store_true", help="only the short-query figure")
+    parser.add_argument(
+        "--only-short",
+        action="store_true",
+        help="only the short-query figure, the one for runs at several k (docs/ka_area/ksizes)",
+    )
     parser.add_argument("-o", "--output", required=True)
     args = parser.parse_args()
     pf.use_style()
@@ -250,7 +259,9 @@ def main():
     plot_ratios(options, args.database, args.output)
     lengths = read(args.tables / "region_lengths.csv")
     plot_lengths(lengths, args.database, args.query_length, args.output)
-    plot_bcl2(read(args.tables / "bcl2_places.csv"), args.output)
+    places = args.tables / "bcl2_places.csv"
+    if places.exists():
+        plot_bcl2(read(places), args.output)
 
 
 if __name__ == "__main__":

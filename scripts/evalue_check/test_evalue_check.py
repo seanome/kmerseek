@@ -177,3 +177,53 @@ def test_choice_csv_follows_from_options_csv():
         rows = [r for r in options if r["alphabet"] == want["alphabet"]]
         assert [str(x) for x in at.choice_row(rows)] == list(want.values())
         assert want["rule_picks"] == want["default"]
+
+
+def run_folders(root, ka_area):
+    """Folders as run_checks.sbatch leaves them, for one alphabet on E. coli and the random
+    database, with every reading 1 and the score-length fits labelled `ka_area`."""
+    for area in at.AREAS:
+        for database in ("ecoli", "ecoli.random_db"):
+            d = root / f"protein20.{area}.{database}"
+            d.mkdir()
+            (d / "settings.txt").write_text("ALPHABET=protein20\nKSIZE=5\n")
+            label = area if area == "residues" else ka_area
+            (d / f"{database}.fit.csv").write_text(
+                "x,n_regions_at_least,k,r_database,bin_width,ka_area,mean_region_length,"
+                f"mean_region_length_from\n1.0,30,0.1,0.9,0.5,{label},5.0,own\n"
+            )
+            for _, file, kind in at.KINDS["ecoli"]:
+                rows = [
+                    f"{kind}\t{cutoff}\t{group}\t4\t4\t4\t1.0000\n"
+                    for cutoff in ("10.0", "1.0", "0.1")
+                    for group in foe.GROUPS
+                ]
+                header = "class\tcutoff\tgroup\tqueries\tpairs\texpected\tfound_over_expected\n"
+                (d / file).write_text(header + "".join(rows))
+    return root
+
+
+def make_area_tables(root, out):
+    command = [sys.executable, HERE / "area_tables.py", "--residues", root, "--score-length", root]
+    command += ["--out", out, "--alphabets", "protein20", "--chosen", "score-length"]
+    return subprocess.run([*command, "--databases", "ecoli"], capture_output=True, text=True)
+
+
+def test_area_tables_writes_nothing_when_a_run_does_not_fit(tmp_path):
+    for name, ka_area in (("good", "score-length"), ("fell_back", "residues"), ("k", "score-length")):
+        (tmp_path / name).mkdir()
+        run_folders(tmp_path / name, ka_area)
+    other_k = tmp_path / "k" / "protein20.score-length.ecoli" / "settings.txt"
+    other_k.write_text("ALPHABET=protein20\nKSIZE=6\n")
+
+    good = make_area_tables(tmp_path / "good", tmp_path / "good_out")
+    assert (good.returncode, good.stderr) == (0, "")
+    names = sorted(p.name for p in (tmp_path / "good_out").iterdir())
+    assert names == ["choice.csv", "fits.csv", "options.csv", "region_lengths.csv"]
+    for name, message in (
+        ("fell_back", "protein20 on ecoli is not a score-length fit"),
+        ("k", "protein20: runs at different k: KSIZE=5, KSIZE=6"),
+    ):
+        run = make_area_tables(tmp_path / name, tmp_path / f"{name}_out")
+        assert (run.returncode, run.stderr.strip()) == (1, message)
+        assert not (tmp_path / f"{name}_out").exists()

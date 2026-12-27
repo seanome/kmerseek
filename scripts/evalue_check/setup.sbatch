@@ -14,15 +14,23 @@
 set -euo pipefail
 
 : "${SHARED:?}" "${REPO:?}" "${COMMIT:?}" "${NAME:?}"
-SHARED=$(realpath "$SHARED") REPO=$(realpath "$REPO")
+# One assignment a line: set -e only sees the last command substitution of a line.
+SHARED=$(realpath "$SHARED")
+REPO=$(realpath "$REPO")
 module load system git/2.45.1 python/3.12.1 rust/1.90.0 llvm/17.0.6 cmake/3.31.4 gcc/14.2.0
 # The llvm module puts its own C++ headers on CPATH, and gcc cannot compile RocksDB with them.
 llvm=$(dirname "$(dirname "$(command -v clang)")")
 CPATH=$(printf '%s' "${CPATH:-}" | tr ':' '\n' | { grep -v "^$llvm" || true; } | paste -sd: -)
 export CPATH LIBCLANG_PATH=$llvm/lib CC=gcc CXX=g++ CARGO_HOME=$SCRATCH/.cargo
 mkdir -p "$SHARED/bin"
+# The commit itself, for a tag or a branch too, and read once: a branch can move during the build.
+COMMIT=$(git -C "$REPO" rev-parse --verify "$COMMIT^{commit}")
 # keep PART FINAL: move a finished folder into place, or drop it when another job was first.
-keep() { mv -T "$1" "$2" 2> /dev/null || { [[ -d $2 ]] && rm -rf "$1"; }; }
+keep() {
+    local problem
+    if problem=$(mv -T "$1" "$2" 2>&1); then return; fi
+    if [[ -d $2 ]]; then rm -rf "$1"; else echo "$problem" >&2; return 1; fi
+}
 if [[ ! -d $SHARED/python ]]; then
     part=$SHARED/python.part.$SLURM_JOB_ID
     python3 -m pip install --quiet --target "$part" screed==1.2.0
@@ -39,5 +47,5 @@ git -C "$REPO" archive "$COMMIT" | tar -x -C "$L_SCRATCH_JOB"
 cd "$L_SCRATCH_JOB"
 cargo build --release --locked --bin kmerseek
 install -m 755 target/release/kmerseek "$SHARED/bin/kmerseek.$NAME"
-git -C "$REPO" rev-parse "$COMMIT" > "$SHARED/bin/kmerseek.$NAME.commit"
+echo "$COMMIT" > "$SHARED/bin/kmerseek.$NAME.commit"
 "$SHARED/bin/kmerseek.$NAME" --version

@@ -2134,13 +2134,15 @@ fn old_index_reads_as_residues() -> Result<(), Box<dyn std::error::Error>> {
         .args(calibrate)
         .assert()
         .success()
-        .stderr(predicate::str::contains("Search area: residues ("));
+        .stderr(predicate::str::contains("Search area: residues ("))
+        .stderr(predicate::str::contains("not divided by places").not());
     kmerseek()
         .args(calibrate)
         .args(["--ka-area", "score-length"])
         .assert()
         .success()
         .stderr(predicate::str::contains("Counting the lengths of 25 stored sequences"))
+        .stderr(predicate::str::contains("region counts not divided by places").count(1))
         .stderr(predicate::str::contains("Search area: score-length ("));
     search_ced9(index_path, &out, &[])
         .success()
@@ -2150,9 +2152,8 @@ fn old_index_reads_as_residues() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// In an alphabet whose new indexes count `score-length`, a search on an old index prints the
-/// command that moves its fit to that count. The command as printed replaces the fit, here at
-/// penalty 3 and margin 9, instead of adding one at the default 2 and 8, which searches without
-/// `--extend-*` flags would then use.
+/// command that moves its fit to that count and keeps the rest: the penalty and give-up margin,
+/// here 3 and 9 instead of the default 2 and 8, and the queries, seed and null of the fit.
 #[test]
 fn old_index_prints_a_command_that_keeps_its_scoring() -> Result<(), Box<dyn std::error::Error>> {
     let temp_dir = tempdir()?;
@@ -2160,24 +2161,27 @@ fn old_index_prints_a_command_that_keeps_its_scoring() -> Result<(), Box<dyn std
     let index_path = index_path.to_str().unwrap();
     kmerseek()
         .args(["index", "--input", TEST_FASTA_GZ, "--output", index_path])
-        .args(["--ksize", "12", "--alphabet", "hp_thomas_dill2", "--ka-queries", "25"])
-        .args(["--extend-mismatch-penalty", "3", "--extend-xdrop", "9", "--ka-area", "residues"])
+        .args(["--ksize", "12", "--alphabet", "hp_thomas_dill2", "--ka-queries", "20"])
+        .args(["--ka-seed", "7", "--ka-null", "shuffled", "--ka-area", "residues"])
+        .args(["--extend-mismatch-penalty", "3", "--extend-xdrop", "9"])
         .assert()
         .success();
     crate::ProteomeIndex::open_for_calibration(index_path)?.drop_search_area_keys()?;
     let command = format!(
-        "calibrate --target {index_path} --extend-mismatch-penalty 3 --extend-xdrop 9 --ka-area \
-         score-length"
+        "calibrate --target {index_path} --extend-mismatch-penalty 3 --extend-xdrop 9 \
+         --ka-queries 20 --ka-seed 7 --ka-null shuffled --ka-area score-length"
     );
     search_ced9(index_path, &out, &[]).success().stderr(predicate::str::contains(format!(
         "{RESIDUES_LINE}. To count only the places where a chance region fits, run `kmerseek \
          {command}`"
     )));
-    kmerseek().args(command.split(' ')).args(["--ka-queries", "25"]).assert().success();
+    kmerseek().args(command.split(' ')).assert().success();
     let fits = crate::ProteomeIndex::open_for_search(index_path)?.ka_calibrations()?;
-    let scorings: Vec<_> =
-        fits.iter().map(|f| (f.scoring.mismatch_penalty, f.scoring.xdrop)).collect();
-    assert_eq!(scorings, [(3.0, 9.0)]);
+    let settings: Vec<_> = fits
+        .iter()
+        .map(|f| (f.scoring.mismatch_penalty, f.scoring.xdrop, f.n_queries, f.seed, f.null))
+        .collect();
+    assert_eq!(settings, [(3.0, 9.0, 20, 7, crate::evalue::DecoyNull::Shuffled)]);
     search_ced9(index_path, &out, &[])
         .success()
         .stderr(predicate::str::contains("Search area: score-length ("));
@@ -2199,15 +2203,30 @@ fn refused_score_length_fit_says_how_to_keep_the_count() -> Result<(), Box<dyn s
         .stderr(predicate::str::contains(
             "nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran \
              out, --ka-queries when both did. A search will have to fit its own r_database and K \
-             or be given --ka-k. Give `kmerseek calibrate` --ka-area score-length to count places \
-             that way: without it, it counts them as the index's stored fit does, or as \
-             `residues` when the index holds none.",
+             or be given --ka-k. Give `kmerseek calibrate` --ka-area score-length again to count \
+             places that way: without it, it counts `residues`.",
         ));
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
         .assert()
         .success()
         .stderr(predicate::str::contains("Search area: residues ("));
+
+    // Refused again, now with a stored fit, which stays: the message must not say it is gone.
+    let one_query = ["calibrate", "--target", index_path, "--ka-queries", "1"];
+    let kept = "The fit the index already holds for this penalty and give-up margin is \
+                unchanged, and searches use it.";
+    kmerseek()
+        .args(one_query)
+        .assert()
+        .success()
+        .stderr(predicate::str::contains(format!("{kept}\n")));
+    kmerseek().args(one_query).args(["--ka-area", "score-length"]).assert().success().stderr(
+        predicate::str::contains(format!(
+            "{kept} Give `kmerseek calibrate` --ka-area score-length again to count places that \
+             way: without it, it counts `residues`."
+        )),
+    );
     Ok(())
 }
 
@@ -2234,8 +2253,13 @@ fn ka_area_general_default_needs_sequence_lengths() -> Result<(), Box<dyn std::e
         .stderr(predicate::str::contains("no usable sequence lengths"))
         .stderr(predicate::str::contains(format!(
             "run `kmerseek calibrate --target {index_path} --extend-mismatch-penalty 2 \
-             --extend-xdrop 8 --ka-area score-length`"
+             --extend-xdrop 8 --ka-queries 25 --ka-seed 1 --ka-null database --ka-reference \
+             shuffled-dipeptide --ka-area score-length` (add --ka-reference-shuffles if"
         )));
+    // At a penalty the index has no fit for, the search would fit one, with the same lengths.
+    search_ced9(index_path, &out, &["--extend-mismatch-penalty", "3"])
+        .failure()
+        .stderr(predicate::str::contains("no usable sequence lengths"));
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "25"])
         .args(["--ka-area", "score-length"])
@@ -2272,7 +2296,9 @@ fn survival_csv_of_a_score_length_fit() -> Result<(), Box<dyn std::error::Error>
         (number("x"), number("n_regions_at_least"), fitted, number("mean_region_length"))
     });
     // x, regions at or above it, the same by the fit, mean region length: read off this test's
-    // own CSV. `search::tests::score_length_fit_reads_the_same_bins` works the fit out again.
+    // own CSV, so they only show a change. `search::ka_calibration_tests::
+    // score_length_fit_reads_the_same_bins` works K and r_database out by hand, for another fit
+    // of the same proteins.
     let expected = [
         (7.0, 2489.0, 2506.028_241_522_357, 20.936_170_212_765_96),
         (7.5, 1596.0, 1641.673_873_404_242_8, 24.401_119_402_985_074),

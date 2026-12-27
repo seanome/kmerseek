@@ -46,10 +46,12 @@ use crate::types::MolType;
 /// 8 = `total_residues` in the metadata. Still 8 with the optional keys `class_counts`,
 /// `pr_same_rule` and `ka_calibration_<rule>` added after 0.5.1: an index without them
 /// reads as before, and kmerseek 0.5.1 ignores them, so it reads a `region` index built by
-/// a later version and its fits as its own (`KA_CALIBRATION_KEY`). Also still 8 with the
+/// a later version and its fits as its own (`KA_CALIBRATION_KEY`), which is wrong for a
+/// `score-length` fit. Also still 8 with the
 /// optional keys `sequence_length_counts` and `ka_area` (`ka_area_<rule>`) added after 0.6.1.
-/// An index without them reads as before. kmerseek 0.6.1 ignores them, so it takes the K of a
-/// `score-length` fit and multiplies it by m n.
+/// An index without them reads as before. kmerseek 0.6.1 and earlier ignore them, so 0.6.0
+/// and 0.6.1, and 0.5.1 on a `region` index, take the K of a `score-length` fit and multiply it
+/// by m n.
 pub const SCHEMA_VERSION: u32 = 8;
 
 /// RocksDB key holding the kmerseek version that wrote the index, e.g. `"0.4.0"`.
@@ -1834,11 +1836,12 @@ impl ProteomeIndex {
     }
 
     /// The saved sequence lengths (`SEQUENCE_LENGTH_COUNTS_KEY`), or None for an index saved
-    /// without them.
+    /// without them. Lengths that cannot be decoded count as none: they can be counted again, so
+    /// they must not keep the index from opening, which `kmerseek calibrate` needs for that.
     fn read_length_counts(&self) -> IndexResult<Option<BTreeMap<u32, u64>>> {
         let Some(bytes) = self.db.get(SEQUENCE_LENGTH_COUNTS_KEY)? else { return Ok(None) };
-        let pairs: Vec<(u32, u64)> = bincode::deserialize(&bytes)?;
-        Ok(Some(pairs.into_iter().collect()))
+        let pairs: Option<Vec<(u32, u64)>> = bincode::deserialize(&bytes).ok();
+        Ok(pairs.map(|pairs| pairs.into_iter().collect()))
     }
 
     /// Each sequence length in the database and how many stored sequences have it, shortest
@@ -2020,6 +2023,14 @@ impl ProteomeIndex {
     pub(crate) fn drop_length_counts(&self) -> IndexResult<()> {
         self.db.delete(SEQUENCE_LENGTH_COUNTS_KEY)?;
         self.ingest.lock().length_counts = None;
+        Ok(())
+    }
+
+    /// Cut the saved sequence lengths short, so they cannot be decoded.
+    #[cfg(test)]
+    pub(crate) fn cut_length_counts(&self) -> IndexResult<()> {
+        let bytes = self.db.get(SEQUENCE_LENGTH_COUNTS_KEY)?.expect("saved lengths");
+        self.db.put(SEQUENCE_LENGTH_COUNTS_KEY, &bytes[..bytes.len() - 1])?;
         Ok(())
     }
 

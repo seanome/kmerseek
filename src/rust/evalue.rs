@@ -230,6 +230,7 @@ pub struct EllTable {
     lengths: Vec<(f64, bool)>,
     /// The line for the bins above: l = `intercept` + `slope` x bin.
     slope: f64,
+    /// The height of that line at bin 0, in residues.
     intercept: f64,
 }
 
@@ -494,8 +495,7 @@ impl std::fmt::Display for KaCalibration {
         if let Some(reference_lambda) = self.reference_lambda {
             write!(
                 f,
-                "; {} reference slope {:.3} over the same bins, from region counts not \
-                 divided by places",
+                "; {} reference slope {:.3} over the same bins",
                 self.reference.map_or("shuffled".to_string(), |r| r.to_string()),
                 reference_lambda / self.bin_width
             )?;
@@ -1243,6 +1243,12 @@ pub fn calibrate_index(
                 eprintln!("  {warning}");
             }
             eprintln!("  {}", fitted_area_line(area, report.score_length.is_some()));
+            if report.score_length.is_some() && fit.reference_lambda.is_some() {
+                eprintln!(
+                    "  The reference slope is from region counts not divided by places; \
+                     r_database is from counts per place"
+                );
+            }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
             let index = searcher.index();
             index.put_ka_calibration(fit, report.score_length.as_ref().map(|s| &s.ell))?;
@@ -1257,7 +1263,12 @@ pub fn calibrate_index(
                 eprintln!("  Survival curve written to {}", path.display());
             }
         }
-        None => eprintln!("  {}", refused_fit_message(&report, area)),
+        None => {
+            let index = searcher.index();
+            let stored = index.ka_calibration(scoring)?.is_some();
+            let without_flag = index.stored_ka_area(scoring)?;
+            eprintln!("  {}", refused_fit_message(&report, stored, area, without_flag));
+        }
     }
     Ok(())
 }
@@ -1273,26 +1284,39 @@ fn fitted_area_line(asked: KaArea, has_ell: bool) -> String {
         (KaArea::ScoreLength, false) => format!(
             "Search area: residues ({asked} was asked for, but the regions counted per place it \
              gives do not fall along a line that can be fitted: from one score to the next the \
-             places fall as fast as the regions do)"
+             places fall as fast as the regions do). Stored as `residues`: to try again, give \
+             `kmerseek calibrate` --ka-area {asked}"
         ),
         (KaArea::Residues, _) => format!("Search area: {asked} (E-values count m x n places)"),
     }
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
-/// shuffled reference queries, so only it can run out of chance regions. Nothing in the index
-/// says that `area` was asked for, so the message names the flag that asks again.
-fn refused_fit_message(report: &KaCalibrationReport, area: KaArea) -> String {
-    let keep = match area {
-        KaArea::Residues => "",
-        KaArea::ScoreLength => {
-            " Give `kmerseek calibrate` --ka-area score-length to count places that way: \
-             without it, it counts them as the index's stored fit does, or as `residues` when \
-             the index holds none."
-        }
+/// shuffled reference queries, so only it can run out of chance regions. `stored`: whether the
+/// index already holds a fit for the same penalty and give-up margin. Nothing in the index says
+/// that `area` was asked for, so the message names the flag that asks again when the next
+/// `kmerseek calibrate` would count another way (`without_flag`) if it were left out.
+fn refused_fit_message(
+    report: &KaCalibrationReport,
+    stored: bool,
+    area: KaArea,
+    without_flag: KaArea,
+) -> String {
+    let now = if stored {
+        "The fit the index already holds for this penalty and give-up margin is unchanged, and \
+         searches use it."
+    } else {
+        "A search will have to fit its own r_database and K or be given --ka-k."
     };
-    let tail =
-        format!("A search will have to fit its own r_database and K or be given --ka-k.{keep}");
+    let keep = if area == without_flag {
+        String::new()
+    } else {
+        format!(
+            " Give `kmerseek calibrate` --ka-area {area} again to count places that way: \
+             without it, it counts `{without_flag}`."
+        )
+    };
+    let tail = format!("{now}{keep}");
     if report.n_reference_queries == 0 {
         return format!(
             "{} queries gave {} regions, but fewer than {MIN_FIT_POINTS} score bins above the \
@@ -1430,6 +1454,19 @@ mod tests {
     use approx::assert_relative_eq;
     use serde_json::{json, Value};
 
+    /// The line for a fit that was asked for as `score-length` and could not be made says that
+    /// `residues` is stored and which flag tries again.
+    #[test]
+    fn fallback_line_names_the_flag_to_give_again() {
+        assert_eq!(
+            fitted_area_line(KaArea::ScoreLength, false),
+            "Search area: residues (score-length was asked for, but the regions counted per \
+             place it gives do not fall along a line that can be fitted: from one score to the \
+             next the places fall as fast as the regions do). Stored as `residues`: to try \
+             again, give `kmerseek calibrate` --ka-area score-length"
+        );
+    }
+
     /// Every alphabet kmerseek has: four count `residues`, the other 20 `score-length`.
     #[test]
     fn calibration_defaults_by_alphabet() {
@@ -1472,8 +1509,8 @@ mod tests {
     /// 62.636 residues long on average, longer than the query, which counts one place. The
     /// 4,178 sequences of 62 and more residues hold 1,346,222 (written here as two lengths with
     /// the same totals), so the database counts 1,346,222 - 4,178 x 61.636 = 1,088,709. With
-    /// the K and r_database of that index E is 0.00488. One floor under the product counted one
-    /// place in all, and gave 4.5e-9.
+    /// the K and r_database of that index E is 0.00488. With one floor under the product in place
+    /// of one on each side, all of it would count as one place, and E would be 4.5e-9.
     #[test]
     fn query_shorter_than_the_mean_region_keeps_the_database() {
         let (ell, x) = (62.635_593_220_338_98, 16.319_116_5);

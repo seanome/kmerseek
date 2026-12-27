@@ -295,8 +295,10 @@ reduced alphabets shuffled ones find 0.25 to 0.58 of the chance pairs promised a
 alphabets. The highest reading is 3.19: reversed E. coli queries under 150 residues on yeast at
 E ≤ 0.1, in `hp_thomas_dill2` and `hp_thomas_dill_no_c2`.
 
-The defaults were chosen on E. coli alone, at the k above ([longer k](#the-two-counts-at-longer-k)): `score-length` where it is closer to 1 in more groups
-of random and shuffled queries and lifts none above 1.25 that `residues` kept below it
+The defaults were chosen on E. coli alone, at the k above ([longer k](#the-two-counts-at-longer-k)), over
+the groups of random and shuffled queries. A count with no group above 1.25 is taken before one that has
+any. If both have one, or neither has, `score-length` is taken when it is closer to 1 in more groups than
+it is further away in, and lifts none above 1.25 that `residues` kept below it
 ([choice.csv](ka_area/choice.csv)). **For `hp_thomas_dill2`, `hp_kyte_doolittle2` and
 `hp_thomas_dill_no_c2` that choice did not hold on yeast**, where `score-length` has 7 to 10 readings
 above 1.25 and `residues` has 0 or 1. Use `--ka-area residues` with them when an E-value that is too
@@ -311,20 +313,20 @@ expected. If every E-value were right, 15 or more would still turn up 22 times i
 100). In `hp_lehninger2` and `hp_lehninger_c_nonpolar2` the groups with most pairs, 150 where 119 are
 expected and 78 where 55.1 are, are above 1 by more than chance gives (3 and 2 times in 1,000).
 
-**`protein20` reads low because of what the search leaves out.** `kmerseek search` drops pairs that
+At E ≤ 10, `protein20` reads low because of what the search leaves out. `kmerseek search` drops pairs that
 share fewer than two k-mers, but K is fitted on regions of pairs that share one or more. Chance pairs in
 `protein20` mostly share one 5-mer. With `--min-shared-kmers 1`, k = 5, for queries under 150
 residues on E. coli:
 
-| queries | count | E ≤ 10, two or more shared | E ≤ 10, one or more | E ≤ 1, one or more |
-|---|---|---|---|---|
-| shuffled E. coli | `residues` | 0.55 | 1.91 | 0.38 |
-| shuffled E. coli | `score-length` | 0.56 | 2.04 | 0.47 |
-| random, on a random database | `residues` | 0.57 | 1.14 | 0.43 |
-| random, on a random database | `score-length` | 0.57 | 1.24 | 0.45 |
+| queries | count | E ≤ 10, two or more shared | E ≤ 10, one or more | E ≤ 1, two or more shared | E ≤ 1, one or more |
+|---|---|---|---|---|---|
+| shuffled E. coli | `residues` | 0.55 | 1.91 | 0.37 | 0.38 |
+| shuffled E. coli | `score-length` | 0.56 | 2.04 | 0.43 | 0.47 |
+| random, on a random database | `residues` | 0.57 | 1.14 | 0.43 | 0.43 |
+| random, on a random database | `score-length` | 0.57 | 1.24 | 0.45 | 0.45 |
 
-So counting every pair, short shuffled queries find twice the pairs promised at E ≤ 10, and fewer than
-half at E ≤ 1.
+So counting every pair, short shuffled queries find twice the pairs promised at E ≤ 10. At E ≤ 1 they
+find fewer than half either way, so the pairs the search drops are not the reason there.
 
 ![Chance pairs found over expected for queries under 150 residues, every alphabet and count](images/ka_area_short_queries.png)
 
@@ -332,7 +334,9 @@ Orange counts every position; blue is `score-length`. Green is `score-length` wi
 under the product, `max(1, query places × database places)`, tried first and not in kmerseek. ℓ(x)
 grows with the score and passes 51 residues at x = 13.5 in `hp_lehninger2`. There a query of 51
 residues has no place left, and one floor also throws away the database's million places. A grey
-cross marks a group in which no pair was found.
+cross marks a group in which no pair was found. In all six two-class (`hp_`) alphabets AFILMV are in
+the hydrophobic class and DEHKNQRST in the polar one; C, G, P, W and Y change sides
+([table](../README.md#alphabets)).
 
 One random query of 51 residues has a 43-residue chance region that got E = 4.5e-9 with one floor and
 gets 0.0049 with a floor on each side. It is residues 8 to 50 of the random copy of LOMR_ECOLI (P77184)
@@ -406,8 +410,9 @@ larger fit. The columns are the same. Yeast was not searched at the UniRef50 siz
 - **On yeast `score-length` still overshoots.** 5 of 720 readings are above 1.25 with `residues` and 28
   with `score-length`, the highest 2.27. Of those 28, 27 are queries under 150 residues and 25 are at
   E ≤ 0.1, where such a group should hold 11.9 pairs.
-- **At the UniRef50 sizes the two counts hardly differ**, and short queries find 0.00 to 0.08 of the
-  pairs promised at E ≤ 10.
+- **At the UniRef50 sizes the two counts differ by at most 0.05 at E ≤ 10**, where queries under 150
+  residues find 0.00 to 0.13 of the pairs promised. At E ≤ 0.1 they differ by up to 0.62, in a group
+  with 9 and 5 pairs.
 
 The defaults were not changed after these runs. By the same rule on E. coli, `hp_pbotc_1st_ed2` at
 k = 19, `hp_lehninger_c_nonpolar2` at k = 20 and 29 and `hp_lehninger2` at k = 29 would take
@@ -418,7 +423,8 @@ at k = 6 would take `residues` ([human and Swiss-Prot sizes](ka_area/ksizes/choi
 ![Chance pairs found over expected for queries under 150 residues at longer k-mer sizes](images/ka_area_ksizes_short_queries.png)
 
 Queries under 150 residues at the human and Swiss-Prot sizes, and `protein20` at k = 6. Orange counts
-every position, blue is `score-length`. A grey cross marks a group in which no pair was found.
+every position, blue is `score-length`. A grey cross marks a group in which no pair was found. The
+classes are as in the first figure.
 
 `scripts/evalue_check/` has the searches, the counts and the figures' script;
 [docs/ka_area/](ka_area/) has every number, for E. coli and yeast.
@@ -525,6 +531,11 @@ still.
 Correcting it changes chained E-values and is left for its own change.
 
 ## Limits
+
+`--ka-area score-length` does not suit a database of short peptides. ℓ(x) follows a rising line above
+the measured scores, so for the best hits it can pass the length of every database sequence. The whole
+database then counts as one place: 100,000 peptides of 30 residues have 100,000 places at ℓ(x) = 30
+and one at 31, and E falls 100,000-fold. Such E-values are far too low. Use `--ka-area residues` there.
 
 One r_database and K per index describe a typical query. A query rich in membrane
 segments has a positive expected score against every other membrane protein; its λ_pair

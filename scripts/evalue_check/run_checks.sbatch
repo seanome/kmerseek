@@ -2,8 +2,8 @@
 #SBATCH --job-name=evalue-check
 #SBATCH --partition=hns,normal
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=4G
-#SBATCH --time=01:00:00
+#SBATCH --mem=8G
+#SBATCH --time=03:00:00
 #SBATCH --output=evalue_check_%x_%j.log
 # Index four databases, search nine query sets and count chance pairs, for one kmerseek binary
 # and one kmerseek setting. Submit from anywhere on Sherlock:
@@ -11,8 +11,13 @@
 #   ALPHABET=hp_lehninger2 KSIZE=15 [INDEX_ARGS="--flag x"] [SEARCH_ARGS="--flag y"] \
 #       sbatch run_checks.sbatch
 # SHARED/scripts must hold a copy of this folder, SHARED/python and SHARED/queries come from
-# setup.sbatch. E. coli is the database to choose on. Set DATABASES="yeast yeast.random_db" for the one check
-# on yeast after the choice is made; the default is both species.
+# setup.sbatch. E. coli is the database to choose on; yeast is for one check after the choice is
+# made. The default is both species and their random databases, all in one OUT. area_tables.py
+# reads one folder for each database, so for it submit one job each for ecoli, ecoli.random_db, yeast
+# and yeast.random_db, with DATABASES=DB, OUT=DIR/ALPHABET.AREA.DB and
+# INDEX_ARGS="--ka-area AREA".
+# Time and memory: the longest runs so far, a two-class alphabet at k = 18 on yeast and its random
+# database with --ka-queries 5000 --ka-reference-shuffles 5, took 1 h 46 min and 4.1 GB.
 # Writes into OUT: DB.fit.csv, DB.index.log, QUERIES.on.DB.log, .hits.csv.gz and .tsv
 # (found over expected), and QUERIES.on.DB.classes.tsv for real queries.
 set -euo pipefail
@@ -32,8 +37,9 @@ score() { python3 "$SHARED/scripts/found_over_expected.py" "$@"; }
 if [[ ! -f $SHARED/scripts/found_over_expected.py || ! -d $SHARED/python ]]; then
     echo "$SHARED needs scripts/ (a copy of this folder) and python/ (setup.sbatch)" >&2; exit 1
 fi
-if [[ -e $OUT ]]; then echo "$OUT exists; give a new folder" >&2; exit 1; fi
-mkdir -p "$OUT"
+# mkdir without -p refuses a folder that is there, also when two jobs start together.
+mkdir -p "$(dirname "$OUT")"
+mkdir "$OUT" || { echo "give a new folder" >&2; exit 1; }
 printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX_ARGS:-}" \
     "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASES=$DATABASES" "sha256=$(sha256sum < "$BIN")" \
     > "$OUT/settings.txt"
@@ -59,6 +65,8 @@ own=(--own-species "$Q/ecoli.fasta" --source-queries "$Q/ecoli.sub8.fasta")
 for db in $DATABASES; do
     "$BIN" index --input "$Q/$db.fasta" --output "$WORK/$db.db" "${setting[@]}" \
         --ka-survival-out "$OUT/$db.fit.csv" ${index_args[@]+"${index_args[@]}"} 2> "$OUT/$db.index.log"
+    # The index command also succeeds when it stores no fit, or one with the other count of places.
+    if grep -E 'nothing stored|was asked for' "$OUT/$db.index.log" >&2; then exit 1; fi
     case $db in
         ecoli)
             search ecoli.sub8.shuffled ecoli "${own[@]}"

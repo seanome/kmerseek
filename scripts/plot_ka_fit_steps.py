@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Draw how `kmerseek search` fits r_database and K before a search: the steps as boxes
 (top panel), and one real fit (bottom panel) from a survival CSV written by
-`kmerseek index --ka-survival-out` with `--ka-null database`.
+`kmerseek index --ka-survival-out` with `--ka-null database` and `--ka-area residues` (the
+default of most alphabets is the other count, whose fit is not this line).
 
     python scripts/plot_ka_fit_steps.py docs/images/ka_fit_curves/scope40_database.csv \\
         -o docs/images/ka_fit_steps.png --subtitle "SCOPe40, hp_thomas_dill2 k = 12, C = 2, X = 8"

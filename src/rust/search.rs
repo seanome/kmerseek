@@ -1575,6 +1575,16 @@ pub fn sort_results(results: &mut [SearchResult]) {
     });
 }
 
+/// `path` as one word of a shell command: in single quotes when it holds a character the shell
+/// could read as something else, such as a space.
+fn shell_quoted(path: &str) -> String {
+    let plain = |c: char| c.is_alphanumeric() || "/._-+=:@%,".contains(c);
+    if !path.is_empty() && path.chars().all(plain) {
+        return path.to_string();
+    }
+    format!("'{}'", path.replace('\'', r"'\''"))
+}
+
 impl ProteinSearcher {
     /// Extend every matched region past its exact seed with these parameters. Off by default.
     /// A K in them is used with the count of places the last `resolve_ka` set, so take it
@@ -1959,12 +1969,7 @@ impl ProteinSearcher {
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
             let ell_table = self.index.ka_ell_table(&stored)?;
             if ell_table.is_some() && self.length_counts.is_none() {
-                return Err(IndexError::CorruptIndex(format!(
-                    "the index at {} holds a score-length fit but no usable sequence lengths; \
-                     run `{}`, which counts them again, or rebuild it with `kmerseek index`",
-                    self.index.path().display(),
-                    self.score_length_command(stored.scoring)
-                )));
+                return Err(self.no_lengths_error(&stored));
             }
             self.ell_table = ell_table;
             return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored))));
@@ -1986,6 +1991,12 @@ impl ProteinSearcher {
                 )
             };
             return Ok((None, KaSource::Unfitted(reason)));
+        }
+        if settings.area == KaArea::ScoreLength && self.length_counts.is_none() {
+            // A fit made now would count m n without saying why.
+            if let Some(stored) = self.index.ka_calibrations()?.first() {
+                return Err(self.no_lengths_error(stored));
+            }
         }
         let report = self.calibrate_ka(settings)?;
         self.ell_table = report.score_length.map(|score_length| score_length.ell);
@@ -2041,8 +2052,8 @@ impl ProteinSearcher {
                 return Ok(Some(match calibration_defaults(self.index.moltype()).area {
                     KaArea::Residues => line.to_string(),
                     KaArea::ScoreLength => format!(
-                        "{line}. To count only the places where a chance region fits, run `{}`",
-                        self.score_length_command(fit.scoring)
+                        "{line}. To count only the places where a chance region fits, run {}",
+                        self.score_length_command(fit)
                     ),
                 }));
             }
@@ -2050,16 +2061,36 @@ impl ProteinSearcher {
         Ok(Some(line.to_string()))
     }
 
-    /// The command that makes this index's fit for `scoring` again with `KaArea::ScoreLength`.
-    /// It names the penalty and the give-up margin: left out, `kmerseek calibrate` would fit
-    /// the default pair, which searches without `--extend-*` flags then prefer.
-    fn score_length_command(&self, scoring: ExtensionScoring) -> String {
-        format!(
-            "kmerseek calibrate --target {} --extend-mismatch-penalty {} --extend-xdrop {} \
-             --ka-area score-length",
+    /// Why an index with the `KaArea::ScoreLength` fit `stored` cannot count places, and what
+    /// to run.
+    fn no_lengths_error(&self, stored: &KaCalibration) -> IndexError {
+        IndexError::CorruptIndex(format!(
+            "the index at {} holds a score-length fit but no usable sequence lengths; to count \
+             them again, run {}, or rebuild it with `kmerseek index`",
             self.index.path().display(),
-            scoring.mismatch_penalty,
-            scoring.xdrop
+            self.score_length_command(stored)
+        ))
+    }
+
+    /// The command that makes `fit`, one of this index's, again with `KaArea::ScoreLength` and
+    /// changes nothing else. It names every setting stored with the fit, because the new fit
+    /// takes the old one's place and `kmerseek calibrate` uses its defaults for the rest. The
+    /// number of reference shuffles is not stored, so the text says to repeat it.
+    fn score_length_command(&self, fit: &KaCalibration) -> String {
+        let reference = fit.reference.map_or(String::new(), |r| format!(" --ka-reference {r}"));
+        let shuffles = fit.reference.map_or("", |_| {
+            " (add --ka-reference-shuffles if the fit was made with more than 1: the index does \
+             not store it)"
+        });
+        format!(
+            "`kmerseek calibrate --target {} --extend-mismatch-penalty {} --extend-xdrop {} \
+             --ka-queries {} --ka-seed {} --ka-null {}{reference} --ka-area score-length`{shuffles}",
+            shell_quoted(&self.index.path().display().to_string()),
+            fit.scoring.mismatch_penalty,
+            fit.scoring.xdrop,
+            fit.n_queries,
+            fit.seed,
+            fit.null,
         )
     }
 
@@ -3902,7 +3933,7 @@ pub struct ChainContext<'a> {
 /// chained row's `evalue` uses N n_t for the database size and an unchained row's uses the
 /// database's residues n; the two are close but not the same formula. An unchained row of a
 /// `KaArea::ScoreLength` fit counts fewer places, and a chain, which keeps m n_t with that
-/// fit's larger K, gets a higher E-value, more so with each member (`docs/evalue.md`).
+/// fit's smaller r_database, gets a higher E-value, more so with each member (`docs/evalue.md`).
 ///
 /// Members must each have a positive normalised score: the sum statistic assumes it, and
 /// a member at or below 0 lowers the sum, which would give the chain a worse E-value than
@@ -8509,6 +8540,54 @@ mod ka_calibration_tests {
         };
         assert_eq!(new, expected);
         Ok(())
+    }
+
+    /// When no `score-length` fit can be made, the `residues` one is kept whole, no table goes
+    /// with it, and the search log says which count is used. Here the sequence lengths are
+    /// missing and the index holds no fit that could name the command to count them.
+    #[test]
+    fn score_length_falls_back_to_the_residues_fit() -> Result<()> {
+        let (_dir, mut searcher) = searcher_on_first25()?;
+        let residues = searcher.calibrate_ka(shuffled_settings(2.0, 25))?;
+        searcher.length_counts = None;
+        let settings =
+            KaCalibrationSettings { area: KaArea::ScoreLength, ..shuffled_settings(2.0, 25) };
+        assert_eq!(searcher.calibrate_ka(settings)?, residues);
+        let (ka, source) = searcher.resolve_ka(None, settings)?;
+        assert_eq!(ka, residues.fitted.map(|fit| fit.ka_params()));
+        assert_eq!(searcher.ell_table, None);
+        assert_eq!(
+            searcher.search_area_line(&source)?.as_deref(),
+            Some(
+                "Search area: residues (the index counts score-length places, but the fit made \
+                 now could not)"
+            )
+        );
+        Ok(())
+    }
+
+    /// Sequence lengths that cannot be decoded do not keep the index from opening, and
+    /// counting them again brings back the ones that were saved.
+    #[test]
+    fn unreadable_lengths_are_counted_again() -> Result<()> {
+        let (dir, searcher) = searcher_on_first25()?;
+        let saved = searcher.length_counts.clone();
+        searcher.index().cut_length_counts()?;
+        drop(searcher);
+        let index = ProteomeIndex::open_for_calibration(dir.path().join("index"))?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        assert_eq!(searcher.length_counts, None);
+        searcher.ensure_sequence_lengths()?;
+        assert_eq!(searcher.length_counts, saved);
+        assert!(saved.is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn paths_are_quoted_for_the_shell_when_needed() {
+        assert_eq!(shell_quoted("/data/bcl2.k12.rocksdb"), "/data/bcl2.k12.rocksdb");
+        assert_eq!(shell_quoted("/data/my index"), "'/data/my index'");
+        assert_eq!(shell_quoted("Ced's"), r"'Ced'\''s'");
     }
 
     /// The E-value depends on a region's score, not on its length: 18 matches and 2 mismatches
