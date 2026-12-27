@@ -9,7 +9,8 @@
 # database, every hit kept, K from the closed form.
 #   BIN=<kmerseek binary> SHARED=<folder made by setup.sbatch> OUT=<new folder> \
 #       ALPHABETS="protein20 sdm12" sbatch closed_form_control.sbatch
-# QUERIES is another FASTA of random proteins (default SHARED/queries/ecoli.sub8.random.fasta).
+# QUERIES is another FASTA of random proteins (default SHARED/queries/ecoli.sub8.random.fasta), not
+# one drawn from the database's seed. ecoli.random_x3.fasta gives 24 times more pairs.
 # SCRIPTS is the folder with closed_form_control.py and alphabets.tsv (default SHARED/scripts).
 set -euo pipefail
 

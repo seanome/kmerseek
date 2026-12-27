@@ -11,6 +11,8 @@ For each proteome NAME.fasta, writes into DIR:
                              residues drawn one by one from the whole proteome's frequencies
   NAME.sub8.reversed.fasta   each protein of sub8 back to front
   NAME.random_db.fasta       the whole proteome made random the same way, a database
+  NAME.random_x3.fasta       the whole proteome made random three more times, the queries of
+                             closed_form_control.sbatch when it needs more pairs
 Every record keeps its source protein's header, so a search row names the source protein.
 """
 
@@ -21,6 +23,7 @@ from pathlib import Path
 
 QUERY_SEED = 1
 DATABASE_SEED = 2
+CONTROL_SEEDS = (3, 4, 5)  # not 1 or 2: sets drawn from one seed share sequence
 EVERY = 8
 
 
@@ -56,6 +59,15 @@ def reverse(records):
     return [(h, s[::-1]) for h, s in records]
 
 
+def random_copies(proteome, seeds):
+    """The proteome made random once per seed. The seed is added to each name, so no two match."""
+    return [
+        (f"seed{seed}_{header}", sequence)
+        for seed in seeds
+        for header, sequence in randomized(proteome, proteome, seed)
+    ]
+
+
 def query_sets(proteome):
     """File name ending to records, for one proteome."""
     sub8 = proteome[::EVERY]
@@ -66,6 +78,7 @@ def query_sets(proteome):
         ".sub8.random": randomized(sub8, proteome, QUERY_SEED),
         ".sub8.reversed": reverse(sub8),
         ".random_db": randomized(proteome, proteome, DATABASE_SEED),
+        ".random_x3": random_copies(proteome, CONTROL_SEEDS),
     }
 
 
@@ -85,7 +98,9 @@ def main():
     for path in args.proteomes:
         proteome = read_fasta(path)
         for ending, records in query_sets(proteome).items():
-            source = proteome if ending in ("", ".random_db") else proteome[::EVERY]
+            source = proteome[::EVERY] if ending.startswith(".sub8") else proteome
+            if ending == ".random_x3":
+                source = proteome * len(CONTROL_SEEDS)
             check_same_size(records, source)
             out = args.out / f"{path.stem}{ending}.fasta"
             write_fasta(out, records)

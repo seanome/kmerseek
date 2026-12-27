@@ -35,7 +35,7 @@ def proteins(tmp_path_factory):
 def test_query_sets_keep_records_and_lengths(proteins):
     sets = mq.query_sets(proteins)
     assert len(proteins) == 125
-    assert [len(sets[e]) for e in sets] == [125, 16, 16, 16, 16, 125]
+    assert [len(sets[e]) for e in sets] == [125, 16, 16, 16, 16, 125, 375]
     assert sets[".sub8"][1] == proteins[8]
     for ending in (".sub8.shuffled", ".sub8.random", ".sub8.reversed"):
         assert [(h, len(s)) for h, s in sets[ending]] == [
@@ -44,6 +44,19 @@ def test_query_sets_keep_records_and_lengths(proteins):
     for (_, real), (_, made) in zip(sets[".sub8"], sets[".sub8.shuffled"]):
         assert Counter(made) == Counter(real) and made != real
     assert sets[".sub8.reversed"][0][1] == proteins[0][1][::-1]
+
+
+def test_random_sets_share_no_sequence(proteins):
+    """Two sets drawn from one seed would share long stretches, and hits would not be chance."""
+    sets = mq.query_sets(proteins)
+
+    def words(records, k=12):  # 2e-6 shared by chance per pair of sets
+        return {s[i : i + k] for _, s in records for i in range(len(s) - k + 1)}
+
+    copies = [sets[".random_x3"][i : i + 125] for i in (0, 125, 250)]
+    made = [words(r) for r in (sets[".random_db"], sets[".sub8.random"], *copies)]
+    assert all(not a & b for i, a in enumerate(made) for b in made[:i])
+    assert len({name for name, _ in sets[".random_x3"]}) == 375
 
 
 def test_query_sets_repeat(proteins):
