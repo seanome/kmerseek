@@ -23,6 +23,7 @@ share of all query-target pairs in that class.
 
 import argparse
 import csv
+import gzip
 import sys
 from collections import defaultdict
 
@@ -166,7 +167,7 @@ def table(lowest, queries, left_out=frozenset(), labels=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--hits", required=True)
+    parser.add_argument("--hits", required=True, help="search output, .csv or .csv.gz")
     parser.add_argument("--queries", required=True)
     parser.add_argument("--own-species", metavar="DB.fasta")
     parser.add_argument("--source-queries", metavar="SUB8.fasta")
@@ -184,7 +185,8 @@ def main():
 
     csv.field_size_limit(sys.maxsize)
     queries = read_fasta(args.queries)
-    with open(args.hits, newline="") as f:
+    opener = gzip.open if args.hits.endswith(".gz") else open
+    with opener(args.hits, "rt", newline="") as f:
         lowest = lowest_evalues(csv.DictReader(f))
     strangers = {q for q, _ in lowest} - {h for h, _ in queries}
     if strangers:

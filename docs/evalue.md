@@ -363,7 +363,10 @@ What to know about single alphabets:
   so regions stay exact runs. Calibrate on more proteins (`--ka-queries`) or a larger database.
 
 The numbers are in `docs/validation/closed_form_k/` (`why.tsv` has every reading, `table3_*` the
-control, `table4_scaled_and_k5.tsv` those with `--scaled` and at k=5), and `scripts/evalue_check` makes them.
+control, `table4_scaled_and_k5.tsv` those with `--scaled` and at k=5). In `scripts/evalue_check`,
+`make_tables.py` writes `table1.tsv` and `why.tsv`, and `make_alphabet_tables.py` writes tables 2 and 3.
+No script there writes tables 4 and 5. `found_over_expected.py` and `whole_number_correction.py` print
+the readings of one set of queries at a time; the repository has no script that joins them.
 
 ## What the calibration queries are: `--ka-null`
 

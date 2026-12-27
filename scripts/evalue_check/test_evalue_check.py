@@ -147,6 +147,21 @@ def test_command_line(proteins, tmp_path):
     assert "all\t1.0\tpooled\t4\t3\t4.0000\t0.7500" in out.splitlines()
 
 
+def test_reads_the_compressed_hits_run_checks_keeps(proteins, tmp_path):
+    fasta, hits = tmp_path / "q.fasta", tmp_path / "hits.csv.gz"
+    mq.write_fasta(fasta, proteins[:4])
+    header = "query_name,target_name,region_evalue,region_evalue_source,region_pr_same"
+    row = f'"{proteins[0][0]}","{proteins[20][0]}",1.2,ka,0.5'
+    hits.write_bytes(gzip.compress(f"{header}\n{row}\n".encode()))
+    # The correction takes 1.2 to 0.95, so the pair counts at E <= 1 only with it.
+    for script, pairs in (("found_over_expected.py", 0), ("whole_number_correction.py", 1)):
+        out = subprocess.run(
+            [sys.executable, HERE / script, "--hits", hits, "--queries", fasta],
+            capture_output=True, text=True, check=True,
+        ).stdout  # fmt: skip
+        assert f"all\t1.0\tpooled\t4\t{pairs}\t4.0000\t{pairs / 4:.4f}" in out.splitlines()
+
+
 def test_closed_form_control_counts_pairs_by_their_best_raw_score():
     """At k = 5 the count starts at score 6. A query of 100 residues against one of 60 targets of
     16 with K 0.5 and lambda ln 2 has 0.5 x 100 x 16 / 2^6 = 12.5 regions of score 6 or more, and
