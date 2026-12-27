@@ -9,12 +9,14 @@
 # E. coli with the repaired count of places, without and then with --seg-mask.
 #   ROOT=<evalue_check folder> LIST=<file> sbatch --array=1-N run_combined.sbatch
 # RUNS names the output folder in ROOT; the default is "combined".
+# The word KSIZE in RUNS becomes the k-mer size, to keep several sizes of one alphabet apart.
 set -euo pipefail
 : "${ROOT:?}" "${LIST:?}"
 read -r ALPHABET KSIZE rule constants < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "$LIST")
 export ALPHABET KSIZE SHARED=$ROOT/shared BIN=$ROOT/shared/bin/${NAME:-kmerseek.combined2}
 export DATABASES="ecoli ecoli.random_db"
-out=$ROOT/${RUNS:-combined}/ecoli
+RUNS=${RUNS:-combined}
+out=$ROOT/${RUNS/KSIZE/$KSIZE}/ecoli
 mkdir -p "$out"
 # At k = 29, 200 calibration sequences share too few k-mers to fit K. All two-letter sizes
 # (18 and up) use up to 5000, so that they can be compared.
