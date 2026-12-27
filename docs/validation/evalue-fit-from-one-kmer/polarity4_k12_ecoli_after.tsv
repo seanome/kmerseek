@@ -1,0 +1,241 @@
+setting	query_kind	range	from_evalue	to_evalue	group	queries	pairs	reading	standard_error	run_step_share
+polarity4.region-database.fitted.masked	random on random	above 1	1.0000	18.3349	pooled	551	7977	1.2593	0.0197	0.000
+polarity4.region-database.fitted.masked	random on random	above 1	1.0000	18.3349	under 150	119	1533	1.0989	0.0387	0.000
+polarity4.region-database.fitted.masked	random on random	above 1	1.0000	18.3349	150 to 299	199	2914	1.2938	0.0338	0.000
+polarity4.region-database.fitted.masked	random on random	above 1	1.0000	18.3349	300 to 499	168	2544	1.3280	0.0369	0.000
+polarity4.region-database.fitted.masked	random on random	above 1	1.0000	18.3349	500 and more	65	986	1.2694	0.0560	0.000
+polarity4.region-database.fitted.masked	random on random	below 1	0.0545	1.0000	pooled	551	457	1.3969	0.0941	0.000
+polarity4.region-database.fitted.masked	random on random	below 1	0.0545	1.0000	under 150	119	100	1.5500	0.2153	0.000
+polarity4.region-database.fitted.masked	random on random	below 1	0.0545	1.0000	150 to 299	199	165	1.2870	0.1436	0.000
+polarity4.region-database.fitted.masked	random on random	below 1	0.0545	1.0000	300 to 499	168	137	1.3114	0.1636	0.000
+polarity4.region-database.fitted.masked	random on random	below 1	0.0545	1.0000	500 and more	65	55	1.6745	0.3294	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	above 1	1.0000	13.3660	pooled	759	3289	0.4585	0.0103	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	above 1	1.0000	13.3660	under 150	119	679	0.6158	0.0306	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	above 1	1.0000	13.3660	150 to 299	152	764	0.5016	0.0233	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	above 1	1.0000	13.3660	300 to 499	195	855	0.4631	0.0205	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	above 1	1.0000	13.3660	500 and more	293	991	0.3691	0.0150	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	below 1	0.0748	1.0000	pooled	759	183	0.3454	0.0335	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	below 1	0.0748	1.0000	under 150	119	55	0.6086	0.1012	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	below 1	0.0748	1.0000	150 to 299	152	43	0.4686	0.1008	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	below 1	0.0748	1.0000	300 to 499	195	35	0.2510	0.0547	0.000
+polarity4.region-database.fitted.masked	shuffled yeast	below 1	0.0748	1.0000	500 and more	293	50	0.2375	0.0421	0.000
+polarity4.region-database.fitted.masked	reversed yeast	above 1	1.0000	13.3660	pooled	759	3758	0.5323	0.0113	0.000
+polarity4.region-database.fitted.masked	reversed yeast	above 1	1.0000	13.3660	under 150	119	720	0.6833	0.0331	0.000
+polarity4.region-database.fitted.masked	reversed yeast	above 1	1.0000	13.3660	150 to 299	152	780	0.5281	0.0247	0.000
+polarity4.region-database.fitted.masked	reversed yeast	above 1	1.0000	13.3660	300 to 499	195	1030	0.5685	0.0231	0.000
+polarity4.region-database.fitted.masked	reversed yeast	above 1	1.0000	13.3660	500 and more	293	1228	0.4489	0.0166	0.000
+polarity4.region-database.fitted.masked	reversed yeast	below 1	0.0748	1.0000	pooled	759	181	0.3554	0.0356	0.000
+polarity4.region-database.fitted.masked	reversed yeast	below 1	0.0748	1.0000	under 150	119	40	0.5022	0.1012	0.000
+polarity4.region-database.fitted.masked	reversed yeast	below 1	0.0748	1.0000	150 to 299	152	44	0.4309	0.0884	0.000
+polarity4.region-database.fitted.masked	reversed yeast	below 1	0.0748	1.0000	300 to 499	195	47	0.3585	0.0741	0.000
+polarity4.region-database.fitted.masked	reversed yeast	below 1	0.0748	1.0000	500 and more	293	50	0.2544	0.0478	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	above 1	1.0000	13.3660	pooled	551	5673	1.1264	0.0195	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	above 1	1.0000	13.3660	under 150	119	1125	1.0052	0.0379	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	above 1	1.0000	13.3660	150 to 299	199	1882	1.0241	0.0313	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	above 1	1.0000	13.3660	300 to 499	168	2154	1.4452	0.0408	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	above 1	1.0000	13.3660	500 and more	65	512	0.8374	0.0481	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	below 1	0.0748	1.0000	pooled	551	341	0.9159	0.0644	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	below 1	0.0748	1.0000	under 150	119	62	0.7861	0.1279	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	below 1	0.0748	1.0000	150 to 299	199	110	0.8672	0.1113	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	below 1	0.0748	1.0000	300 to 499	168	144	1.1953	0.1238	0.000
+polarity4.region-database.fitted.masked	shuffled E. coli	below 1	0.0748	1.0000	500 and more	65	25	0.5802	0.1579	0.000
+polarity4.region-database.fitted.plain	random on random	above 1	1.0000	18.4658	pooled	551	8126	1.2801	0.0200	0.000
+polarity4.region-database.fitted.plain	random on random	above 1	1.0000	18.4658	under 150	119	1571	1.1214	0.0392	0.000
+polarity4.region-database.fitted.plain	random on random	above 1	1.0000	18.4658	150 to 299	199	2928	1.3135	0.0344	0.000
+polarity4.region-database.fitted.plain	random on random	above 1	1.0000	18.4658	300 to 499	168	2603	1.3484	0.0373	0.000
+polarity4.region-database.fitted.plain	random on random	above 1	1.0000	18.4658	500 and more	65	1024	1.2924	0.0558	0.000
+polarity4.region-database.fitted.plain	random on random	below 1	0.0542	1.0000	pooled	551	456	1.3848	0.0912	0.000
+polarity4.region-database.fitted.plain	random on random	below 1	0.0542	1.0000	under 150	119	99	1.4631	0.2005	0.000
+polarity4.region-database.fitted.plain	random on random	below 1	0.0542	1.0000	150 to 299	199	155	1.2645	0.1441	0.000
+polarity4.region-database.fitted.plain	random on random	below 1	0.0542	1.0000	300 to 499	168	142	1.3676	0.1615	0.000
+polarity4.region-database.fitted.plain	random on random	below 1	0.0542	1.0000	500 and more	65	60	1.6545	0.3079	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	above 1	1.0000	12.8015	pooled	759	2421	0.3549	0.0093	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	above 1	1.0000	12.8015	under 150	119	556	0.5421	0.0304	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	above 1	1.0000	12.8015	150 to 299	152	575	0.4064	0.0219	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	above 1	1.0000	12.8015	300 to 499	195	596	0.3321	0.0175	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	above 1	1.0000	12.8015	500 and more	293	694	0.2672	0.0129	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	below 1	0.0781	1.0000	pooled	759	128	0.2421	0.0269	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	below 1	0.0781	1.0000	under 150	119	44	0.5703	0.1080	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	below 1	0.0781	1.0000	150 to 299	152	27	0.2780	0.0664	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	below 1	0.0781	1.0000	300 to 499	195	24	0.1770	0.0485	0.000
+polarity4.region-database.fitted.plain	shuffled yeast	below 1	0.0781	1.0000	500 and more	293	33	0.1336	0.0268	0.000
+polarity4.region-database.fitted.plain	reversed yeast	above 1	1.0000	12.8015	pooled	759	3237	0.4705	0.0106	0.000
+polarity4.region-database.fitted.plain	reversed yeast	above 1	1.0000	12.8015	under 150	119	710	0.6860	0.0323	0.000
+polarity4.region-database.fitted.plain	reversed yeast	above 1	1.0000	12.8015	150 to 299	152	693	0.5167	0.0256	0.000
+polarity4.region-database.fitted.plain	reversed yeast	above 1	1.0000	12.8015	300 to 499	195	811	0.4530	0.0203	0.000
+polarity4.region-database.fitted.plain	reversed yeast	above 1	1.0000	12.8015	500 and more	293	1023	0.3707	0.0148	0.000
+polarity4.region-database.fitted.plain	reversed yeast	below 1	0.0781	1.0000	pooled	759	180	0.3519	0.0348	0.000
+polarity4.region-database.fitted.plain	reversed yeast	below 1	0.0781	1.0000	under 150	119	46	0.5255	0.1016	0.000
+polarity4.region-database.fitted.plain	reversed yeast	below 1	0.0781	1.0000	150 to 299	152	36	0.3923	0.0842	0.000
+polarity4.region-database.fitted.plain	reversed yeast	below 1	0.0781	1.0000	300 to 499	195	42	0.3155	0.0650	0.000
+polarity4.region-database.fitted.plain	reversed yeast	below 1	0.0781	1.0000	500 and more	293	56	0.2846	0.0512	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	above 1	1.0000	12.8015	pooled	551	4990	1.0066	0.0184	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	above 1	1.0000	12.8015	under 150	119	957	0.8603	0.0358	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	above 1	1.0000	12.8015	150 to 299	199	1571	0.8953	0.0294	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	above 1	1.0000	12.8015	300 to 499	168	2036	1.3550	0.0385	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	above 1	1.0000	12.8015	500 and more	65	426	0.7151	0.0447	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	below 1	0.0781	1.0000	pooled	551	330	0.8830	0.0620	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	below 1	0.0781	1.0000	under 150	119	60	0.7448	0.1195	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	below 1	0.0781	1.0000	150 to 299	199	91	0.6981	0.0930	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	below 1	0.0781	1.0000	300 to 499	168	154	1.2921	0.1341	0.000
+polarity4.region-database.fitted.plain	shuffled E. coli	below 1	0.0781	1.0000	500 and more	65	25	0.6449	0.1652	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	above 1	1.0000	18.3349	pooled	551	7930	1.2540	0.0197	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	above 1	1.0000	18.3349	under 150	119	1415	1.0127	0.0368	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	above 1	1.0000	18.3349	150 to 299	199	2949	1.3131	0.0342	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	above 1	1.0000	18.3349	300 to 499	168	2549	1.3418	0.0372	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	above 1	1.0000	18.3349	500 and more	65	1017	1.2880	0.0554	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	below 1	0.0545	1.0000	pooled	551	460	1.3646	0.0901	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	below 1	0.0545	1.0000	under 150	119	102	1.4785	0.2025	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	below 1	0.0545	1.0000	150 to 299	199	168	1.2948	0.1412	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	below 1	0.0545	1.0000	300 to 499	168	133	1.2760	0.1569	0.000
+polarity4.region-length-scaled.fitted.masked	random on random	below 1	0.0545	1.0000	500 and more	65	57	1.5988	0.3066	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.7137	pooled	759	6651	0.8494	0.0141	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.7137	under 150	119	881	0.7914	0.0358	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.7137	150 to 299	152	1430	0.8948	0.0317	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.7137	300 to 499	195	1840	0.8880	0.0280	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.7137	500 and more	293	2500	0.8238	0.0224	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	below 1	0.0636	1.0000	pooled	759	344	0.6689	0.0482	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	below 1	0.0636	1.0000	under 150	119	68	0.9494	0.1515	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	below 1	0.0636	1.0000	150 to 299	152	69	0.6616	0.1065	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	below 1	0.0636	1.0000	300 to 499	195	85	0.5544	0.0786	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled yeast	below 1	0.0636	1.0000	500 and more	293	122	0.6351	0.0778	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.7137	pooled	759	7018	0.8903	0.0143	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.7137	under 150	119	922	0.7991	0.0358	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.7137	150 to 299	152	1431	0.8882	0.0311	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.7137	300 to 499	195	2000	0.9952	0.0300	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.7137	500 and more	293	2665	0.8585	0.0222	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	below 1	0.0636	1.0000	pooled	759	334	0.6371	0.0481	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	below 1	0.0636	1.0000	under 150	119	57	0.9138	0.1719	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	below 1	0.0636	1.0000	150 to 299	152	70	0.6685	0.1079	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	below 1	0.0636	1.0000	300 to 499	195	91	0.5963	0.0814	0.000
+polarity4.region-length-scaled.fitted.masked	reversed yeast	below 1	0.0636	1.0000	500 and more	293	116	0.5356	0.0679	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.7137	pooled	551	6723	1.1634	0.0189	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.7137	under 150	119	1172	0.9906	0.0382	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.7137	150 to 299	199	2446	1.1638	0.0315	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.7137	300 to 499	168	2297	1.3034	0.0365	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.7137	500 and more	65	808	1.1167	0.0513	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	below 1	0.0636	1.0000	pooled	551	383	1.0592	0.0730	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	below 1	0.0636	1.0000	under 150	119	66	0.9697	0.1752	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	below 1	0.0636	1.0000	150 to 299	199	136	1.0168	0.1157	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	below 1	0.0636	1.0000	300 to 499	168	140	1.2204	0.1327	0.000
+polarity4.region-length-scaled.fitted.masked	shuffled E. coli	below 1	0.0636	1.0000	500 and more	65	41	0.9362	0.1927	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	above 1	1.0000	18.3349	pooled	551	7968	1.2612	0.0198	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	above 1	1.0000	18.3349	under 150	119	1423	1.0180	0.0371	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	above 1	1.0000	18.3349	150 to 299	199	2920	1.3052	0.0340	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	above 1	1.0000	18.3349	300 to 499	168	2580	1.3489	0.0373	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	above 1	1.0000	18.3349	500 and more	65	1045	1.3451	0.0581	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	below 1	0.0545	1.0000	pooled	551	460	1.3811	0.0906	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	below 1	0.0545	1.0000	under 150	119	102	1.4559	0.2002	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	below 1	0.0545	1.0000	150 to 299	199	164	1.3234	0.1488	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	below 1	0.0545	1.0000	300 to 499	168	138	1.3370	0.1580	0.000
+polarity4.region-length-scaled.fitted.plain	random on random	below 1	0.0545	1.0000	500 and more	65	56	1.5348	0.2846	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	above 1	1.0000	15.1587	pooled	759	5628	0.7359	0.0132	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	above 1	1.0000	15.1587	under 150	119	847	0.7407	0.0340	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	above 1	1.0000	15.1587	150 to 299	152	1217	0.7744	0.0296	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	above 1	1.0000	15.1587	300 to 499	195	1527	0.7663	0.0267	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	above 1	1.0000	15.1587	500 and more	293	2037	0.6936	0.0208	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	below 1	0.0660	1.0000	pooled	759	276	0.5444	0.0427	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	below 1	0.0660	1.0000	under 150	119	67	0.9614	0.1531	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	below 1	0.0660	1.0000	150 to 299	152	50	0.4746	0.0833	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	below 1	0.0660	1.0000	300 to 499	195	62	0.4263	0.0711	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled yeast	below 1	0.0660	1.0000	500 and more	293	97	0.4898	0.0654	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	above 1	1.0000	15.1587	pooled	759	6509	0.8506	0.0141	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	above 1	1.0000	15.1587	under 150	119	973	0.8569	0.0368	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	above 1	1.0000	15.1587	150 to 299	152	1361	0.8690	0.0315	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	above 1	1.0000	15.1587	300 to 499	195	1748	0.9003	0.0285	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	above 1	1.0000	15.1587	500 and more	293	2427	0.8054	0.0219	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	below 1	0.0660	1.0000	pooled	759	308	0.6177	0.0474	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	below 1	0.0660	1.0000	under 150	119	51	0.8672	0.1650	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	below 1	0.0660	1.0000	150 to 299	152	66	0.6498	0.1074	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	below 1	0.0660	1.0000	300 to 499	195	80	0.5911	0.0871	0.000
+polarity4.region-length-scaled.fitted.plain	reversed yeast	below 1	0.0660	1.0000	500 and more	293	111	0.5176	0.0640	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	15.1587	pooled	551	6216	1.0951	0.0185	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	15.1587	under 150	119	1089	0.9054	0.0362	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	15.1587	150 to 299	199	2214	1.0891	0.0310	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	15.1587	300 to 499	168	2196	1.2565	0.0356	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	15.1587	500 and more	65	717	1.0434	0.0518	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	below 1	0.0660	1.0000	pooled	551	386	1.0173	0.0709	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	below 1	0.0660	1.0000	under 150	119	68	0.8882	0.1507	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	below 1	0.0660	1.0000	150 to 299	199	133	0.9476	0.1114	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	below 1	0.0660	1.0000	300 to 499	168	147	1.2286	0.1353	0.000
+polarity4.region-length-scaled.fitted.plain	shuffled E. coli	below 1	0.0660	1.0000	500 and more	65	38	0.9211	0.2151	0.000
+polarity4.region-scaled.fitted.masked	random on random	above 1	1.0000	18.5976	pooled	551	8158	1.2865	0.0199	0.000
+polarity4.region-scaled.fitted.masked	random on random	above 1	1.0000	18.5976	under 150	119	1507	1.0879	0.0383	0.000
+polarity4.region-scaled.fitted.masked	random on random	above 1	1.0000	18.5976	150 to 299	199	3021	1.3281	0.0342	0.000
+polarity4.region-scaled.fitted.masked	random on random	above 1	1.0000	18.5976	300 to 499	168	2594	1.3693	0.0379	0.000
+polarity4.region-scaled.fitted.masked	random on random	above 1	1.0000	18.5976	500 and more	65	1036	1.3088	0.0561	0.000
+polarity4.region-scaled.fitted.masked	random on random	below 1	0.0538	1.0000	pooled	551	476	1.4022	0.0901	0.000
+polarity4.region-scaled.fitted.masked	random on random	below 1	0.0538	1.0000	under 150	119	106	1.5637	0.2057	0.000
+polarity4.region-scaled.fitted.masked	random on random	below 1	0.0538	1.0000	150 to 299	199	180	1.3779	0.1461	0.000
+polarity4.region-scaled.fitted.masked	random on random	below 1	0.0538	1.0000	300 to 499	168	135	1.3320	0.1634	0.000
+polarity4.region-scaled.fitted.masked	random on random	below 1	0.0538	1.0000	500 and more	65	55	1.3625	0.2500	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.9988	pooled	759	7206	0.9199	0.0147	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.9988	under 150	119	982	0.8693	0.0368	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.9988	150 to 299	152	1517	0.9608	0.0334	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.9988	300 to 499	195	1958	0.9581	0.0295	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	above 1	1.0000	15.9988	500 and more	293	2749	0.8938	0.0233	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	below 1	0.0625	1.0000	pooled	759	403	0.8067	0.0543	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	below 1	0.0625	1.0000	under 150	119	85	1.2436	0.1853	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	below 1	0.0625	1.0000	150 to 299	152	73	0.7527	0.1194	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	below 1	0.0625	1.0000	300 to 499	195	92	0.6258	0.0835	0.000
+polarity4.region-scaled.fitted.masked	shuffled yeast	below 1	0.0625	1.0000	500 and more	293	153	0.7777	0.0849	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.9988	pooled	759	7787	1.0033	0.0154	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.9988	under 150	119	1142	1.0052	0.0412	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.9988	150 to 299	152	1505	0.9471	0.0324	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.9988	300 to 499	195	2142	1.0708	0.0310	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	above 1	1.0000	15.9988	500 and more	293	2998	0.9867	0.0245	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	below 1	0.0625	1.0000	pooled	759	399	0.7807	0.0520	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	below 1	0.0625	1.0000	under 150	119	67	1.0332	0.1785	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	below 1	0.0625	1.0000	150 to 299	152	86	0.8826	0.1276	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	below 1	0.0625	1.0000	300 to 499	195	103	0.7044	0.0886	0.000
+polarity4.region-scaled.fitted.masked	reversed yeast	below 1	0.0625	1.0000	500 and more	293	143	0.6760	0.0710	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.9988	pooled	551	6949	1.2081	0.0194	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.9988	under 150	119	1247	1.0579	0.0397	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.9988	150 to 299	199	2451	1.1669	0.0315	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.9988	300 to 499	168	2403	1.3725	0.0377	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	above 1	1.0000	15.9988	500 and more	65	848	1.1848	0.0540	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	below 1	0.0625	1.0000	pooled	551	433	1.2111	0.0783	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	below 1	0.0625	1.0000	under 150	119	80	1.1365	0.1840	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	below 1	0.0625	1.0000	150 to 299	199	149	1.0933	0.1184	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	below 1	0.0625	1.0000	300 to 499	168	162	1.4753	0.1527	0.000
+polarity4.region-scaled.fitted.masked	shuffled E. coli	below 1	0.0625	1.0000	500 and more	65	42	1.0250	0.2007	0.000
+polarity4.region-scaled.fitted.plain	random on random	above 1	1.0000	18.5976	pooled	551	8201	1.2936	0.0200	0.000
+polarity4.region-scaled.fitted.plain	random on random	above 1	1.0000	18.5976	under 150	119	1531	1.1005	0.0387	0.000
+polarity4.region-scaled.fitted.plain	random on random	above 1	1.0000	18.5976	150 to 299	199	2999	1.3317	0.0344	0.000
+polarity4.region-scaled.fitted.plain	random on random	above 1	1.0000	18.5976	300 to 499	168	2624	1.3674	0.0375	0.000
+polarity4.region-scaled.fitted.plain	random on random	above 1	1.0000	18.5976	500 and more	65	1047	1.3397	0.0576	0.000
+polarity4.region-scaled.fitted.plain	random on random	below 1	0.0538	1.0000	pooled	551	484	1.4756	0.0955	0.000
+polarity4.region-scaled.fitted.plain	random on random	below 1	0.0538	1.0000	under 150	119	108	1.6250	0.2192	0.000
+polarity4.region-scaled.fitted.plain	random on random	below 1	0.0538	1.0000	150 to 299	199	173	1.3961	0.1534	0.000
+polarity4.region-scaled.fitted.plain	random on random	below 1	0.0538	1.0000	300 to 499	168	144	1.4059	0.1638	0.000
+polarity4.region-scaled.fitted.plain	random on random	below 1	0.0538	1.0000	500 and more	65	59	1.6251	0.3066	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	above 1	1.0000	14.8886	pooled	759	5738	0.7681	0.0136	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	above 1	1.0000	14.8886	under 150	119	936	0.8194	0.0352	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	above 1	1.0000	14.8886	150 to 299	152	1240	0.8101	0.0307	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	above 1	1.0000	14.8886	300 to 499	195	1508	0.7819	0.0270	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	above 1	1.0000	14.8886	500 and more	293	2054	0.7162	0.0214	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	below 1	0.0672	1.0000	pooled	759	311	0.5908	0.0437	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	below 1	0.0672	1.0000	under 150	119	80	1.1325	0.1664	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	below 1	0.0672	1.0000	150 to 299	152	52	0.5087	0.0928	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	below 1	0.0672	1.0000	300 to 499	195	63	0.3877	0.0572	0.000
+polarity4.region-scaled.fitted.plain	shuffled yeast	below 1	0.0672	1.0000	500 and more	293	116	0.5485	0.0670	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	above 1	1.0000	14.8886	pooled	759	7080	0.9542	0.0150	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	above 1	1.0000	14.8886	under 150	119	1169	1.0546	0.0410	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	above 1	1.0000	14.8886	150 to 299	152	1432	0.9303	0.0329	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	above 1	1.0000	14.8886	300 to 499	195	1823	0.9700	0.0302	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	above 1	1.0000	14.8886	500 and more	293	2656	0.9154	0.0233	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	below 1	0.0672	1.0000	pooled	759	382	0.7748	0.0521	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	below 1	0.0672	1.0000	under 150	119	63	0.8701	0.1408	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	below 1	0.0672	1.0000	150 to 299	152	82	0.7831	0.1124	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	below 1	0.0672	1.0000	300 to 499	195	83	0.6382	0.0909	0.000
+polarity4.region-scaled.fitted.plain	reversed yeast	below 1	0.0672	1.0000	500 and more	293	154	0.8228	0.0889	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	14.8886	pooled	551	6190	1.1251	0.0191	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	14.8886	under 150	119	1114	0.9612	0.0380	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	14.8886	150 to 299	199	2145	1.0762	0.0312	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	14.8886	300 to 499	168	2216	1.3301	0.0377	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	above 1	1.0000	14.8886	500 and more	65	715	1.0451	0.0519	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	below 1	0.0672	1.0000	pooled	551	411	1.0820	0.0715	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	below 1	0.0672	1.0000	under 150	119	80	1.0658	0.1657	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	below 1	0.0672	1.0000	150 to 299	199	139	0.9608	0.1103	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	below 1	0.0672	1.0000	300 to 499	168	148	1.2240	0.1253	0.000
+polarity4.region-scaled.fitted.plain	shuffled E. coli	below 1	0.0672	1.0000	500 and more	65	44	1.1154	0.2368	0.000

@@ -1,7 +1,7 @@
 # Does a fit from the score of one k-mer make E-values more accurate?
 
 Written 2026-12-26, before any search result of this comparison was read. It replaces a
-first version of the same day, whose searches were cancelled before they started.
+first version of the same day, whose searches were cancelled before any wrote a result.
 
 The two sides differ only in `--ka-fit-from`: `every-score` (the default, 0.6.1's fit) and
 `one-kmer`. Both sides count places with PR 192's `--ka-area score-length` and use the
