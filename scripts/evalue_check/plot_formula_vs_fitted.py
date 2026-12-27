@@ -5,15 +5,19 @@ SCORES and CHOSEN come from choose_per_ksize.py. QUERY_KIND is one query set of 
 "shuffled E. coli". One row is one alphabet at one k-mer size, from the first k missing from human
 to the first missing from Swiss-Prot. One column is one lambda rule, with or without masking. Each
 dot is all protein lengths together, in the range of E-values below 1. The drawings above the
-columns show which residues each rule works lambda out from (`--pr-same-from`), and what masking
+columns show which residues each rule derives lambda from (`--pr-same-from`), and what masking
 (`--seg-mask`) leaves out.
 """
 
 import sys
-from pathlib import Path
+from pathlib import Path as FilePath
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.pyplot as plt
+from fontTools.pens.recordingPen import RecordingPen
+from fontTools.svgLib.path import parse_path
+from matplotlib.path import Path
+
+sys.path.insert(0, str(FilePath(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
 from alphabet_order import draw_headings, in_order, layout  # noqa: E402
 from plot_other_tools import LIMIT, read  # noqa: E402
@@ -21,12 +25,23 @@ from plot_per_ksize import spaced  # noqa: E402
 
 LEFT, RIGHT = 0.05, 5
 RULES = {
-    "region-scaled": "the matched region and\nboth whole proteins",
-    "region-length-scaled": "the same, but the whole proteins\ncount less in a longer region",
-    "region-database": "the matched region and\nthe whole database",
+    "region-scaled": "Lambda derived from matched region\nand both proteins",
+    "region-length-scaled": "Lambda derived from matched region and both\nproteins, which count less for long regions",
+    "region-database": "Lambda derived from matched region\nand database",
 }
 MASKS = (("plain", "no masking"), ("masked", "masked"))
 USED, USED_LESS, UNUSED = "#009E73", "#A6DCCB", "#999999"  # green: lambda comes from these residues
+# Outline of the "Masks" icon of Material Design, 24 x 24 with y downwards, from the package
+# @mui/icons-material 6.4.0 (Masks.js, MIT licence).
+MASKS_ICON = (
+    "M19.5 6c-1.31 0-2.37 1.01-2.48 2.3-1.88-.5-2.84-1.8-5.02-1.8-2.19 0-3.14 1.3-5.02 1.8"
+    "C6.87 7.02 5.81 6 4.5 6 3.12 6 2 7.12 2 8.5V9c0 6 3.6 7.81 6.52 7.98C9.53 17.62 10.72 18 12 18"
+    "s2.47-.38 3.48-1.02C18.4 16.81 22 15 22 9v-.5C22 7.12 20.88 6 19.5 6m-16 3v-.5c0-.55.45-1 1-1"
+    "s1 .45 1 1v3c0 1.28.38 2.47 1.01 3.48C4.99 14.27 3.5 12.65 3.5 9m17 0c0 3.65-1.49 5.27-3.01 5.98"
+    ".64-1.01 1.01-2.2 1.01-3.48v-3c0-.55.45-1 1-1s1 .45 1 1zm-9.81 1.48c-.44.26-.96.56-1.69.76V10.2"
+    "c.48-.17.84-.38 1.18-.58C10.72 9.3 11.23 9 12 9s1.27.3 1.8.62c.34.2.71.42 1.2.59v1.04"
+    "c-.75-.21-1.26-.51-1.71-.78-.46-.27-.8-.47-1.29-.47s-.84.2-1.31.48"
+)
 WIDTHS = (1, 1, 0.22, 1, 1, 0.22, 1, 1)  # two columns per rule, and a gap between rules
 KS = (("closed-form", "blue", "K from the formula"), ("fitted", "vermillion", "K fitted"))
 DATABASES = {"random on random": "random queries, random database"}
@@ -73,7 +88,7 @@ def protein(ax, y, colour, x=(0, 1), region=None):
 
 
 def rule_key(ax, rule):
-    """Header over the two columns of a rule: its name, and what lambda is worked out from."""
+    """Header over the two columns of a rule: its name, and what lambda is derived from."""
     ax.set_axis_off()
     ax.set_xlim(-0.75, 1.75)
     ax.set_ylim(-1.9, 5.6)
@@ -95,6 +110,22 @@ def rule_key(ax, rule):
             protein(ax, 1.0 - 0.6 * i, USED, (0.65, end))
 
 
+def icon(outline):
+    """An SVG outline as a matplotlib path centred on 0, y upwards."""
+    pen = RecordingPen()
+    parse_path(outline, pen)
+    codes = {"moveTo": Path.MOVETO, "lineTo": Path.LINETO, "curveTo": Path.CURVE4, "qCurveTo": Path.CURVE3}
+    points, kinds = [], []
+    for name, args in pen.value:
+        if name in ("closePath", "endPath"):
+            points.append(points[-1])
+            kinds.append(Path.CLOSEPOLY)
+        else:
+            points += args
+            kinds += [codes[name]] * len(args)
+    return Path([(x - 12, 12 - y) for x, y in points], kinds)
+
+
 def mask_key(ax, mask, text):
     """Title of one column, and a protein whole or with its repetitive stretch left out."""
     ax.set_axis_off()
@@ -104,6 +135,7 @@ def mask_key(ax, mask, text):
     for x in ((0.2, 0.45), (0.65, 0.8)) if mask == "masked" else ((0.2, 0.8),):
         ax.plot(x, [0.12, 0.12], color="black", lw=1.2, solid_capstyle="butt")
     if mask == "masked":
+        ax.plot([0.24], [0.68], marker=icon(MASKS_ICON), ms=9, color="black", mew=0, clip_on=False)
         ax.plot([0.45, 0.65], [0.12, 0.12], color="black", lw=1.2, ls=(0, (0.6, 0.8)))
 
 
@@ -132,7 +164,7 @@ def legend(ax):
     ax.plot([], [], color=pf.OKABE_ITO["orange"], lw=1, ls="--", label="1.25 limit")
     ax.plot([], [], "<", ms=3.2, color="black", mew=0, label=f"below {LEFT} (points right: above {RIGHT})")
     ax.plot([], [], color=USED, lw=4, label="matched region, in two proteins (lines)")
-    ax.plot([], [], color=USED, lw=1.2, label="green: lambda is worked out from these residues")
+    ax.plot([], [], color=USED, lw=1.2, label="green: lambda derived from these residues")
     ax.plot([], [], color=USED_LESS, lw=1.2, label="pale green: these count less")
     ax.plot([], [], color=UNUSED, lw=1.2, label="grey: not used")
     ax.plot([], [], color="black", lw=1.2, ls=(0, (0.6, 0.8)), label="masked: repetitive stretch left out")

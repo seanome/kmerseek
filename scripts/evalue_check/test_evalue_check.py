@@ -267,6 +267,12 @@ def test_every_ksize_from_human_to_swissprot_has_a_row():
     assert plot_formula_vs_fitted.pairs(sizes) == {"protein20": [4], "sdm12": [4, 5]}
 
 
+def test_masks_icon_keeps_its_size_and_is_upright():
+    box = plot_formula_vs_fitted.icon(plot_formula_vs_fitted.MASKS_ICON).get_extents()
+    assert (box.x0, box.x1) == pytest.approx((-10, 10))  # x runs from 2 to 22 of 24
+    assert (box.y0, box.y1) == pytest.approx((-6, 6))  # y runs from 6 to 18 of 24
+
+
 def test_alphabets_are_shown_in_one_order():
     sizes = HERE.parents[1] / "docs/evalue_check/nullomer_ksizes.tsv"
     listed = [line.split("\t")[0] for line in sizes.read_text().splitlines()[1:]]
