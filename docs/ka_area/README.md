@@ -11,6 +11,13 @@ result.
 | `fits.csv` | K and r_database of every fit |
 | `region_lengths.csv` | mean chance region length per half-nat score bin; bins without a region are left out |
 | `bcl2_places.csv` | mean length and places per score bin for BCL-2 and its first 51 residues against 25 BCL-2 family proteins, `hp_lehninger2`, k = 12; checked by the test `same_x_same_evalue` |
+| `ksizes/` | `options.csv`, `choice.csv` and `fits.csv` at the smallest nullomer sizes of the human proteome and Swiss-Prot, and `protein20` at k = 6, on E. coli and yeast |
+| `ksizes_uniref50/` | the same at the UniRef50 sizes of the two-class alphabets, on E. coli |
+
+The first four files are at k = 15 for the two-class alphabets, 10 for `gbmr4` and 5 for `protein20`. In the
+two folders the alphabet's name ends in its k, as in `hp_lehninger2.k19`. Their runs have
+`INDEX_ARGS="--ka-area COUNT --ka-queries 5000 --ka-reference-shuffles 5"` and the build of commit
+fa50cd1. `region_lengths.csv` is left out of them for its size.
 
 The counts, in the column `option`:
 

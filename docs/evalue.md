@@ -295,7 +295,7 @@ reduced alphabets shuffled ones find 0.25 to 0.58 of the chance pairs promised a
 alphabets. The highest reading is 3.19: reversed E. coli queries under 150 residues on yeast at
 E ≤ 0.1, in `hp_thomas_dill2` and `hp_thomas_dill_no_c2`.
 
-The defaults were chosen on E. coli alone: `score-length` where it is closer to 1 in more groups
+The defaults were chosen on E. coli alone, at the k above ([longer k](#the-two-counts-at-longer-k)): `score-length` where it is closer to 1 in more groups
 of random and shuffled queries and lifts none above 1.25 that `residues` kept below it
 ([choice.csv](ka_area/choice.csv)). **For `hp_thomas_dill2`, `hp_kyte_doolittle2` and
 `hp_thomas_dill_no_c2` that choice did not hold on yeast**, where `score-length` has 7 to 10 readings
@@ -368,6 +368,57 @@ its own floor and stays in the thousands. A region that scores 14 gets the same 
 it can drop from one bin to the next, and the places then go up. It matters for a query about as
 long as ℓ(x): in `hp_thomas_dill2` on E. coli, ℓ falls from 60.9 to 59.7 residues at x = 16, and
 for a query of 61 residues E is 2.1 times higher just above that score than just below it.
+
+### The two counts at longer k
+
+k = 15 is short for a two-class alphabet. These runs use the smallest k at which some possible k-mer
+is missing from the human proteome, from Swiss-Prot and from UniRef50 (the smallest nullomer
+size): the three k of each alphabet, in that order. `protein20` has only the UniRef50 one. The fits use
+up to 5,000 database sequences (all 4,362 in E. coli) and `--ka-reference-shuffles 5`, against 200 and
+the default for the table above. So a difference between the two tables can come from k or from the
+larger fit. The columns are the same. Yeast was not searched at the UniRef50 sizes of the `hp_` alphabets, and
+`gbmr4` was not rerun, since its UniRef50 size is the k = 10 above.
+
+| alphabet | k | E. coli, E ≤ 10 | E. coli, E ≤ 0.1 | yeast, E ≤ 10 | yeast, E ≤ 0.1 | above 1.25, E. coli | above 1.25, yeast |
+|---|---|---|---|---|---|---|---|
+| hp_lehninger2 | 19 | 0.52, 0.75 | 0.08, 1.01 | 0.44, 0.65 | 1.43, 1.85 | 1, 2 | 1, 2 |
+| hp_lehninger2 | 23 | 0.27, 0.29 | 0.08, 0.84 | 0.42, 0.47 | 1.51, 1.93 | 0, 0 | 1, 1 |
+| hp_lehninger2 | 29 | 0.01, 0.01 | 0.42, 0.42 | not run | not run | 0, 0 | not run |
+| hp_lehninger_c_nonpolar2 | 20 | 0.48, 0.68 | 0.08, 0.76 | 0.43, 0.65 | 1.51, 2.27 | 0, 0 | 1, 2 |
+| hp_lehninger_c_nonpolar2 | 22 | 0.43, 0.48 | 0.17, 0.84 | 0.45, 0.56 | 1.85, 2.27 | 0, 1 | 1, 2 |
+| hp_lehninger_c_nonpolar2 | 29 | 0.01, 0.01 | 0.42, 0.42 | not run | not run | 0, 0 | not run |
+| hp_pbotc_1st_ed2 | 19 | 0.47, 0.63 | 0.25, 0.92 | 0.45, 0.72 | 0.25, 0.84 | 0, 0 | 0, 1 |
+| hp_pbotc_1st_ed2 | 22 | 0.39, 0.42 | 0.59, 0.76 | 0.45, 0.57 | 0.08, 0.76 | 0, 0 | 0, 0 |
+| hp_pbotc_1st_ed2 | 29 | 0.00, 0.00 | 0.17, 0.17 | not run | not run | 0, 0 | not run |
+| hp_thomas_dill2 | 18 | 0.42, 0.62 | 0.34, 0.59 | 0.30, 0.66 | 0.00, 1.43 | 0, 0 | 0, 3 |
+| hp_thomas_dill2 | 21 | 0.45, 0.54 | 0.25, 0.50 | 0.33, 0.56 | 0.17, 0.92 | 0, 0 | 0, 2 |
+| hp_thomas_dill2 | 27 | 0.01, 0.01 | 0.17, 0.17 | not run | not run | 0, 0 | not run |
+| hp_kyte_doolittle2 | 18 | 0.41, 0.68 | 0.17, 0.84 | 0.28, 0.92 | 0.17, 1.51 | 0, 1 | 0, 6 |
+| hp_kyte_doolittle2 | 20 | 0.43, 0.59 | 0.08, 0.92 | 0.35, 0.75 | 0.08, 1.26 | 0, 0 | 0, 3 |
+| hp_kyte_doolittle2 | 26 | 0.08, 0.08 | 0.25, 0.42 | not run | not run | 1, 0 | not run |
+| hp_thomas_dill_no_c2 | 18 | 0.38, 0.59 | 0.25, 0.76 | 0.33, 0.76 | 0.00, 1.43 | 0, 0 | 1, 4 |
+| hp_thomas_dill_no_c2 | 21 | 0.44, 0.53 | 0.34, 1.01 | 0.36, 0.58 | 0.08, 0.76 | 0, 0 | 0, 2 |
+| hp_thomas_dill_no_c2 | 27 | 0.02, 0.02 | 0.08, 0.08 | not run | not run | 0, 0 | not run |
+| protein20 | 6 | 0.04, 0.04 | 0.59, 0.59 | 0.05, 0.05 | 0.00, 0.00 | 3, 2 | 4, 4 |
+
+- **On E. coli few readings overshoot.** In the `hp_` alphabets 2 of 1,350 are above 1.25 with
+  `residues` and 4 with `score-length`.
+- **On yeast `score-length` still overshoots.** 5 of 720 readings are above 1.25 with `residues` and 28
+  with `score-length`, the highest 2.27. Of those 28, 27 are queries under 150 residues and 25 are at
+  E ≤ 0.1, where such a group should hold 11.9 pairs.
+- **At the UniRef50 sizes the two counts hardly differ**, and short queries find 0.00 to 0.08 of the
+  pairs promised at E ≤ 10.
+
+The defaults were not changed after these runs. By the same rule on E. coli, `hp_pbotc_1st_ed2` at
+k = 19, `hp_lehninger_c_nonpolar2` at k = 20 and 29 and `hp_lehninger2` at k = 29 would take
+`score-length`, and `hp_thomas_dill2` at k = 21 and 27, `hp_thomas_dill_no_c2` at k = 27 and `protein20`
+at k = 6 would take `residues` ([human and Swiss-Prot sizes](ka_area/ksizes/choice.csv),
+[UniRef50 sizes](ka_area/ksizes_uniref50/choice.csv)).
+
+![Chance pairs found over expected for queries under 150 residues at longer k-mer sizes](images/ka_area_ksizes_short_queries.png)
+
+Queries under 150 residues at the human and Swiss-Prot sizes, and `protein20` at k = 6. Orange counts
+every position, blue is `score-length`. A grey cross marks a group in which no pair was found.
 
 `scripts/evalue_check/` has the searches, the counts and the figures' script;
 [docs/ka_area/](ka_area/) has every number, for E. coli and yeast.
