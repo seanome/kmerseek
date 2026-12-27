@@ -259,10 +259,14 @@ The choice was made on E. coli's proteins:
 - `cys2` at k = 12 was not measured: its fit on E. coli did not finish within 90 minutes on 8
   cores.
 
-Fitting 1,000 proteins instead of 200 was tested for three alphabets and did not bring E-values
-closer to right overall: see [`docs/validation/ka_queries`](validation/ka_queries/README.md).
+Fitting 1,000 proteins instead of 200 was tested for `funcgroups8` at k = 8, `gbmr4` at k = 10 and
+`hp_lehninger2` at k = 19, on three draws each. The default stays 200. On E. coli `gbmr4` got closer
+to right and the other two got further from it; on yeast nothing changed much. For `funcgroups8`
+on E. coli this weakens the case for counting pairs that share 1 k-mer, its default: with 1,000
+proteins the readings were 0.783 from 1 on average, against 0.713 when 200 proteins were fitted on
+pairs sharing 2. Pairs sharing 2 with 1,000 proteins was not run. See [`docs/validation/ka_queries`](validation/ka_queries/README.md).
 
-Only five alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
+Only six alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
 pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 
 | alphabet | k | pairs sharing at least 1 k-mer: three draws | at least 2: three draws | default |
@@ -271,6 +275,7 @@ pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 | `funcgroups8` | 8 | 0.60, 0.19, 0.00 | 0.10, 0.09, 0.09 | 1 |
 | `dayhoff6` | 8 | 0.64, 0.54, 0.68 | 0.66, 0.54, 0.67 | 2 |
 | `wwmj5` | 11 | 0.65, 0.55, 0.70 | 0.00, 0.00, 0.51 | 1 |
+| `gbmr4` | 10 | 0.49, not run, not run | 0.50, 0.37, 0.66 | 2 |
 | `hp_lehninger2` | 19 | 0.75, 0.69, 0.52 | 0.92, 0.79, 0.75 | 2 |
 
 #### Where the default does worse

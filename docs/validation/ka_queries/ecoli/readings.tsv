@@ -1,91 +1,91 @@
-alphabet	k	database	queries	cutoff	fitted_proteins	draws	mean	spread
-funcgroups8	8	E. coli	shuffled E. coli	10.0	200	0.6083 0.3049 0.0020	0.3051	0.6064
-funcgroups8	8	E. coli	shuffled E. coli	10.0	1000	0.0368 0.1475 0.0359	0.0734	0.1116
-funcgroups8	8	E. coli	shuffled E. coli	1.0	200	0.6007 0.1851 0.0000	0.2619	0.6007
-funcgroups8	8	E. coli	shuffled E. coli	1.0	1000	0.0018 0.0581 0.0018	0.0206	0.0563
-funcgroups8	8	E. coli	shuffled E. coli	0.1	200	0.5445 0.0181 0.0000	0.1875	0.5445
-funcgroups8	8	E. coli	shuffled E. coli	0.1	1000	0.0000 0.0000 0.0000	0.0000	0.0000
-funcgroups8	8	E. coli	shuffled yeast	10.0	200	0.5729 0.2568 0.0009	0.2769	0.5719
-funcgroups8	8	E. coli	shuffled yeast	10.0	1000	0.0252 0.1129 0.0241	0.0541	0.0888
-funcgroups8	8	E. coli	shuffled yeast	1.0	200	0.4769 0.1318 0.0000	0.2029	0.4769
-funcgroups8	8	E. coli	shuffled yeast	1.0	1000	0.0000 0.0356 0.0000	0.0119	0.0356
-funcgroups8	8	E. coli	shuffled yeast	0.1	200	0.3689 0.0264 0.0000	0.1318	0.3689
-funcgroups8	8	E. coli	shuffled yeast	0.1	1000	0.0000 0.0000 0.0000	0.0000	0.0000
-funcgroups8	8	E. coli	reversed yeast	10.0	200	0.9067 0.4393 0.0042	0.4501	0.9025
-funcgroups8	8	E. coli	reversed yeast	10.0	1000	0.0520 0.2054 0.0509	0.1028	0.1545
-funcgroups8	8	E. coli	reversed yeast	1.0	200	0.9381 0.3083 0.0000	0.4155	0.9381
-funcgroups8	8	E. coli	reversed yeast	1.0	1000	0.0184 0.0922 0.0171	0.0426	0.0751
-funcgroups8	8	E. coli	reversed yeast	0.1	200	1.0145 0.2635 0.0000	0.4260	1.0145
-funcgroups8	8	E. coli	reversed yeast	0.1	1000	0.0000 0.0264 0.0000	0.0088	0.0264
-funcgroups8	8	E. coli	real yeast, not annotated alike	10.0	200	0.9214 0.4510 0.0042	0.4589	0.9172
-funcgroups8	8	E. coli	real yeast, not annotated alike	10.0	1000	0.0634 0.2192 0.0620	0.1149	0.1572
-funcgroups8	8	E. coli	real yeast, not annotated alike	1.0	200	1.0988 0.3870 0.0000	0.4953	1.0988
-funcgroups8	8	E. coli	real yeast, not annotated alike	1.0	1000	0.0172 0.1153 0.0159	0.0495	0.0994
-funcgroups8	8	E. coli	real yeast, not annotated alike	0.1	200	1.1929 0.2518 0.0000	0.4816	1.1929
-funcgroups8	8	E. coli	real yeast, not annotated alike	0.1	1000	0.0133 0.0663 0.0000	0.0265	0.0663
-funcgroups8	8	random E. coli	random E. coli	10.0	200	0.8931 0.9514 0.9535	0.9327	0.0604
-funcgroups8	8	random E. coli	random E. coli	10.0	1000	0.8612 0.9118 0.9595	0.9108	0.0984
-funcgroups8	8	random E. coli	random E. coli	1.0	200	0.8131 0.9020 0.9347	0.8832	0.1216
-funcgroups8	8	random E. coli	random E. coli	1.0	1000	0.8639 0.8966 0.8548	0.8717	0.0417
-funcgroups8	8	random E. coli	random E. coli	0.1	200	0.9256 0.9800 1.0345	0.9800	0.1089
-funcgroups8	8	random E. coli	random E. coli	0.1	1000	0.9800 0.9982 0.9437	0.9740	0.0544
-gbmr4	10	E. coli	shuffled E. coli	10.0	200	0.6793 0.6361 0.7305	0.6820	0.0944
-gbmr4	10	E. coli	shuffled E. coli	10.0	1000	0.7387 0.7345 0.6485	0.7072	0.0902
-gbmr4	10	E. coli	shuffled E. coli	1.0	200	0.4955 0.3721 0.6570	0.5082	0.2849
-gbmr4	10	E. coli	shuffled E. coli	1.0	1000	0.6751 0.6642 0.5662	0.6352	0.1089
-gbmr4	10	E. coli	shuffled E. coli	0.1	200	0.4537 0.2359 0.6897	0.4598	0.4537
-gbmr4	10	E. coli	shuffled E. coli	0.1	1000	0.7441 0.7078 0.6352	0.6957	0.1089
-gbmr4	10	E. coli	shuffled yeast	10.0	200	0.6848 0.6294 0.7714	0.6952	0.1420
-gbmr4	10	E. coli	shuffled yeast	10.0	1000	0.7806 0.7747 0.6829	0.7461	0.0978
-gbmr4	10	E. coli	shuffled yeast	1.0	200	0.5046 0.3834 0.7431	0.5437	0.3597
-gbmr4	10	E. coli	shuffled yeast	1.0	1000	0.7681 0.7549 0.6008	0.7079	0.1673
-gbmr4	10	E. coli	shuffled yeast	0.1	200	0.3821 0.2503 0.7115	0.4480	0.4611
-gbmr4	10	E. coli	shuffled yeast	0.1	1000	0.7246 0.7115 0.6061	0.6807	0.1186
-gbmr4	10	E. coli	reversed yeast	10.0	200	0.7299 0.6657 0.8204	0.7387	0.1547
-gbmr4	10	E. coli	reversed yeast	10.0	1000	0.8304 0.8244 0.7229	0.7926	0.1075
-gbmr4	10	E. coli	reversed yeast	1.0	200	0.5771 0.4150 0.8458	0.6126	0.4308
-gbmr4	10	E. coli	reversed yeast	1.0	1000	0.8603 0.8564 0.7088	0.8085	0.1515
-gbmr4	10	E. coli	reversed yeast	0.1	200	0.5402 0.4216 0.8827	0.6148	0.4611
-gbmr4	10	E. coli	reversed yeast	0.1	1000	0.8959 0.8959 0.7378	0.8432	0.1581
-gbmr4	10	E. coli	real yeast, not annotated alike	10.0	200	0.7556 0.6925 0.8536	0.7672	0.1610
-gbmr4	10	E. coli	real yeast, not annotated alike	10.0	1000	0.8631 0.8579 0.7539	0.8250	0.1092
-gbmr4	10	E. coli	real yeast, not annotated alike	1.0	200	0.6468 0.5076 0.8986	0.6844	0.3910
-gbmr4	10	E. coli	real yeast, not annotated alike	1.0	1000	0.9092 0.9053 0.7595	0.8580	0.1498
-gbmr4	10	E. coli	real yeast, not annotated alike	0.1	200	0.6760 0.5567 1.0206	0.7511	0.4639
-gbmr4	10	E. coli	real yeast, not annotated alike	0.1	1000	1.0471 1.0338 0.8615	0.9808	0.1856
-gbmr4	10	random E. coli	random E. coli	10.0	200	0.9497 0.9245 0.9279	0.9341	0.0252
-gbmr4	10	random E. coli	random E. coli	10.0	1000	0.9701 1.0519 0.9083	0.9768	0.1436
-gbmr4	10	random E. coli	random E. coli	1.0	200	1.0363 0.7731 0.7350	0.8482	0.3013
-gbmr4	10	random E. coli	random E. coli	1.0	1000	0.8711 0.8475 0.8566	0.8584	0.0236
-gbmr4	10	random E. coli	random E. coli	0.1	200	1.3249 0.8167 0.7441	0.9619	0.5808
-gbmr4	10	random E. coli	random E. coli	0.1	1000	1.0163 0.8530 1.0345	0.9679	0.1815
-hp_lehninger2	19	E. coli	shuffled E. coli	10.0	200	0.8557 0.8563 0.8230	0.8450	0.0332
-hp_lehninger2	19	E. coli	shuffled E. coli	10.0	1000	0.8755 0.8907 0.9552	0.9071	0.0797
-hp_lehninger2	19	E. coli	shuffled E. coli	1.0	200	0.9201 0.7877 0.7459	0.8179	0.1742
-hp_lehninger2	19	E. coli	shuffled E. coli	1.0	1000	0.7495 0.7024 0.6642	0.7054	0.0853
-hp_lehninger2	19	E. coli	shuffled E. coli	0.1	200	0.8893 0.6171 0.5808	0.6957	0.3085
-hp_lehninger2	19	E. coli	shuffled E. coli	0.1	1000	0.5263 0.4900 0.3267	0.4477	0.1996
-hp_lehninger2	19	E. coli	shuffled yeast	10.0	200	0.7856 0.7676 0.7368	0.7633	0.0489
-hp_lehninger2	19	E. coli	shuffled yeast	10.0	1000	0.7731 0.7777 0.8146	0.7885	0.0415
-hp_lehninger2	19	E. coli	shuffled yeast	1.0	200	0.7549 0.6285 0.5823	0.6552	0.1726
-hp_lehninger2	19	E. coli	shuffled yeast	1.0	1000	0.5731 0.5244 0.4664	0.5213	0.1067
-hp_lehninger2	19	E. coli	shuffled yeast	0.1	200	0.7378 0.5007 0.4348	0.5578	0.3030
-hp_lehninger2	19	E. coli	shuffled yeast	0.1	1000	0.4216 0.3821 0.3426	0.3821	0.0791
-hp_lehninger2	19	E. coli	reversed yeast	10.0	200	0.8312 0.8101 0.7759	0.8058	0.0553
-hp_lehninger2	19	E. coli	reversed yeast	10.0	1000	0.8157 0.8196 0.8592	0.8315	0.0435
-hp_lehninger2	19	E. coli	reversed yeast	1.0	200	0.8788 0.7536 0.7036	0.7787	0.1752
-hp_lehninger2	19	E. coli	reversed yeast	1.0	1000	0.6957 0.6390 0.5810	0.6386	0.1146
-hp_lehninger2	19	E. coli	reversed yeast	0.1	200	0.8169 0.5534 0.5402	0.6368	0.2767
-hp_lehninger2	19	E. coli	reversed yeast	0.1	1000	0.5007 0.4216 0.2635	0.3953	0.2372
-hp_lehninger2	19	E. coli	real yeast, not annotated alike	10.0	200	0.8010 0.7829 0.7495	0.7778	0.0514
-hp_lehninger2	19	E. coli	real yeast, not annotated alike	10.0	1000	0.7901 0.7943 0.8342	0.8062	0.0441
-hp_lehninger2	19	E. coli	real yeast, not annotated alike	1.0	200	0.8576 0.7263 0.6892	0.7577	0.1683
-hp_lehninger2	19	E. coli	real yeast, not annotated alike	1.0	1000	0.6852 0.6336 0.5819	0.6336	0.1034
-hp_lehninger2	19	E. coli	real yeast, not annotated alike	0.1	200	0.5964 0.4506 0.4374	0.4948	0.1591
-hp_lehninger2	19	E. coli	real yeast, not annotated alike	0.1	1000	0.4109 0.3711 0.2916	0.3579	0.1193
-hp_lehninger2	19	random E. coli	random E. coli	10.0	200	0.9318 0.8771 0.8804	0.8964	0.0546
-hp_lehninger2	19	random E. coli	random E. coli	10.0	1000	0.9777 0.9443 0.9379	0.9533	0.0397
-hp_lehninger2	19	random E. coli	random E. coli	1.0	200	0.9093 0.9347 0.9147	0.9195	0.0254
-hp_lehninger2	19	random E. coli	random E. coli	1.0	1000	0.9274 0.9383 0.8947	0.9201	0.0436
-hp_lehninger2	19	random E. coli	random E. coli	0.1	200	0.8348 0.9074 0.8711	0.8711	0.0726
-hp_lehninger2	19	random E. coli	random E. coli	0.1	1000	0.8348 0.8530 0.7985	0.8288	0.0544
+alphabet	k	database	queries	cutoff	fitted_proteins	n_queries	promised	found	draws	mean	spread
+funcgroups8	8	E. coli	shuffled E. coli	10.0	200	551	5510.0	3352 1680 11	0.6083 0.3049 0.0020	0.3051	0.6064
+funcgroups8	8	E. coli	shuffled E. coli	10.0	1000	551	5510.0	203 813 198	0.0368 0.1475 0.0359	0.0734	0.1116
+funcgroups8	8	E. coli	shuffled E. coli	1.0	200	551	551.0	331 102 0	0.6007 0.1851 0.0000	0.2619	0.6007
+funcgroups8	8	E. coli	shuffled E. coli	1.0	1000	551	551.0	1 32 1	0.0018 0.0581 0.0018	0.0206	0.0563
+funcgroups8	8	E. coli	shuffled E. coli	0.1	200	551	55.1	30 1 0	0.5445 0.0181 0.0000	0.1875	0.5445
+funcgroups8	8	E. coli	shuffled E. coli	0.1	1000	551	55.1	0 0 0	0.0000 0.0000 0.0000	0.0000	0.0000
+funcgroups8	8	E. coli	shuffled yeast	10.0	200	759	7590.0	4348 1949 7	0.5729 0.2568 0.0009	0.2769	0.5719
+funcgroups8	8	E. coli	shuffled yeast	10.0	1000	759	7590.0	191 857 183	0.0252 0.1129 0.0241	0.0541	0.0888
+funcgroups8	8	E. coli	shuffled yeast	1.0	200	759	759.0	362 100 0	0.4769 0.1318 0.0000	0.2029	0.4769
+funcgroups8	8	E. coli	shuffled yeast	1.0	1000	759	759.0	0 27 0	0.0000 0.0356 0.0000	0.0119	0.0356
+funcgroups8	8	E. coli	shuffled yeast	0.1	200	759	75.9	28 2 0	0.3689 0.0264 0.0000	0.1318	0.3689
+funcgroups8	8	E. coli	shuffled yeast	0.1	1000	759	75.9	0 0 0	0.0000 0.0000 0.0000	0.0000	0.0000
+funcgroups8	8	E. coli	reversed yeast	10.0	200	759	7590.0	6882 3334 32	0.9067 0.4393 0.0042	0.4501	0.9025
+funcgroups8	8	E. coli	reversed yeast	10.0	1000	759	7590.0	395 1559 386	0.0520 0.2054 0.0509	0.1028	0.1545
+funcgroups8	8	E. coli	reversed yeast	1.0	200	759	759.0	712 234 0	0.9381 0.3083 0.0000	0.4155	0.9381
+funcgroups8	8	E. coli	reversed yeast	1.0	1000	759	759.0	14 70 13	0.0184 0.0922 0.0171	0.0426	0.0751
+funcgroups8	8	E. coli	reversed yeast	0.1	200	759	75.9	77 20 0	1.0145 0.2635 0.0000	0.4260	1.0145
+funcgroups8	8	E. coli	reversed yeast	0.1	1000	759	75.9	0 2 0	0.0000 0.0264 0.0000	0.0088	0.0264
+funcgroups8	8	E. coli	real yeast, not annotated alike	10.0	200	759	7544.7309	6952 3403 32	0.9214 0.4510 0.0042	0.4589	0.9172
+funcgroups8	8	E. coli	real yeast, not annotated alike	10.0	1000	759	7544.7309	478 1654 468	0.0634 0.2192 0.0620	0.1149	0.1572
+funcgroups8	8	E. coli	real yeast, not annotated alike	1.0	200	759	754.4731	829 292 0	1.0988 0.3870 0.0000	0.4953	1.0988
+funcgroups8	8	E. coli	real yeast, not annotated alike	1.0	1000	759	754.4731	13 87 12	0.0172 0.1153 0.0159	0.0495	0.0994
+funcgroups8	8	E. coli	real yeast, not annotated alike	0.1	200	759	75.4473	90 19 0	1.1929 0.2518 0.0000	0.4816	1.1929
+funcgroups8	8	E. coli	real yeast, not annotated alike	0.1	1000	759	75.4473	1 5 0	0.0133 0.0663 0.0000	0.0265	0.0663
+funcgroups8	8	random E. coli	random E. coli	10.0	200	551	5510.0	4921 5242 5254	0.8931 0.9514 0.9535	0.9327	0.0604
+funcgroups8	8	random E. coli	random E. coli	10.0	1000	551	5510.0	4745 5024 5287	0.8612 0.9118 0.9595	0.9108	0.0984
+funcgroups8	8	random E. coli	random E. coli	1.0	200	551	551.0	448 497 515	0.8131 0.9020 0.9347	0.8832	0.1216
+funcgroups8	8	random E. coli	random E. coli	1.0	1000	551	551.0	476 494 471	0.8639 0.8966 0.8548	0.8717	0.0417
+funcgroups8	8	random E. coli	random E. coli	0.1	200	551	55.1	51 54 57	0.9256 0.9800 1.0345	0.9800	0.1089
+funcgroups8	8	random E. coli	random E. coli	0.1	1000	551	55.1	54 55 52	0.9800 0.9982 0.9437	0.9740	0.0544
+gbmr4	10	E. coli	shuffled E. coli	10.0	200	551	5510.0	3743 3505 4025	0.6793 0.6361 0.7305	0.6820	0.0944
+gbmr4	10	E. coli	shuffled E. coli	10.0	1000	551	5510.0	4070 4047 3573	0.7387 0.7345 0.6485	0.7072	0.0902
+gbmr4	10	E. coli	shuffled E. coli	1.0	200	551	551.0	273 205 362	0.4955 0.3721 0.6570	0.5082	0.2849
+gbmr4	10	E. coli	shuffled E. coli	1.0	1000	551	551.0	372 366 312	0.6751 0.6642 0.5662	0.6352	0.1089
+gbmr4	10	E. coli	shuffled E. coli	0.1	200	551	55.1	25 13 38	0.4537 0.2359 0.6897	0.4598	0.4537
+gbmr4	10	E. coli	shuffled E. coli	0.1	1000	551	55.1	41 39 35	0.7441 0.7078 0.6352	0.6957	0.1089
+gbmr4	10	E. coli	shuffled yeast	10.0	200	759	7590.0	5198 4777 5855	0.6848 0.6294 0.7714	0.6952	0.1420
+gbmr4	10	E. coli	shuffled yeast	10.0	1000	759	7590.0	5925 5880 5183	0.7806 0.7747 0.6829	0.7461	0.0978
+gbmr4	10	E. coli	shuffled yeast	1.0	200	759	759.0	383 291 564	0.5046 0.3834 0.7431	0.5437	0.3597
+gbmr4	10	E. coli	shuffled yeast	1.0	1000	759	759.0	583 573 456	0.7681 0.7549 0.6008	0.7079	0.1673
+gbmr4	10	E. coli	shuffled yeast	0.1	200	759	75.9	29 19 54	0.3821 0.2503 0.7115	0.4480	0.4611
+gbmr4	10	E. coli	shuffled yeast	0.1	1000	759	75.9	55 54 46	0.7246 0.7115 0.6061	0.6807	0.1186
+gbmr4	10	E. coli	reversed yeast	10.0	200	759	7590.0	5540 5053 6227	0.7299 0.6657 0.8204	0.7387	0.1547
+gbmr4	10	E. coli	reversed yeast	10.0	1000	759	7590.0	6303 6257 5487	0.8304 0.8244 0.7229	0.7926	0.1075
+gbmr4	10	E. coli	reversed yeast	1.0	200	759	759.0	438 315 642	0.5771 0.4150 0.8458	0.6126	0.4308
+gbmr4	10	E. coli	reversed yeast	1.0	1000	759	759.0	653 650 538	0.8603 0.8564 0.7088	0.8085	0.1515
+gbmr4	10	E. coli	reversed yeast	0.1	200	759	75.9	41 32 67	0.5402 0.4216 0.8827	0.6148	0.4611
+gbmr4	10	E. coli	reversed yeast	0.1	1000	759	75.9	68 68 56	0.8959 0.8959 0.7378	0.8432	0.1581
+gbmr4	10	E. coli	real yeast, not annotated alike	10.0	200	759	7544.7309	5701 5225 6440	0.7556 0.6925 0.8536	0.7672	0.1610
+gbmr4	10	E. coli	real yeast, not annotated alike	10.0	1000	759	7544.7309	6512 6473 5688	0.8631 0.8579 0.7539	0.8250	0.1092
+gbmr4	10	E. coli	real yeast, not annotated alike	1.0	200	759	754.4731	488 383 678	0.6468 0.5076 0.8986	0.6844	0.3910
+gbmr4	10	E. coli	real yeast, not annotated alike	1.0	1000	759	754.4731	686 683 573	0.9092 0.9053 0.7595	0.8580	0.1498
+gbmr4	10	E. coli	real yeast, not annotated alike	0.1	200	759	75.4473	51 42 77	0.6760 0.5567 1.0206	0.7511	0.4639
+gbmr4	10	E. coli	real yeast, not annotated alike	0.1	1000	759	75.4473	79 78 65	1.0471 1.0338 0.8615	0.9808	0.1856
+gbmr4	10	random E. coli	random E. coli	10.0	200	551	5510.0	5233 5094 5113	0.9497 0.9245 0.9279	0.9341	0.0252
+gbmr4	10	random E. coli	random E. coli	10.0	1000	551	5510.0	5345 5796 5005	0.9701 1.0519 0.9083	0.9768	0.1436
+gbmr4	10	random E. coli	random E. coli	1.0	200	551	551.0	571 426 405	1.0363 0.7731 0.7350	0.8482	0.3013
+gbmr4	10	random E. coli	random E. coli	1.0	1000	551	551.0	480 467 472	0.8711 0.8475 0.8566	0.8584	0.0236
+gbmr4	10	random E. coli	random E. coli	0.1	200	551	55.1	73 45 41	1.3249 0.8167 0.7441	0.9619	0.5808
+gbmr4	10	random E. coli	random E. coli	0.1	1000	551	55.1	56 47 57	1.0163 0.8530 1.0345	0.9679	0.1815
+hp_lehninger2	19	E. coli	shuffled E. coli	10.0	200	551	5510.0	4715 4718 4535	0.8557 0.8563 0.8230	0.8450	0.0332
+hp_lehninger2	19	E. coli	shuffled E. coli	10.0	1000	551	5510.0	4824 4908 5263	0.8755 0.8907 0.9552	0.9071	0.0797
+hp_lehninger2	19	E. coli	shuffled E. coli	1.0	200	551	551.0	507 434 411	0.9201 0.7877 0.7459	0.8179	0.1742
+hp_lehninger2	19	E. coli	shuffled E. coli	1.0	1000	551	551.0	413 387 366	0.7495 0.7024 0.6642	0.7054	0.0853
+hp_lehninger2	19	E. coli	shuffled E. coli	0.1	200	551	55.1	49 34 32	0.8893 0.6171 0.5808	0.6957	0.3085
+hp_lehninger2	19	E. coli	shuffled E. coli	0.1	1000	551	55.1	29 27 18	0.5263 0.4900 0.3267	0.4477	0.1996
+hp_lehninger2	19	E. coli	shuffled yeast	10.0	200	759	7590.0	5963 5826 5592	0.7856 0.7676 0.7368	0.7633	0.0489
+hp_lehninger2	19	E. coli	shuffled yeast	10.0	1000	759	7590.0	5868 5903 6183	0.7731 0.7777 0.8146	0.7885	0.0415
+hp_lehninger2	19	E. coli	shuffled yeast	1.0	200	759	759.0	573 477 442	0.7549 0.6285 0.5823	0.6552	0.1726
+hp_lehninger2	19	E. coli	shuffled yeast	1.0	1000	759	759.0	435 398 354	0.5731 0.5244 0.4664	0.5213	0.1067
+hp_lehninger2	19	E. coli	shuffled yeast	0.1	200	759	75.9	56 38 33	0.7378 0.5007 0.4348	0.5578	0.3030
+hp_lehninger2	19	E. coli	shuffled yeast	0.1	1000	759	75.9	32 29 26	0.4216 0.3821 0.3426	0.3821	0.0791
+hp_lehninger2	19	E. coli	reversed yeast	10.0	200	759	7590.0	6309 6149 5889	0.8312 0.8101 0.7759	0.8058	0.0553
+hp_lehninger2	19	E. coli	reversed yeast	10.0	1000	759	7590.0	6191 6221 6521	0.8157 0.8196 0.8592	0.8315	0.0435
+hp_lehninger2	19	E. coli	reversed yeast	1.0	200	759	759.0	667 572 534	0.8788 0.7536 0.7036	0.7787	0.1752
+hp_lehninger2	19	E. coli	reversed yeast	1.0	1000	759	759.0	528 485 441	0.6957 0.6390 0.5810	0.6386	0.1146
+hp_lehninger2	19	E. coli	reversed yeast	0.1	200	759	75.9	62 42 41	0.8169 0.5534 0.5402	0.6368	0.2767
+hp_lehninger2	19	E. coli	reversed yeast	0.1	1000	759	75.9	38 32 20	0.5007 0.4216 0.2635	0.3953	0.2372
+hp_lehninger2	19	E. coli	real yeast, not annotated alike	10.0	200	759	7544.7309	6043 5907 5655	0.8010 0.7829 0.7495	0.7778	0.0514
+hp_lehninger2	19	E. coli	real yeast, not annotated alike	10.0	1000	759	7544.7309	5961 5993 6294	0.7901 0.7943 0.8342	0.8062	0.0441
+hp_lehninger2	19	E. coli	real yeast, not annotated alike	1.0	200	759	754.4731	647 548 520	0.8576 0.7263 0.6892	0.7577	0.1683
+hp_lehninger2	19	E. coli	real yeast, not annotated alike	1.0	1000	759	754.4731	517 478 439	0.6852 0.6336 0.5819	0.6336	0.1034
+hp_lehninger2	19	E. coli	real yeast, not annotated alike	0.1	200	759	75.4473	45 34 33	0.5964 0.4506 0.4374	0.4948	0.1591
+hp_lehninger2	19	E. coli	real yeast, not annotated alike	0.1	1000	759	75.4473	31 28 22	0.4109 0.3711 0.2916	0.3579	0.1193
+hp_lehninger2	19	random E. coli	random E. coli	10.0	200	551	5510.0	5134 4833 4851	0.9318 0.8771 0.8804	0.8964	0.0546
+hp_lehninger2	19	random E. coli	random E. coli	10.0	1000	551	5510.0	5387 5203 5168	0.9777 0.9443 0.9379	0.9533	0.0397
+hp_lehninger2	19	random E. coli	random E. coli	1.0	200	551	551.0	501 515 504	0.9093 0.9347 0.9147	0.9195	0.0254
+hp_lehninger2	19	random E. coli	random E. coli	1.0	1000	551	551.0	511 517 493	0.9274 0.9383 0.8947	0.9201	0.0436
+hp_lehninger2	19	random E. coli	random E. coli	0.1	200	551	55.1	46 50 48	0.8348 0.9074 0.8711	0.8711	0.0726
+hp_lehninger2	19	random E. coli	random E. coli	0.1	1000	551	55.1	46 47 44	0.8348 0.8530 0.7985	0.8288	0.0544
