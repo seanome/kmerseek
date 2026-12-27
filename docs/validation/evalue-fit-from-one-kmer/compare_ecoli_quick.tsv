@@ -65,6 +65,8 @@ wwmj5	9	region-length-scaled	masked	same	20	0.235	1.052	1.658	2.246	8	20	0.235	1
 wwmj5	9	region-length-scaled	plain	same	18	0.251	1.055	1.642	2.168	12	18	0.251	1.055	1.642	2.168	12
 wwmj5	9	region-scaled	masked	same	26	0.278	1.057	1.684	1.974	17	26	0.278	1.057	1.684	1.974	17
 wwmj5	9	region-scaled	plain	same	28	0.305	1.126	1.663	2.050	20	28	0.305	1.126	1.663	2.050	20
+gbmr4	10	region-database	masked	better	10	0.180	0.841	1.446	1.615	6	9	0.168	0.841	1.405	1.521	4
+gbmr4	10	region-database	plain	better	13	0.173	0.829	1.500	1.784	6	12	0.159	0.829	1.410	1.747	4
 gbmr4	10	region-length-scaled	masked	same	10	0.261	0.630	1.470	1.814	6	10	0.261	0.630	1.470	1.814	6
 gbmr4	10	region-length-scaled	plain	same	9	0.257	0.664	1.580	2.083	7	9	0.257	0.664	1.580	2.083	7
 gbmr4	10	region-scaled	masked	better	11	0.153	0.968	1.550	1.915	8	10	0.211	0.746	1.550	1.915	8

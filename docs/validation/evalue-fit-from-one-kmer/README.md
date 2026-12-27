@@ -11,8 +11,8 @@ that run fastest. The slower ones are running. Yeast has not been checked.
 Each row has six settings: three lambda rules, each without and with the mask. Where the
 default fit already starts at or above the score of one k-mer, the option changes nothing.
 
-Of the 88 settings scored in the fast set (`compare_ecoli_quick.tsv`), 78 come out the same. By
-the decision rule 5 are better and 4 are worse, and one has no default fit to compare with:
+Of the 90 settings in the fast set (`compare_ecoli_quick.tsv`), 78 come out the same. By
+the decision rule 7 are better and 4 are worse, and one has no default fit to compare with:
 
 - polarity4, k = 9: with region-length-scaled and region-scaled, no mask, the default finds
   almost no chance pairs, as at k = 12. r_database goes from 0.221 to 0.750 and from 0.267 to
@@ -22,9 +22,9 @@ the decision rule 5 are better and 4 are worse, and one has no default fit to co
 - funcgroups8, k = 8: better in the three settings without the mask (12 to 11, 23 to 22 and 25 to
   20 readings above 1.25), the same in the three with it. In two of the three the distance grows
   a little (0.663 to 0.713, 0.325 to 0.334).
-- gbmr4, k = 10: one of four settings differs, 11 to 10 readings above 1.25, while the distance
-  grows from 0.153 to 0.211. The two region-database settings are being run again: the job was
-  given 2 hours and needed about 2.5.
+- gbmr4, k = 10: better in three settings, each by one reading above 1.25, and the same in three.
+  With region-database the distance also shrinks (0.173 to 0.159 without the mask, 0.180 to 0.168
+  with it). With region-scaled and the mask it grows, from 0.153 to 0.211.
 - hp_lehninger_c_nonpolar2, k = 22, region-database: without the mask the default fit is refused
   (fewer than 4 usable score bins), and `one-kmer` gives one, with no reading above 1.25. With
   the mask the distance goes from 0.343 to 0.345.
