@@ -1162,8 +1162,11 @@ fn main() -> IndexResult<()> {
                     "  Seed extension: mismatch penalty {}, give-up margin {}, chain gap {} shift {}",
                     scoring.mismatch_penalty, scoring.xdrop, chain_max_gap, chain_max_shift
                 );
-                let explicit =
-                    ka_k.map(|k| KaParams { k, r_database: ka_r_database.unwrap_or(1.0) });
+                let explicit = ka_k.map(|k| KaParams {
+                    k,
+                    r_database: ka_r_database.unwrap_or(1.0),
+                    closed_form: false,
+                });
                 let settings = KaCalibrationSettings {
                     scoring,
                     null: ka_null,

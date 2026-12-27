@@ -18,7 +18,6 @@ import found_over_expected as foe  # noqa: E402
 import make_alphabet_tables as mat  # noqa: E402
 import make_queries as mq  # noqa: E402
 import make_tables as mt  # noqa: E402
-import whole_number_correction as wnc  # noqa: E402
 
 FASTA = (
     HERE.parents[1]
@@ -150,13 +149,14 @@ def test_command_line(proteins, tmp_path):
 def test_reads_the_compressed_hits_run_checks_keeps(proteins, tmp_path):
     fasta, hits = tmp_path / "q.fasta", tmp_path / "hits.csv.gz"
     mq.write_fasta(fasta, proteins[:4])
-    header = "query_name,target_name,region_evalue,region_evalue_source,region_pr_same"
-    row = f'"{proteins[0][0]}","{proteins[20][0]}",1.2,ka,0.5'
+    header = "query_name,target_name,region_evalue,region_evalue_source,region_ka_evalue"
+    row = f'"{proteins[0][0]}","{proteins[20][0]}",0.95,ka_step,1.2'
     hits.write_bytes(gzip.compress(f"{header}\n{row}\n".encode()))
-    # The correction takes 1.2 to 0.95, so the pair counts at E <= 1 only with it.
-    for script, pairs in (("found_over_expected.py", 0), ("whole_number_correction.py", 1)):
+    # The plain E-value is 1.2, so the pair counts at E <= 1 only with the correction.
+    for option, pairs in (([], 1), (["--uncorrected"], 0)):
         out = subprocess.run(
-            [sys.executable, HERE / script, "--hits", hits, "--queries", fasta],
+            [sys.executable, HERE / "found_over_expected.py", "--hits", hits, "--queries", fasta,
+             *option],
             capture_output=True, text=True, check=True,
         ).stdout  # fmt: skip
         assert f"all\t1.0\tpooled\t4\t{pairs}\t4.0000\t{pairs / 4:.4f}" in out.splitlines()
@@ -239,11 +239,9 @@ def test_make_alphabet_tables_refuses_a_folder_without_controls(tmp_path):
     assert not (tmp_path / "table3_control.tsv").exists()
 
 
-def test_whole_number_correction():
-    """u = 1/2: e^lambda is the golden ratio, lambda 0.4812, factor (1 - 1/1.6180) / 0.4812."""
-    assert wnc.region_lambda(0.5) == pytest.approx(math.log((1 + math.sqrt(5)) / 2))
-    assert wnc.region_lambda(0.0612) == pytest.approx(2.790, abs=1e-3)
-    assert wnc.region_lambda(0.7) is None
-    row = dict(region_pr_same="0.5", region_evalue_source="ka", region_evalue="2")
-    assert wnc.corrected(dict(row))["region_evalue"] == pytest.approx(2 * 0.381966 / 0.481212)
-    assert wnc.corrected(dict(row, region_evalue_source="run"))["region_evalue"] == "2"
+def test_uncorrected_reads_the_plain_evalue_of_a_ka_step_row_only():
+    row = dict(query_name="q", target_name="t", region_evalue="0.95", region_ka_evalue="1.2")
+    for source, evalue in (("ka_step", 1.2), ("ka", 0.95), ("run_step", 0.95)):
+        rows = [dict(row, region_evalue_source=source)]
+        assert foe.lowest_evalues(rows, uncorrected=True) == {("q", "t"): evalue}
+        assert foe.lowest_evalues(rows) == {("q", "t"): 0.95}

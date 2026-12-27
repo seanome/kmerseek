@@ -16,9 +16,10 @@ use crate::tests::test_fixtures::{
     RIBONUCLEASES_FASTA_GZ, TEST_CED9_FASTA, TEST_DECOYS_2MER_GZ, TEST_FASTA_GZ,
 };
 use anyhow::Result;
-use approx::assert_abs_diff_eq;
+use approx::{assert_abs_diff_eq, assert_relative_eq};
 use assert_cmd::Command;
 use predicates::prelude::*;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use tempfile::tempdir;
 
@@ -189,7 +190,7 @@ fn closed_form_stored_when_fit_fails() -> Result<()> {
     assert!(refit.status.success());
     assert!(log.contains("no K or r_database stored"));
     assert!(log.contains("The index keeps the calibration it already had"));
-    assert!(log.contains(&constants.log_line(fit.ka_params())));
+    assert!(log.contains(&constants.log_line(fit.ka_params(constants.constants_source))));
     assert!(!log.contains("A search keeps regions as exact runs"));
     assert_eq!(stored_fit(&auto)?, (fit, constants));
     Ok(())
@@ -208,7 +209,10 @@ fn log_names_the_path() -> Result<()> {
          K {:.4}, r_database 1\n",
         fit.k
     );
-    assert_eq!(format!("{}\n", constants.log_line(fit.ka_params())), line);
+    assert_eq!(
+        format!("{}\n", constants.log_line(fit.ka_params(constants.constants_source))),
+        line
+    );
     assert!(index_log.contains(&line), "{index_log}");
     assert!(!index_log.contains("WARNING"), "{index_log}");
     assert!(index_log.contains("No line could be fitted to these regions"), "{index_log}");
@@ -261,7 +265,7 @@ fn old_index_reads_as_fitted() -> Result<()> {
     assert_eq!(constants.constants_source, ConstantsSource::Fitted);
     let mut searcher = ProteinSearcher::load(&path)?;
     let (ka, source) = searcher.resolve_ka(None, index_settings(KaConstants::Auto))?;
-    assert_eq!(ka, Some(fit.ka_params()));
+    assert_eq!(ka, Some(fit.ka_params(ConstantsSource::Fitted)));
     assert_eq!(source, KaSource::Index(Box::new(fit), constants));
     Ok(())
 }
@@ -553,6 +557,85 @@ fn survival_csv_keeps_the_counts_without_a_line() -> Result<()> {
     assert_eq!(rows[0][at("n_regions_at_least")], fit.n_regions.to_string());
     assert!(rows.iter().all(|r| &r[at("in_fit")] == "false"));
     assert!(rows.iter().all(|r| &r[at("constants_source")] == "closed-form"));
+    Ok(())
+}
+
+/// The rows of `kmerseek search` for the ribonucleases against `db`, by column name.
+fn search_rows(db: &Path, out: &Path, extra: &[&str]) -> Result<Vec<HashMap<String, String>>> {
+    let mut cmd = kmerseek();
+    cmd.args(["search", "--query", RIBONUCLEASES, "--target", db.to_str().unwrap()]);
+    cmd.args(["--output", out.to_str().unwrap()]).args(extra).assert().success();
+    Ok(csv::Reader::from_path(out)?.deserialize().collect::<Result<_, _>>()?)
+}
+
+/// With the closed form `region_evalue` is `region_ka_evalue` times (1 - e^-lambda) / lambda at
+/// the row's own lambda, and says `ka_step`. The bit score and `region_ka_evalue` keep the plain
+/// value. A fitted line, or the same K given by hand, is not corrected and says `ka`.
+#[test]
+fn closed_form_evalue_is_corrected_for_whole_scores() -> Result<()> {
+    let dir = tempdir()?;
+    let (db, out) = (dir.path().join("p.db"), dir.path().join("hits.csv"));
+    index(RIBONUCLEASES, &db, "protein20", "5", &[]).assert().success();
+    let number = |row: &HashMap<String, String>, column: &str| row[column].parse::<f64>().unwrap();
+    let everything = ["--max-evalue", "inf"];
+    let rows = search_rows(&db, &out, &everything)?;
+    assert!(rows.iter().all(|r| r["region_evalue_source"] == "ka_step"));
+    for row in &rows {
+        let lambda = karlin_altschul_lambda(number(row, "region_pr_same"), 2.0);
+        let by_hand = number(row, "region_ka_evalue") * (1.0 - (-lambda).exp()) / lambda;
+        assert_relative_eq!(number(row, "region_evalue"), by_hand, max_relative = 1e-9);
+    }
+
+    // The K the log prints has 4 digits, so take it from the index.
+    let k = stored_fit(&db)?.0.k.to_string();
+    let given = search_rows(&db, &out, &["--max-evalue", "inf", "--ka-k", &k])?;
+    assert_eq!(given.len(), rows.len());
+    let sum = |rows: &[HashMap<String, String>], c: &str| -> f64 {
+        rows.iter().map(|r| number(r, c)).sum()
+    };
+    for column in ["region_ka_bits", "region_ka_evalue"] {
+        assert_relative_eq!(sum(&given, column), sum(&rows, column), max_relative = 1e-9);
+    }
+    for row in &given {
+        assert_eq!(row["region_evalue_source"], "ka");
+        assert_eq!(row["region_evalue"], row["region_ka_evalue"]);
+    }
+
+    let hp = dir.path().join("hp.db");
+    index(RIBONUCLEASES, &hp, "hp_lehninger2", "12", &[]).assert().success();
+    assert_eq!(stored_fit(&hp)?.1.constants_source, ConstantsSource::Fitted);
+    let line = search_rows(&hp, &out, &everything)?;
+    assert!(line.iter().any(|r| r["region_evalue_source"] == "ka"));
+    assert!(line.iter().all(|r| r["region_evalue_source"] != "ka_step"));
+    Ok(())
+}
+
+/// `--max-evalue` cuts on the corrected value: at the lowest plain E-value of a pair, times a
+/// little over the factor, the pair is kept although its plain E-value is above the cut.
+#[test]
+fn max_evalue_cuts_on_the_corrected_evalue() -> Result<()> {
+    let dir = tempdir()?;
+    let (db, out) = (dir.path().join("p.db"), dir.path().join("hits.csv"));
+    index(RIBONUCLEASES, &db, "protein20", "5", &[]).assert().success();
+    let mut lowest: HashMap<(String, String), (f64, f64)> = HashMap::new();
+    for row in search_rows(&db, &out, &["--max-evalue", "inf"])? {
+        let pair = (row["query_name"].clone(), row["target_name"].clone());
+        let (e, plain) = (row["region_evalue"].parse()?, row["region_ka_evalue"].parse()?);
+        let best = lowest.entry(pair).or_insert((e, plain));
+        if e < best.0 {
+            *best = (e, plain);
+        }
+    }
+    let kept: HashSet<(String, String)> = search_rows(&db, &out, &["--max-evalue", "1"])?
+        .into_iter()
+        .map(|mut r| (r.remove("query_name").unwrap(), r.remove("target_name").unwrap()))
+        .collect();
+    let by_hand: HashSet<_> =
+        lowest.iter().filter(|(_, (e, _))| *e <= 1.0).map(|(pair, _)| pair.clone()).collect();
+    assert_eq!(kept, by_hand);
+    let between = lowest.values().filter(|(e, plain)| *e <= 1.0 && *plain > 1.0).count();
+    println!("{} pairs kept, {between} of them only with the correction", kept.len());
+    assert!(between > 0);
     Ok(())
 }
 

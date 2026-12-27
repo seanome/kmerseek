@@ -2,7 +2,8 @@
 """Count the query-target pairs a search finds, over the number its E-values promise.
 
     python found_over_expected.py --hits OUT.csv --queries Q.fasta [--own-species DB.fasta \
-        --source-queries ecoli.sub8.fasta] [--query-labels Q.tsv --target-labels T.tsv] > OUT.tsv
+        --source-queries ecoli.sub8.fasta] [--query-labels Q.tsv --target-labels T.tsv] \
+        [--uncorrected] > OUT.tsv
 
 A pair counts at a cutoff c when its lowest region_evalue is at most c. Expected is c times the
 queries searched, with those that found nothing. 1 means the E-values are right; above 1 means
@@ -19,6 +20,9 @@ longer lists KEGG Orthology.) A pair is annotated when its proteins share an ide
 then split into annotated, unannotated_membrane (both proteins have a transmembrane feature),
 unannotated_other, and unannotated (the last two together), and expected is multiplied by the
 share of all query-target pairs in that class.
+
+--uncorrected: read region_ka_evalue where region_evalue is it times the factor for whole raw scores
+(region_evalue_source ka_step), so the readings are those without that correction.
 """
 
 import argparse
@@ -53,12 +57,13 @@ def found_over_expected(pairs, cutoff, n_queries, share=1.0):
     return pairs / expected if expected else float("nan")
 
 
-def lowest_evalues(rows):
-    """(query, target) to the lowest region_evalue of the pair."""
+def lowest_evalues(rows, uncorrected=False):
+    """(query, target) to the lowest region_evalue of the pair, or see --uncorrected."""
     lowest = {}
     for row in rows:
         pair = row["query_name"], row["target_name"]
-        evalue = float(row["region_evalue"])
+        plain = uncorrected and row["region_evalue_source"] == "ka_step"
+        evalue = float(row["region_ka_evalue" if plain else "region_evalue"])
         if evalue < lowest.get(pair, float("inf")):
             lowest[pair] = evalue
     return lowest
@@ -173,6 +178,7 @@ def main():
     parser.add_argument("--source-queries", metavar="SUB8.fasta")
     parser.add_argument("--query-labels")
     parser.add_argument("--target-labels")
+    parser.add_argument("--uncorrected", action="store_true")
     parser.add_argument("--database", help="database FASTA, needed with labels")
     args = parser.parse_args()
     if bool(args.own_species) != bool(args.source_queries):
@@ -187,7 +193,7 @@ def main():
     queries = read_fasta(args.queries)
     opener = gzip.open if args.hits.endswith(".gz") else open
     with opener(args.hits, "rt", newline="") as f:
-        lowest = lowest_evalues(csv.DictReader(f))
+        lowest = lowest_evalues(csv.DictReader(f), args.uncorrected)
     strangers = {q for q, _ in lowest} - {h for h, _ in queries}
     if strangers:
         parser.error(f"hits from queries not in --queries: {sorted(strangers)[:3]}")

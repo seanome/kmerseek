@@ -112,9 +112,11 @@ pub struct KaCalibration {
 }
 
 impl KaCalibration {
-    /// The two numbers a search takes from the fit.
-    pub fn ka_params(&self) -> KaParams {
-        KaParams { k: self.k, r_database: self.r_database }
+    /// What a search takes from the fit. `source` says where its K came from
+    /// (`ProteomeIndex::ka_constants`), which the fit itself does not hold.
+    pub fn ka_params(&self, source: ConstantsSource) -> KaParams {
+        let closed_form = source == ConstantsSource::ClosedForm;
+        KaParams { k: self.k, r_database: self.r_database, closed_form }
     }
 
     /// The fit window in nats of x = lambda S.
@@ -733,7 +735,8 @@ pub fn karlin_altschul_k_theory(match_prob: f64, penalty: f64) -> Option<f64> {
 #[serde(rename_all = "snake_case")]
 pub enum EvalueSource {
     /// `region_ka_evalue` of one extended region whose own pr_same gives a positive lambda,
-    /// in a search with a K: K m n exp(-lambda S), with n the database's residues.
+    /// in a search with a K that is not the closed form's: K m n exp(-lambda S), with n the
+    /// database's residues.
     Ka,
     /// `region_ka_evalue` of a chain of extended regions: the sum P-value times the number
     /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
@@ -742,6 +745,26 @@ pub enum EvalueSource {
     /// `region_run_evalue` times the step factor, (1 - pr_same) / ln(1 / pr_same)
     /// (`run_evalue_step`).
     RunStep,
+    /// `region_ka_evalue` of one extended region, as for `Ka`, in a search with the closed-form
+    /// K: times (1 - e^-lambda) / lambda (`ka_step_factor`).
+    KaStep,
+}
+
+/// The step factor of a Karlin-Altschul E-value, which corrects it for raw scores being whole
+/// numbers:
+///
+/// (1 - e^-lambda) / lambda
+///
+/// One more in raw score multiplies K m n e^(-lambda S) by e^-lambda, so the regions that pass
+/// a cut `E <= x` have E-values anywhere from `e^-lambda x` up to `x`. Averaged over where the
+/// cut falls in that step (evenly on a log scale), the chance regions that pass number this
+/// factor times `x`, not `x`. It is `run_step_factor` at pr_same = e^-lambda, since one more
+/// position multiplies a run's E-value by pr_same. 0.79 at lambda 0.48 (two equal classes) and
+/// 0.34 at 2.79 (protein20 on E. coli). `lambda` must be positive.
+pub fn ka_step_factor(lambda: f64) -> f64 {
+    debug_assert!(lambda > 0.0, "lambda must be positive, got {lambda}");
+    // exp_m1 keeps the precision of 1 - e^-lambda where lambda is small.
+    -(-lambda).exp_m1() / lambda
 }
 
 /// Expected number of runs of at least `run_length` class-identical positions between an
@@ -1194,7 +1217,7 @@ pub fn calibrate_index(
             if source == ConstantsSource::ClosedForm {
                 eprintln!("  {}", unused_line_note(report.line));
             }
-            eprintln!("  {}", constants.log_line(fit.ka_params()));
+            eprintln!("  {}", constants.log_line(fit.ka_params(source)));
             eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone()), constants));
             let index = searcher.index();
             let mut notes = closed_form_notes(source, index, rule);
@@ -1226,7 +1249,10 @@ pub fn calibrate_index(
                     "  The index keeps the calibration it already had for this penalty and \
                            give-up margin, and a search will use it:"
                 );
-                eprintln!("  {}", constants.log_line(earlier.ka_params()));
+                eprintln!(
+                    "  {}",
+                    constants.log_line(earlier.ka_params(constants.constants_source))
+                );
                 eprintln!("  {}", KaSource::Index(Box::new(earlier), constants));
             }
             if let Some(path) = survival_out {
@@ -1397,6 +1423,22 @@ mod tests {
         let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0);
         assert_eq!(run_evalue_midp(two, 0.5), 5.218_391_418_457_031);
         assert_eq!(run_evalue_midp(four, 0.25), 6.494_426_727_294_922);
+    }
+
+    /// (1 - e^-lambda) / lambda, worked by hand. Two equal classes: e^lambda is the golden
+    /// ratio, so 0.381966 / 0.481212 = 0.7938. protein20 on E. coli: lambda 2.790,
+    /// 0.938579 / 2.790 = 0.3364. It is the run E-value's factor at pr_same = e^-lambda, and
+    /// tends to 1 as lambda does to 0: 1 - lambda / 2 for a small one.
+    #[test]
+    fn test_ka_step_factor_by_hand() {
+        let golden = ((1.0 + 5f64.sqrt()) / 2.0).ln();
+        assert_relative_eq!(ka_step_factor(golden), 0.793_756, epsilon = 1e-5);
+        assert_relative_eq!(ka_step_factor(2.790), 0.336_408, epsilon = 1e-5);
+        for lambda in [0.1, golden, 2.790] {
+            let run = run_step_factor((-lambda).exp());
+            assert_relative_eq!(ka_step_factor(lambda), run, max_relative = 1e-12);
+        }
+        assert_relative_eq!(ka_step_factor(1e-9), 1.0 - 0.5e-9, max_relative = 1e-15);
     }
 
     /// step factor = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
@@ -1889,7 +1931,9 @@ mod tests {
         };
         assert_eq!(fit.n_fit_points(), 8);
         assert_eq!(fit.x_range(), (7.5, 11.5));
-        assert_eq!(fit.ka_params(), KaParams { k: 0.0115, r_database: 0.806 });
+        let ka = |closed_form| KaParams { k: 0.0115, r_database: 0.806, closed_form };
+        assert_eq!(fit.ka_params(ConstantsSource::Fitted), ka(false));
+        assert_eq!(fit.ka_params(ConstantsSource::ClosedForm), ka(true));
     }
 
     fn stored(mismatch_penalty: f64, xdrop: f64) -> KaCalibration {

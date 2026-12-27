@@ -1516,7 +1516,7 @@ fn test_cli_ka_r_database_reproduces_the_stored_fit() -> Result<(), Box<dyn std:
             crate::search::DEFAULT_XDROP,
         )?)?
         .expect("the index stores a fit for C 2, X 8")
-        .ka_params();
+        .ka_params(crate::evalue::ConstantsSource::Fitted);
     for row in reader.records() {
         let row = row?;
         assert_eq!(&row[column("k")], k);
