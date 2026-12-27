@@ -54,8 +54,9 @@ Where the shuffled fit is wrong:
   1.50), `funcgroups8` with yeast queries (1.41), `polarity4` with E. coli queries (1.39).
 - **Pairs of two membrane proteins, E <= 10:** 9 of 15 alphabets are clearly above 1.25 with yeast
   queries, against 3 with the default; 5 against 3 with E. coli queries.
-- **`protein20`:** 25 and 36 times too many matches at E <= 1. The line was fitted over scores 14 to 16
-  only, and K came out at 1.3 million and 48 billion. `gbmr4` with E. coli queries: 4.3 times.
+- **`protein20`:** 25 and 36 times too many matches at E <= 1. The line was fitted only over
+  x = λS from 14 to 16 nats. That is less than one raw score point, which is about 2.8 nats here. K came
+  out at 1.3 million and 48 billion. `gbmr4` with E. coli queries: 4.3 times.
 - **`gbmr7` with yeast queries:** almost no matches (0.002 at E <= 10) under either fit.
 - **HP queries under 150 residues, E <= 10:** 0.52 in both searches, still too few.
 
