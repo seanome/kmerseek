@@ -8,6 +8,7 @@
 # scored. Submit from the folder with PR 198's scripts and these:
 #   ROOT=<evalue_check folder> BIN=<kmerseek> OUT=<folder> ALPHABET= KSIZE= RULES= MASKS= \
 #       sbatch run_yeast.sbatch
+# SIDES can name one of the two fits, to finish a job that ran out of time.
 # Writes OUT/<every-score|one-kmer>/k<K>/yeast/<setting>/ and OUT/scores/<side>_k<K>.<alphabet>.tsv.
 set -euo pipefail
 : "${ROOT:?}" "${BIN:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}" "${RULES:?}" "${MASKS:?}"
@@ -16,7 +17,7 @@ export DATABASES="yeast yeast.random_db"
 top=$OUT
 module load python/3.12.1
 mkdir -p "$top/scores"
-for side in every-score one-kmer; do
+for side in ${SIDES:-every-score one-kmer}; do
     runs=$top/$side/k$KSIZE/yeast
     FIT_FROM=$side OUT=$runs bash run_fit_from.sbatch
     settings=()
