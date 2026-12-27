@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import pubfig as pf  # noqa: E402
-from make_tables import LIMIT  # noqa: E402
+from make_tables import LIMIT, place  # noqa: E402
 from matplotlib.colors import to_rgb  # noqa: E402
 
 FLOOR = 0.01  # readings below this, 0 included, are drawn here
@@ -31,32 +31,16 @@ NO_LINE = "exact runs, no line"  # in the column scored_with
 TITLES = {"ecoli": "E. coli database", "yeast": "Yeast database"}
 
 
-def classes(setting):
-    """Number of residue classes, the number an alphabet's name ends in."""
-    return int(re.search(r"(\d+)(_k\d+)?$", setting)[1])
-
-
-def ksize(setting):
-    """The k-mer size in a setting's name, for the order; 99 for the size in alphabets.tsv."""
-    named = re.search(r"_k(\d+)$", setting)
-    return int(named[1]) if named else 99
-
-
 def pale(colour):
     """A solid tint, so that dots on top of each other do not add up to the full colour."""
     return tuple(1 - 0.28 * (1 - c) for c in to_rgb(colour))
 
 
-def size_group(setting):
-    """0 for 2 or 3 classes, 1 for 4 to 9, 2 for 10 to 19, 3 for the 20 amino acids."""
-    return sum(classes(setting) >= first for first in (4, 10, 20))
-
-
 def heights(settings):
     """Height of each setting's line, with a gap between groups of alphabet sizes."""
     at, out, previous = 0.0, {}, None
-    for setting in sorted(settings, key=lambda s: (classes(s), re.sub(r"_k\d+$", "", s), ksize(s))):
-        if previous and size_group(previous) != size_group(setting):
+    for setting in sorted(settings, key=place):
+        if previous and place(previous)[0] != place(setting)[0]:
             at -= 0.6
         out[setting], previous = at, setting
         at -= 1

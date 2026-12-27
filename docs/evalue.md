@@ -7,7 +7,9 @@ whole database (smaller is better), and `region_ka_bits`, the same evidence on B
 bit scale (larger is better). A region that was not extended, whose own `u` gives no
 positive λ, or that was searched with no K has an empty `region_ka_evalue`, and is ranked
 by `region_run_evalue` times (1 − u) / ln(1 / u) instead (`region_evalue`, source
-`run_step`). u is the row's `region_pr_same`: the chance that a query position and a
+`run_step`). With a K computed from the database's composition, `region_evalue` is
+`region_ka_evalue` times (1 − e^(−λ)) / λ (source `ka_step`, [below](#when-the-line-is-not-used-too-few-raw-scores)).
+u is the row's `region_pr_same`: the chance that a query position and a
 target position fall in the same class, counted by `--pr-same-from` (below);
 the README section "E-values in the CSV" lists every E-value column. This page names every quantity in the formula, says where
 each one comes from, and shows the fit that supplies the two constants. The code is in

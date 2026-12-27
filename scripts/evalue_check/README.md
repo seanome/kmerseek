@@ -16,7 +16,11 @@ low, so a chance hit looks better than it is.
 | `run_matrix.sbatch` | `run_checks.sbatch` for several alphabets and `--ka-constants` options |
 | `make_tables.py` | table1.tsv and why.tsv: the readings of every alphabet and option |
 | `make_alphabet_tables.py` | table2 and table3: what each alphabet uses, and the control |
+| `make_correction_tables.py` | table4 and table5: `--scaled` and k=5, and the closed form without and with its factor for whole raw scores |
 | `plot_readings.py` | the figure in docs/evalue.md, from why.tsv |
+
+Tables and figures list the alphabets in the order of `ALPHABET_GROUPS` in `make_tables.py`,
+whatever the order in `alphabets.tsv` or in `--chosen`.
 
 The k-mer size of each alphabet in `alphabets.tsv` is the smallest k at which some possible k-mer is
 absent from UniRef50. `hp_lehninger2` is also measured at 19 and 23, the same size for the human

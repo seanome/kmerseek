@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE))
 import closed_form_control as cfc  # noqa: E402
 import found_over_expected as foe  # noqa: E402
 import make_alphabet_tables as mat  # noqa: E402
+import make_correction_tables as mct  # noqa: E402
 import make_queries as mq  # noqa: E402
 import make_tables as mt  # noqa: E402
 
@@ -245,3 +246,19 @@ def test_uncorrected_reads_the_plain_evalue_of_a_ka_step_row_only():
         rows = [dict(row, region_evalue_source=source)]
         assert foe.lowest_evalues(rows, uncorrected=True) == {("q", "t"): evalue}
         assert foe.lowest_evalues(rows) == {("q", "t"): 0.95}
+
+
+def test_every_alphabet_has_one_place_in_the_fixed_order():
+    with open(HERE / "alphabets.tsv") as f:
+        known = [line.split()[0] for line in f]
+    listed = [name for group in mt.ALPHABET_GROUPS for name in group]
+    assert sorted(listed) == sorted(known) and len(listed) == 24
+    mixed = ["cys2", "hp_lehninger2", "hp_lehninger2_k19", "gbmr4", "protein20", "sdm12"]
+    assert sorted(mixed, key=mt.place) == [
+        "protein20", "sdm12", "gbmr4", "hp_lehninger2_k19", "hp_lehninger2", "cys2"
+    ]  # fmt: skip
+
+
+def test_uncorrected_table_names():
+    assert mct.uncorrected("a.on.ecoli.tsv") == "a.on.ecoli.uncorrected.tsv"
+    assert mct.uncorrected("a.on.ecoli.classes.tsv") == "a.on.ecoli.uncorrected.classes.tsv"

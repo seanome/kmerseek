@@ -16,7 +16,7 @@ import argparse
 import csv
 from pathlib import Path
 
-from make_tables import LIMIT, write
+from make_tables import LIMIT, place, write
 
 DATABASES = {"ecoli": "E. coli", "yeast": "yeast"}
 
@@ -37,9 +37,8 @@ def ways(auto, default):
     with open(Path(__file__).with_name("alphabets.tsv")) as f:
         sizes = [line.split() for line in f]
     missing = [s for s in sizes if s[0] not in {r[0] for r in rows}]
-    return rows + [
-        (*size, db, *["not run"] * 5) for size in missing for db in DATABASES.values()
-    ]
+    rows += [(*size, db, *["not run"] * 5) for size in missing for db in DATABASES.values()]
+    return sorted(rows, key=lambda r: place(r[0]))
 
 
 def passes(ratios):

@@ -211,7 +211,7 @@ pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
     let constants = match canonical_moltype(alphabet) {
         // The closed form fails the control: it promises more pairs than a random search finds,
         // because it leaves out the seed and many regions with a mismatch hold none.
-        "polarity4" | "aro_hyd_chg_pol4" | "aro_hyd_arg_chg_pol5" | "wwmj5" | "funcgroups8" => {
+        "funcgroups8" | "aro_hyd_arg_chg_pol5" | "wwmj5" | "aro_hyd_chg_pol4" | "polarity4" => {
             KaConstants::Fitted
         }
         // The closed form just passes (0.80, limit 0.8). The line has one reading above 1.25

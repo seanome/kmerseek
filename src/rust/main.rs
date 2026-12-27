@@ -315,8 +315,10 @@ enum Commands {
         /// no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
         /// region's own Pr(same) (the chance that a query position and a target position fall
-        /// in the same class) gives a positive lambda and the search has a K (see --ka-k);
-        /// other regions' `region_evalue` is
+        /// in the same class) gives a positive lambda and the search has a K (see --ka-k).
+        /// Where that K is the closed form's, `region_evalue` is it times
+        /// (1 - e^-lambda) / lambda, which corrects for raw scores being whole numbers.
+        /// Other regions' `region_evalue` is
         /// `region_run_evalue` times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run
         /// lengths being whole numbers: without it a cut at 10 passes on average 7.2 chance
         /// runs with two classes and 3.3 at protein20.
@@ -339,7 +341,8 @@ enum Commands {
         /// computed where the index's or the alphabet's choice is the closed form. With
         /// it, no fit is read or run, and every pair's lambda is used as the closed form
         /// gives it (r_database 1). A K copied from a fit holds only for the --pr-same-from
-        /// rule that fit was made with: search with the same rule.
+        /// rule that fit was made with: search with the same rule. `region_evalue` is then
+        /// `region_ka_evalue` as it is, also when this K is a closed-form one.
         ///
         /// The closed form: with +1 for each position where query and target fall in the
         /// same class and -C for each where they differ, lambda is the positive root of

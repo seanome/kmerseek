@@ -26,6 +26,17 @@ CUTOFFS = ("10.0", "1.0", "0.1")
 # they are too low. A quarter over was fixed as the allowance before any reading was taken; it is a
 # choice, not derived from the counting noise. The control asks for 1 / LIMIT to LIMIT.
 LIMIT = 1.25
+# The order of the alphabets in every table and figure, in groups by number of letters: 20, 12 to
+# 18, 4 to 8, 2 or 3, then the control. The order in alphabets.tsv plays no part.
+ALPHABET_GROUPS = (
+    ("protein20",),
+    ("massspec18", "uniprot18", "hsdm17", "wass14", "mmseqs12", "sdm12"),
+    ("funcgroups8", "gbmr7", "dayhoff6", "aro_hyd_arg_chg_pol5", "wwmj5", "aro_hyd_chg_pol4",
+     "gbmr4", "polarity4"),
+    ("hp_lehninger_hpc3", "hp_pbotc_1st_ed_hpc3", "hp_kyte_doolittle2", "hp_lehninger2",
+     "hp_lehninger_c_nonpolar2", "hp_pbotc_1st_ed2", "hp_thomas_dill2", "hp_thomas_dill_no_c2"),
+    ("cys2",),
+)  # fmt: skip
 # database, query kind, file, class in the file
 KINDS = {
     "ecoli": (
@@ -67,6 +78,15 @@ def ksize_of(setting):
         return int(dict(line.split() for line in f)[setting])
 
 
+def place(setting):
+    """Sort key of a setting: its alphabet's group, its place there, and the k-mer size."""
+    alphabet = re.sub(r"_k\d+$", "", setting)
+    for group, names in enumerate(ALPHABET_GROUPS):
+        if alphabet in names:
+            return group, names.index(alphabet), ksize_of(setting)
+    raise ValueError(f"{alphabet} is not in ALPHABET_GROUPS")
+
+
 def scored_with(folder, option, name):
     """What gave the E-values in `name`, a QUERIES.on.DATABASE table of `folder`."""
     if option == "closed-form":
@@ -101,7 +121,7 @@ def main():
         parser.error(f"--before {args.before} is not a folder")
 
     table1, why = [], []
-    for alphabet, option in chosen.items():
+    for alphabet, option in sorted(chosen.items(), key=lambda c: place(c[0])):
         for db, kinds in KINDS.items():
             folders = {
                 o: args.root / db / f"{alphabet}.{o}" for o in ("fitted", "closed-form")

@@ -119,17 +119,18 @@ fn auto_path_by_count() {
 }
 
 /// Seven alphabets keep the line although it spans few raw scores: for five the closed form
-/// fails the control on random proteins, and for dayhoff6 and sdm12 the line reads closer to 1. Every other alphabet kmerseek has gets the general rule. An alias resolves first.
+/// fails the control on random proteins, and for sdm12 and dayhoff6 the line reads closer to 1.
+/// Every other alphabet kmerseek has gets the general rule. An alias resolves first.
 #[test]
 fn alphabets_that_keep_the_line() {
     let fitted = [
-        "polarity4",
-        "aro_hyd_chg_pol4",
+        "sdm12",
+        "funcgroups8",
+        "dayhoff6",
         "aro_hyd_arg_chg_pol5",
         "wwmj5",
-        "dayhoff6",
-        "funcgroups8",
-        "sdm12",
+        "aro_hyd_chg_pol4",
+        "polarity4",
     ];
     let names: Vec<&str> = Alphabet::all().iter().map(|a| a.to_moltype()).collect();
     assert_eq!(names.len(), 24);
@@ -579,11 +580,15 @@ fn closed_form_evalue_is_corrected_for_whole_scores() -> Result<()> {
     let number = |row: &HashMap<String, String>, column: &str| row[column].parse::<f64>().unwrap();
     let everything = ["--max-evalue", "inf"];
     let rows = search_rows(&db, &out, &everything)?;
-    assert!(rows.iter().all(|r| r["region_evalue_source"] == "ka_step"));
-    for row in &rows {
-        let lambda = karlin_altschul_lambda(number(row, "region_pr_same"), 2.0);
-        let by_hand = number(row, "region_ka_evalue") * (1.0 - (-lambda).exp()) / lambda;
-        assert_relative_eq!(number(row, "region_evalue"), by_hand, max_relative = 1e-9);
+    // At penalty 3 the index stores no constants, so the closed form is computed at search time.
+    let at_3 = ["--max-evalue", "inf", "--extend-mismatch-penalty", "3", "--ka-queries", "0"];
+    for (penalty, rows) in [(2.0, &rows), (3.0, &search_rows(&db, &out, &at_3)?)] {
+        assert!(rows.iter().all(|r| r["region_evalue_source"] == "ka_step"), "penalty {penalty}");
+        for row in rows {
+            let lambda = karlin_altschul_lambda(number(row, "region_pr_same"), penalty);
+            let by_hand = number(row, "region_ka_evalue") * (1.0 - (-lambda).exp()) / lambda;
+            assert_relative_eq!(number(row, "region_evalue"), by_hand, max_relative = 1e-9);
+        }
     }
 
     // The K the log prints has 4 digits, so take it from the index.
