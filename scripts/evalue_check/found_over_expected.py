@@ -2,7 +2,8 @@
 """Count the query-target pairs a search finds, over the number its E-values promise.
 
     python found_over_expected.py --hits OUT.csv --queries Q.fasta [--own-species DB.fasta \
-        --source-queries ecoli.sub8.fasta] [--query-labels Q.tsv --target-labels T.tsv] > OUT.tsv
+        --source-queries ecoli.sub8.fasta] [--query-labels Q.tsv --target-labels T.tsv \
+        --database DB.fasta] > OUT.tsv
 
 A pair counts at a cutoff c when its lowest region_evalue is at most c. Expected is c times the
 queries searched, with those that found nothing. 1 means the E-values are right; above 1 means
@@ -15,7 +16,8 @@ Do not use it for a random database, where no target is related to a query.
 
 --query-labels and --target-labels: UniProt tables with the accession, the Pfam, InterPro,
 PANTHER, eggNOG and OrthoDB identifiers, and the transmembrane features. (UniProt 2026_04 no
-longer lists KEGG Orthology.) A pair is annotated when its proteins share an identifier. Pairs are
+longer lists KEGG Orthology.) They need --database, the FASTA file that was searched, for the names
+of all targets. A pair is annotated when its proteins share an identifier. Pairs are
 then split into annotated, unannotated_membrane (both proteins have a transmembrane feature),
 unannotated_other, and unannotated (the last two together), and expected is multiplied by the
 share of all query-target pairs in that class.
