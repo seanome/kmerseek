@@ -14,7 +14,16 @@ from alphabet_order import draw_headings, layout  # noqa: E402
 from plot_other_tools import LIMIT, read, span, tool_rows  # noqa: E402
 
 LEFT, RIGHT = 0.05, 2.2
+GAP = 0.6  # rows of white space between two alphabets, so the k-mer sizes of one sit together
 K_WORDS = {"closed-form": "K from the formula", "fitted": "K fitted"}
+
+
+def spaced(heights, headings, end, gap=GAP):
+    """The result of `layout`, with `gap` more rows of space after every alphabet."""
+    before = [min(ys) for ys in heights.values()]
+    moved = {a: [y + gap * i for y in ys] for i, (a, ys) in enumerate(heights.items())}
+    headings = [(y + gap * sum(b < y for b in before), name) for y, name in headings]
+    return moved, headings, end + gap * len(heights)
 
 
 def best_rows(scores_path, chosen_path):
@@ -55,7 +64,7 @@ def draw(ax, y, best, dots, seen):
 
 def main(tools, scores, chosen, prefix):
     rows = best_rows(scores, chosen)
-    heights, headings, end = layout({a: len(v) for a, v in rows.items()})
+    heights, headings, end = spaced(*layout({a: len(v) for a, v in rows.items()}))
     count = sum(map(len, rows.values()))
     pf.use_style()
     fig, ax = pf.figure(pf.TWO_COLUMN_MM, min(34 + 4.1 * count, 170))

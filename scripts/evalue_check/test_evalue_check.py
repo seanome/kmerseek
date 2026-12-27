@@ -20,6 +20,7 @@ import at_each_score  # noqa: E402
 import choose_per_ksize  # noqa: E402
 import choose_settings  # noqa: E402
 import plot_formula_vs_fitted  # noqa: E402
+import plot_per_ksize  # noqa: E402
 import step_average  # noqa: E402
 
 FASTA = (
@@ -275,6 +276,14 @@ def test_alphabets_are_shown_in_one_order():
     assert heights == {"protein20": [1], "gbmr4": [3.3, 4.3], "cys2": [6.6]}
     assert [name for _, name in headings] == ["20 letters", "4\u20138 letters", "control"]
     assert end == pytest.approx(7.9)
+
+
+def test_ksizes_of_one_alphabet_sit_together():
+    rows = alphabet_order.layout({"protein20": 1, "gbmr4": 2, "polarity4": 2})
+    heights, headings, end = plot_per_ksize.spaced(*rows, gap=0.5)
+    assert heights == {"protein20": [1], "gbmr4": [3.8, 4.8], "polarity4": [6.3, 7.3]}
+    assert headings == [(0, "20 letters"), (2.8, "4\u20138 letters")]
+    assert end == pytest.approx(rows[2] + 1.5)
 
 
 def test_an_alphabet_that_is_not_listed_is_an_error():

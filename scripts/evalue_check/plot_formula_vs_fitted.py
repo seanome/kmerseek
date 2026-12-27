@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import pubfig as pf  # noqa: E402
 from alphabet_order import draw_headings, in_order, layout  # noqa: E402
 from plot_other_tools import LIMIT, read  # noqa: E402
+from plot_per_ksize import spaced  # noqa: E402
 
 LEFT, RIGHT = 0.05, 5
 RULES = ("region-scaled", "region-length-scaled", "region-database")
@@ -71,7 +72,7 @@ def main(sizes, scores, chosen, query_kind, prefix):
     rows = pairs(read(sizes))
     values = readings(read(scores), query_kind)
     verdicts = {key(r): (r["passes"] == "yes", r["rank"] == "1") for r in read(chosen)}
-    heights, headings, end = layout({a: len(ks) for a, ks in rows.items()})
+    heights, headings, end = spaced(*layout({a: len(ks) for a, ks in rows.items()}))
     pf.use_style()
     fig, axs = pf.figure(pf.TWO_COLUMN_MM, 170, ncols=6, sharey=True)
     legend(axs[0])
