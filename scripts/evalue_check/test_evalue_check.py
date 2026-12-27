@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE))
 import found_over_expected as foe  # noqa: E402
 import make_queries as mq  # noqa: E402
 import at_each_score  # noqa: E402
+import choose_per_ksize  # noqa: E402
 import step_average  # noqa: E402
 
 FASTA = (
@@ -204,4 +205,26 @@ def test_both_messages_of_a_missing_fit_are_known():
         True,
         True,
         False,
+    ]
+
+
+def test_settings_are_ranked_within_each_ksize(tmp_path):
+    header = "setting\tgroup\treading\tstandard_error\n"
+    near, far = "dayhoff6.region-scaled.closed-form.plain", "dayhoff6.region-scaled.fitted.plain"
+    tables = []
+    for ksize, near_reading, far_reading in (("5", 0.9, 0.5), ("6", 1.3, 0.5)):
+        path = tmp_path / f"k{ksize}.tsv"
+        rows = [f"{near}\tpooled\t{near_reading}\t0.1\n", f"{far}\tpooled\t{far_reading}\t0.1\n"]
+        path.write_text(header + "".join(rows))
+        tables.append(f"{ksize}={path}")
+    scores, chosen = tmp_path / "scores.tsv", tmp_path / "chosen.tsv"
+    choose_per_ksize.main(scores, chosen, *tables)
+    assert len(scores.read_text().splitlines()) == 5
+    rows = [line.split("\t") for line in chosen.read_text().splitlines()[1:]]
+    # At k = 5 both pass and 0.9 is nearer 1; at k = 6 a reading of 1.3 is above the 1.25 limit.
+    assert [(r[0], r[2], r[4], r[6]) for r in rows] == [
+        ("5", "1", "closed-form", "yes"),
+        ("5", "2", "fitted", "yes"),
+        ("6", "1", "fitted", "yes"),
+        ("6", "2", "closed-form", "no"),
     ]

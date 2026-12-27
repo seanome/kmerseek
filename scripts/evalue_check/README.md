@@ -10,6 +10,9 @@ low, so a chance hit looks better than it is.
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
 | `setup.sbatch` | makes the query sets and builds kmerseek at one commit |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |
+| `choose_settings.py` | ranks the settings of each alphabet by how close they are to 1 without a reading above 1.25 |
+| `choose_per_ksize.py` | the same ranking at each k-mer size, and one joined score table |
+| `plot_per_ksize.py` | draws the best setting of each alphabet at each k-mer size |
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 
