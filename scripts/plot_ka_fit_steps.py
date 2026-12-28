@@ -62,6 +62,10 @@ def draw_steps(ax):
 
 def load(path):
     rows = list(csv.DictReader(open(path)))
+    if not rows or not any(r["in_fit"] == "true" for r in rows):
+        raise SystemExit(f"{path} has no fitted line to draw: no line could be fitted")
+    if rows[0].get("constants_source") == "closed-form":
+        raise SystemExit(f"{path} is of an index that uses the closed form, and this figure explains a fit")
     x = [float(r["x"]) for r in rows]
 
     def per_bin(col):

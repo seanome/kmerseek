@@ -2,6 +2,9 @@ pub const TEST_FASTA_GZ: &str =
     "tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz";
 pub const TEST_CED9_FASTA: &str = "tests/testdata/fasta/ced9.fasta";
 pub const TEST_BLC2_FASTA: &str = "tests/testdata/fasta/bcl2.fasta";
+/// 125 ribonucleases from UniProtKB, some with ambiguous residues.
+pub const RIBONUCLEASES_FASTA_GZ: &str =
+    "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz";
 /// Two decoys from notebook 344 (seanome/2024-kmerseek-analysis PR 174): dipeptide shuffles,
 /// replicate 2, of DSPP and of elastin, rebuilt from the QfO 2020_04 human proteome with that
 /// notebook's seeds. The search there called a chance region between each and a real protein

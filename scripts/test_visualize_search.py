@@ -185,3 +185,9 @@ def test_report_end_to_end(rows, tmp_path):
     assert "__TITLE__" not in html and "__DATA__" not in html
     assert html.count("</script>") == 2
     assert 'R = {"query": {"label": "CED9_CAEEL"' in html
+
+
+def test_evalue_note_names_the_whole_score_factor_only_where_it_is_used():
+    factor = "(1 - e^-lambda) / lambda"
+    assert factor in vs.evalue_note([{"region_evalue_source": "ka_step"}])
+    assert factor not in vs.evalue_note([{"region_evalue_source": "ka"}])

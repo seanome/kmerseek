@@ -16,9 +16,10 @@ use statrs::function::factorial::ln_factorial;
 use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
-    fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    fit_bins, fit_bins_with_reference, ka_step_factor, karlin_altschul_k_theory, make_decoy,
+    raw_scores_in_fit, run_evalue, run_evalue_midp, run_evalue_step, ConstantsSource, DecoyNull,
+    EvalueSource, KaCalibration, KaConstants, KaConstantsRecord, ScoreBins, ScoreFit, SplitMix64,
+    BIN_WIDTH, MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -146,8 +147,8 @@ pub struct ExtensionParams {
     /// Mismatch penalty and give-up margin.
     pub scoring: ExtensionScoring,
     /// K and r_database for the E-value: from the fit stored in the index for this
-    /// `scoring`, a fit run before the search, or `--ka-k` (`ProteinSearcher::resolve_ka`).
-    /// None when there is no fit: regions are still extended, `region_ka_bits` and
+    /// `scoring`, the closed form, a fit run before the search, or `--ka-k`
+    /// (`ProteinSearcher::resolve_ka`). None when there is none of these: regions are still extended, `region_ka_bits` and
     /// `region_ka_evalue` stay empty, no region is chained, and `region_evalue` is
     /// `region_run_evalue` times the step factor (`evalue::run_step_factor`), which needs
     /// no K.
@@ -167,10 +168,14 @@ pub struct ExtensionParams {
 pub struct KaParams {
     /// Karlin-Altschul K, the fraction of the m x n cells that can start a region. It
     /// depends on the alphabet, the seed length, the penalty, the give-up margin and the
-    /// database, so it is fitted on the index in use.
+    /// database, so it is fitted on the index in use, or computed from the index's class
+    /// composition (`karlin_altschul_k_theory`), which leaves out the seed and the margin.
     pub k: f64,
     /// Factor on every pair's closed-form lambda; 1 keeps the closed form.
     pub r_database: f64,
+    /// Whether `k` is the closed form's. Only then is `region_evalue` corrected for raw scores
+    /// being whole numbers (`step_factor`).
+    pub closed_form: bool,
 }
 
 impl KaParams {
@@ -185,6 +190,18 @@ impl KaParams {
     pub fn evalue(&self, lambda: f64, score: f64, m: f64, n: f64) -> f64 {
         self.k * m * n * (-lambda * score).exp()
     }
+
+    /// The factor that turns `evalue` at this `lambda` into the E-value to cut on:
+    /// `evalue::ka_step_factor` with a closed-form K, 1 with any other. A fitted line is read
+    /// off counts of regions in bins half a nat wide, whole raw scores included, and was
+    /// measured as it is; a K given by hand is used as given.
+    pub fn step_factor(&self, lambda: f64) -> f64 {
+        if self.closed_form {
+            ka_step_factor(lambda)
+        } else {
+            1.0
+        }
+    }
 }
 
 /// Targets whose class sequences (`class_sequence`) give the database's match probability
@@ -194,10 +211,18 @@ const COMPOSITION_SAMPLE: usize = 200;
 /// What `ProteinSearcher::calibrate_ka` found.
 #[derive(Debug, Clone, PartialEq)]
 pub struct KaCalibrationReport {
-    /// The fit, or None when the calibration queries gave too few regions to fit on.
+    /// The fit, with the closed-form K and r_database 1 in place of the line's when
+    /// `constants` says so. None when the calibration queries gave too few regions to fit on
+    /// and the closed form was not asked for or does not exist.
     pub fitted: Option<KaCalibration>,
-    /// Chance that two positions drawn from the sampled database sequences share a class:
-    /// the `match_prob` (`u` in the explainer) of the database against itself.
+    /// Where `fitted`'s K and r_database came from.
+    pub constants: KaConstantsRecord,
+    /// K and r_database of the line fitted to the calibration queries' regions, also when the
+    /// closed form is used instead. None when no line could be fitted.
+    pub line: Option<KaParams>,
+    /// Chance that two positions of the database share a class: the `match_prob` (`u` in the
+    /// explainer) of the database against itself. Counted on every stored residue when the
+    /// index holds its class composition, else on the calibration's sample of proteins.
     pub match_probability: f64,
     /// Calibration queries searched.
     pub n_queries: usize,
@@ -208,6 +233,44 @@ pub struct KaCalibrationReport {
     /// is read against. Zero under a null that has no reference.
     pub n_reference_queries: usize,
     pub n_reference_regions: usize,
+}
+
+/// What a calibration searched and found. All zero when no search was needed.
+#[derive(Debug, Clone, Copy, Default)]
+struct CalibrationCounts {
+    n_queries: usize,
+    query_residues: u64,
+    n_regions: usize,
+}
+
+impl CalibrationCounts {
+    fn of(queries: &[(String, ProteinSketch)], bins: &ScoreBins) -> Self {
+        let residues = |q: &ProteinSketch| q.get_raw_sequence().map_or(0, |r| r.len() as u64);
+        Self {
+            n_queries: queries.len(),
+            query_residues: queries.iter().map(|(_, q)| residues(q)).sum(),
+            n_regions: bins.n_regions() as usize,
+        }
+    }
+}
+
+/// The closed-form K and r_database 1, when `settings.constants` asks for them at
+/// `match_probability` and that K exists; and the record of which of the two ways is used.
+fn choose_constants(
+    settings: KaCalibrationSettings,
+    match_probability: f64,
+) -> (Option<KaParams>, KaConstantsRecord) {
+    let KaCalibrationSettings { scoring, constants: asked, .. } = settings;
+    let lambda = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
+    let n_raw_scores_in_fit = raw_scores_in_fit(lambda);
+    let closed = karlin_altschul_k_theory(match_probability, scoring.mismatch_penalty)
+        .filter(|_| asked.wants_closed_form(n_raw_scores_in_fit))
+        .map(|k| KaParams { k, r_database: 1.0, closed_form: true });
+    let constants_source = match closed {
+        Some(_) => ConstantsSource::ClosedForm,
+        None => ConstantsSource::Fitted,
+    };
+    (closed, KaConstantsRecord { scoring, constants_source, n_raw_scores_in_fit })
 }
 
 /// What a calibration run is asked for; see `ProteinSearcher::calibrate_ka`.
@@ -235,6 +298,8 @@ pub struct KaCalibrationSettings {
     pub n_queries: usize,
     /// Seed of the sampler that picks them.
     pub seed: u64,
+    /// Whether K and r_database are the fitted line's or the closed form's.
+    pub constants: KaConstants,
 }
 
 /// Where the r_database and K in use came from; see `ProteinSearcher::resolve_ka`.
@@ -246,12 +311,31 @@ pub enum KaSource {
     /// Given on the command line as a whole fit (`--ka-k` and `--ka-r-database`), such as
     /// one stored in another index.
     GivenFit,
-    /// A fit stored in the index when it was built.
-    Index(Box<KaCalibration>),
-    /// A fit run just now, before the search.
-    Fitted(Box<KaCalibration>),
+    /// A fit stored in the index when it was built, and where its constants came from.
+    Index(Box<KaCalibration>, KaConstantsRecord),
+    /// A fit run just now, before the search, and where its constants came from.
+    Fitted(Box<KaCalibration>, KaConstantsRecord),
     /// No fit exists and none could be made; the reason says why.
     Unfitted(String),
+}
+
+/// What `KaSource` prints of a calibration: the fitted line, or for closed-form constants the
+/// composition they were computed from, since no line gave them.
+fn describe_calibration(fit: &KaCalibration, source: ConstantsSource) -> String {
+    match source {
+        ConstantsSource::Fitted => fit.to_string(),
+        ConstantsSource::ClosedForm => {
+            let searched = if fit.n_queries == 0 {
+                "no calibration search needed".to_string()
+            } else {
+                format!("{} {} queries, {} regions", fit.n_queries, fit.null, fit.n_regions)
+            };
+            format!(
+                "{searched}; closed-form lambda {:.3} at the database's match probability {:.3}",
+                fit.lambda_analytic, fit.match_probability
+            )
+        }
+    }
 }
 
 impl Display for KaSource {
@@ -259,8 +343,17 @@ impl Display for KaSource {
         match self {
             KaSource::Given => write!(f, "--ka-k, closed-form lambda"),
             KaSource::GivenFit => write!(f, "--ka-k and --ka-r-database"),
-            KaSource::Index(fit) => write!(f, "stored in the index: {fit}"),
-            KaSource::Fitted(fit) => write!(f, "fitted now: {fit}"),
+            KaSource::Index(fit, constants) => {
+                let what = describe_calibration(fit, constants.constants_source);
+                write!(f, "stored in the index: {what}")
+            }
+            KaSource::Fitted(fit, constants) => {
+                let what = describe_calibration(fit, constants.constants_source);
+                match constants.constants_source {
+                    ConstantsSource::Fitted => write!(f, "fitted now: {what}"),
+                    ConstantsSource::ClosedForm => write!(f, "computed now: {what}"),
+                }
+            }
             KaSource::Unfitted(reason) => write!(
                 f,
                 "no fit ({reason}); regions are extended but not chained, region_ka_bits \
@@ -814,10 +907,11 @@ pub struct SearchResultCsv {
     pub region_run_evalue: Option<f64>,
     /// region_run_evalue x (1 + region_pr_same) / 2 (see MatchedRegion::run_evalue_midp).
     pub region_run_evalue_midp: Option<f64>,
-    /// region_ka_evalue when present, otherwise region_run_evalue times the step factor
-    /// (see MatchedRegion::evalue). Empty only when neither can be computed.
+    /// region_ka_evalue when present, corrected for whole raw scores when K is the closed
+    /// form's (`ka_step`), otherwise region_run_evalue times the step factor (see
+    /// MatchedRegion::evalue). Empty only when neither can be computed.
     pub region_evalue: Option<f64>,
-    /// `ka`, `ka_chain` or `run_step`: which E-value region_evalue is.
+    /// `ka`, `ka_step`, `ka_chain` or `run_step`: which E-value region_evalue is.
     pub region_evalue_source: Option<EvalueSource>,
 }
 
@@ -1118,13 +1212,19 @@ pub struct MatchedRegion {
     /// Karlin-Altschul E-value for `ka_bits` against the searched database:
     /// K * m * n * exp(-lambda * S), with m the query's encoded length and n the database's
     /// residues (`ProteinSearcher::db_n_residues`), the same n as `run_evalue`. K is
-    /// `KaParams::k`, fitted on the index for the alphabet, penalty, give-up margin and
-    /// `--scaled` in use, with the same n: K absorbs the scaled factor, so a K measured at
-    /// one `--scaled` does not carry to another. For a chain it is the sum
+    /// `KaParams::k`, for the alphabet, penalty and give-up margin in use, with the same n. A
+    /// K fitted on the index absorbs the `--scaled` factor, so a K measured at one `--scaled`
+    /// does not carry to another; a closed-form K does not absorb it
+    /// (`closed_form_scaled_warning`). For a chain it is the sum
     /// P-value times the number of targets (see `chain_regions`). None without extension,
     /// without DB context, when the region's own pr_same gives no positive lambda (then no
     /// score is surprising and there is no number to report), or when there is no K.
     pub ka_evalue: Option<f64>,
+
+    /// What `ka_evalue` is multiplied by to give `evalue`: (1 - e^-lambda) / lambda at the
+    /// region's own lambda when K is the closed form's (`KaParams::step_factor`), else 1. 1 for
+    /// a chain, whose E-value is not that of one score.
+    pub ka_step_factor: f64,
 
     /// Length of the longest run of agreeing positions inside the region, on its diagonal:
     /// L in `run_evalue`. Agreement is the rule exact regions are found with
@@ -1158,7 +1258,8 @@ pub struct MatchedRegion {
     /// `run_evalue`, never in `evalue`. None whenever `run_evalue` is.
     pub run_evalue_midp: Option<f64>,
 
-    /// The E-value to rank and filter by: `ka_evalue` when there is one, otherwise `run_evalue`
+    /// The E-value to rank and filter by: `ka_evalue` when there is one, times
+    /// `ka_step_factor`, which is 1 unless K is the closed form's; otherwise `run_evalue`
     /// times the step factor, (1 - pr_same) / ln(1 / pr_same) (`evalue::run_evalue_step`). Run
     /// lengths are whole numbers, so a cut at `run_evalue` 10 passes on average 7.2 chance runs
     /// with two classes and 3.3 at protein20, not 10. The step factor makes it 10 on average
@@ -1169,7 +1270,7 @@ pub struct MatchedRegion {
     /// computed.
     pub evalue: Option<f64>,
 
-    /// Which of the two `evalue` is (see `EvalueSource`).
+    /// Which E-value `evalue` is (see `EvalueSource`).
     pub evalue_source: Option<EvalueSource>,
 }
 
@@ -1323,6 +1424,7 @@ impl MatchedRegion {
             ka_bits: 0.0,
             n_chained: 1,
             ka_evalue: None,
+            ka_step_factor: 1.0,
             run_length: 0,
             pr_same: None,
             run_evalue: None,
@@ -1332,11 +1434,20 @@ impl MatchedRegion {
         }
     }
 
+    /// `ka_evalue` as `evalue` reports it: times `ka_step_factor`.
+    fn ka_evalue_to_cut_on(&self) -> Option<f64> {
+        self.ka_evalue.map(|e| e * self.ka_step_factor)
+    }
+
     /// Set `evalue` and `evalue_source` from `ka_evalue`, or else from `run_step`, the run
     /// E-value times the step factor (`evalue::run_evalue_step`).
     fn choose_evalue(&mut self, run_step: Option<f64>) {
-        let ka_source = if self.n_chained > 1 { EvalueSource::KaChain } else { EvalueSource::Ka };
-        (self.evalue, self.evalue_source) = match (self.ka_evalue, run_step) {
+        let ka_source = match self.n_chained {
+            2.. => EvalueSource::KaChain,
+            _ if self.ka_step_factor != 1.0 => EvalueSource::KaStep,
+            _ => EvalueSource::Ka,
+        };
+        (self.evalue, self.evalue_source) = match (self.ka_evalue_to_cut_on(), run_step) {
             (Some(e), _) => (Some(e), Some(ka_source)),
             (None, Some(e)) => (Some(e), Some(EvalueSource::RunStep)),
             (None, None) => (None, None),
@@ -1644,7 +1755,7 @@ impl ProteinSearcher {
         // K = 1 and r_database = 1, so a region's `ka_bits` x ln 2 is lambda S.
         self.extension = Some(ExtensionParams {
             scoring: settings.scoring,
-            ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+            ka: Some(KaParams { k: 1.0, r_database: 1.0, closed_form: false }),
             chain_max_gap: 0,
             chain_max_shift: 0,
         });
@@ -1654,63 +1765,136 @@ impl ProteinSearcher {
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
-            settings;
-        let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
+        let KaCalibrationSettings { scoring, null, n_queries, seed, .. } = settings;
+        let (queries, sampled) = self.calibration_queries(null, n_queries, 1, seed)?;
+        let match_probability = self.database_match_probability(sampled);
         let bins = self.calibration_bins(&queries);
-        // For the database null the fit stops where the counts rise above the same queries
-        // shuffled (`reference`), each of them `reference_shuffles` times.
-        let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
-            let (shuffled, _) =
-                self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
-            let reference_bins = self.calibration_bins(&shuffled);
-            (
-                fit_bins_with_reference(&bins, &reference_bins),
-                shuffled.len(),
-                reference_bins.n_regions() as usize,
-            )
+        let (reference_bins, n_reference_queries) = self.reference_bins(settings)?;
+        // For the database null the fit stops where the counts rise above the reference's.
+        let line = if null == DecoyNull::Database {
+            fit_bins_with_reference(&bins, &reference_bins)
         } else {
-            (fit_bins(&bins), 0, 0)
+            fit_bins(&bins)
         };
-        let n_queries = queries.len();
-        let query_residues: u64 =
-            queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
-        let database_residues = self.db_n_residues as u64;
-        let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
-        let fitted = fit.map(|fit| KaCalibration {
-            scoring,
-            null,
-            seed,
-            n_queries,
-            query_residues,
-            database_residues,
-            n_regions: bins.n_regions() as usize,
-            match_probability,
-            lambda_analytic,
-            // The fit ran on x / BIN_WIDTH, so its slope per bin is r_database x width.
-            r_database: fit.lambda / BIN_WIDTH,
-            // ln(regions in the bin at x) = ln(K L N (1 - e^(-r_database w))) - r_database x,
-            // and r_database w is the fit's slope per bin.
-            k: fit.ln_intercept.exp()
-                / (query_residues as f64 * database_residues as f64 * (1.0 - (-fit.lambda).exp())),
-            bin_width: BIN_WIDTH,
-            score_lo: fit.score_lo,
-            score_hi: fit.score_hi,
-            bend_score: fit.bend_score,
-            rms_residual: fit.rms_residual,
-            survival: fit.survival,
-            reference_survival: fit.reference_survival,
-            reference_lambda: fit.reference_lambda,
-            reference: (null == DecoyNull::Database).then_some(reference),
+        let counts = CalibrationCounts::of(&queries, &bins);
+        let line_ka = line.as_ref().map(|line| self.line_ka_params(line, counts.query_residues));
+        let (closed, constants) = choose_constants(settings, match_probability);
+        // No queries means the index stores no sequences to extend a region on, so no constants
+        // could be used: that stays "no fit".
+        let closed = closed.filter(|_| !queries.is_empty());
+        if constants.constants_source == ConstantsSource::Fitted
+            && settings.constants.wants_closed_form(constants.n_raw_scores_in_fit)
+        {
+            eprintln!(
+                "  WARNING: K has no closed form at mismatch penalty {} and match probability \
+                 {match_probability:.3} (it needs a whole-number penalty and a positive lambda), \
+                 so only a fitted line can be used",
+                scoring.mismatch_penalty
+            );
+        }
+        let fitted = closed.or(line_ka).map(|ka| {
+            let line = line.unwrap_or_else(|| ScoreFit::no_line(&bins, &reference_bins));
+            self.calibration_record(settings, match_probability, ka, line, counts)
         });
         Ok(KaCalibrationReport {
             fitted,
+            constants,
+            line: line_ka,
             match_probability,
-            n_queries,
-            n_regions: bins.n_regions() as usize,
+            n_queries: counts.n_queries,
+            n_regions: counts.n_regions,
             n_reference_queries,
-            n_reference_regions,
+            n_reference_regions: reference_bins.n_regions() as usize,
         })
+    }
+
+    /// Chance that two database positions share a class: over every stored residue when the
+    /// index holds its class composition, else `sampled`, read off the calibration's sample.
+    fn database_match_probability(&self, sampled: f64) -> f64 {
+        match self.index.class_composition() {
+            StoredComposition::Shares(shares) => {
+                let composition = composition_from_shares(&shares);
+                match_probability(&composition, &composition)
+            }
+            StoredComposition::Missing | StoredComposition::Empty => sampled,
+        }
+    }
+
+    /// The regions of the reference queries, the calibration sequences shuffled
+    /// `reference_shuffles` times each, and how many were searched. Only the database null has
+    /// a reference.
+    fn reference_bins(&self, settings: KaCalibrationSettings) -> IndexResult<(ScoreBins, usize)> {
+        if settings.null != DecoyNull::Database {
+            return Ok((ScoreBins::default(), 0));
+        }
+        let KaCalibrationSettings { reference, reference_shuffles, n_queries, seed, .. } = settings;
+        let (shuffled, _) =
+            self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
+        Ok((self.calibration_bins(&shuffled), shuffled.len()))
+    }
+
+    /// K and r_database of a fitted line, from ln(regions in the bin at x) =
+    /// ln(K L N (1 - e^(-r_database w))) - r_database x, where L is `query_residues`, N the
+    /// database's residues and w `BIN_WIDTH`. The line was fitted on x / w, so `line.lambda` is
+    /// r_database w.
+    fn line_ka_params(&self, line: &ScoreFit, query_residues: u64) -> KaParams {
+        KaParams {
+            k: line.ln_intercept.exp()
+                / (query_residues as f64 * self.db_n_residues * (1.0 - (-line.lambda).exp())),
+            r_database: line.lambda / BIN_WIDTH,
+            closed_form: false,
+        }
+    }
+
+    /// The calibration to store or use: constants `ka`, and the curve and window of `line`.
+    fn calibration_record(
+        &self,
+        settings: KaCalibrationSettings,
+        match_probability: f64,
+        ka: KaParams,
+        line: ScoreFit,
+        counts: CalibrationCounts,
+    ) -> KaCalibration {
+        let KaCalibrationSettings { scoring, null, reference, seed, .. } = settings;
+        KaCalibration {
+            scoring,
+            null,
+            seed,
+            n_queries: counts.n_queries,
+            query_residues: counts.query_residues,
+            database_residues: self.db_n_residues as u64,
+            n_regions: counts.n_regions,
+            match_probability,
+            lambda_analytic: karlin_altschul_lambda(match_probability, scoring.mismatch_penalty),
+            r_database: ka.r_database,
+            k: ka.k,
+            bin_width: BIN_WIDTH,
+            score_lo: line.score_lo,
+            score_hi: line.score_hi,
+            bend_score: line.bend_score,
+            rms_residual: line.rms_residual,
+            survival: line.survival,
+            reference_survival: line.reference_survival,
+            reference_lambda: line.reference_lambda,
+            reference: (null == DecoyNull::Database).then_some(reference),
+        }
+    }
+
+    /// The closed-form constants for `settings`, when they ask for them and they exist. They
+    /// need the database's composition and no calibration search. None as well for an index
+    /// that stores no raw sequences, which has nothing to extend a region on.
+    fn closed_form_calibration(
+        &self,
+        settings: KaCalibrationSettings,
+    ) -> IndexResult<Option<(KaCalibration, KaConstantsRecord)>> {
+        let (queries, sampled) = self.calibration_queries(settings.null, 1, 1, settings.seed)?;
+        let match_probability = self.database_match_probability(sampled);
+        let (closed, constants) = choose_constants(settings, match_probability);
+        let Some(ka) = closed.filter(|_| !queries.is_empty()) else { return Ok(None) };
+        let line = ScoreFit::no_line(&ScoreBins::default(), &ScoreBins::default());
+        let counts = CalibrationCounts::default();
+        let fit = self.calibration_record(settings, match_probability, ka, line, counts);
+        Ok(Some((fit, constants)))
     }
 
     /// The calibration queries, each with the md5 of the database entry it came from, and
@@ -1841,11 +2025,12 @@ impl ProteinSearcher {
     /// else the closed-form lambda, r_database 1); a fit stored in the index for this
     /// scoring, whatever null it used, when this search counts Pr(same) by the rule the
     /// fit was made with (`stored_fits_apply`; under another rule the fit's K is not used,
-    /// though `main` still takes its penalty and give-up margin); a fresh fit on
-    /// `settings.n_queries` calibration queries if that is nonzero. Otherwise no K, with the
-    /// reason in `KaSource::Unfitted`: the search still extends regions but prints no
-    /// Karlin-Altschul E-value, because an E-value without a fit for its own index is not
-    /// printed.
+    /// though `main` still takes its penalty and give-up margin); the closed form when
+    /// `settings.constants` asks for it, which needs no calibration search and so ignores
+    /// `settings.n_queries`; a fresh fit on `settings.n_queries` calibration queries if that is
+    /// nonzero. Otherwise no K, with the reason in `KaSource::Unfitted`: the search still
+    /// extends regions but prints no Karlin-Altschul E-value, because neither a fit on its own
+    /// index nor the closed form gives one.
     pub fn resolve_ka(
         &mut self,
         explicit: Option<KaParams>,
@@ -1859,7 +2044,13 @@ impl ProteinSearcher {
         let stored = self.index.ka_calibration(settings.scoring)?;
         let stored_rule_differs = stored.is_some() && !self.stored_fits_apply();
         if let Some(stored) = stored.filter(|_| self.stored_fits_apply()) {
-            return Ok((Some(stored.ka_params()), KaSource::Index(Box::new(stored))));
+            let constants = self.index.ka_constants(&stored)?;
+            let ka = stored.ka_params(constants.constants_source);
+            return Ok((Some(ka), KaSource::Index(Box::new(stored), constants)));
+        }
+        if let Some((fit, constants)) = self.closed_form_calibration(settings)? {
+            let ka = fit.ka_params(constants.constants_source);
+            return Ok((Some(ka), KaSource::Fitted(Box::new(fit), constants)));
         }
         let ExtensionScoring { mismatch_penalty, xdrop } = settings.scoring;
         if settings.n_queries == 0 {
@@ -1881,7 +2072,10 @@ impl ProteinSearcher {
         }
         let report = self.calibrate_ka(settings)?;
         match report.fitted {
-            Some(fit) => Ok((Some(fit.ka_params()), KaSource::Fitted(Box::new(fit)))),
+            Some(fit) => {
+                let ka = fit.ka_params(report.constants.constants_source);
+                Ok((Some(ka), KaSource::Fitted(Box::new(fit), report.constants)))
+            }
             // decoy_from_target needs a stored raw sequence, so no queries at all means the
             // index has none to build them from, and more --ka-queries cannot help.
             // Extension needs the raw sequences too, so a search that went on would extend
@@ -2564,6 +2758,7 @@ impl ProteinSearcher {
                     if region_lambda > 0.0 && ka.k > 0.0 {
                         region.ka_bits = ka.bits(region_lambda, raw);
                         region.ka_evalue = Some(ka.evalue(region_lambda, raw, m, n));
+                        region.ka_step_factor = ka.step_factor(region_lambda);
                     }
                 }
                 if params.chain_max_gap > 0 && ka_lambda > 0.0 && ka.k > 0.0 {
@@ -3707,6 +3902,10 @@ pub struct ChainContext<'a> {
 /// E-values the rows are written with, which use different search sizes (N n_t for the chain, n
 /// for a single region, above): for a target longer than the mean a chain has to beat its
 /// member by that ratio to be made, and for a shorter one it can be made a little weaker.
+/// With a closed-form K a member's written E-value is corrected for whole raw scores
+/// (`KaParams::step_factor`) and a chain's is not, because its E-value comes from a sum of
+/// scores and the correction was not measured on it. So there a chain has to beat its
+/// strongest member's corrected value, and fewer chains are made.
 /// Members must be colinear (each starts after the previous one ends, on both sequences)
 /// and within `chain_max_shift` diagonals of the first member, so a chain's net indel is
 /// at most that size. With a shift the query
@@ -3872,7 +4071,8 @@ impl<A: Fn(u8, u8) -> bool> Chainer<'_, '_, A> {
             return;
         }
         let (ln_p, chain_evalue) = self.chain_evalue(chain);
-        let best_member = chain.iter().filter_map(|x| x.ka_evalue).min_by(f64::total_cmp);
+        let member_evalues = chain.iter().filter_map(MatchedRegion::ka_evalue_to_cut_on);
+        let best_member = member_evalues.min_by(f64::total_cmp);
         if best_member.is_some_and(|best| chain_evalue > best) {
             let last = chain.len() - 1;
             let weaker_end =
@@ -3915,6 +4115,7 @@ impl<A: Fn(u8, u8) -> bool> Chainer<'_, '_, A> {
         merged.target_subseq = self.t_raw[ts..te].to_string();
         merged.moltype_seq = String::from_utf8_lossy(&t[ts..te]).into_owned();
         merged.ka_evalue = Some(chain_evalue);
+        merged.ka_step_factor = 1.0;
         // Bits on the same scale as a single region, whose bits are (lambda S - ln K) / ln 2.
         // For one member -ln P = lambda S - ln(K m n_t), so adding ln(m n_t) back puts the
         // size of the search where a single region has it: in the E-value, not the bits.
@@ -4918,7 +5119,7 @@ mod tests {
     fn extension(mismatch_penalty: f64, xdrop: f64) -> ExtensionParams {
         ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty, xdrop },
-            ka: Some(KaParams { k: 0.1, r_database: 1.0 }),
+            ka: Some(KaParams { k: 0.1, r_database: 1.0, closed_form: false }),
             chain_max_gap: 0,
             chain_max_shift: 0,
         }
@@ -4979,7 +5180,7 @@ mod tests {
         assert_eq!(exact.len(), 2);
         let strict = ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+            ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
             chain_max_gap: 5,
             chain_max_shift: 0,
         };
@@ -5166,6 +5367,63 @@ mod tests {
         assert_eq!(equal[0].n_chained, 2);
     }
 
+    /// With a closed-form K a member is written at its corrected E-value, so a chain has to
+    /// beat that. Both members have ka_evalue 2 E, twice the chain's: the chain is made. At
+    /// lambda 2 the factor is (1 - e^-2) / 2 = 0.432, the members are written at 0.865 E, and
+    /// a chain at E would raise the pair's lowest E-value: it is not made. Drawn in
+    /// `docs/images/chain_vs_corrected_member_evalue_made_up_hp_pattern.png`.
+    #[test]
+    fn test_chain_has_to_beat_its_best_members_corrected_evalue() {
+        let q = sketch_from_hp_pattern("q", HP_PATTERN);
+        let base = find_matched_regions(&q, &q, &q.intersect(&q)).remove(0);
+        let encoded = q.get_moltype_sequence().unwrap();
+        let pair = ChainContext {
+            q: encoded.as_bytes(),
+            t: encoded.as_bytes(),
+            q_raw: q.get_raw_sequence(),
+            t_raw: q.get_raw_sequence(),
+            moltype: "hp",
+            params: ExtensionParams { chain_max_gap: 5, ..extension(2.0, 8.0) },
+            k: 0.1,
+            r_database: 1.0,
+            ka_lambda: 2.0,
+            m: 25.0,
+            n_t: 25.0,
+            n_targets: 100.0,
+        };
+        let chained = |ka_evalue: Option<f64>, ka_step_factor: f64| {
+            let member = |start: u32, end: u32| MatchedRegion {
+                start,
+                end,
+                target_start: start,
+                target_end: end,
+                length: end - start,
+                n_mismatches: 0,
+                pr_same: None,
+                ka_evalue,
+                ka_step_factor,
+                ..base.clone()
+            };
+            chain_regions(vec![member(0, 12), member(14, 22)], &pair)
+        };
+        let chain_e = chained(None, 1.0)[0].ka_evalue.unwrap();
+        let factor = ka_step_factor(2.0);
+        assert_relative_eq!(factor, 0.432_332_358_381_693_65, max_relative = 1e-15);
+
+        let made = chained(Some(2.0 * chain_e), 1.0);
+        assert_eq!((made.len(), made[0].n_chained), (1, 2));
+        let apart = chained(Some(2.0 * chain_e), factor);
+        assert_eq!(apart.len(), 2, "{apart:?}");
+        assert!(apart.iter().all(|r| r.n_chained == 1));
+
+        // Members at 4 E are written at 1.73 E: the chain is made, and is not corrected itself.
+        let mut made = chained(Some(4.0 * chain_e), factor);
+        assert_eq!((made.len(), made[0].ka_step_factor), (1, 1.0));
+        made[0].choose_evalue(None);
+        assert_eq!(made[0].evalue, Some(chain_e));
+        assert_eq!(made[0].evalue_source, Some(EvalueSource::KaChain));
+    }
+
     #[test]
     fn test_chain_regions_drops_a_weak_end_member_and_chains_the_rest() {
         // Three exact runs on one diagonal: W (3 residues), S (8) and M (4). At K = 0.584,
@@ -5296,7 +5554,7 @@ mod tests {
         assert_eq!(region_span(&exact[1]), (10, 25, 9, 24, 8, 0));
         let params = ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+            ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
             chain_max_gap: 5,
             chain_max_shift: 1,
         };
@@ -5367,7 +5625,7 @@ mod tests {
         let (q, _) = one_flip_pair();
         let strict = ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+            ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
             chain_max_gap: 0,
             chain_max_shift: 0,
         };
@@ -5411,7 +5669,7 @@ mod tests {
         let (q, t) = one_flip_pair();
         searcher.set_extension(Some(ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+            ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
             chain_max_gap: 5,
             chain_max_shift: 0,
         }));
@@ -5571,7 +5829,7 @@ mod tests {
         // An index that stores no rule, as kmerseek 0.5.1 wrote it.
         index.drop_pr_same_rule()?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         let mut searcher = ProteinSearcher::new(index)?;
         let settings = KaCalibrationSettings {
             scoring,
@@ -5580,6 +5838,7 @@ mod tests {
             reference_shuffles: 1,
             n_queries: 0,
             seed: 1,
+            constants: KaConstants::Auto,
         };
         assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
         let (ka, _) = searcher.resolve_ka(None, settings)?;
@@ -6782,7 +7041,7 @@ mod tests {
         let mut best_bcl2_region = |mismatch_penalty: f64| -> Result<MatchedRegion> {
             searcher.set_extension(Some(ExtensionParams {
                 scoring: ExtensionScoring { mismatch_penalty, xdrop: 8.0 },
-                ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+                ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
                 chain_max_gap: 0,
                 chain_max_shift: 0,
             }));
@@ -6906,7 +7165,7 @@ mod tests {
 
     /// The K and r_database fit seanome/2024-kmerseek-analysis notebook 344 made under
     /// `region` (hp_lehninger2, mismatch penalty 2, give-up margin 8).
-    const NB344_KA: KaParams = KaParams { k: 0.0008, r_database: 0.738 };
+    const NB344_KA: KaParams = KaParams { k: 0.0008, r_database: 0.738, closed_form: false };
 
     /// The notebook 344 search on its two worst decoys: hp_lehninger2 k=19, scaled 1,
     /// mismatch penalty 2, give-up margin 8, and the K 0.0008 and r_database 0.738 its index
@@ -7025,7 +7284,7 @@ mod tests {
                 scaled(s);
                 s.set_extension(Some(ExtensionParams {
                     scoring: ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 },
-                    ka: Some(KaParams { k: NB344_KA.k, r_database }),
+                    ka: Some(KaParams { k: NB344_KA.k, r_database, closed_form: false }),
                     chain_max_gap: 0,
                     chain_max_shift: 0,
                 }));
@@ -8029,6 +8288,7 @@ mod ka_calibration_tests {
             reference_shuffles: 1,
             n_queries,
             seed: 1,
+            constants: KaConstants::Auto,
         }
     }
 
@@ -8064,7 +8324,7 @@ mod ka_calibration_tests {
                 mismatch_penalty: BINS_TEST_MISMATCH_PENALTY,
                 xdrop: DEFAULT_XDROP,
             },
-            ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+            ka: Some(KaParams { k: 1.0, r_database: 1.0, closed_form: false }),
             chain_max_gap: 0,
             chain_max_shift: 0,
         });
@@ -8157,20 +8417,22 @@ mod ka_calibration_tests {
         assert_eq!(again, report);
 
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 25))?;
-        assert_eq!(params, Some(fit.ka_params()));
-        assert_eq!(source, KaSource::Fitted(Box::new(fit.clone())));
+        assert_eq!(params, Some(fit.ka_params(ConstantsSource::Fitted)));
+        assert_eq!(source, KaSource::Fitted(Box::new(fit.clone()), report.constants));
 
-        searcher.index().put_ka_calibration(&fit)?;
+        searcher.index().put_ka_calibration(&fit, &[])?;
         let (params, source) = searcher.resolve_ka(None, shuffled_settings(2.0, 0))?;
-        assert_eq!(params, Some(fit.ka_params()));
-        assert_eq!(source, KaSource::Index(Box::new(fit.clone())));
+        assert_eq!(params, Some(fit.ka_params(ConstantsSource::Fitted)));
+        // Stored without a record of its source, as kmerseek 0.6.1 does: a fitted line.
+        let read_as = KaConstantsRecord::fitted(&fit);
+        assert_eq!(source, KaSource::Index(Box::new(fit.clone()), read_as));
 
-        let given = KaParams { k: 0.03, r_database: 1.0 };
+        let given = KaParams { k: 0.03, r_database: 1.0, closed_form: false };
         let (params, source) = searcher.resolve_ka(Some(given), shuffled_settings(2.0, 0))?;
         assert_eq!((params, source), (Some(given), KaSource::Given));
 
         // A whole fit given by hand wins over the stored one and is used as given.
-        let other = KaParams { k: 0.0115, r_database: 0.806 };
+        let other = KaParams { k: 0.0115, r_database: 0.806, closed_form: false };
         let (params, source) = searcher.resolve_ka(Some(other), shuffled_settings(2.0, 0))?;
         assert_eq!((params, source), (Some(other), KaSource::GivenFit));
 
@@ -8204,6 +8466,7 @@ mod ka_calibration_tests {
             reference_shuffles: shuffles,
             n_queries: 25,
             seed: 1,
+            constants: KaConstants::Auto,
         };
         let one = searcher.calibrate_ka(settings(1))?;
         let four = searcher.calibrate_ka(settings(4))?;
@@ -8301,7 +8564,7 @@ mod ka_calibration_tests {
         let (queries, _) = searcher.calibration_queries(settings.null, 25, 1, settings.seed)?;
         searcher.extension = Some(ExtensionParams {
             scoring: settings.scoring,
-            ka: Some(KaParams { k: 1.0, r_database: 1.0 }),
+            ka: Some(KaParams { k: 1.0, r_database: 1.0, closed_form: false }),
             chain_max_gap: 0,
             chain_max_shift: 0,
         });
@@ -8377,7 +8640,7 @@ mod ka_calibration_tests {
     #[test]
     fn test_protein20_search_scores_regions() -> Result<()> {
         let (_dir, mut searcher) = searcher_on_first25_protein20(5)?;
-        let ka = KaParams { k: 0.000117, r_database: 1.0 };
+        let ka = KaParams { k: 0.000117, r_database: 1.0, closed_form: false };
         searcher.set_extension(Some(ExtensionParams {
             scoring: nb342_protein20_settings().scoring,
             ka: Some(ka),

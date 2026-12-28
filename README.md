@@ -212,7 +212,8 @@ bits = (λS - ln K) / ln 2
 `m` is the query's length in the encoded alphabet. `n` is the number of residues in the
 database, counted when the index is built: the same `n` as the run E-value below. `K` is
 fitted with that same `n`, and takes up the scaled factor, so a `K` measured at one
-`--scaled` does not carry over to another. `λ` is solved
+`--scaled` does not carry over to another. A `K` computed from the composition (below) does
+not take it up: use it at `--scaled 1` only. Both logs warn otherwise. `λ` is solved
 per region from class compositions (after Schäffer et al. 2001): the chance `u` that a
 query and a target position fall in the same class, `region_pr_same`, follows the index's
 stored rule unless search overrides it. New indexes default to `region-length-scaled`;
@@ -230,9 +231,13 @@ a region. It depends on the alphabet, the seed length, the penalty, the give-up 
 and the database, so `kmerseek index` fits it on the index itself (`--ka-queries`, 200 by
 default): it searches that many of the index's own sequences against it, and reads K and
 a correction to λ, `r_database`, off the straight line that ln(regions at score S) makes
-against S below the related pairs.
+against S below the related pairs. Where 4 nats, the width of the fit, hold fewer than four raw
+scores, as under `protein20`, K is computed from the index's composition instead and
+`r_database` is 1. Seven alphabets keep the line all the same, most of them because the computed K failed a
+control on random proteins ([which and why](docs/evalue.md#which-alphabets-keep-the-line)). `--ka-constants`
+chooses by hand, the index remembers the choice, and the log says which one it has.
 A search with the penalty and give-up margin the index was fitted for reads the fit
-back; with another pair it fits its own before searching, or takes `--ka-k` (and
+back; with another pair it fits or computes its own before searching, or takes `--ka-k` (and
 `--ka-r-database`, to use a fit made on another index; search with the `--pr-same-from`
 in that fit's `--ka-survival-out` CSV, since K depends on it). To search one index at several
 penalties without fitting on every search, store a fit for each with `kmerseek calibrate
@@ -263,7 +268,7 @@ ranking little (chains form in 2% of regions at 30/10); its purpose is region-le
 transfer, where a call has to cover a domain to carry its label. A chained row's
 `region_ka_evalue` takes the database size as the number of targets times the target's
 length; an unchained row's takes it as the database's residues. The two are close, not identical,
-so `region_evalue_source` says `ka_chain` for a chained row and `ka` for a single region.
+so `region_evalue_source` says `ka_chain` for a chained row and `ka` or `ka_step` for a single region.
 
 ## E-values in the CSV
 
@@ -333,24 +338,28 @@ the empty fields too, since they read as NaN.
 | `region_run_evalue` | Pr(same)^L × ((1 − Pr(same)) × m × n + diagonals), below | all |
 | `region_run_evalue_midp` | `region_run_evalue` × (1 + Pr(same)) / 2, the mid-p run E-value (below). Kept for older notebooks; to compare alphabets, use `region_evalue` | all |
 | `region_ka_evalue` | the Karlin-Altschul E-value of an extended region (above) | extended regions whose own `region_pr_same` gives λ > 0, in a search with a K (a fit stored in the index, a fit made at search time, or `--ka-k`); empty otherwise |
-| `region_evalue` | `region_ka_evalue` when present, otherwise `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)) ([One cutoff across alphabets](#one-cutoff-across-alphabets)) | all |
-| `region_evalue_source` | `ka`, `ka_chain` (a chain of regions, above), or `run_step` (the run E-value times that factor) | all |
+| `region_evalue` | `region_ka_evalue` when present, × (1 − e^(−λ)) / λ when K is computed from the database's composition ([closed form](docs/evalue.md#when-the-line-is-not-used-too-few-raw-scores)); otherwise `region_run_evalue` × (1 − Pr(same)) / ln(1 / Pr(same)) ([One cutoff across alphabets](#one-cutoff-across-alphabets)) | all |
+| `region_evalue_source` | `ka`, `ka_step` (the Karlin-Altschul E-value times (1 − e^(−λ)) / λ), `ka_chain` (a chain of regions, above), or `run_step` (the run E-value times its factor) | all |
 | `pr_same_from` | the `--pr-same-from` value `region_pr_same` was counted by, e.g. `region-scaled`; the same on every row of a search | all |
 
-`region_evalue` is never the smaller of the two E-values. Picking the better of two tests
-makes a region look more significant than either test says.
+`region_evalue` is not chosen by which E-value is lower. The kind of region and the source of
+K decide it, and the factor for whole-number scores can put it below both columns. Picking the
+better of two tests would make a region look more significant than either test says.
 
 ### Which one to use
 
 Use `region_evalue`. It is `region_ka_evalue` when the region has one, otherwise
-`region_run_evalue` times the step factor, and `region_evalue_source` says which (`ka`,
+`region_run_evalue` times the step factor, and `region_evalue_source` says which (`ka`, `ka_step`,
 `ka_chain` or `run_step`):
 
 - in an exact search (`--extend-mismatch-penalty 0`, or no flag on an index with no fit),
   every row is `run_step`;
 - in an extended search, a row is `ka` (or `ka_chain`) when the region's own
   `region_pr_same` gives λ > 0 (Pr(same) below C / (1 + C), 2/3 at penalty 2) and there is
-  a K, and `run_step` when it gives no positive λ or there is no fit.
+  a K, and `run_step` when it gives no positive λ or there is no fit;
+- it is `ka_step` instead of `ka` when K is computed from the database's composition and not
+  fitted, as by default under `protein20`, `massspec18`, `uniprot18`, `hsdm17`, `wass14`
+  and `mmseqs12`. `region_ka_evalue` keeps the value without the factor.
 
 Three of CED9's regions against the 300 human proteins in
 `tests/testdata/fasta/uniprotkb_BCL2_AND_model_organism_9606_2025_02_06.fasta.gz`,
@@ -529,10 +538,11 @@ Open blue circles are `region_run_evalue`, as in the figure of the five `--pr-sa
 values below, filled vermillion circles `region_evalue`, and the dashed line is the
 calibrated 240 pairs. Drawn by `scripts/plot_run_evalue_step_decoys.py`.
 
-For an extended region with a Karlin-Altschul E-value, `region_evalue` is that value,
-without the factor. The factor is worked out for run lengths only. At penalty 2 the
-Karlin-Altschul score is a whole number too, and whether its fitted K already takes that
-step into account has not been measured: the decoy test above is an exact search.
+A Karlin-Altschul score at penalty 2 is a whole number too. Where K is computed from the
+database's composition, `region_evalue` is `region_ka_evalue` times the same kind of factor,
+(1 − e^(−λ)) / λ, measured in [docs/evalue.md](docs/evalue.md#when-the-line-is-not-used-too-few-raw-scores).
+Where K comes from a fitted line or `--ka-k`, `region_evalue` is `region_ka_evalue` as it is;
+whether a fitted K already takes the step into account has not been measured.
 
 ### Pr(same) in low-complexity regions
 
@@ -620,7 +630,7 @@ index name, so a new index never takes the name kmerseek 0.5.1 gave a `region` i
 `kmerseek index` refuses an output that already holds an index.
 `kmerseek search` uses the stored rule unless given another. With another rule it does
 not use the stored fits' K: the run E-value is unchanged, since it uses no fit, and an
-extended region's Karlin-Altschul K comes from a fit made during the search or `--ka-k`.
+extended region's Karlin-Altschul K is fitted or computed during the search, or is `--ka-k`.
 Regions are extended at the penalty and give-up margin of the stored fits, which do
 not depend on Pr(same). When the index holds a fit, the search prints a warning saying so.
 When the index stores a rule but holds no fit for it, a search given no `--extend-*` flag
@@ -691,8 +701,8 @@ E-value 7.5 times the step factor 0.85, still not significant. A fit made under
 `region-scaled` can have another r_database, and that moves its Karlin-Altschul E-value:
 with the same K, r_database 1.0 gives 39 and 1.3 gives 0.89, which would call it. Extension
 protects a region only when it has a Karlin-Altschul E-value, though. That needs a positive
-lambda, which at mismatch penalty 2 means Pr(same) below 2/3, and a fit (stored in the index
-for the same `--pr-same-from`, made during the search, or `--ka-k`). A region scaled to
+lambda, which at mismatch penalty 2 means Pr(same) below 2/3, and a K (stored in the index
+for the same `--pr-same-from`, fitted or computed during the search, or `--ka-k`). A region scaled to
 Pr(same) 2/3 or more, or any region of a search with `--ka-queries 0` and no fit, gets the
 run E-value times the step factor as `region_evalue`, as without extension. Elastin's decoy
 against FMN2 is one such region: Pr(same) 0.714, so no Karlin-Altschul E-value, and it stays

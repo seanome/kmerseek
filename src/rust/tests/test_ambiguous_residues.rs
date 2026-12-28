@@ -30,9 +30,8 @@ mod tests {
         DEFAULT_BATCH_SIZE,
     };
     use crate::sketch::ProteinSketch;
+    use crate::tests::test_fixtures::RIBONUCLEASES_FASTA_GZ;
 
-    const RIBONUCLEASES_FASTA_GZ: &str =
-        "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz";
     const RNAS1_DAMKO_FASTA: &str = "tests/testdata/fasta/rnas1_damko_P00659.fasta";
 
     /// P00659 (RNAS1_DAMKO), 124 residues, 12 B and 10 Z.
@@ -460,7 +459,7 @@ mod tests {
             &bovine,
             ExtensionParams {
                 scoring: ExtensionScoring::default(),
-                ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+                ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
                 chain_max_gap: 0,
                 chain_max_shift: 0,
             },
@@ -534,7 +533,7 @@ mod tests {
         let bovine = ProteinSketch::from_protein_sequence("bovine", BOVINE_RNASE, 12, 1, "sdm12")?;
         let params = ExtensionParams {
             scoring: ExtensionScoring { mismatch_penalty: 9.0, xdrop: 8.0 },
-            ka: Some(KaParams { k: 0.03, r_database: 1.0 }),
+            ka: Some(KaParams { k: 0.03, r_database: 1.0, closed_form: false }),
             chain_max_gap: 5,
             chain_max_shift: 0,
         };

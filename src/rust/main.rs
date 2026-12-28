@@ -3,7 +3,8 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, Value
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
 use kmerseek::evalue::{
-    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, KaCalibration,
+    calibrate_index, calibration_defaults, closed_form_notes, scoring_from_stored_fits,
+    short_fit_warning, DecoyNull, KaCalibration, KaConstants,
 };
 use kmerseek::index::{index_filename, FilenameSettings, StoredComposition};
 use kmerseek::profile::{self, Step, Timer};
@@ -82,7 +83,8 @@ enum Commands {
         /// mismatch penalty (the `--extend-mismatch-penalty` a search will pass). They
         /// depend on the alphabet, the seed length, the penalty, the give-up margin and the
         /// database, so they are fitted here, on this index, and stored in it. A search
-        /// with a different penalty or give-up margin refits on the fly.
+        /// with a different penalty or give-up margin makes its own. For some alphabets they are
+        /// computed instead of fitted; see --ka-constants.
         #[arg(long, default_value_t = DEFAULT_MISMATCH_PENALTY)]
         extend_mismatch_penalty: f64,
 
@@ -93,8 +95,8 @@ enum Commands {
         /// How many database sequences to search against the index to fit r_database and
         /// K. ln(regions at score S) is a straight line in S; minus its slope is r_database
         /// and its height gives K. Related pairs bend it upward, and the fit stops below
-        /// them. 0 skips the fit; a search then fits its own, is given --ka-k, or extends
-        /// without a Karlin-Altschul E-value.
+        /// them. 0 skips the fit; a search then keeps regions as exact runs unless
+        /// --extend-mismatch-penalty is given, and makes its own constants or takes --ka-k.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -145,6 +147,24 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
+        /// Where K and r_database come from. `fitted`: the height and slope of the line through
+        /// the calibration sequences' regions. `closed-form`: K computed from the database's
+        /// class composition (Karlin & Altschul 1990), with r_database 1. `auto`: the closed
+        /// form when 4 nats, the width of a full fit window, hold fewer than four whole raw
+        /// scores, and the fitted line otherwise. A raw score is a whole number worth lambda
+        /// nats, so under protein20 (lambda about 2.8) they hold 1.4 of them and the slope is
+        /// noise, while under two classes they hold 8. Left out, it is the alphabet's own default,
+        /// `auto`, or `fitted` for seven alphabets (docs/evalue.md, "Which alphabets keep the line"). The
+        /// closed form needs a whole-number mismatch penalty; without one the fitted line is
+        /// kept, with a warning. The index log and the search log say which one is in use.
+        /// The index remembers the last choice, also when no line could be fitted: a search at
+        /// another penalty or give-up margin and `kmerseek calibrate` without this flag make
+        /// the same one. The closed form was measured only at --scaled 1, where it holds best, and with
+        /// the default --pr-same-from. Refused with --ka-queries 0 and with --stats-only, which
+        /// store no constants.
+        #[arg(long, value_enum, conflicts_with = "stats_only")]
+        ka_constants: Option<KaConstants>,
+
         /// Write the survival curve the fit was read from (score, regions with score >= it,
         /// and the fit) to this CSV, for plotting with scripts/plot_ka_survival.py.
         #[arg(long, value_name = "PATH")]
@@ -175,7 +195,7 @@ enum Commands {
         /// composition and stores it if the index has none it can use, and changes nothing
         /// else. The flags that only set up a fit (--extend-mismatch-penalty,
         /// --extend-xdrop, --ka-seed, --ka-null, --ka-reference, --ka-reference-shuffles,
-        /// --ka-survival-out) are then refused.
+        /// --ka-constants, --ka-survival-out) are then refused.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -205,6 +225,10 @@ enum Commands {
         /// How many times each reference query is shuffled; see `kmerseek index --help`.
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
+
+        /// Where K and r_database come from; see `kmerseek index --help`.
+        #[arg(long, value_enum)]
+        ka_constants: Option<KaConstants>,
 
         /// Write the survival curve the fit was read from to this CSV, as
         /// `kmerseek index --ka-survival-out` does.
@@ -287,12 +311,14 @@ enum Commands {
         /// Omit it to use the penalty the index's Karlin-Altschul fit was made for (2 unless
         /// the index was built with another), so every region gets an E-value with no fit
         /// at search time; with a --pr-same-from other than the index's, regions are still
-        /// extended at that penalty, but K comes from a fit made now or --ka-k. An index with
+        /// extended at that penalty, but K is computed or fitted now or is --ka-k. An index with
         /// no fit keeps regions exact. 0 keeps them exact.
         /// Extended regions get `region_ka_evalue`, which becomes `region_evalue` when the
         /// region's own Pr(same) (the chance that a query position and a target position fall
-        /// in the same class) gives a positive lambda and the search has a K (see --ka-k);
-        /// other regions' `region_evalue` is
+        /// in the same class) gives a positive lambda and the search has a K (see --ka-k).
+        /// Where that K is the closed form's, `region_evalue` is it times
+        /// (1 - e^-lambda) / lambda, which corrects for raw scores being whole numbers.
+        /// Other regions' `region_evalue` is
         /// `region_run_evalue` times (1 - Pr(same)) / ln(1 / Pr(same)), which corrects for run
         /// lengths being whole numbers: without it a cut at 10 passes on average 7.2 chance
         /// runs with two classes and 3.3 at protein20.
@@ -311,10 +337,12 @@ enum Commands {
         /// Karlin-Altschul K for `region_ka_evalue` and `region_ka_bits` on extended regions.
         /// Optional: without it, the r_database and K fitted when the index was built (for
         /// its penalty and give-up margin) are used, or, for another penalty or give-up
-        /// margin, a fit on --ka-queries database sequences runs before the search. With
+        /// margin, they are fitted on --ka-queries database sequences before the search, or
+        /// computed where the index's or the alphabet's choice is the closed form. With
         /// it, no fit is read or run, and every pair's lambda is used as the closed form
         /// gives it (r_database 1). A K copied from a fit holds only for the --pr-same-from
-        /// rule that fit was made with: search with the same rule.
+        /// rule that fit was made with: search with the same rule. `region_evalue` is then
+        /// `region_ka_evalue` as it is, also when this K is a closed-form one.
         ///
         /// The closed form: with +1 for each position where query and target fall in the
         /// same class and -C for each where they differ, lambda is the positive root of
@@ -342,7 +370,9 @@ enum Commands {
 
         /// Calibration queries to fit r_database and K on when --ka-k is unset and the index
         /// has no fit for this penalty and give-up margin, or has one made with another
-        /// --pr-same-from. With 0, or when the fit is refused, regions are still extended
+        /// --pr-same-from. Not used when the index's or the alphabet's choice is the closed form
+        /// (`kmerseek index --ka-constants`), which needs no queries. With 0, or when the fit is
+        /// refused, regions are still extended
         /// but get no region_ka_bits or region_ka_evalue, and region_evalue is the
         /// run E-value times (1 - Pr(same)) / ln(1 / Pr(same)).
         #[arg(long, default_value = "200")]
@@ -424,8 +454,8 @@ enum Commands {
         /// needs a fit and, at mismatch penalty 2, Pr(same) below 2/3; any other region's
         /// `region_evalue` is its run E-value times (1 - Pr(same)) / ln(1 / Pr(same)). A rule
         /// other than the index's is allowed, but the index's fits were made with its own rule
-        /// and their K is not used: an extended region's Karlin-Altschul K comes from a fit
-        /// made now (--ka-queries) or --ka-k. Regions are extended at the penalty and give-up
+        /// and their K is not used: an extended region's Karlin-Altschul K is computed or fitted
+        /// now (--ka-queries) or is --ka-k. Regions are extended at the penalty and give-up
         /// margin of the index's fits, which do not depend on Pr(same). The rule used is
         /// written in the CSV's `pr_same_from` column.
         #[arg(long, value_enum)]
@@ -674,13 +704,14 @@ fn refuse_existing_output(path: &Path) -> IndexResult<()> {
 
 /// The flags of `kmerseek calibrate` that only set up a fit, by argument id, as given on the
 /// command line.
-const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 7] = [
+const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 8] = [
     ("extend_mismatch_penalty", "--extend-mismatch-penalty"),
     ("extend_xdrop", "--extend-xdrop"),
     ("ka_seed", "--ka-seed"),
     ("ka_null", "--ka-null"),
     ("ka_reference", "--ka-reference"),
     ("ka_reference_shuffles", "--ka-reference-shuffles"),
+    ("ka_constants", "--ka-constants"),
     ("ka_survival_out", "--ka-survival-out"),
 ];
 
@@ -785,8 +816,8 @@ fn warn_on_rule_mismatch(searcher: &ProteinSearcher, stored_fits: &[KaCalibratio
         ),
         Some(index_rule) if index_rule != searched && !stored_fits.is_empty() => eprintln!(
             "  WARNING: --pr-same-from {searched} is not the rule this index's fits were made \
-             with ({index_rule}), so their K is not used: an extended region's K comes from a \
-             fit made now (--ka-queries) or --ka-k. Regions are still extended at the penalty \
+             with ({index_rule}), so their K is not used: an extended region's K is computed or \
+             fitted now (--ka-queries), or comes from --ka-k. Regions are still extended at the penalty \
              and give-up margin of the index's fits."
         ),
         Some(_) => {}
@@ -844,11 +875,19 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_constants,
             ka_survival_out,
         } => {
             eprintln!("Indexing FASTA file: {}", input.display());
 
             // Fail on a bad value here, before any database is created.
+            if ka_queries == 0 && ka_constants.is_some() {
+                return Err(anyhow::anyhow!(
+                    "--ka-queries 0 stores no K or r_database, so --ka-constants would do \
+                     nothing; drop one of them"
+                )
+                .into());
+            }
             let scoring = if ka_queries > 0 {
                 Some(ExtensionScoring::new(extend_mismatch_penalty, extend_xdrop).map_err(
                     |message| IndexError::ConfigurationError {
@@ -968,12 +1007,15 @@ fn main() -> IndexResult<()> {
                         reference_shuffles: ka_reference_shuffles,
                         n_queries: ka_queries,
                         seed: ka_seed,
+                        constants: ka_constants
+                            .unwrap_or(calibration_defaults(effective_moltype).constants),
                     };
                     calibrate_index(index, settings, ka_survival_out.as_deref())?;
                 } else {
                     eprintln!(
-                        "Skipping the Karlin-Altschul fit (--ka-queries 0); a search will \
-                         have to fit r_database and K itself or be given --ka-k."
+                        "Skipping the Karlin-Altschul fit (--ka-queries 0). A search keeps \
+                         regions as exact runs. With --extend-mismatch-penalty it extends them \
+                         and makes its own r_database and K, or takes --ka-k."
                     );
                 }
 
@@ -1123,8 +1165,11 @@ fn main() -> IndexResult<()> {
                     "  Seed extension: mismatch penalty {}, give-up margin {}, chain gap {} shift {}",
                     scoring.mismatch_penalty, scoring.xdrop, chain_max_gap, chain_max_shift
                 );
-                let explicit =
-                    ka_k.map(|k| KaParams { k, r_database: ka_r_database.unwrap_or(1.0) });
+                let explicit = ka_k.map(|k| KaParams {
+                    k,
+                    r_database: ka_r_database.unwrap_or(1.0),
+                    closed_form: false,
+                });
                 let settings = KaCalibrationSettings {
                     scoring,
                     null: ka_null,
@@ -1132,6 +1177,7 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
+                    constants: searcher.index().ka_constants_choice()?,
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;
                 match ka {
@@ -1141,9 +1187,15 @@ fn main() -> IndexResult<()> {
                     ),
                     None => eprintln!("  Karlin-Altschul: {source}"),
                 }
-                if let KaSource::Index(fit) | KaSource::Fitted(fit) = &source {
-                    if let Some(warning) = short_fit_warning(fit) {
-                        eprintln!("  {warning}");
+                if let KaSource::Index(fit, constants) | KaSource::Fitted(fit, constants) = &source
+                {
+                    // The line above has the numbers; this one says where they came from.
+                    eprintln!("  K and r_database: {constants}");
+                    let source = constants.constants_source;
+                    let mut notes = closed_form_notes(source, searcher.index(), pr_same_from);
+                    notes.extend(short_fit_warning(fit, source));
+                    for note in notes {
+                        eprintln!("  {note}");
                     }
                 }
                 searcher.set_extension(Some(ExtensionParams {
@@ -1480,6 +1532,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_constants,
             ka_survival_out,
         } => {
             // --ka-queries 0 fits nothing: it only counts the class composition, so a flag
@@ -1503,6 +1556,7 @@ fn main() -> IndexResult<()> {
                 reference_shuffles: ka_reference_shuffles,
                 n_queries: ka_queries,
                 seed: ka_seed,
+                constants: ka_constants.map_or_else(|| index.ka_constants_choice(), Ok)?,
             };
             calibrate_index(index, settings, ka_survival_out.as_deref())?;
         }

@@ -39,6 +39,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::alphabets::canonical_moltype;
 use crate::errors::IndexResult;
 use crate::index::ProteomeIndex;
 use crate::search::{
@@ -72,8 +73,8 @@ pub struct KaCalibration {
     /// Regions the calibration queries produced, at any score.
     pub n_regions: usize,
     /// Chance that two positions drawn from the sampled database sequences share a class
-    /// (a of the database against itself). For reporting only: the search solves lambda
-    /// per pair.
+    /// (a of the database against itself). The closed-form K is computed at it. Lambda is
+    /// solved per pair.
     pub match_probability: f64,
     /// The closed-form lambda at `match_probability`, for reporting next to `r_database`.
     pub lambda_analytic: f64,
@@ -111,9 +112,11 @@ pub struct KaCalibration {
 }
 
 impl KaCalibration {
-    /// The two numbers a search takes from the fit.
-    pub fn ka_params(&self) -> KaParams {
-        KaParams { k: self.k, r_database: self.r_database }
+    /// What a search takes from the fit. `source` says where its K came from
+    /// (`ProteomeIndex::ka_constants`), which the fit itself does not hold.
+    pub fn ka_params(&self, source: ConstantsSource) -> KaParams {
+        let closed_form = source == ConstantsSource::ClosedForm;
+        KaParams { k: self.k, r_database: self.r_database, closed_form }
     }
 
     /// The fit window in nats of x = lambda S.
@@ -153,6 +156,141 @@ impl KaCalibration {
             reference_lambda: None,
             reference: None,
         }
+    }
+}
+
+/// Where `kmerseek index` and `kmerseek calibrate` take K and r_database from
+/// (`--ka-constants`).
+// The doc comments of the variants are the help text of `--ka-constants`, so they name no Rust
+// items. In the code: the count of raw scores is `raw_scores_in_fit`, the four is
+// `MIN_RAW_SCORES_IN_FIT` and the closed-form K is `karlin_altschul_k_theory`.
+//
+// Stored in the index by position (`ProteomeIndex::ka_constants_choice`): add new variants at the end.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, clap::ValueEnum, Serialize, Deserialize)]
+pub enum KaConstants {
+    /// The closed form when 4 nats of score hold fewer than four whole raw scores, too few to
+    /// fit a line to; the fitted line otherwise.
+    #[default]
+    Auto,
+    /// The line fitted to the calibration sequences' regions, however few raw scores it spans.
+    Fitted,
+    /// K computed from the database's class composition, and r_database 1. Falls back to the
+    /// fitted line where that K does not exist: a mismatch penalty that is not a whole number,
+    /// or a composition in which two positions agree too often by chance.
+    ClosedForm,
+}
+
+impl KaConstants {
+    /// Whether this choice asks for the closed form when a full fit window holds
+    /// `n_raw_scores` whole raw scores (`raw_scores_in_fit`).
+    pub fn wants_closed_form(self, n_raw_scores: f64) -> bool {
+        match self {
+            KaConstants::Auto => n_raw_scores < MIN_RAW_SCORES_IN_FIT,
+            KaConstants::Fitted => false,
+            KaConstants::ClosedForm => true,
+        }
+    }
+}
+
+/// The calibration an index of one alphabet gets when no flag says otherwise.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CalibrationDefaults {
+    /// Where K and r_database come from (`--ka-constants`).
+    pub constants: KaConstants,
+}
+
+/// The calibration defaults of `alphabet`, an index's moltype such as `hp_lehninger2`. The
+/// only place that names an alphabet; one that is not listed gets the general rule.
+///
+/// Chosen with E. coli K-12 as the database, by how many chance pairs a search finds against
+/// how many its E-values promise (`docs/evalue.md`, "Which alphabets keep the line"), at the k-mer
+/// sizes in `scripts/evalue_check/alphabets.tsv`. An alphabet whose closed form fails the control
+/// on random proteins keeps the line; otherwise a line with a reading above 1.25 is not used.
+/// `dayhoff6` is the one exception, explained there.
+pub fn calibration_defaults(alphabet: &str) -> CalibrationDefaults {
+    let constants = match canonical_moltype(alphabet) {
+        // The closed form fails the control: it promises more pairs than a random search finds,
+        // because it leaves out the seed and many regions with a mismatch hold none.
+        "funcgroups8" | "aro_hyd_arg_chg_pol5" | "wwmj5" | "aro_hyd_chg_pol4" | "polarity4" => {
+            KaConstants::Fitted
+        }
+        // The closed form just passes (0.80, limit 0.8). Both have a reading above 1.25 on
+        // E. coli (line 1.34, closed form 1.29), and the line is closer to 1 there in 56 groups
+        // of 65; on yeast the closed form is, in 46 of 60.
+        "dayhoff6" => KaConstants::Fitted,
+        // Both ways pass, and on E. coli the line's E-values are closer to the pairs found.
+        "sdm12" => KaConstants::Fitted,
+        _ => KaConstants::Auto,
+    };
+    CalibrationDefaults { constants }
+}
+
+/// Which of the two ways K and r_database of a stored `KaCalibration` were made. Stored in the
+/// index by position (bincode): add new variants at the end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConstantsSource {
+    /// Read off the line fitted to the calibration queries' regions.
+    Fitted,
+    /// `karlin_altschul_k_theory` and r_database 1.
+    ClosedForm,
+}
+
+/// Where the K and r_database of the fit with the same `scoring` came from. Stored under its
+/// own RocksDB key (`ProteomeIndex::ka_constants`), because a field added to `KaCalibration`
+/// would make every older index read wrong numbers.
+///
+/// Its `Display` is the line the index and search logs print, less the numbers themselves:
+/// `closed form (1.4 raw scores in a full 4-nat fit window, fewer than 4)`.
+///
+/// bincode stores the fields in order with no names, so once a release has written this record
+/// a field can only be added under a new key.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct KaConstantsRecord {
+    /// Mismatch penalty and give-up margin of the fit this describes.
+    pub scoring: ExtensionScoring,
+    /// Fitted line or closed form.
+    pub constants_source: ConstantsSource,
+    /// Whole raw scores a full fit window holds at the database's lambda (`raw_scores_in_fit`).
+    pub n_raw_scores_in_fit: f64,
+}
+
+impl KaConstantsRecord {
+    /// The record of a fit stored without one, as kmerseek 0.6.1 and earlier did: a fitted line.
+    pub fn fitted(fit: &KaCalibration) -> Self {
+        Self {
+            scoring: fit.scoring,
+            constants_source: ConstantsSource::Fitted,
+            n_raw_scores_in_fit: raw_scores_in_fit(fit.lambda_analytic),
+        }
+    }
+
+    /// The log line that names the path: `K and r_database: closed form (...): K 0.9286,
+    /// r_database 1`. A fitted line's numbers are printed with the fit itself.
+    pub fn log_line(&self, ka: KaParams) -> String {
+        match self.constants_source {
+            ConstantsSource::Fitted => format!("K and r_database: {self}"),
+            ConstantsSource::ClosedForm => {
+                format!("K and r_database: {self}: K {:.4}, r_database {}", ka.k, ka.r_database)
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for KaConstantsRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let source = match self.constants_source {
+            ConstantsSource::Fitted => "fitted",
+            ConstantsSource::ClosedForm => "closed form",
+        };
+        // Rounded down, so a count just under the limit never prints as the limit.
+        let shown = (self.n_raw_scores_in_fit * 10.0).floor() / 10.0;
+        let window = FIT_WINDOW as f64 * BIN_WIDTH;
+        write!(f, "{source} ({shown:.1} raw scores in a full {window}-nat fit window")?;
+        if self.n_raw_scores_in_fit < MIN_RAW_SCORES_IN_FIT {
+            write!(f, ", fewer than {MIN_RAW_SCORES_IN_FIT}")?;
+        }
+        write!(f, ")")
     }
 }
 
@@ -208,6 +346,28 @@ pub const FIT_WINDOW: usize = 8;
 /// Fewest bins a fit is accepted on.
 pub const MIN_FIT_POINTS: usize = 4;
 
+/// Fewest whole raw scores a full fit window has to hold for `KaConstants::Auto` to keep the
+/// fitted line. A choice: a line needs two points, and four leave two more to show that it
+/// does not hold. The same number as `MIN_FIT_POINTS`. Raw scores are whole numbers, so in a large alphabet,
+/// where one of them is worth several nats, most of the fitted bins hold no score of an
+/// ordinary pair and the slope is noise.
+pub const MIN_RAW_SCORES_IN_FIT: f64 = 4.0;
+
+/// How many whole raw scores a full fit window holds: its width, `FIT_WINDOW` bins of
+/// `BIN_WIDTH` nats, over the nats one raw score is worth, `lambda_database`
+/// (`karlin_altschul_lambda` at the database's match probability):
+///
+/// N_scores = FIT_WINDOW x BIN_WIDTH / lambda_database
+///
+/// It depends on the composition and the mismatch penalty alone. The bins one fit used can
+/// span less (relatives begin early) or more (bins with too few regions are skipped).
+///
+/// 8.3 with two equal classes (lambda 0.48) and 1.4 under protein20 (lambda 2.79), at mismatch
+/// penalty 2. Infinite at lambda 0, where every raw score is worth 0 nats.
+pub fn raw_scores_in_fit(lambda_database: f64) -> f64 {
+    FIT_WINDOW as f64 * BIN_WIDTH / lambda_database
+}
+
 /// A bin whose ln count sits more than this many units of counting noise (one unit is
 /// 1 / sqrt(count)) above the line fitted to the bins below it is where related pairs
 /// begin.
@@ -243,6 +403,24 @@ pub struct ScoreFit {
     /// Minus the reference curve's slope over the same window, per bin; None without a
     /// reference.
     pub reference_lambda: Option<f64>,
+}
+
+impl ScoreFit {
+    /// The counts with no line through them, for closed-form constants where no line could be
+    /// fitted. The first fitted bin is above the last, so no bin counts as fitted.
+    pub(crate) fn no_line(bins: &ScoreBins, reference: &ScoreBins) -> Self {
+        Self {
+            lambda: 0.0,
+            ln_intercept: 0.0,
+            score_lo: 1,
+            score_hi: 0,
+            bend_score: None,
+            rms_residual: 0.0,
+            survival: bins.survival(),
+            reference_survival: reference.survival(),
+            reference_lambda: None,
+        }
+    }
 }
 
 /// Regions counted per score bin. Bin s holds every score in [s, s + 1), scores being in
@@ -558,7 +736,8 @@ pub fn karlin_altschul_k_theory(match_prob: f64, penalty: f64) -> Option<f64> {
 #[serde(rename_all = "snake_case")]
 pub enum EvalueSource {
     /// `region_ka_evalue` of one extended region whose own pr_same gives a positive lambda,
-    /// in a search with a K: K m n exp(-lambda S), with n the database's residues.
+    /// in a search with a K that is not the closed form's: K m n exp(-lambda S), with n the
+    /// database's residues.
     Ka,
     /// `region_ka_evalue` of a chain of extended regions: the sum P-value times the number
     /// of targets (see `search::chain_regions`). Close to `Ka` on the same evidence, not
@@ -567,6 +746,26 @@ pub enum EvalueSource {
     /// `region_run_evalue` times the step factor, (1 - pr_same) / ln(1 / pr_same)
     /// (`run_evalue_step`).
     RunStep,
+    /// `region_ka_evalue` of one extended region, as for `Ka`, in a search with the closed-form
+    /// K: times (1 - e^-lambda) / lambda (`ka_step_factor`).
+    KaStep,
+}
+
+/// The step factor of a Karlin-Altschul E-value, which corrects it for raw scores being whole
+/// numbers:
+///
+/// (1 - e^-lambda) / lambda
+///
+/// One more in raw score multiplies K m n e^(-lambda S) by e^-lambda, so the regions that pass
+/// a cut `E <= x` have E-values anywhere from `e^-lambda x` up to `x`. Averaged over where the
+/// cut falls in that step (evenly on a log scale), the chance regions that pass number this
+/// factor times `x`, not `x`. It is `run_step_factor` at pr_same = e^-lambda, since one more
+/// position multiplies a run's E-value by pr_same. 0.79 at lambda 0.48 (two equal classes) and
+/// 0.34 at 2.79 (protein20 on E. coli). `lambda` must be positive.
+pub fn ka_step_factor(lambda: f64) -> f64 {
+    debug_assert!(lambda > 0.0, "lambda must be positive, got {lambda}");
+    // exp_m1 keeps the precision of 1 - e^-lambda where lambda is small.
+    -(-lambda).exp_m1() / lambda
 }
 
 /// Expected number of runs of at least `run_length` class-identical positions between an
@@ -851,9 +1050,11 @@ fn last_edges(out: &[Vec<u8>; 256], root: u8, rng: &mut SplitMix64) -> [u8; 256]
 
 /// The warning a caller should print when the related pairs left the fit fewer bins than
 /// `FIT_WINDOW`: the slope is then read from the seed end of the curve, where the seed
-/// requirement still shapes it. None for a fit with the full window.
-pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
-    (fit.n_fit_points() < FIT_WINDOW as i64).then(|| {
+/// requirement still shapes it. None for a fit with the full window, and for closed-form
+/// constants, which no line gave.
+pub fn short_fit_warning(fit: &KaCalibration, source: ConstantsSource) -> Option<String> {
+    let short = source == ConstantsSource::Fitted && fit.n_fit_points() < FIT_WINDOW as i64;
+    short.then(|| {
         format!(
             "WARNING: the fit has only {} bins (x {:.1}..{:.1}) below the relatives at x {}. \
              Related sequences are dense in this database; the slope is read close to the \
@@ -867,10 +1068,104 @@ pub fn short_fit_warning(fit: &KaCalibration) -> Option<String> {
     })
 }
 
+/// The warning to print when closed-form constants are used on an index that keeps only one
+/// k-mer in `scaled`. A fitted K takes that up, because the calibration searches the same
+/// index. The closed form does not know of it. None at `scaled` 1 and for a fitted line.
+pub fn closed_form_scaled_warning(source: ConstantsSource, scaled: u32) -> Option<String> {
+    (source == ConstantsSource::ClosedForm && scaled > 1).then(|| {
+        format!(
+            "WARNING: this index keeps 1 k-mer in {scaled} (--scaled {scaled}), and the closed \
+             form does not account for the regions that misses, so its E-values are too high; \
+             use --scaled 1 for E-values that can be trusted"
+        )
+    })
+}
+
+/// Everything to print when `source` is the closed form, about what it does not account for on
+/// `index`: `--scaled` (`closed_form_scaled_warning`), a `--pr-same-from` rule it was not
+/// measured with, and a match probability read off a sample. Empty for a fitted line.
+pub fn closed_form_notes(
+    source: ConstantsSource,
+    index: &ProteomeIndex,
+    rule: crate::search::PrSameScope,
+) -> Vec<String> {
+    if source != ConstantsSource::ClosedForm {
+        return Vec::new();
+    }
+    let mut notes: Vec<String> =
+        closed_form_scaled_warning(source, index.scaled()).into_iter().collect();
+    let measured = crate::search::PrSameScope::default();
+    if rule != measured {
+        notes.push(format!(
+            "NOTE: the closed form was measured only with --pr-same-from {measured}, not {rule}"
+        ));
+    }
+    if index.class_composition() == crate::index::StoredComposition::Missing {
+        notes.push(
+            "NOTE: this index stores no class composition, so K is computed from a sample of its \
+             proteins; run `kmerseek calibrate --ka-queries 0` and then `kmerseek calibrate` to \
+             use every residue"
+                .to_string(),
+        );
+    }
+    notes
+}
+
+/// What the index log says about the line when the closed form is used instead of it.
+fn unused_line_note(line: Option<KaParams>) -> String {
+    match line {
+        Some(line) => {
+            format!("The fitted line, not used: K {:.4}, r_database {:.3}", line.k, line.r_database)
+        }
+        None => "No line could be fitted to these regions".to_string(),
+    }
+}
+
+/// What to print when storing `new` replaces constants of the same scoring that came from the
+/// other source, since every later search of the index then gives other E-values.
+fn replaced_source_note(
+    index: &ProteomeIndex,
+    new: &KaConstantsRecord,
+) -> IndexResult<Option<String>> {
+    let Some(old) = index.ka_calibration(new.scoring)? else { return Ok(None) };
+    let record = index.ka_constants(&old)?;
+    Ok((record.constants_source != new.constants_source).then(|| {
+        format!(
+            "NOTE: this replaces constants from the other source, K {:.4} and r_database {:.3}, \
+             {record}; searches of this index will give other E-values",
+            old.k, old.r_database
+        )
+    }))
+}
+
+/// Store `choice` as the index's `--ka-constants` choice. Prints a line when later searches will
+/// choose differently than before.
+fn remember_constants_choice(index: &ProteomeIndex, choice: KaConstants) -> IndexResult<()> {
+    let default = calibration_defaults(index.moltype()).constants;
+    let name = |c: KaConstants| {
+        clap::ValueEnum::to_possible_value(&c).expect("no skipped variant").get_name().to_string()
+    };
+    let (before, changed) = match index.stored_ka_constants_choice()? {
+        Some(Err(_)) => ("was one this version cannot read".to_string(), true),
+        Some(Ok(stored)) => (format!("was {}", name(stored)), stored != choice),
+        None => (format!("the default is {}", name(default)), default != choice),
+    };
+    index.put_ka_constants_choice(choice)?;
+    if changed {
+        eprintln!(
+            "  The index now remembers --ka-constants {} ({before}) for searches it has no \
+             constants for, and for `kmerseek calibrate` without the flag",
+            name(choice)
+        );
+    }
+    Ok(())
+}
+
 /// Fit r_database and K on `settings.n_queries` calibration queries of the index just
-/// built and store the fit in the index. Also prints the closed-form lambda and K for the
-/// database's own composition, so the effect of the seed requirement and of real sequence
-/// structure on each is visible. Each region's Pr(same) is counted the way the index's
+/// built, or take their closed form when `settings.constants` says so, and store them in the
+/// index with where they came from (`KaConstantsRecord`). Also prints the closed-form lambda
+/// and K for the database's own composition, so the effect of the seed requirement and of real
+/// sequence structure on each is visible. Each region's Pr(same) is counted the way the index's
 /// stored rule (`ProteomeIndex::pr_same_rule`) says, so a search with the same rule can use
 /// the fit. Under `region-database` the class composition is counted and stored first when
 /// the index lacks it; under the other rules nothing is counted. Refused on an index whose
@@ -898,6 +1193,11 @@ pub fn calibrate_index(
         searcher.ensure_database_composition()?;
     }
     searcher.set_pr_same_scope(rule)?;
+    // Fails before the calibration search, not after it, when the records cannot be added to.
+    searcher.index().ka_constants_records(rule)?;
+    // Stored even when no line can be fitted below, so that a later search or `calibrate` of
+    // this index still makes the same choice.
+    remember_constants_choice(searcher.index(), settings.constants)?;
     let source = if searcher.index().stores_pr_same_rule()? {
         "the rule stored in the index"
     } else {
@@ -913,12 +1213,22 @@ pub fn calibrate_index(
     );
     match &report.fitted {
         Some(fit) => {
-            eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone())));
-            if let Some(warning) = short_fit_warning(fit) {
-                eprintln!("  {warning}");
+            let constants = report.constants;
+            let source = constants.constants_source;
+            if source == ConstantsSource::ClosedForm {
+                eprintln!("  {}", unused_line_note(report.line));
+            }
+            eprintln!("  {}", constants.log_line(fit.ka_params(source)));
+            eprintln!("  {}", KaSource::Fitted(Box::new(fit.clone()), constants));
+            let index = searcher.index();
+            let mut notes = closed_form_notes(source, index, rule);
+            notes.extend(short_fit_warning(fit, source));
+            notes.extend(replaced_source_note(index, &constants)?);
+            for note in notes {
+                eprintln!("  {note}");
             }
             // Store before writing the CSV, so a bad output path cannot throw away the fit.
-            searcher.index().put_ka_calibration(fit)?;
+            index.put_ka_calibration(fit, &[index.ka_constants_entry(constants)?])?;
             eprintln!(
                 "  Stored in the index for --extend-mismatch-penalty {mismatch_penalty} \
                  --extend-xdrop {xdrop} --pr-same-from {rule}"
@@ -930,35 +1240,84 @@ pub fn calibrate_index(
                 eprintln!("  Survival curve written to {}", path.display());
             }
         }
-        None => eprintln!("  {}", refused_fit_message(&report)),
+        None => {
+            let stored = searcher.index().ka_calibrations()?;
+            eprintln!("  {}", refused_fit_message(&report, scoring, &stored));
+            let kept = stored.into_iter().find(|fit| fit.scoring == scoring);
+            if let Some(earlier) = kept {
+                let constants = searcher.index().ka_constants(&earlier)?;
+                eprintln!(
+                    "  The index keeps the calibration it already had for this penalty and \
+                           give-up margin, and a search will use it:"
+                );
+                eprintln!(
+                    "  {}",
+                    constants.log_line(earlier.ka_params(constants.constants_source))
+                );
+                eprintln!("  {}", KaSource::Index(Box::new(earlier), constants));
+            }
+            if let Some(path) = survival_out {
+                eprintln!("  No line was fitted, so {} was not written", path.display());
+            }
+        }
     }
     Ok(())
 }
 
 /// Why no fit was stored, and which flag to raise. Only the `database` null searches
-/// shuffled reference queries, so only it can run out of chance regions.
-fn refused_fit_message(report: &KaCalibrationReport) -> String {
-    let tail = "A search will have to fit its own r_database and K or be given --ka-k.";
+/// shuffled reference queries, so only it can run out of chance regions. It ends with what a
+/// search of the index now does, read from `stored`, the fits the index holds. When one of them
+/// is for `scoring`, the caller prints that fit instead.
+fn refused_fit_message(
+    report: &KaCalibrationReport,
+    scoring: ExtensionScoring,
+    stored: &[KaCalibration],
+) -> String {
+    let describe = |s: ExtensionScoring| {
+        format!("mismatch penalty {}, give-up margin {}", s.mismatch_penalty, s.xdrop)
+    };
+    let tail = match scoring_from_stored_fits(stored, None) {
+        _ if stored.iter().any(|fit| fit.scoring == scoring) => String::new(),
+        Some(default) => {
+            let pairs: Vec<String> = stored.iter().map(|fit| describe(fit.scoring)).collect();
+            format!(
+                "The index still holds constants for {}. A search with neither \
+                 --extend-mismatch-penalty nor --extend-xdrop uses those for {}.",
+                pairs.join("; "),
+                describe(default)
+            )
+        }
+        None => "A search keeps regions as exact runs. With --extend-mismatch-penalty it extends \
+                 them and makes its own r_database and K, or takes --ka-k."
+            .to_string(),
+    };
     if report.n_reference_queries == 0 {
         return format!(
             "{} queries gave {} regions, but fewer than {MIN_FIT_POINTS} score bins above the \
-             peak hold {MIN_BIN_COUNT} of them, too few to fit; nothing stored. Raise \
+             peak hold {MIN_BIN_COUNT} of them, too few to fit; no K or r_database stored. Raise \
              --ka-queries. {tail}",
             report.n_queries, report.n_regions
-        );
+        )
+        .trim_end()
+        .to_string();
     }
     format!(
         "{} queries gave {} regions and {} shuffled queries gave {} chance regions, but fewer \
          than {MIN_FIT_POINTS} score bins above the peak hold {MIN_BIN_COUNT} of each, too few \
-         to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are \
+         to fit; no K or r_database stored. Raise --ka-reference-shuffles when the chance regions are \
          what ran out, --ka-queries when both did. {tail}",
         report.n_queries, report.n_regions, report.n_reference_queries, report.n_reference_regions
     )
+    .trim_end()
+    .to_string()
 }
 
 /// One row per bin of x = lambda S: the count of regions at or above it, the fitted
-/// line's count, the reference count, and whether the bin was inside the fit window.
-/// `rule` is the `--pr-same-from` rule the fit was made with, written in the last column,
+/// line's count, the reference count, and whether the bin was inside the fit window. With
+/// closed-form constants the line is the one they give, and `in_fit` still marks the bins the
+/// unused line was fitted to: no bin when none could be fitted. `constants_source`, the last
+/// column, says which it is.
+/// `rule` is the `--pr-same-from` rule the fit was made with, written in the column
 /// `pr_same_from`: a search that takes `k` and `r_database` from this file with --ka-k and
 /// --ka-r-database must count Pr(same) by the same rule. `scripts/plot_ka_survival.py`
 /// draws it.
@@ -990,6 +1349,7 @@ pub fn write_survival_csv(
         "database_residues",
         "bin_width",
         "pr_same_from",
+        "constants_source",
     ])?;
     // The fit is a line through ln(regions in the bin at x); its survival is the same line
     // divided by (1 - e^(-r_database w)).
@@ -998,6 +1358,10 @@ pub fn write_survival_csv(
         (fit.k * fit.query_residues as f64 * fit.database_residues as f64 * per_bin).ln();
     let reference: std::collections::HashMap<i64, u64> =
         fit.reference_survival.iter().copied().collect();
+    let constants_source = match report.constants.constants_source {
+        ConstantsSource::Fitted => "fitted",
+        ConstantsSource::ClosedForm => "closed-form",
+    };
     for &(bin, count) in &fit.survival {
         let x = bin as f64 * fit.bin_width;
         let fitted = (ln_intercept - fit.r_database * x).exp() / per_bin;
@@ -1024,6 +1388,7 @@ pub fn write_survival_csv(
             fit.database_residues.to_string(),
             fit.bin_width.to_string(),
             rule.to_string(),
+            constants_source.to_string(),
         ])?;
     }
     w.flush()?;
@@ -1059,6 +1424,22 @@ mod tests {
         let four = run_evalue(0.25, 8, 300.0, 3000.0, 10.0);
         assert_eq!(run_evalue_midp(two, 0.5), 5.218_391_418_457_031);
         assert_eq!(run_evalue_midp(four, 0.25), 6.494_426_727_294_922);
+    }
+
+    /// (1 - e^-lambda) / lambda, worked by hand. Two equal classes: e^lambda is the golden
+    /// ratio, so 0.381966 / 0.481212 = 0.7938. protein20 on E. coli: lambda 2.790,
+    /// 0.938579 / 2.790 = 0.3364. It is the run E-value's factor at pr_same = e^-lambda, and
+    /// tends to 1 as lambda does to 0: 1 - lambda / 2 for a small one.
+    #[test]
+    fn test_ka_step_factor_by_hand() {
+        let golden = ((1.0 + 5f64.sqrt()) / 2.0).ln();
+        assert_relative_eq!(ka_step_factor(golden), 0.793_756, epsilon = 1e-5);
+        assert_relative_eq!(ka_step_factor(2.790), 0.336_408, epsilon = 1e-5);
+        for lambda in [0.1, golden, 2.790] {
+            let run = run_step_factor((-lambda).exp());
+            assert_relative_eq!(ka_step_factor(lambda), run, max_relative = 1e-12);
+        }
+        assert_relative_eq!(ka_step_factor(1e-9), 1.0 - 0.5e-9, max_relative = 1e-15);
     }
 
     /// step factor = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
@@ -1551,7 +1932,9 @@ mod tests {
         };
         assert_eq!(fit.n_fit_points(), 8);
         assert_eq!(fit.x_range(), (7.5, 11.5));
-        assert_eq!(fit.ka_params(), KaParams { k: 0.0115, r_database: 0.806 });
+        let ka = |closed_form| KaParams { k: 0.0115, r_database: 0.806, closed_form };
+        assert_eq!(fit.ka_params(ConstantsSource::Fitted), ka(false));
+        assert_eq!(fit.ka_params(ConstantsSource::ClosedForm), ka(true));
     }
 
     fn stored(mismatch_penalty: f64, xdrop: f64) -> KaCalibration {

@@ -19,7 +19,7 @@ use crate::tests::test_fixtures::{TEST_BLC2_FASTA, TEST_CED9_FASTA, TEST_FASTA_G
 /// `NotFoundError`. When the guess does not exist this falls back to
 /// `target/<profile>/kmerseek` (or under `CARGO_TARGET_DIR` when that is set), which is
 /// where Cargo still puts the binary.
-fn kmerseek() -> Command {
+pub(super) fn kmerseek() -> Command {
     let guess = assert_cmd::cargo::cargo_bin("kmerseek");
     if guess.exists() {
         return Command::new(guess);
@@ -1516,7 +1516,7 @@ fn test_cli_ka_r_database_reproduces_the_stored_fit() -> Result<(), Box<dyn std:
             crate::search::DEFAULT_XDROP,
         )?)?
         .expect("the index stores a fit for C 2, X 8")
-        .ka_params();
+        .ka_params(crate::evalue::ConstantsSource::Fitted);
     for row in reader.records() {
         let row = row?;
         assert_eq!(&row[column("k")], k);
@@ -1651,8 +1651,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     let unfit = temp_dir.path().join("unfit.csv");
     index("1", "database", &unfit)?.success().stderr(predicate::str::contains(
         "1 queries gave 416 regions and 1 shuffled queries gave 447 chance regions, but \
-         fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing \
-         stored. Raise --ka-reference-shuffles when the chance regions are what ran out, \
+         fewer than 4 score bins above the peak hold 30 of each, too few to fit; no K or \
+         r_database stored. Raise --ka-reference-shuffles when the chance regions are what ran out, \
          --ka-queries when both did.",
     ));
     assert!(!unfit.exists(), "no fit, no curve to write");
@@ -1661,7 +1661,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     index("1", "shuffled", &temp_dir.path().join("unfit_shuffled.csv"))?.success().stderr(
         predicate::str::contains(
             "1 queries gave 361 regions, but fewer than 4 score bins above the peak hold 30 of \
-             them, too few to fit; nothing stored. Raise --ka-queries.",
+             them, too few to fit; no K or r_database stored. Raise --ka-queries.",
         ),
     );
 
@@ -1735,6 +1735,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "database_residues",
             "bin_width",
             "pr_same_from",
+            "constants_source",
         ]
     );
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
@@ -1752,8 +1753,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     // got there. The line is written at full precision so its tail can be plotted on a log
     // axis.
     assert_eq!((&rows[28][1], &rows[28][2], &rows[28][3]), ("1", "0.09476199040546565", ""));
-    // Fit constants repeat on every row; the last is the rule the fit was made with, the
-    // default, as the index was built without --pr-same-from.
+    // Fit constants repeat on every row; the last two are the rule the fit was made with and
+    // where K and r_database came from.
     let constants = |r: &csv::StringRecord| r.iter().skip(5).map(str::to_owned).collect::<Vec<_>>();
     assert!(rows.iter().all(|r| constants(r) == constants(&rows[0])));
     assert_eq!(
@@ -1773,7 +1774,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "1566",
             "9288",
             "0.5",
-            "region"
+            "region",
+            "fitted"
         ]
     );
     Ok(())
@@ -2010,10 +2012,12 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
         .args(["--extend-xdrop", "6", "--ka-survival-out", "unused.csv"])
+        .args(["--ka-constants", "auto"])
         .assert()
         .failure()
         .stderr(predicate::str::contains(
-            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-survival-out would do nothing",
+            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-constants, --ka-survival-out \
+             would do nothing",
         ));
     // A bad penalty is refused before the index is opened, with the index's wording: the
     // default --ka-queries, 200, asks for a fit, so the penalty is checked.

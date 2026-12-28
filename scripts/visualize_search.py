@@ -155,6 +155,8 @@ def evalue_note(rows):
     ka = ("Karlin-Altschul for an extended region whose own Pr(same) (the chance that a query and "
           "a target position fall in the same class) is low enough that agreement is rare by "
           "chance (below 2/3 at mismatch penalty 2), in a search with a Karlin-Altschul fit")
+    if any(row.get("region_evalue_source") == "ka_step" for row in rows):
+        ka += ", times (1 - e^-lambda) / lambda, which corrects for raw scores being whole numbers"
     if any(row.get("region_evalue_source") == "run" for row in rows):
         return f"E-value of the best region: {ka}, otherwise the run E-value (region_evalue_source)"
     return (f"E-value of the best region: {ka}, otherwise the run E-value times "

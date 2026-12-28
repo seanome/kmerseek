@@ -1,0 +1,991 @@
+alphabet	k	scaled	min_shared_kmers	option	database	query_kind	cutoff	group	queries	pairs	found_over_expected
+protein20	5	1	1	fitted	ecoli	shuffled	10.0	pooled	759	7957	1.0484
+protein20	5	1	1	fitted	ecoli	shuffled	10.0	under 150	119	2780	2.3361
+protein20	5	1	1	fitted	ecoli	shuffled	10.0	150 to 299	152	1736	1.1421
+protein20	5	1	1	fitted	ecoli	shuffled	10.0	300 to 499	195	2514	1.2892
+protein20	5	1	1	fitted	ecoli	shuffled	10.0	500 and more	293	927	0.3164
+protein20	5	1	1	fitted	ecoli	shuffled	1.0	pooled	759	121	0.1594
+protein20	5	1	1	fitted	ecoli	shuffled	1.0	under 150	119	37	0.3109
+protein20	5	1	1	fitted	ecoli	shuffled	1.0	150 to 299	152	37	0.2434
+protein20	5	1	1	fitted	ecoli	shuffled	1.0	300 to 499	195	22	0.1128
+protein20	5	1	1	fitted	ecoli	shuffled	1.0	500 and more	293	25	0.0853
+protein20	5	1	1	fitted	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled, own species	10.0	pooled	551	7025	1.275
+protein20	5	1	1	fitted	ecoli	shuffled, own species	10.0	under 150	119	2275	1.9118
+protein20	5	1	1	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	2834	1.4241
+protein20	5	1	1	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	1716	1.0214
+protein20	5	1	1	fitted	ecoli	shuffled, own species	10.0	500 and more	65	200	0.3077
+protein20	5	1	1	fitted	ecoli	shuffled, own species	1.0	pooled	551	99	0.1797
+protein20	5	1	1	fitted	ecoli	shuffled, own species	1.0	under 150	119	45	0.3782
+protein20	5	1	1	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	33	0.1658
+protein20	5	1	1	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	16	0.0952
+protein20	5	1	1	fitted	ecoli	shuffled, own species	1.0	500 and more	65	5	0.0769
+protein20	5	1	1	fitted	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	1	1	fitted	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	1	1	fitted	ecoli	reversed real	10.0	pooled	759	8645	1.139
+protein20	5	1	1	fitted	ecoli	reversed real	10.0	under 150	119	3030	2.5462
+protein20	5	1	1	fitted	ecoli	reversed real	10.0	150 to 299	152	1943	1.2783
+protein20	5	1	1	fitted	ecoli	reversed real	10.0	300 to 499	195	2689	1.379
+protein20	5	1	1	fitted	ecoli	reversed real	10.0	500 and more	293	983	0.3355
+protein20	5	1	1	fitted	ecoli	reversed real	1.0	pooled	759	144	0.1897
+protein20	5	1	1	fitted	ecoli	reversed real	1.0	under 150	119	54	0.4538
+protein20	5	1	1	fitted	ecoli	reversed real	1.0	150 to 299	152	35	0.2303
+protein20	5	1	1	fitted	ecoli	reversed real	1.0	300 to 499	195	23	0.1179
+protein20	5	1	1	fitted	ecoli	reversed real	1.0	500 and more	293	32	0.1092
+protein20	5	1	1	fitted	ecoli	reversed real	0.1	pooled	759	1	0.0132
+protein20	5	1	1	fitted	ecoli	reversed real	0.1	under 150	119	0	0.0
+protein20	5	1	1	fitted	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	1	1	fitted	ecoli	reversed real	0.1	300 to 499	195	1	0.0513
+protein20	5	1	1	fitted	ecoli	reversed real	0.1	500 and more	293	0	0.0
+protein20	5	1	1	fitted	ecoli	real unannotated	10.0	pooled	759	8754	1.1603
+protein20	5	1	1	fitted	ecoli	real unannotated	10.0	under 150	119	3075	2.5857
+protein20	5	1	1	fitted	ecoli	real unannotated	10.0	150 to 299	152	1939	1.2816
+protein20	5	1	1	fitted	ecoli	real unannotated	10.0	300 to 499	195	2689	1.3866
+protein20	5	1	1	fitted	ecoli	real unannotated	10.0	500 and more	293	1051	0.362
+protein20	5	1	1	fitted	ecoli	real unannotated	1.0	pooled	759	123	0.163
+protein20	5	1	1	fitted	ecoli	real unannotated	1.0	under 150	119	41	0.3448
+protein20	5	1	1	fitted	ecoli	real unannotated	1.0	150 to 299	152	34	0.2247
+protein20	5	1	1	fitted	ecoli	real unannotated	1.0	300 to 499	195	15	0.0773
+protein20	5	1	1	fitted	ecoli	real unannotated	1.0	500 and more	293	33	0.1137
+protein20	5	1	1	fitted	ecoli	real unannotated	0.1	pooled	759	0	0.0
+protein20	5	1	1	fitted	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	1	1	fitted	ecoli	real unannotated	0.1	150 to 299	152	0	0.0
+protein20	5	1	1	fitted	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	1	1	fitted	ecoli	real unannotated	0.1	500 and more	293	0	0.0
+protein20	5	1	1	closed-form	ecoli	shuffled	10.0	pooled	759	7141	0.9408
+protein20	5	1	1	closed-form	ecoli	shuffled	10.0	under 150	119	616	0.5176
+protein20	5	1	1	closed-form	ecoli	shuffled	10.0	150 to 299	152	1648	1.0842
+protein20	5	1	1	closed-form	ecoli	shuffled	10.0	300 to 499	195	2731	1.4005
+protein20	5	1	1	closed-form	ecoli	shuffled	10.0	500 and more	293	2146	0.7324
+protein20	5	1	1	closed-form	ecoli	shuffled	1.0	pooled	759	698	0.9196
+protein20	5	1	1	closed-form	ecoli	shuffled	1.0	under 150	119	53	0.4454
+protein20	5	1	1	closed-form	ecoli	shuffled	1.0	150 to 299	152	100	0.6579
+protein20	5	1	1	closed-form	ecoli	shuffled	1.0	300 to 499	195	210	1.0769
+protein20	5	1	1	closed-form	ecoli	shuffled	1.0	500 and more	293	335	1.1433
+protein20	5	1	1	closed-form	ecoli	shuffled	0.1	pooled	759	59	0.7773
+protein20	5	1	1	closed-form	ecoli	shuffled	0.1	under 150	119	6	0.5042
+protein20	5	1	1	closed-form	ecoli	shuffled	0.1	150 to 299	152	4	0.2632
+protein20	5	1	1	closed-form	ecoli	shuffled	0.1	300 to 499	195	21	1.0769
+protein20	5	1	1	closed-form	ecoli	shuffled	0.1	500 and more	293	28	0.9556
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	10.0	pooled	551	5117	0.9287
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	10.0	under 150	119	705	0.5924
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	2372	1.192
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	1693	1.0077
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	347	0.5338
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	1.0	pooled	551	487	0.8838
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	1.0	under 150	119	64	0.5378
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	167	0.8392
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	195	1.1607
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	61	0.9385
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	0.1	pooled	551	36	0.6534
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	0.1	under 150	119	8	0.6723
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	8	0.402
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	15	0.8929
+protein20	5	1	1	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	5	0.7692
+protein20	5	1	1	closed-form	ecoli	reversed real	10.0	pooled	759	7609	1.0025
+protein20	5	1	1	closed-form	ecoli	reversed real	10.0	under 150	119	669	0.5622
+protein20	5	1	1	closed-form	ecoli	reversed real	10.0	150 to 299	152	1841	1.2112
+protein20	5	1	1	closed-form	ecoli	reversed real	10.0	300 to 499	195	2912	1.4933
+protein20	5	1	1	closed-form	ecoli	reversed real	10.0	500 and more	293	2187	0.7464
+protein20	5	1	1	closed-form	ecoli	reversed real	1.0	pooled	759	824	1.0856
+protein20	5	1	1	closed-form	ecoli	reversed real	1.0	under 150	119	76	0.6387
+protein20	5	1	1	closed-form	ecoli	reversed real	1.0	150 to 299	152	131	0.8618
+protein20	5	1	1	closed-form	ecoli	reversed real	1.0	300 to 499	195	253	1.2974
+protein20	5	1	1	closed-form	ecoli	reversed real	1.0	500 and more	293	364	1.2423
+protein20	5	1	1	closed-form	ecoli	reversed real	0.1	pooled	759	84	1.1067
+protein20	5	1	1	closed-form	ecoli	reversed real	0.1	under 150	119	11	0.9244
+protein20	5	1	1	closed-form	ecoli	reversed real	0.1	150 to 299	152	11	0.7237
+protein20	5	1	1	closed-form	ecoli	reversed real	0.1	300 to 499	195	22	1.1282
+protein20	5	1	1	closed-form	ecoli	reversed real	0.1	500 and more	293	40	1.3652
+protein20	5	1	1	closed-form	ecoli	real unannotated	10.0	pooled	759	7795	1.0332
+protein20	5	1	1	closed-form	ecoli	real unannotated	10.0	under 150	119	719	0.6046
+protein20	5	1	1	closed-form	ecoli	real unannotated	10.0	150 to 299	152	1824	1.2056
+protein20	5	1	1	closed-form	ecoli	real unannotated	10.0	300 to 499	195	2887	1.4887
+protein20	5	1	1	closed-form	ecoli	real unannotated	10.0	500 and more	293	2365	0.8146
+protein20	5	1	1	closed-form	ecoli	real unannotated	1.0	pooled	759	811	1.0749
+protein20	5	1	1	closed-form	ecoli	real unannotated	1.0	under 150	119	65	0.5466
+protein20	5	1	1	closed-form	ecoli	real unannotated	1.0	150 to 299	152	146	0.965
+protein20	5	1	1	closed-form	ecoli	real unannotated	1.0	300 to 499	195	213	1.0984
+protein20	5	1	1	closed-form	ecoli	real unannotated	1.0	500 and more	293	387	1.333
+protein20	5	1	1	closed-form	ecoli	real unannotated	0.1	pooled	759	70	0.9278
+protein20	5	1	1	closed-form	ecoli	real unannotated	0.1	under 150	119	6	0.5045
+protein20	5	1	1	closed-form	ecoli	real unannotated	0.1	150 to 299	152	10	0.661
+protein20	5	1	1	closed-form	ecoli	real unannotated	0.1	300 to 499	195	14	0.7219
+protein20	5	1	1	closed-form	ecoli	real unannotated	0.1	500 and more	293	40	1.3777
+protein20	5	1	2	fitted	ecoli	shuffled	10.0	pooled	759	5684	0.7489
+protein20	5	1	2	fitted	ecoli	shuffled	10.0	under 150	119	552	0.4639
+protein20	5	1	2	fitted	ecoli	shuffled	10.0	150 to 299	152	1717	1.1296
+protein20	5	1	2	fitted	ecoli	shuffled	10.0	300 to 499	195	2493	1.2785
+protein20	5	1	2	fitted	ecoli	shuffled	10.0	500 and more	293	922	0.3147
+protein20	5	1	2	fitted	ecoli	shuffled	1.0	pooled	759	121	0.1594
+protein20	5	1	2	fitted	ecoli	shuffled	1.0	under 150	119	37	0.3109
+protein20	5	1	2	fitted	ecoli	shuffled	1.0	150 to 299	152	37	0.2434
+protein20	5	1	2	fitted	ecoli	shuffled	1.0	300 to 499	195	22	0.1128
+protein20	5	1	2	fitted	ecoli	shuffled	1.0	500 and more	293	25	0.0853
+protein20	5	1	2	fitted	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled, own species	10.0	pooled	551	5377	0.9759
+protein20	5	1	2	fitted	ecoli	shuffled, own species	10.0	under 150	119	659	0.5538
+protein20	5	1	2	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	2812	1.4131
+protein20	5	1	2	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	1707	1.0161
+protein20	5	1	2	fitted	ecoli	shuffled, own species	10.0	500 and more	65	199	0.3062
+protein20	5	1	2	fitted	ecoli	shuffled, own species	1.0	pooled	551	98	0.1779
+protein20	5	1	2	fitted	ecoli	shuffled, own species	1.0	under 150	119	44	0.3697
+protein20	5	1	2	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	33	0.1658
+protein20	5	1	2	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	16	0.0952
+protein20	5	1	2	fitted	ecoli	shuffled, own species	1.0	500 and more	65	5	0.0769
+protein20	5	1	2	fitted	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	1	2	fitted	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	1	2	fitted	ecoli	reversed real	10.0	pooled	759	6217	0.8191
+protein20	5	1	2	fitted	ecoli	reversed real	10.0	under 150	119	648	0.5445
+protein20	5	1	2	fitted	ecoli	reversed real	10.0	150 to 299	152	1922	1.2645
+protein20	5	1	2	fitted	ecoli	reversed real	10.0	300 to 499	195	2671	1.3697
+protein20	5	1	2	fitted	ecoli	reversed real	10.0	500 and more	293	976	0.3331
+protein20	5	1	2	fitted	ecoli	reversed real	1.0	pooled	759	144	0.1897
+protein20	5	1	2	fitted	ecoli	reversed real	1.0	under 150	119	54	0.4538
+protein20	5	1	2	fitted	ecoli	reversed real	1.0	150 to 299	152	35	0.2303
+protein20	5	1	2	fitted	ecoli	reversed real	1.0	300 to 499	195	23	0.1179
+protein20	5	1	2	fitted	ecoli	reversed real	1.0	500 and more	293	32	0.1092
+protein20	5	1	2	fitted	ecoli	reversed real	0.1	pooled	759	1	0.0132
+protein20	5	1	2	fitted	ecoli	reversed real	0.1	under 150	119	0	0.0
+protein20	5	1	2	fitted	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	1	2	fitted	ecoli	reversed real	0.1	300 to 499	195	1	0.0513
+protein20	5	1	2	fitted	ecoli	reversed real	0.1	500 and more	293	0	0.0
+protein20	5	1	2	fitted	ecoli	real unannotated	10.0	pooled	759	6303	0.8354
+protein20	5	1	2	fitted	ecoli	real unannotated	10.0	under 150	119	662	0.5567
+protein20	5	1	2	fitted	ecoli	real unannotated	10.0	150 to 299	152	1921	1.2697
+protein20	5	1	2	fitted	ecoli	real unannotated	10.0	300 to 499	195	2673	1.3784
+protein20	5	1	2	fitted	ecoli	real unannotated	10.0	500 and more	293	1047	0.3606
+protein20	5	1	2	fitted	ecoli	real unannotated	1.0	pooled	759	123	0.163
+protein20	5	1	2	fitted	ecoli	real unannotated	1.0	under 150	119	41	0.3448
+protein20	5	1	2	fitted	ecoli	real unannotated	1.0	150 to 299	152	34	0.2247
+protein20	5	1	2	fitted	ecoli	real unannotated	1.0	300 to 499	195	15	0.0773
+protein20	5	1	2	fitted	ecoli	real unannotated	1.0	500 and more	293	33	0.1137
+protein20	5	1	2	fitted	ecoli	real unannotated	0.1	pooled	759	0	0.0
+protein20	5	1	2	fitted	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	1	2	fitted	ecoli	real unannotated	0.1	150 to 299	152	0	0.0
+protein20	5	1	2	fitted	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	1	2	fitted	ecoli	real unannotated	0.1	500 and more	293	0	0.0
+protein20	5	1	2	closed-form	ecoli	shuffled	10.0	pooled	759	7015	0.9242
+protein20	5	1	2	closed-form	ecoli	shuffled	10.0	under 150	119	532	0.4471
+protein20	5	1	2	closed-form	ecoli	shuffled	10.0	150 to 299	152	1637	1.077
+protein20	5	1	2	closed-form	ecoli	shuffled	10.0	300 to 499	195	2709	1.3892
+protein20	5	1	2	closed-form	ecoli	shuffled	10.0	500 and more	293	2137	0.7294
+protein20	5	1	2	closed-form	ecoli	shuffled	1.0	pooled	759	692	0.9117
+protein20	5	1	2	closed-form	ecoli	shuffled	1.0	under 150	119	53	0.4454
+protein20	5	1	2	closed-form	ecoli	shuffled	1.0	150 to 299	152	98	0.6447
+protein20	5	1	2	closed-form	ecoli	shuffled	1.0	300 to 499	195	208	1.0667
+protein20	5	1	2	closed-form	ecoli	shuffled	1.0	500 and more	293	333	1.1365
+protein20	5	1	2	closed-form	ecoli	shuffled	0.1	pooled	759	59	0.7773
+protein20	5	1	2	closed-form	ecoli	shuffled	0.1	under 150	119	6	0.5042
+protein20	5	1	2	closed-form	ecoli	shuffled	0.1	150 to 299	152	4	0.2632
+protein20	5	1	2	closed-form	ecoli	shuffled	0.1	300 to 499	195	21	1.0769
+protein20	5	1	2	closed-form	ecoli	shuffled	0.1	500 and more	293	28	0.9556
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	10.0	pooled	551	5003	0.908
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	10.0	under 150	119	618	0.5193
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	2356	1.1839
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	1684	1.0024
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	345	0.5308
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	1.0	pooled	551	485	0.8802
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	1.0	under 150	119	64	0.5378
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	167	0.8392
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	194	1.1548
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	60	0.9231
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	0.1	pooled	551	36	0.6534
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	0.1	under 150	119	8	0.6723
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	8	0.402
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	15	0.8929
+protein20	5	1	2	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	5	0.7692
+protein20	5	1	2	closed-form	ecoli	reversed real	10.0	pooled	759	7496	0.9876
+protein20	5	1	2	closed-form	ecoli	reversed real	10.0	under 150	119	603	0.5067
+protein20	5	1	2	closed-form	ecoli	reversed real	10.0	150 to 299	152	1826	1.2013
+protein20	5	1	2	closed-form	ecoli	reversed real	10.0	300 to 499	195	2893	1.4836
+protein20	5	1	2	closed-form	ecoli	reversed real	10.0	500 and more	293	2174	0.742
+protein20	5	1	2	closed-form	ecoli	reversed real	1.0	pooled	759	817	1.0764
+protein20	5	1	2	closed-form	ecoli	reversed real	1.0	under 150	119	76	0.6387
+protein20	5	1	2	closed-form	ecoli	reversed real	1.0	150 to 299	152	130	0.8553
+protein20	5	1	2	closed-form	ecoli	reversed real	1.0	300 to 499	195	252	1.2923
+protein20	5	1	2	closed-form	ecoli	reversed real	1.0	500 and more	293	359	1.2253
+protein20	5	1	2	closed-form	ecoli	reversed real	0.1	pooled	759	84	1.1067
+protein20	5	1	2	closed-form	ecoli	reversed real	0.1	under 150	119	11	0.9244
+protein20	5	1	2	closed-form	ecoli	reversed real	0.1	150 to 299	152	11	0.7237
+protein20	5	1	2	closed-form	ecoli	reversed real	0.1	300 to 499	195	22	1.1282
+protein20	5	1	2	closed-form	ecoli	reversed real	0.1	500 and more	293	40	1.3652
+protein20	5	1	2	closed-form	ecoli	real unannotated	10.0	pooled	759	7651	1.0141
+protein20	5	1	2	closed-form	ecoli	real unannotated	10.0	under 150	119	618	0.5197
+protein20	5	1	2	closed-form	ecoli	real unannotated	10.0	150 to 299	152	1811	1.197
+protein20	5	1	2	closed-form	ecoli	real unannotated	10.0	300 to 499	195	2870	1.48
+protein20	5	1	2	closed-form	ecoli	real unannotated	10.0	500 and more	293	2352	0.8101
+protein20	5	1	2	closed-form	ecoli	real unannotated	1.0	pooled	759	806	1.0683
+protein20	5	1	2	closed-form	ecoli	real unannotated	1.0	under 150	119	65	0.5466
+protein20	5	1	2	closed-form	ecoli	real unannotated	1.0	150 to 299	152	144	0.9518
+protein20	5	1	2	closed-form	ecoli	real unannotated	1.0	300 to 499	195	211	1.088
+protein20	5	1	2	closed-form	ecoli	real unannotated	1.0	500 and more	293	386	1.3295
+protein20	5	1	2	closed-form	ecoli	real unannotated	0.1	pooled	759	70	0.9278
+protein20	5	1	2	closed-form	ecoli	real unannotated	0.1	under 150	119	6	0.5045
+protein20	5	1	2	closed-form	ecoli	real unannotated	0.1	150 to 299	152	10	0.661
+protein20	5	1	2	closed-form	ecoli	real unannotated	0.1	300 to 499	195	14	0.7219
+protein20	5	1	2	closed-form	ecoli	real unannotated	0.1	500 and more	293	40	1.3777
+protein20	5	5	1	fitted	ecoli	shuffled	10.0	pooled	759	4744	0.625
+protein20	5	5	1	fitted	ecoli	shuffled	10.0	under 150	119	1906	1.6017
+protein20	5	5	1	fitted	ecoli	shuffled	10.0	150 to 299	152	1430	0.9408
+protein20	5	5	1	fitted	ecoli	shuffled	10.0	300 to 499	195	1072	0.5497
+protein20	5	5	1	fitted	ecoli	shuffled	10.0	500 and more	293	336	0.1147
+protein20	5	5	1	fitted	ecoli	shuffled	1.0	pooled	759	16	0.0211
+protein20	5	5	1	fitted	ecoli	shuffled	1.0	under 150	119	11	0.0924
+protein20	5	5	1	fitted	ecoli	shuffled	1.0	150 to 299	152	3	0.0197
+protein20	5	5	1	fitted	ecoli	shuffled	1.0	300 to 499	195	1	0.0051
+protein20	5	5	1	fitted	ecoli	shuffled	1.0	500 and more	293	1	0.0034
+protein20	5	5	1	fitted	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	10.0	pooled	551	5066	0.9194
+protein20	5	5	1	fitted	ecoli	shuffled, own species	10.0	under 150	119	2263	1.9017
+protein20	5	5	1	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	1801	0.905
+protein20	5	5	1	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	919	0.547
+protein20	5	5	1	fitted	ecoli	shuffled, own species	10.0	500 and more	65	83	0.1277
+protein20	5	5	1	fitted	ecoli	shuffled, own species	1.0	pooled	551	14	0.0254
+protein20	5	5	1	fitted	ecoli	shuffled, own species	1.0	under 150	119	11	0.0924
+protein20	5	5	1	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	3	0.0151
+protein20	5	5	1	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	1.0	500 and more	65	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	5	1	fitted	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	5	1	fitted	ecoli	reversed real	10.0	pooled	759	5191	0.6839
+protein20	5	5	1	fitted	ecoli	reversed real	10.0	under 150	119	2086	1.7529
+protein20	5	5	1	fitted	ecoli	reversed real	10.0	150 to 299	152	1647	1.0836
+protein20	5	5	1	fitted	ecoli	reversed real	10.0	300 to 499	195	1112	0.5703
+protein20	5	5	1	fitted	ecoli	reversed real	10.0	500 and more	293	346	0.1181
+protein20	5	5	1	fitted	ecoli	reversed real	1.0	pooled	759	35	0.0461
+protein20	5	5	1	fitted	ecoli	reversed real	1.0	under 150	119	22	0.1849
+protein20	5	5	1	fitted	ecoli	reversed real	1.0	150 to 299	152	5	0.0329
+protein20	5	5	1	fitted	ecoli	reversed real	1.0	300 to 499	195	7	0.0359
+protein20	5	5	1	fitted	ecoli	reversed real	1.0	500 and more	293	1	0.0034
+protein20	5	5	1	fitted	ecoli	reversed real	0.1	pooled	759	0	0.0
+protein20	5	5	1	fitted	ecoli	reversed real	0.1	under 150	119	0	0.0
+protein20	5	5	1	fitted	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	5	1	fitted	ecoli	reversed real	0.1	300 to 499	195	0	0.0
+protein20	5	5	1	fitted	ecoli	reversed real	0.1	500 and more	293	0	0.0
+protein20	5	5	1	fitted	ecoli	real unannotated	10.0	pooled	759	5247	0.6955
+protein20	5	5	1	fitted	ecoli	real unannotated	10.0	under 150	119	2167	1.8222
+protein20	5	5	1	fitted	ecoli	real unannotated	10.0	150 to 299	152	1575	1.041
+protein20	5	5	1	fitted	ecoli	real unannotated	10.0	300 to 499	195	1133	0.5842
+protein20	5	5	1	fitted	ecoli	real unannotated	10.0	500 and more	293	372	0.1281
+protein20	5	5	1	fitted	ecoli	real unannotated	1.0	pooled	759	19	0.0252
+protein20	5	5	1	fitted	ecoli	real unannotated	1.0	under 150	119	11	0.0925
+protein20	5	5	1	fitted	ecoli	real unannotated	1.0	150 to 299	152	5	0.033
+protein20	5	5	1	fitted	ecoli	real unannotated	1.0	300 to 499	195	3	0.0155
+protein20	5	5	1	fitted	ecoli	real unannotated	1.0	500 and more	293	0	0.0
+protein20	5	5	1	fitted	ecoli	real unannotated	0.1	pooled	759	0	0.0
+protein20	5	5	1	fitted	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	5	1	fitted	ecoli	real unannotated	0.1	150 to 299	152	0	0.0
+protein20	5	5	1	fitted	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	5	1	fitted	ecoli	real unannotated	0.1	500 and more	293	0	0.0
+protein20	5	5	1	closed-form	ecoli	shuffled	10.0	pooled	759	2684	0.3536
+protein20	5	5	1	closed-form	ecoli	shuffled	10.0	under 150	119	213	0.179
+protein20	5	5	1	closed-form	ecoli	shuffled	10.0	150 to 299	152	579	0.3809
+protein20	5	5	1	closed-form	ecoli	shuffled	10.0	300 to 499	195	996	0.5108
+protein20	5	5	1	closed-form	ecoli	shuffled	10.0	500 and more	293	896	0.3058
+protein20	5	5	1	closed-form	ecoli	shuffled	1.0	pooled	759	353	0.4651
+protein20	5	5	1	closed-form	ecoli	shuffled	1.0	under 150	119	23	0.1933
+protein20	5	5	1	closed-form	ecoli	shuffled	1.0	150 to 299	152	48	0.3158
+protein20	5	5	1	closed-form	ecoli	shuffled	1.0	300 to 499	195	97	0.4974
+protein20	5	5	1	closed-form	ecoli	shuffled	1.0	500 and more	293	185	0.6314
+protein20	5	5	1	closed-form	ecoli	shuffled	0.1	pooled	759	40	0.527
+protein20	5	5	1	closed-form	ecoli	shuffled	0.1	under 150	119	3	0.2521
+protein20	5	5	1	closed-form	ecoli	shuffled	0.1	150 to 299	152	3	0.1974
+protein20	5	5	1	closed-form	ecoli	shuffled	0.1	300 to 499	195	13	0.6667
+protein20	5	5	1	closed-form	ecoli	shuffled	0.1	500 and more	293	21	0.7167
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	10.0	pooled	551	1945	0.353
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	10.0	under 150	119	231	0.1941
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	910	0.4573
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	651	0.3875
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	153	0.2354
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	1.0	pooled	551	239	0.4338
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	1.0	under 150	119	24	0.2017
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	92	0.4623
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	96	0.5714
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	27	0.4154
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	0.1	pooled	551	13	0.2359
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	0.1	under 150	119	3	0.2521
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	3	0.1508
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	5	0.2976
+protein20	5	5	1	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	2	0.3077
+protein20	5	5	1	closed-form	ecoli	reversed real	10.0	pooled	759	2902	0.3823
+protein20	5	5	1	closed-form	ecoli	reversed real	10.0	under 150	119	248	0.2084
+protein20	5	5	1	closed-form	ecoli	reversed real	10.0	150 to 299	152	698	0.4592
+protein20	5	5	1	closed-form	ecoli	reversed real	10.0	300 to 499	195	1048	0.5374
+protein20	5	5	1	closed-form	ecoli	reversed real	10.0	500 and more	293	908	0.3099
+protein20	5	5	1	closed-form	ecoli	reversed real	1.0	pooled	759	386	0.5086
+protein20	5	5	1	closed-form	ecoli	reversed real	1.0	under 150	119	33	0.2773
+protein20	5	5	1	closed-form	ecoli	reversed real	1.0	150 to 299	152	62	0.4079
+protein20	5	5	1	closed-form	ecoli	reversed real	1.0	300 to 499	195	122	0.6256
+protein20	5	5	1	closed-form	ecoli	reversed real	1.0	500 and more	293	169	0.5768
+protein20	5	5	1	closed-form	ecoli	reversed real	0.1	pooled	759	52	0.6851
+protein20	5	5	1	closed-form	ecoli	reversed real	0.1	under 150	119	7	0.5882
+protein20	5	5	1	closed-form	ecoli	reversed real	0.1	150 to 299	152	6	0.3947
+protein20	5	5	1	closed-form	ecoli	reversed real	0.1	300 to 499	195	16	0.8205
+protein20	5	5	1	closed-form	ecoli	reversed real	0.1	500 and more	293	23	0.785
+protein20	5	5	1	closed-form	ecoli	real unannotated	10.0	pooled	759	2838	0.3762
+protein20	5	5	1	closed-form	ecoli	real unannotated	10.0	under 150	119	233	0.1959
+protein20	5	5	1	closed-form	ecoli	real unannotated	10.0	150 to 299	152	654	0.4323
+protein20	5	5	1	closed-form	ecoli	real unannotated	10.0	300 to 499	195	1026	0.5291
+protein20	5	5	1	closed-form	ecoli	real unannotated	10.0	500 and more	293	925	0.3186
+protein20	5	5	1	closed-form	ecoli	real unannotated	1.0	pooled	759	402	0.5328
+protein20	5	5	1	closed-form	ecoli	real unannotated	1.0	under 150	119	27	0.227
+protein20	5	5	1	closed-form	ecoli	real unannotated	1.0	150 to 299	152	79	0.5222
+protein20	5	5	1	closed-form	ecoli	real unannotated	1.0	300 to 499	195	104	0.5363
+protein20	5	5	1	closed-form	ecoli	real unannotated	1.0	500 and more	293	192	0.6613
+protein20	5	5	1	closed-form	ecoli	real unannotated	0.1	pooled	759	39	0.5169
+protein20	5	5	1	closed-form	ecoli	real unannotated	0.1	under 150	119	2	0.1682
+protein20	5	5	1	closed-form	ecoli	real unannotated	0.1	150 to 299	152	6	0.3966
+protein20	5	5	1	closed-form	ecoli	real unannotated	0.1	300 to 499	195	8	0.4125
+protein20	5	5	1	closed-form	ecoli	real unannotated	0.1	500 and more	293	23	0.7922
+protein20	5	5	2	fitted	ecoli	shuffled	10.0	pooled	759	336	0.0443
+protein20	5	5	2	fitted	ecoli	shuffled	10.0	under 150	119	27	0.0227
+protein20	5	5	2	fitted	ecoli	shuffled	10.0	150 to 299	152	83	0.0546
+protein20	5	5	2	fitted	ecoli	shuffled	10.0	300 to 499	195	147	0.0754
+protein20	5	5	2	fitted	ecoli	shuffled	10.0	500 and more	293	79	0.027
+protein20	5	5	2	fitted	ecoli	shuffled	1.0	pooled	759	3	0.004
+protein20	5	5	2	fitted	ecoli	shuffled	1.0	under 150	119	2	0.0168
+protein20	5	5	2	fitted	ecoli	shuffled	1.0	150 to 299	152	1	0.0066
+protein20	5	5	2	fitted	ecoli	shuffled	1.0	300 to 499	195	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled	1.0	500 and more	293	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	10.0	pooled	551	367	0.0666
+protein20	5	5	2	fitted	ecoli	shuffled, own species	10.0	under 150	119	41	0.0345
+protein20	5	5	2	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	180	0.0905
+protein20	5	5	2	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	129	0.0768
+protein20	5	5	2	fitted	ecoli	shuffled, own species	10.0	500 and more	65	17	0.0262
+protein20	5	5	2	fitted	ecoli	shuffled, own species	1.0	pooled	551	3	0.0054
+protein20	5	5	2	fitted	ecoli	shuffled, own species	1.0	under 150	119	2	0.0168
+protein20	5	5	2	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	1	0.005
+protein20	5	5	2	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	1.0	500 and more	65	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	5	2	fitted	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	5	2	fitted	ecoli	reversed real	10.0	pooled	759	414	0.0545
+protein20	5	5	2	fitted	ecoli	reversed real	10.0	under 150	119	40	0.0336
+protein20	5	5	2	fitted	ecoli	reversed real	10.0	150 to 299	152	118	0.0776
+protein20	5	5	2	fitted	ecoli	reversed real	10.0	300 to 499	195	185	0.0949
+protein20	5	5	2	fitted	ecoli	reversed real	10.0	500 and more	293	71	0.0242
+protein20	5	5	2	fitted	ecoli	reversed real	1.0	pooled	759	16	0.0211
+protein20	5	5	2	fitted	ecoli	reversed real	1.0	under 150	119	8	0.0672
+protein20	5	5	2	fitted	ecoli	reversed real	1.0	150 to 299	152	2	0.0132
+protein20	5	5	2	fitted	ecoli	reversed real	1.0	300 to 499	195	6	0.0308
+protein20	5	5	2	fitted	ecoli	reversed real	1.0	500 and more	293	0	0.0
+protein20	5	5	2	fitted	ecoli	reversed real	0.1	pooled	759	0	0.0
+protein20	5	5	2	fitted	ecoli	reversed real	0.1	under 150	119	0	0.0
+protein20	5	5	2	fitted	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	5	2	fitted	ecoli	reversed real	0.1	300 to 499	195	0	0.0
+protein20	5	5	2	fitted	ecoli	reversed real	0.1	500 and more	293	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	10.0	pooled	759	380	0.0504
+protein20	5	5	2	fitted	ecoli	real unannotated	10.0	under 150	119	23	0.0193
+protein20	5	5	2	fitted	ecoli	real unannotated	10.0	150 to 299	152	103	0.0681
+protein20	5	5	2	fitted	ecoli	real unannotated	10.0	300 to 499	195	152	0.0784
+protein20	5	5	2	fitted	ecoli	real unannotated	10.0	500 and more	293	102	0.0351
+protein20	5	5	2	fitted	ecoli	real unannotated	1.0	pooled	759	2	0.0027
+protein20	5	5	2	fitted	ecoli	real unannotated	1.0	under 150	119	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	1.0	150 to 299	152	1	0.0066
+protein20	5	5	2	fitted	ecoli	real unannotated	1.0	300 to 499	195	1	0.0052
+protein20	5	5	2	fitted	ecoli	real unannotated	1.0	500 and more	293	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	0.1	pooled	759	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	0.1	150 to 299	152	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	5	2	fitted	ecoli	real unannotated	0.1	500 and more	293	0	0.0
+protein20	5	5	2	closed-form	ecoli	shuffled	10.0	pooled	759	403	0.0531
+protein20	5	5	2	closed-form	ecoli	shuffled	10.0	under 150	119	18	0.0151
+protein20	5	5	2	closed-form	ecoli	shuffled	10.0	150 to 299	152	78	0.0513
+protein20	5	5	2	closed-form	ecoli	shuffled	10.0	300 to 499	195	137	0.0703
+protein20	5	5	2	closed-form	ecoli	shuffled	10.0	500 and more	293	170	0.058
+protein20	5	5	2	closed-form	ecoli	shuffled	1.0	pooled	759	94	0.1238
+protein20	5	5	2	closed-form	ecoli	shuffled	1.0	under 150	119	3	0.0252
+protein20	5	5	2	closed-form	ecoli	shuffled	1.0	150 to 299	152	10	0.0658
+protein20	5	5	2	closed-form	ecoli	shuffled	1.0	300 to 499	195	26	0.1333
+protein20	5	5	2	closed-form	ecoli	shuffled	1.0	500 and more	293	55	0.1877
+protein20	5	5	2	closed-form	ecoli	shuffled	0.1	pooled	759	12	0.1581
+protein20	5	5	2	closed-form	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	5	2	closed-form	ecoli	shuffled	0.1	150 to 299	152	1	0.0658
+protein20	5	5	2	closed-form	ecoli	shuffled	0.1	300 to 499	195	3	0.1538
+protein20	5	5	2	closed-form	ecoli	shuffled	0.1	500 and more	293	8	0.273
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	10.0	pooled	551	285	0.0517
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	10.0	under 150	119	32	0.0269
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	138	0.0693
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	89	0.053
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	26	0.04
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	1.0	pooled	551	60	0.1089
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	1.0	under 150	119	7	0.0588
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	25	0.1256
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	21	0.125
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	7	0.1077
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	0.1	pooled	551	2	0.0363
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	1	0.0503
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	1	0.0595
+protein20	5	5	2	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	5	2	closed-form	ecoli	reversed real	10.0	pooled	759	474	0.0625
+protein20	5	5	2	closed-form	ecoli	reversed real	10.0	under 150	119	35	0.0294
+protein20	5	5	2	closed-form	ecoli	reversed real	10.0	150 to 299	152	104	0.0684
+protein20	5	5	2	closed-form	ecoli	reversed real	10.0	300 to 499	195	174	0.0892
+protein20	5	5	2	closed-form	ecoli	reversed real	10.0	500 and more	293	161	0.0549
+protein20	5	5	2	closed-form	ecoli	reversed real	1.0	pooled	759	103	0.1357
+protein20	5	5	2	closed-form	ecoli	reversed real	1.0	under 150	119	10	0.084
+protein20	5	5	2	closed-form	ecoli	reversed real	1.0	150 to 299	152	23	0.1513
+protein20	5	5	2	closed-form	ecoli	reversed real	1.0	300 to 499	195	35	0.1795
+protein20	5	5	2	closed-form	ecoli	reversed real	1.0	500 and more	293	35	0.1195
+protein20	5	5	2	closed-form	ecoli	reversed real	0.1	pooled	759	18	0.2372
+protein20	5	5	2	closed-form	ecoli	reversed real	0.1	under 150	119	4	0.3361
+protein20	5	5	2	closed-form	ecoli	reversed real	0.1	150 to 299	152	3	0.1974
+protein20	5	5	2	closed-form	ecoli	reversed real	0.1	300 to 499	195	8	0.4103
+protein20	5	5	2	closed-form	ecoli	reversed real	0.1	500 and more	293	3	0.1024
+protein20	5	5	2	closed-form	ecoli	real unannotated	10.0	pooled	759	439	0.0582
+protein20	5	5	2	closed-form	ecoli	real unannotated	10.0	under 150	119	19	0.016
+protein20	5	5	2	closed-form	ecoli	real unannotated	10.0	150 to 299	152	90	0.0595
+protein20	5	5	2	closed-form	ecoli	real unannotated	10.0	300 to 499	195	137	0.0706
+protein20	5	5	2	closed-form	ecoli	real unannotated	10.0	500 and more	293	193	0.0665
+protein20	5	5	2	closed-form	ecoli	real unannotated	1.0	pooled	759	89	0.118
+protein20	5	5	2	closed-form	ecoli	real unannotated	1.0	under 150	119	3	0.0252
+protein20	5	5	2	closed-form	ecoli	real unannotated	1.0	150 to 299	152	19	0.1256
+protein20	5	5	2	closed-form	ecoli	real unannotated	1.0	300 to 499	195	18	0.0928
+protein20	5	5	2	closed-form	ecoli	real unannotated	1.0	500 and more	293	49	0.1688
+protein20	5	5	2	closed-form	ecoli	real unannotated	0.1	pooled	759	9	0.1193
+protein20	5	5	2	closed-form	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	5	2	closed-form	ecoli	real unannotated	0.1	150 to 299	152	1	0.0661
+protein20	5	5	2	closed-form	ecoli	real unannotated	0.1	300 to 499	195	2	0.1031
+protein20	5	5	2	closed-form	ecoli	real unannotated	0.1	500 and more	293	6	0.2067
+protein20	5	10	1	fitted	ecoli	shuffled	10.0	pooled	759	4621	0.6088
+protein20	5	10	1	fitted	ecoli	shuffled	10.0	under 150	119	975	0.8193
+protein20	5	10	1	fitted	ecoli	shuffled	10.0	150 to 299	152	2648	1.7421
+protein20	5	10	1	fitted	ecoli	shuffled	10.0	300 to 499	195	699	0.3585
+protein20	5	10	1	fitted	ecoli	shuffled	10.0	500 and more	293	299	0.102
+protein20	5	10	1	fitted	ecoli	shuffled	1.0	pooled	759	4	0.0053
+protein20	5	10	1	fitted	ecoli	shuffled	1.0	under 150	119	4	0.0336
+protein20	5	10	1	fitted	ecoli	shuffled	1.0	150 to 299	152	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	1.0	300 to 499	195	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	1.0	500 and more	293	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	10.0	pooled	551	5981	1.0855
+protein20	5	10	1	fitted	ecoli	shuffled, own species	10.0	under 150	119	1199	1.0076
+protein20	5	10	1	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	3979	1.9995
+protein20	5	10	1	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	742	0.4417
+protein20	5	10	1	fitted	ecoli	shuffled, own species	10.0	500 and more	65	61	0.0938
+protein20	5	10	1	fitted	ecoli	shuffled, own species	1.0	pooled	551	6	0.0109
+protein20	5	10	1	fitted	ecoli	shuffled, own species	1.0	under 150	119	6	0.0504
+protein20	5	10	1	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	1.0	500 and more	65	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	10	1	fitted	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	10.0	pooled	759	4808	0.6335
+protein20	5	10	1	fitted	ecoli	reversed real	10.0	under 150	119	999	0.8395
+protein20	5	10	1	fitted	ecoli	reversed real	10.0	150 to 299	152	2754	1.8118
+protein20	5	10	1	fitted	ecoli	reversed real	10.0	300 to 499	195	774	0.3969
+protein20	5	10	1	fitted	ecoli	reversed real	10.0	500 and more	293	281	0.0959
+protein20	5	10	1	fitted	ecoli	reversed real	1.0	pooled	759	13	0.0171
+protein20	5	10	1	fitted	ecoli	reversed real	1.0	under 150	119	13	0.1092
+protein20	5	10	1	fitted	ecoli	reversed real	1.0	150 to 299	152	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	1.0	300 to 499	195	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	1.0	500 and more	293	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	0.1	pooled	759	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	0.1	under 150	119	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	0.1	300 to 499	195	0	0.0
+protein20	5	10	1	fitted	ecoli	reversed real	0.1	500 and more	293	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	10.0	pooled	759	5013	0.6644
+protein20	5	10	1	fitted	ecoli	real unannotated	10.0	under 150	119	1069	0.8989
+protein20	5	10	1	fitted	ecoli	real unannotated	10.0	150 to 299	152	2848	1.8825
+protein20	5	10	1	fitted	ecoli	real unannotated	10.0	300 to 499	195	804	0.4146
+protein20	5	10	1	fitted	ecoli	real unannotated	10.0	500 and more	293	292	0.1006
+protein20	5	10	1	fitted	ecoli	real unannotated	1.0	pooled	759	7	0.0093
+protein20	5	10	1	fitted	ecoli	real unannotated	1.0	under 150	119	6	0.0505
+protein20	5	10	1	fitted	ecoli	real unannotated	1.0	150 to 299	152	1	0.0066
+protein20	5	10	1	fitted	ecoli	real unannotated	1.0	300 to 499	195	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	1.0	500 and more	293	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	0.1	pooled	759	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	0.1	150 to 299	152	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	10	1	fitted	ecoli	real unannotated	0.1	500 and more	293	0	0.0
+protein20	5	10	1	closed-form	ecoli	shuffled	10.0	pooled	759	1393	0.1835
+protein20	5	10	1	closed-form	ecoli	shuffled	10.0	under 150	119	123	0.1034
+protein20	5	10	1	closed-form	ecoli	shuffled	10.0	150 to 299	152	295	0.1941
+protein20	5	10	1	closed-form	ecoli	shuffled	10.0	300 to 499	195	508	0.2605
+protein20	5	10	1	closed-form	ecoli	shuffled	10.0	500 and more	293	467	0.1594
+protein20	5	10	1	closed-form	ecoli	shuffled	1.0	pooled	759	208	0.274
+protein20	5	10	1	closed-form	ecoli	shuffled	1.0	under 150	119	13	0.1092
+protein20	5	10	1	closed-form	ecoli	shuffled	1.0	150 to 299	152	29	0.1908
+protein20	5	10	1	closed-form	ecoli	shuffled	1.0	300 to 499	195	52	0.2667
+protein20	5	10	1	closed-form	ecoli	shuffled	1.0	500 and more	293	114	0.3891
+protein20	5	10	1	closed-form	ecoli	shuffled	0.1	pooled	759	25	0.3294
+protein20	5	10	1	closed-form	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	10	1	closed-form	ecoli	shuffled	0.1	150 to 299	152	2	0.1316
+protein20	5	10	1	closed-form	ecoli	shuffled	0.1	300 to 499	195	8	0.4103
+protein20	5	10	1	closed-form	ecoli	shuffled	0.1	500 and more	293	15	0.5119
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	10.0	pooled	551	1042	0.1891
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	10.0	under 150	119	129	0.1084
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	482	0.2422
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	352	0.2095
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	79	0.1215
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	1.0	pooled	551	125	0.2269
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	1.0	under 150	119	12	0.1008
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	48	0.2412
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	51	0.3036
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	14	0.2154
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	0.1	pooled	551	6	0.1089
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	0.1	under 150	119	2	0.1681
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	1	0.0503
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	2	0.119
+protein20	5	10	1	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	1	0.1538
+protein20	5	10	1	closed-form	ecoli	reversed real	10.0	pooled	759	1524	0.2008
+protein20	5	10	1	closed-form	ecoli	reversed real	10.0	under 150	119	124	0.1042
+protein20	5	10	1	closed-form	ecoli	reversed real	10.0	150 to 299	152	363	0.2388
+protein20	5	10	1	closed-form	ecoli	reversed real	10.0	300 to 499	195	544	0.279
+protein20	5	10	1	closed-form	ecoli	reversed real	10.0	500 and more	293	493	0.1683
+protein20	5	10	1	closed-form	ecoli	reversed real	1.0	pooled	759	201	0.2648
+protein20	5	10	1	closed-form	ecoli	reversed real	1.0	under 150	119	20	0.1681
+protein20	5	10	1	closed-form	ecoli	reversed real	1.0	150 to 299	152	35	0.2303
+protein20	5	10	1	closed-form	ecoli	reversed real	1.0	300 to 499	195	61	0.3128
+protein20	5	10	1	closed-form	ecoli	reversed real	1.0	500 and more	293	85	0.2901
+protein20	5	10	1	closed-form	ecoli	reversed real	0.1	pooled	759	31	0.4084
+protein20	5	10	1	closed-form	ecoli	reversed real	0.1	under 150	119	4	0.3361
+protein20	5	10	1	closed-form	ecoli	reversed real	0.1	150 to 299	152	5	0.3289
+protein20	5	10	1	closed-form	ecoli	reversed real	0.1	300 to 499	195	11	0.5641
+protein20	5	10	1	closed-form	ecoli	reversed real	0.1	500 and more	293	11	0.3754
+protein20	5	10	1	closed-form	ecoli	real unannotated	10.0	pooled	759	1531	0.2029
+protein20	5	10	1	closed-form	ecoli	real unannotated	10.0	under 150	119	128	0.1076
+protein20	5	10	1	closed-form	ecoli	real unannotated	10.0	150 to 299	152	348	0.23
+protein20	5	10	1	closed-form	ecoli	real unannotated	10.0	300 to 499	195	544	0.2805
+protein20	5	10	1	closed-form	ecoli	real unannotated	10.0	500 and more	293	511	0.176
+protein20	5	10	1	closed-form	ecoli	real unannotated	1.0	pooled	759	220	0.2916
+protein20	5	10	1	closed-form	ecoli	real unannotated	1.0	under 150	119	15	0.1261
+protein20	5	10	1	closed-form	ecoli	real unannotated	1.0	150 to 299	152	43	0.2842
+protein20	5	10	1	closed-form	ecoli	real unannotated	1.0	300 to 499	195	63	0.3249
+protein20	5	10	1	closed-form	ecoli	real unannotated	1.0	500 and more	293	99	0.341
+protein20	5	10	1	closed-form	ecoli	real unannotated	0.1	pooled	759	20	0.2651
+protein20	5	10	1	closed-form	ecoli	real unannotated	0.1	under 150	119	2	0.1682
+protein20	5	10	1	closed-form	ecoli	real unannotated	0.1	150 to 299	152	4	0.2644
+protein20	5	10	1	closed-form	ecoli	real unannotated	0.1	300 to 499	195	4	0.2063
+protein20	5	10	1	closed-form	ecoli	real unannotated	0.1	500 and more	293	10	0.3444
+protein20	5	10	2	fitted	ecoli	shuffled	10.0	pooled	759	100	0.0132
+protein20	5	10	2	fitted	ecoli	shuffled	10.0	under 150	119	4	0.0034
+protein20	5	10	2	fitted	ecoli	shuffled	10.0	150 to 299	152	20	0.0132
+protein20	5	10	2	fitted	ecoli	shuffled	10.0	300 to 499	195	44	0.0226
+protein20	5	10	2	fitted	ecoli	shuffled	10.0	500 and more	293	32	0.0109
+protein20	5	10	2	fitted	ecoli	shuffled	1.0	pooled	759	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	1.0	under 150	119	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	1.0	150 to 299	152	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	1.0	300 to 499	195	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	1.0	500 and more	293	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	10.0	pooled	551	125	0.0227
+protein20	5	10	2	fitted	ecoli	shuffled, own species	10.0	under 150	119	11	0.0092
+protein20	5	10	2	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	68	0.0342
+protein20	5	10	2	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	42	0.025
+protein20	5	10	2	fitted	ecoli	shuffled, own species	10.0	500 and more	65	4	0.0062
+protein20	5	10	2	fitted	ecoli	shuffled, own species	1.0	pooled	551	1	0.0018
+protein20	5	10	2	fitted	ecoli	shuffled, own species	1.0	under 150	119	1	0.0084
+protein20	5	10	2	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	1.0	500 and more	65	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	10	2	fitted	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	10.0	pooled	759	123	0.0162
+protein20	5	10	2	fitted	ecoli	reversed real	10.0	under 150	119	12	0.0101
+protein20	5	10	2	fitted	ecoli	reversed real	10.0	150 to 299	152	36	0.0237
+protein20	5	10	2	fitted	ecoli	reversed real	10.0	300 to 499	195	53	0.0272
+protein20	5	10	2	fitted	ecoli	reversed real	10.0	500 and more	293	22	0.0075
+protein20	5	10	2	fitted	ecoli	reversed real	1.0	pooled	759	4	0.0053
+protein20	5	10	2	fitted	ecoli	reversed real	1.0	under 150	119	4	0.0336
+protein20	5	10	2	fitted	ecoli	reversed real	1.0	150 to 299	152	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	1.0	300 to 499	195	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	1.0	500 and more	293	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	0.1	pooled	759	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	0.1	under 150	119	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	0.1	300 to 499	195	0	0.0
+protein20	5	10	2	fitted	ecoli	reversed real	0.1	500 and more	293	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	10.0	pooled	759	123	0.0163
+protein20	5	10	2	fitted	ecoli	real unannotated	10.0	under 150	119	4	0.0034
+protein20	5	10	2	fitted	ecoli	real unannotated	10.0	150 to 299	152	42	0.0278
+protein20	5	10	2	fitted	ecoli	real unannotated	10.0	300 to 499	195	57	0.0294
+protein20	5	10	2	fitted	ecoli	real unannotated	10.0	500 and more	293	20	0.0069
+protein20	5	10	2	fitted	ecoli	real unannotated	1.0	pooled	759	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	1.0	under 150	119	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	1.0	150 to 299	152	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	1.0	300 to 499	195	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	1.0	500 and more	293	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	0.1	pooled	759	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	0.1	150 to 299	152	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	10	2	fitted	ecoli	real unannotated	0.1	500 and more	293	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	10.0	pooled	759	93	0.0123
+protein20	5	10	2	closed-form	ecoli	shuffled	10.0	under 150	119	2	0.0017
+protein20	5	10	2	closed-form	ecoli	shuffled	10.0	150 to 299	152	12	0.0079
+protein20	5	10	2	closed-form	ecoli	shuffled	10.0	300 to 499	195	33	0.0169
+protein20	5	10	2	closed-form	ecoli	shuffled	10.0	500 and more	293	46	0.0157
+protein20	5	10	2	closed-form	ecoli	shuffled	1.0	pooled	759	25	0.0329
+protein20	5	10	2	closed-form	ecoli	shuffled	1.0	under 150	119	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	1.0	150 to 299	152	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	1.0	300 to 499	195	9	0.0462
+protein20	5	10	2	closed-form	ecoli	shuffled	1.0	500 and more	293	16	0.0546
+protein20	5	10	2	closed-form	ecoli	shuffled	0.1	pooled	759	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	0.1	under 150	119	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	0.1	150 to 299	152	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	0.1	300 to 499	195	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled	0.1	500 and more	293	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	10.0	pooled	551	75	0.0136
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	10.0	under 150	119	10	0.0084
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	41	0.0206
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	20	0.0119
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	4	0.0062
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	1.0	pooled	551	15	0.0272
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	1.0	under 150	119	1	0.0084
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	9	0.0452
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	4	0.0238
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	1	0.0154
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	0.1	pooled	551	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	0.1	under 150	119	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	0	0.0
+protein20	5	10	2	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	0	0.0
+protein20	5	10	2	closed-form	ecoli	reversed real	10.0	pooled	759	115	0.0152
+protein20	5	10	2	closed-form	ecoli	reversed real	10.0	under 150	119	11	0.0092
+protein20	5	10	2	closed-form	ecoli	reversed real	10.0	150 to 299	152	26	0.0171
+protein20	5	10	2	closed-form	ecoli	reversed real	10.0	300 to 499	195	46	0.0236
+protein20	5	10	2	closed-form	ecoli	reversed real	10.0	500 and more	293	32	0.0109
+protein20	5	10	2	closed-form	ecoli	reversed real	1.0	pooled	759	22	0.029
+protein20	5	10	2	closed-form	ecoli	reversed real	1.0	under 150	119	4	0.0336
+protein20	5	10	2	closed-form	ecoli	reversed real	1.0	150 to 299	152	5	0.0329
+protein20	5	10	2	closed-form	ecoli	reversed real	1.0	300 to 499	195	4	0.0205
+protein20	5	10	2	closed-form	ecoli	reversed real	1.0	500 and more	293	9	0.0307
+protein20	5	10	2	closed-form	ecoli	reversed real	0.1	pooled	759	4	0.0527
+protein20	5	10	2	closed-form	ecoli	reversed real	0.1	under 150	119	2	0.1681
+protein20	5	10	2	closed-form	ecoli	reversed real	0.1	150 to 299	152	0	0.0
+protein20	5	10	2	closed-form	ecoli	reversed real	0.1	300 to 499	195	0	0.0
+protein20	5	10	2	closed-form	ecoli	reversed real	0.1	500 and more	293	2	0.0683
+protein20	5	10	2	closed-form	ecoli	real unannotated	10.0	pooled	759	100	0.0133
+protein20	5	10	2	closed-form	ecoli	real unannotated	10.0	under 150	119	2	0.0017
+protein20	5	10	2	closed-form	ecoli	real unannotated	10.0	150 to 299	152	23	0.0152
+protein20	5	10	2	closed-form	ecoli	real unannotated	10.0	300 to 499	195	38	0.0196
+protein20	5	10	2	closed-form	ecoli	real unannotated	10.0	500 and more	293	37	0.0127
+protein20	5	10	2	closed-form	ecoli	real unannotated	1.0	pooled	759	14	0.0186
+protein20	5	10	2	closed-form	ecoli	real unannotated	1.0	under 150	119	0	0.0
+protein20	5	10	2	closed-form	ecoli	real unannotated	1.0	150 to 299	152	2	0.0132
+protein20	5	10	2	closed-form	ecoli	real unannotated	1.0	300 to 499	195	1	0.0052
+protein20	5	10	2	closed-form	ecoli	real unannotated	1.0	500 and more	293	11	0.0379
+protein20	5	10	2	closed-form	ecoli	real unannotated	0.1	pooled	759	2	0.0265
+protein20	5	10	2	closed-form	ecoli	real unannotated	0.1	under 150	119	0	0.0
+protein20	5	10	2	closed-form	ecoli	real unannotated	0.1	150 to 299	152	1	0.0661
+protein20	5	10	2	closed-form	ecoli	real unannotated	0.1	300 to 499	195	0	0.0
+protein20	5	10	2	closed-form	ecoli	real unannotated	0.1	500 and more	293	1	0.0344
+massspec18	5	1	2	fitted	ecoli	shuffled	10.0	pooled	759	5155	0.6792
+massspec18	5	1	2	fitted	ecoli	shuffled	10.0	under 150	119	819	0.6882
+massspec18	5	1	2	fitted	ecoli	shuffled	10.0	150 to 299	152	787	0.5178
+massspec18	5	1	2	fitted	ecoli	shuffled	10.0	300 to 499	195	1171	0.6005
+massspec18	5	1	2	fitted	ecoli	shuffled	10.0	500 and more	293	2378	0.8116
+massspec18	5	1	2	fitted	ecoli	shuffled	1.0	pooled	759	419	0.552
+massspec18	5	1	2	fitted	ecoli	shuffled	1.0	under 150	119	62	0.521
+massspec18	5	1	2	fitted	ecoli	shuffled	1.0	150 to 299	152	71	0.4671
+massspec18	5	1	2	fitted	ecoli	shuffled	1.0	300 to 499	195	99	0.5077
+massspec18	5	1	2	fitted	ecoli	shuffled	1.0	500 and more	293	187	0.6382
+massspec18	5	1	2	fitted	ecoli	shuffled	0.1	pooled	759	26	0.3426
+massspec18	5	1	2	fitted	ecoli	shuffled	0.1	under 150	119	5	0.4202
+massspec18	5	1	2	fitted	ecoli	shuffled	0.1	150 to 299	152	5	0.3289
+massspec18	5	1	2	fitted	ecoli	shuffled	0.1	300 to 499	195	5	0.2564
+massspec18	5	1	2	fitted	ecoli	shuffled	0.1	500 and more	293	11	0.3754
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	10.0	pooled	551	3507	0.6365
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	10.0	under 150	119	690	0.5798
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	10.0	150 to 299	199	1000	0.5025
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	10.0	300 to 499	168	1253	0.7458
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	10.0	500 and more	65	564	0.8677
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	1.0	pooled	551	316	0.5735
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	1.0	under 150	119	60	0.5042
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	1.0	150 to 299	199	103	0.5176
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	1.0	300 to 499	168	105	0.625
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	1.0	500 and more	65	48	0.7385
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	0.1	pooled	551	22	0.3993
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	0.1	under 150	119	3	0.2521
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	0.1	150 to 299	199	8	0.402
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	0.1	300 to 499	168	8	0.4762
+massspec18	5	1	2	fitted	ecoli	shuffled, own species	0.1	500 and more	65	3	0.4615
+massspec18	5	1	2	fitted	ecoli	random on random	10.0	pooled	551	17513	3.1784
+massspec18	5	1	2	fitted	ecoli	random on random	10.0	under 150	119	3306	2.7782
+massspec18	5	1	2	fitted	ecoli	random on random	10.0	150 to 299	199	10188	5.1196
+massspec18	5	1	2	fitted	ecoli	random on random	10.0	300 to 499	168	3221	1.9173
+massspec18	5	1	2	fitted	ecoli	random on random	10.0	500 and more	65	798	1.2277
+massspec18	5	1	2	fitted	ecoli	random on random	1.0	pooled	551	206	0.3739
+massspec18	5	1	2	fitted	ecoli	random on random	1.0	under 150	119	97	0.8151
+massspec18	5	1	2	fitted	ecoli	random on random	1.0	150 to 299	199	79	0.397
+massspec18	5	1	2	fitted	ecoli	random on random	1.0	300 to 499	168	24	0.1429
+massspec18	5	1	2	fitted	ecoli	random on random	1.0	500 and more	65	6	0.0923
+massspec18	5	1	2	fitted	ecoli	random on random	0.1	pooled	551	0	0.0
+massspec18	5	1	2	fitted	ecoli	random on random	0.1	under 150	119	0	0.0
+massspec18	5	1	2	fitted	ecoli	random on random	0.1	150 to 299	199	0	0.0
+massspec18	5	1	2	fitted	ecoli	random on random	0.1	300 to 499	168	0	0.0
+massspec18	5	1	2	fitted	ecoli	random on random	0.1	500 and more	65	0	0.0
+massspec18	5	1	2	fitted	ecoli	reversed real	10.0	pooled	759	5928	0.781
+massspec18	5	1	2	fitted	ecoli	reversed real	10.0	under 150	119	927	0.779
+massspec18	5	1	2	fitted	ecoli	reversed real	10.0	150 to 299	152	894	0.5882
+massspec18	5	1	2	fitted	ecoli	reversed real	10.0	300 to 499	195	1425	0.7308
+massspec18	5	1	2	fitted	ecoli	reversed real	10.0	500 and more	293	2682	0.9154
+massspec18	5	1	2	fitted	ecoli	reversed real	1.0	pooled	759	547	0.7207
+massspec18	5	1	2	fitted	ecoli	reversed real	1.0	under 150	119	89	0.7479
+massspec18	5	1	2	fitted	ecoli	reversed real	1.0	150 to 299	152	88	0.5789
+massspec18	5	1	2	fitted	ecoli	reversed real	1.0	300 to 499	195	127	0.6513
+massspec18	5	1	2	fitted	ecoli	reversed real	1.0	500 and more	293	243	0.8294
+massspec18	5	1	2	fitted	ecoli	reversed real	0.1	pooled	759	44	0.5797
+massspec18	5	1	2	fitted	ecoli	reversed real	0.1	under 150	119	6	0.5042
+massspec18	5	1	2	fitted	ecoli	reversed real	0.1	150 to 299	152	6	0.3947
+massspec18	5	1	2	fitted	ecoli	reversed real	0.1	300 to 499	195	15	0.7692
+massspec18	5	1	2	fitted	ecoli	reversed real	0.1	500 and more	293	17	0.5802
+massspec18	5	1	2	fitted	ecoli	real unannotated	10.0	pooled	759	6019	0.7978
+massspec18	5	1	2	fitted	ecoli	real unannotated	10.0	under 150	119	948	0.7972
+massspec18	5	1	2	fitted	ecoli	real unannotated	10.0	150 to 299	152	931	0.6154
+massspec18	5	1	2	fitted	ecoli	real unannotated	10.0	300 to 499	195	1404	0.724
+massspec18	5	1	2	fitted	ecoli	real unannotated	10.0	500 and more	293	2736	0.9424
+massspec18	5	1	2	fitted	ecoli	real unannotated	1.0	pooled	759	516	0.6839
+massspec18	5	1	2	fitted	ecoli	real unannotated	1.0	under 150	119	70	0.5886
+massspec18	5	1	2	fitted	ecoli	real unannotated	1.0	150 to 299	152	86	0.5684
+massspec18	5	1	2	fitted	ecoli	real unannotated	1.0	300 to 499	195	128	0.66
+massspec18	5	1	2	fitted	ecoli	real unannotated	1.0	500 and more	293	232	0.7991
+massspec18	5	1	2	fitted	ecoli	real unannotated	0.1	pooled	759	44	0.5832
+massspec18	5	1	2	fitted	ecoli	real unannotated	0.1	under 150	119	5	0.4204
+massspec18	5	1	2	fitted	ecoli	real unannotated	0.1	150 to 299	152	8	0.5288
+massspec18	5	1	2	fitted	ecoli	real unannotated	0.1	300 to 499	195	12	0.6188
+massspec18	5	1	2	fitted	ecoli	real unannotated	0.1	500 and more	293	19	0.6544
+massspec18	5	1	2	fitted	yeast	shuffled	10.0	pooled	551	1917	0.3479
+massspec18	5	1	2	fitted	yeast	shuffled	10.0	under 150	119	369	0.3101
+massspec18	5	1	2	fitted	yeast	shuffled	10.0	150 to 299	199	904	0.4543
+massspec18	5	1	2	fitted	yeast	shuffled	10.0	300 to 499	168	497	0.2958
+massspec18	5	1	2	fitted	yeast	shuffled	10.0	500 and more	65	147	0.2262
+massspec18	5	1	2	fitted	yeast	shuffled	1.0	pooled	551	142	0.2577
+massspec18	5	1	2	fitted	yeast	shuffled	1.0	under 150	119	21	0.1765
+massspec18	5	1	2	fitted	yeast	shuffled	1.0	150 to 299	199	74	0.3719
+massspec18	5	1	2	fitted	yeast	shuffled	1.0	300 to 499	168	33	0.1964
+massspec18	5	1	2	fitted	yeast	shuffled	1.0	500 and more	65	14	0.2154
+massspec18	5	1	2	fitted	yeast	shuffled	0.1	pooled	551	10	0.1815
+massspec18	5	1	2	fitted	yeast	shuffled	0.1	under 150	119	1	0.084
+massspec18	5	1	2	fitted	yeast	shuffled	0.1	150 to 299	199	5	0.2513
+massspec18	5	1	2	fitted	yeast	shuffled	0.1	300 to 499	168	3	0.1786
+massspec18	5	1	2	fitted	yeast	shuffled	0.1	500 and more	65	1	0.1538
+massspec18	5	1	2	fitted	yeast	random on random	10.0	pooled	551	24533	4.4525
+massspec18	5	1	2	fitted	yeast	random on random	10.0	under 150	119	7344	6.1714
+massspec18	5	1	2	fitted	yeast	random on random	10.0	150 to 299	199	14286	7.1789
+massspec18	5	1	2	fitted	yeast	random on random	10.0	300 to 499	168	2448	1.4571
+massspec18	5	1	2	fitted	yeast	random on random	10.0	500 and more	65	455	0.7
+massspec18	5	1	2	fitted	yeast	random on random	1.0	pooled	551	66	0.1198
+massspec18	5	1	2	fitted	yeast	random on random	1.0	under 150	119	55	0.4622
+massspec18	5	1	2	fitted	yeast	random on random	1.0	150 to 299	199	8	0.0402
+massspec18	5	1	2	fitted	yeast	random on random	1.0	300 to 499	168	3	0.0179
+massspec18	5	1	2	fitted	yeast	random on random	1.0	500 and more	65	0	0.0
+massspec18	5	1	2	fitted	yeast	random on random	0.1	pooled	551	0	0.0
+massspec18	5	1	2	fitted	yeast	random on random	0.1	under 150	119	0	0.0
+massspec18	5	1	2	fitted	yeast	random on random	0.1	150 to 299	199	0	0.0
+massspec18	5	1	2	fitted	yeast	random on random	0.1	300 to 499	168	0	0.0
+massspec18	5	1	2	fitted	yeast	random on random	0.1	500 and more	65	0	0.0
+massspec18	5	1	2	fitted	yeast	reversed real	10.0	pooled	551	2242	0.4069
+massspec18	5	1	2	fitted	yeast	reversed real	10.0	under 150	119	484	0.4067
+massspec18	5	1	2	fitted	yeast	reversed real	10.0	150 to 299	199	1031	0.5181
+massspec18	5	1	2	fitted	yeast	reversed real	10.0	300 to 499	168	564	0.3357
+massspec18	5	1	2	fitted	yeast	reversed real	10.0	500 and more	65	163	0.2508
+massspec18	5	1	2	fitted	yeast	reversed real	1.0	pooled	551	136	0.2468
+massspec18	5	1	2	fitted	yeast	reversed real	1.0	under 150	119	31	0.2605
+massspec18	5	1	2	fitted	yeast	reversed real	1.0	150 to 299	199	52	0.2613
+massspec18	5	1	2	fitted	yeast	reversed real	1.0	300 to 499	168	41	0.244
+massspec18	5	1	2	fitted	yeast	reversed real	1.0	500 and more	65	12	0.1846
+massspec18	5	1	2	fitted	yeast	reversed real	0.1	pooled	551	15	0.2722
+massspec18	5	1	2	fitted	yeast	reversed real	0.1	under 150	119	4	0.3361
+massspec18	5	1	2	fitted	yeast	reversed real	0.1	150 to 299	199	4	0.201
+massspec18	5	1	2	fitted	yeast	reversed real	0.1	300 to 499	168	4	0.2381
+massspec18	5	1	2	fitted	yeast	reversed real	0.1	500 and more	65	3	0.4615
+massspec18	5	1	2	fitted	yeast	real unannotated	10.0	pooled	551	2377	0.4342
+massspec18	5	1	2	fitted	yeast	real unannotated	10.0	under 150	119	554	0.4659
+massspec18	5	1	2	fitted	yeast	real unannotated	10.0	150 to 299	199	1053	0.5327
+massspec18	5	1	2	fitted	yeast	real unannotated	10.0	300 to 499	168	575	0.3453
+massspec18	5	1	2	fitted	yeast	real unannotated	10.0	500 and more	65	195	0.3029
+massspec18	5	1	2	fitted	yeast	real unannotated	1.0	pooled	551	154	0.2813
+massspec18	5	1	2	fitted	yeast	real unannotated	1.0	under 150	119	28	0.2355
+massspec18	5	1	2	fitted	yeast	real unannotated	1.0	150 to 299	199	66	0.3339
+massspec18	5	1	2	fitted	yeast	real unannotated	1.0	300 to 499	168	47	0.2823
+massspec18	5	1	2	fitted	yeast	real unannotated	1.0	500 and more	65	13	0.2019
+massspec18	5	1	2	fitted	yeast	real unannotated	0.1	pooled	551	12	0.2192
+massspec18	5	1	2	fitted	yeast	real unannotated	0.1	under 150	119	2	0.1682
+massspec18	5	1	2	fitted	yeast	real unannotated	0.1	150 to 299	199	5	0.253
+massspec18	5	1	2	fitted	yeast	real unannotated	0.1	300 to 499	168	3	0.1802
+massspec18	5	1	2	fitted	yeast	real unannotated	0.1	500 and more	65	2	0.3106
+massspec18	5	1	2	closed-form	ecoli	shuffled	10.0	pooled	759	5574	0.7344
+massspec18	5	1	2	closed-form	ecoli	shuffled	10.0	under 150	119	849	0.7134
+massspec18	5	1	2	closed-form	ecoli	shuffled	10.0	150 to 299	152	854	0.5618
+massspec18	5	1	2	closed-form	ecoli	shuffled	10.0	300 to 499	195	1190	0.6103
+massspec18	5	1	2	closed-form	ecoli	shuffled	10.0	500 and more	293	2681	0.915
+massspec18	5	1	2	closed-form	ecoli	shuffled	1.0	pooled	759	509	0.6706
+massspec18	5	1	2	closed-form	ecoli	shuffled	1.0	under 150	119	75	0.6303
+massspec18	5	1	2	closed-form	ecoli	shuffled	1.0	150 to 299	152	91	0.5987
+massspec18	5	1	2	closed-form	ecoli	shuffled	1.0	300 to 499	195	109	0.559
+massspec18	5	1	2	closed-form	ecoli	shuffled	1.0	500 and more	293	234	0.7986
+massspec18	5	1	2	closed-form	ecoli	shuffled	0.1	pooled	759	41	0.5402
+massspec18	5	1	2	closed-form	ecoli	shuffled	0.1	under 150	119	8	0.6723
+massspec18	5	1	2	closed-form	ecoli	shuffled	0.1	150 to 299	152	11	0.7237
+massspec18	5	1	2	closed-form	ecoli	shuffled	0.1	300 to 499	195	7	0.359
+massspec18	5	1	2	closed-form	ecoli	shuffled	0.1	500 and more	293	15	0.5119
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	10.0	pooled	551	3671	0.6662
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	10.0	under 150	119	714	0.6
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	10.0	150 to 299	199	1058	0.5317
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	10.0	300 to 499	168	1274	0.7583
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	10.0	500 and more	65	625	0.9615
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	1.0	pooled	551	372	0.6751
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	1.0	under 150	119	77	0.6471
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	1.0	150 to 299	199	127	0.6382
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	1.0	300 to 499	168	113	0.6726
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	1.0	500 and more	65	55	0.8462
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	0.1	pooled	551	28	0.5082
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	0.1	under 150	119	4	0.3361
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	0.1	150 to 299	199	12	0.603
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	0.1	300 to 499	168	9	0.5357
+massspec18	5	1	2	closed-form	ecoli	shuffled, own species	0.1	500 and more	65	3	0.4615
+massspec18	5	1	2	closed-form	ecoli	random on random	10.0	pooled	551	3855	0.6996
+massspec18	5	1	2	closed-form	ecoli	random on random	10.0	under 150	119	796	0.6689
+massspec18	5	1	2	closed-form	ecoli	random on random	10.0	150 to 299	199	981	0.493
+massspec18	5	1	2	closed-form	ecoli	random on random	10.0	300 to 499	168	1331	0.7923
+massspec18	5	1	2	closed-form	ecoli	random on random	10.0	500 and more	65	747	1.1492
+massspec18	5	1	2	closed-form	ecoli	random on random	1.0	pooled	551	360	0.6534
+massspec18	5	1	2	closed-form	ecoli	random on random	1.0	under 150	119	82	0.6891
+massspec18	5	1	2	closed-form	ecoli	random on random	1.0	150 to 299	199	115	0.5779
+massspec18	5	1	2	closed-form	ecoli	random on random	1.0	300 to 499	168	106	0.631
+massspec18	5	1	2	closed-form	ecoli	random on random	1.0	500 and more	65	57	0.8769
+massspec18	5	1	2	closed-form	ecoli	random on random	0.1	pooled	551	32	0.5808
+massspec18	5	1	2	closed-form	ecoli	random on random	0.1	under 150	119	4	0.3361
+massspec18	5	1	2	closed-form	ecoli	random on random	0.1	150 to 299	199	10	0.5025
+massspec18	5	1	2	closed-form	ecoli	random on random	0.1	300 to 499	168	11	0.6548
+massspec18	5	1	2	closed-form	ecoli	random on random	0.1	500 and more	65	7	1.0769
+massspec18	5	1	2	closed-form	ecoli	reversed real	10.0	pooled	759	6350	0.8366
+massspec18	5	1	2	closed-form	ecoli	reversed real	10.0	under 150	119	959	0.8059
+massspec18	5	1	2	closed-form	ecoli	reversed real	10.0	150 to 299	152	971	0.6388
+massspec18	5	1	2	closed-form	ecoli	reversed real	10.0	300 to 499	195	1448	0.7426
+massspec18	5	1	2	closed-form	ecoli	reversed real	10.0	500 and more	293	2972	1.0143
+massspec18	5	1	2	closed-form	ecoli	reversed real	1.0	pooled	759	659	0.8682
+massspec18	5	1	2	closed-form	ecoli	reversed real	1.0	under 150	119	108	0.9076
+massspec18	5	1	2	closed-form	ecoli	reversed real	1.0	150 to 299	152	113	0.7434
+massspec18	5	1	2	closed-form	ecoli	reversed real	1.0	300 to 499	195	144	0.7385
+massspec18	5	1	2	closed-form	ecoli	reversed real	1.0	500 and more	293	294	1.0034
+massspec18	5	1	2	closed-form	ecoli	reversed real	0.1	pooled	759	61	0.8037
+massspec18	5	1	2	closed-form	ecoli	reversed real	0.1	under 150	119	8	0.6723
+massspec18	5	1	2	closed-form	ecoli	reversed real	0.1	150 to 299	152	12	0.7895
+massspec18	5	1	2	closed-form	ecoli	reversed real	0.1	300 to 499	195	19	0.9744
+massspec18	5	1	2	closed-form	ecoli	reversed real	0.1	500 and more	293	22	0.7509
+massspec18	5	1	2	closed-form	ecoli	real unannotated	10.0	pooled	759	6510	0.8629
+massspec18	5	1	2	closed-form	ecoli	real unannotated	10.0	under 150	119	991	0.8333
+massspec18	5	1	2	closed-form	ecoli	real unannotated	10.0	150 to 299	152	1005	0.6643
+massspec18	5	1	2	closed-form	ecoli	real unannotated	10.0	300 to 499	195	1438	0.7415
+massspec18	5	1	2	closed-form	ecoli	real unannotated	10.0	500 and more	293	3076	1.0595
+massspec18	5	1	2	closed-form	ecoli	real unannotated	1.0	pooled	759	613	0.8125
+massspec18	5	1	2	closed-form	ecoli	real unannotated	1.0	under 150	119	86	0.7232
+massspec18	5	1	2	closed-form	ecoli	real unannotated	1.0	150 to 299	152	106	0.7006
+massspec18	5	1	2	closed-form	ecoli	real unannotated	1.0	300 to 499	195	141	0.7271
+massspec18	5	1	2	closed-form	ecoli	real unannotated	1.0	500 and more	293	280	0.9644
+massspec18	5	1	2	closed-form	ecoli	real unannotated	0.1	pooled	759	64	0.8483
+massspec18	5	1	2	closed-form	ecoli	real unannotated	0.1	under 150	119	5	0.4204
+massspec18	5	1	2	closed-form	ecoli	real unannotated	0.1	150 to 299	152	13	0.8593
+massspec18	5	1	2	closed-form	ecoli	real unannotated	0.1	300 to 499	195	20	1.0313
+massspec18	5	1	2	closed-form	ecoli	real unannotated	0.1	500 and more	293	26	0.8955
+massspec18	5	1	2	closed-form	yeast	shuffled	10.0	pooled	551	4330	0.7858
+massspec18	5	1	2	closed-form	yeast	shuffled	10.0	under 150	119	540	0.4538
+massspec18	5	1	2	closed-form	yeast	shuffled	10.0	150 to 299	199	1570	0.7889
+massspec18	5	1	2	closed-form	yeast	shuffled	10.0	300 to 499	168	1705	1.0149
+massspec18	5	1	2	closed-form	yeast	shuffled	10.0	500 and more	65	515	0.7923
+massspec18	5	1	2	closed-form	yeast	shuffled	1.0	pooled	551	427	0.775
+massspec18	5	1	2	closed-form	yeast	shuffled	1.0	under 150	119	82	0.6891
+massspec18	5	1	2	closed-form	yeast	shuffled	1.0	150 to 299	199	140	0.7035
+massspec18	5	1	2	closed-form	yeast	shuffled	1.0	300 to 499	168	145	0.8631
+massspec18	5	1	2	closed-form	yeast	shuffled	1.0	500 and more	65	60	0.9231
+massspec18	5	1	2	closed-form	yeast	shuffled	0.1	pooled	551	39	0.7078
+massspec18	5	1	2	closed-form	yeast	shuffled	0.1	under 150	119	6	0.5042
+massspec18	5	1	2	closed-form	yeast	shuffled	0.1	150 to 299	199	11	0.5528
+massspec18	5	1	2	closed-form	yeast	shuffled	0.1	300 to 499	168	14	0.8333
+massspec18	5	1	2	closed-form	yeast	shuffled	0.1	500 and more	65	8	1.2308
+massspec18	5	1	2	closed-form	yeast	random on random	10.0	pooled	551	4727	0.8579
+massspec18	5	1	2	closed-form	yeast	random on random	10.0	under 150	119	546	0.4588
+massspec18	5	1	2	closed-form	yeast	random on random	10.0	150 to 299	199	1703	0.8558
+massspec18	5	1	2	closed-form	yeast	random on random	10.0	300 to 499	168	1974	1.175
+massspec18	5	1	2	closed-form	yeast	random on random	10.0	500 and more	65	504	0.7754
+massspec18	5	1	2	closed-form	yeast	random on random	1.0	pooled	551	410	0.7441
+massspec18	5	1	2	closed-form	yeast	random on random	1.0	under 150	119	72	0.605
+massspec18	5	1	2	closed-form	yeast	random on random	1.0	150 to 299	199	127	0.6382
+massspec18	5	1	2	closed-form	yeast	random on random	1.0	300 to 499	168	150	0.8929
+massspec18	5	1	2	closed-form	yeast	random on random	1.0	500 and more	65	61	0.9385
+massspec18	5	1	2	closed-form	yeast	random on random	0.1	pooled	551	39	0.7078
+massspec18	5	1	2	closed-form	yeast	random on random	0.1	under 150	119	7	0.5882
+massspec18	5	1	2	closed-form	yeast	random on random	0.1	150 to 299	199	12	0.603
+massspec18	5	1	2	closed-form	yeast	random on random	0.1	300 to 499	168	15	0.8929
+massspec18	5	1	2	closed-form	yeast	random on random	0.1	500 and more	65	5	0.7692
+massspec18	5	1	2	closed-form	yeast	reversed real	10.0	pooled	551	5021	0.9113
+massspec18	5	1	2	closed-form	yeast	reversed real	10.0	under 150	119	708	0.595
+massspec18	5	1	2	closed-form	yeast	reversed real	10.0	150 to 299	199	1834	0.9216
+massspec18	5	1	2	closed-form	yeast	reversed real	10.0	300 to 499	168	1859	1.1065
+massspec18	5	1	2	closed-form	yeast	reversed real	10.0	500 and more	65	620	0.9538
+massspec18	5	1	2	closed-form	yeast	reversed real	1.0	pooled	551	469	0.8512
+massspec18	5	1	2	closed-form	yeast	reversed real	1.0	under 150	119	74	0.6218
+massspec18	5	1	2	closed-form	yeast	reversed real	1.0	150 to 299	199	151	0.7588
+massspec18	5	1	2	closed-form	yeast	reversed real	1.0	300 to 499	168	169	1.006
+massspec18	5	1	2	closed-form	yeast	reversed real	1.0	500 and more	65	75	1.1538
+massspec18	5	1	2	closed-form	yeast	reversed real	0.1	pooled	551	46	0.8348
+massspec18	5	1	2	closed-form	yeast	reversed real	0.1	under 150	119	8	0.6723
+massspec18	5	1	2	closed-form	yeast	reversed real	0.1	150 to 299	199	13	0.6533
+massspec18	5	1	2	closed-form	yeast	reversed real	0.1	300 to 499	168	19	1.131
+massspec18	5	1	2	closed-form	yeast	reversed real	0.1	500 and more	65	6	0.9231
+massspec18	5	1	2	closed-form	yeast	real unannotated	10.0	pooled	551	5305	0.969
+massspec18	5	1	2	closed-form	yeast	real unannotated	10.0	under 150	119	825	0.6939
+massspec18	5	1	2	closed-form	yeast	real unannotated	10.0	150 to 299	199	1900	0.9613
+massspec18	5	1	2	closed-form	yeast	real unannotated	10.0	300 to 499	168	1886	1.1326
+massspec18	5	1	2	closed-form	yeast	real unannotated	10.0	500 and more	65	694	1.0778
+massspec18	5	1	2	closed-form	yeast	real unannotated	1.0	pooled	551	508	0.9279
+massspec18	5	1	2	closed-form	yeast	real unannotated	1.0	under 150	119	91	0.7653
+massspec18	5	1	2	closed-form	yeast	real unannotated	1.0	150 to 299	199	159	0.8044
+massspec18	5	1	2	closed-form	yeast	real unannotated	1.0	300 to 499	168	175	1.0509
+massspec18	5	1	2	closed-form	yeast	real unannotated	1.0	500 and more	65	83	1.2891
+massspec18	5	1	2	closed-form	yeast	real unannotated	0.1	pooled	551	46	0.8402
+massspec18	5	1	2	closed-form	yeast	real unannotated	0.1	under 150	119	4	0.3364
+massspec18	5	1	2	closed-form	yeast	real unannotated	0.1	150 to 299	199	17	0.8601
+massspec18	5	1	2	closed-form	yeast	real unannotated	0.1	300 to 499	168	18	1.081
+massspec18	5	1	2	closed-form	yeast	real unannotated	0.1	500 and more	65	7	1.0872

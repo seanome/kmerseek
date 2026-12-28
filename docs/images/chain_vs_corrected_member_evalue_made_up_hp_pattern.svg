@@ -1,0 +1,457 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="515.668689pt" height="223.651174pt" viewBox="0 0 515.668689 223.651174" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-28T09:37:45.262370</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 223.651174 
+L 515.668689 223.651174 
+L 515.668689 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="line2d_1">
+    <path d="M 124.186423 42.035148 
+L 279.817568 42.035148 
+" clip-path="url(#p861e337609)" style="fill: none; stroke: #0072b2; stroke-width: 3"/>
+   </g>
+   <g id="line2d_2">
+    <path d="M 305.756092 42.035148 
+L 409.510188 42.035148 
+" clip-path="url(#p861e337609)" style="fill: none; stroke: #0072b2; stroke-width: 3"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="111.217161" y="55.46109" transform="rotate(-0 111.217161 55.46109)">query</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="130.671054" y="55.526305" transform="rotate(-0 130.671054 55.526305)">h</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="143.640316" y="55.068092" transform="rotate(-0 143.640316 55.068092)">p</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="156.609578" y="55.068092" transform="rotate(-0 156.609578 55.068092)">p</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="169.57884" y="55.526305" transform="rotate(-0 169.57884 55.526305)">h</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="182.548102" y="55.526305" transform="rotate(-0 182.548102 55.526305)">h</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="195.517364" y="55.068092" transform="rotate(-0 195.517364 55.068092)">p</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="208.486626" y="55.068092" transform="rotate(-0 208.486626 55.068092)">p</text>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="221.455889" y="55.526305" transform="rotate(-0 221.455889 55.526305)">h</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="234.425151" y="55.068092" transform="rotate(-0 234.425151 55.068092)">p</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="247.394413" y="55.526305" transform="rotate(-0 247.394413 55.526305)">h</text>
+   </g>
+   <g id="text_12">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="260.363675" y="55.068092" transform="rotate(-0 260.363675 55.068092)">p</text>
+   </g>
+   <g id="text_13">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="273.332937" y="55.526305" transform="rotate(-0 273.332937 55.526305)">h</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="286.302199" y="55.526305" transform="rotate(-0 286.302199 55.526305)">h</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="299.271461" y="55.068092" transform="rotate(-0 299.271461 55.068092)">p</text>
+   </g>
+   <g id="text_16">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="312.240723" y="55.068092" transform="rotate(-0 312.240723 55.068092)">p</text>
+   </g>
+   <g id="text_17">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="325.209985" y="55.068092" transform="rotate(-0 325.209985 55.068092)">p</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="338.179247" y="55.526305" transform="rotate(-0 338.179247 55.526305)">h</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="351.148509" y="55.526305" transform="rotate(-0 351.148509 55.526305)">h</text>
+   </g>
+   <g id="text_20">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="364.117771" y="55.526305" transform="rotate(-0 364.117771 55.526305)">h</text>
+   </g>
+   <g id="text_21">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="377.087033" y="55.068092" transform="rotate(-0 377.087033 55.068092)">p</text>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="390.056295" y="55.068092" transform="rotate(-0 390.056295 55.068092)">p</text>
+   </g>
+   <g id="text_23">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="403.025557" y="55.068092" transform="rotate(-0 403.025557 55.068092)">p</text>
+   </g>
+   <g id="text_24">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="415.994819" y="55.526305" transform="rotate(-0 415.994819 55.526305)">h</text>
+   </g>
+   <g id="text_25">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="428.964081" y="55.526305" transform="rotate(-0 428.964081 55.526305)">h</text>
+   </g>
+   <g id="text_26">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="441.933343" y="55.068092" transform="rotate(-0 441.933343 55.068092)">p</text>
+   </g>
+   <g id="text_27">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="111.217161" y="70.946981" transform="rotate(-0 111.217161 70.946981)">target</text>
+   </g>
+   <g id="text_28">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="130.671054" y="71.012196" transform="rotate(-0 130.671054 71.012196)">h</text>
+   </g>
+   <g id="text_29">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="143.640316" y="70.553983" transform="rotate(-0 143.640316 70.553983)">p</text>
+   </g>
+   <g id="text_30">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="156.609578" y="70.553983" transform="rotate(-0 156.609578 70.553983)">p</text>
+   </g>
+   <g id="text_31">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="169.57884" y="71.012196" transform="rotate(-0 169.57884 71.012196)">h</text>
+   </g>
+   <g id="text_32">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="182.548102" y="71.012196" transform="rotate(-0 182.548102 71.012196)">h</text>
+   </g>
+   <g id="text_33">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="195.517364" y="70.553983" transform="rotate(-0 195.517364 70.553983)">p</text>
+   </g>
+   <g id="text_34">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="208.486626" y="70.553983" transform="rotate(-0 208.486626 70.553983)">p</text>
+   </g>
+   <g id="text_35">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="221.455889" y="71.012196" transform="rotate(-0 221.455889 71.012196)">h</text>
+   </g>
+   <g id="text_36">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="234.425151" y="70.553983" transform="rotate(-0 234.425151 70.553983)">p</text>
+   </g>
+   <g id="text_37">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="247.394413" y="71.012196" transform="rotate(-0 247.394413 71.012196)">h</text>
+   </g>
+   <g id="text_38">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="260.363675" y="70.553983" transform="rotate(-0 260.363675 70.553983)">p</text>
+   </g>
+   <g id="text_39">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="273.332937" y="71.012196" transform="rotate(-0 273.332937 71.012196)">h</text>
+   </g>
+   <g id="text_40">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="286.302199" y="71.012196" transform="rotate(-0 286.302199 71.012196)">h</text>
+   </g>
+   <g id="text_41">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="299.271461" y="70.553983" transform="rotate(-0 299.271461 70.553983)">p</text>
+   </g>
+   <g id="text_42">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="312.240723" y="70.553983" transform="rotate(-0 312.240723 70.553983)">p</text>
+   </g>
+   <g id="text_43">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="325.209985" y="70.553983" transform="rotate(-0 325.209985 70.553983)">p</text>
+   </g>
+   <g id="text_44">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="338.179247" y="71.012196" transform="rotate(-0 338.179247 71.012196)">h</text>
+   </g>
+   <g id="text_45">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="351.148509" y="71.012196" transform="rotate(-0 351.148509 71.012196)">h</text>
+   </g>
+   <g id="text_46">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="364.117771" y="71.012196" transform="rotate(-0 364.117771 71.012196)">h</text>
+   </g>
+   <g id="text_47">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="377.087033" y="70.553983" transform="rotate(-0 377.087033 70.553983)">p</text>
+   </g>
+   <g id="text_48">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="390.056295" y="70.553983" transform="rotate(-0 390.056295 70.553983)">p</text>
+   </g>
+   <g id="text_49">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="403.025557" y="70.553983" transform="rotate(-0 403.025557 70.553983)">p</text>
+   </g>
+   <g id="text_50">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="415.994819" y="71.012196" transform="rotate(-0 415.994819 71.012196)">h</text>
+   </g>
+   <g id="text_51">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="428.964081" y="71.012196" transform="rotate(-0 428.964081 71.012196)">h</text>
+   </g>
+   <g id="text_52">
+    <text style="font-size: 7px; font-family: 'Courier New', 'Courier', 'Liberation Mono', 'DejaVu Sans Mono', monospace; text-anchor: middle" x="441.933343" y="70.553983" transform="rotate(-0 441.933343 70.553983)">p</text>
+   </g>
+   <g id="text_53">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="202.001995" y="35.141942" transform="rotate(-0 202.001995 35.141942)">region 1: 12 aa</text>
+   </g>
+   <g id="text_54">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="357.63314" y="35.141942" transform="rotate(-0 357.63314 35.141942)">region 2: 8 aa</text>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_2">
+    <path d="M 72.309375 203.510978 
+L 448.417974 203.510978 
+L 448.417974 95.109742 
+L 72.309375 95.109742 
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_3">
+      <defs>
+       <path id="mc6728a3b06" d="M 0 0 
+L 0 2.5 
+" style="stroke: #000000; stroke-width: 0.5"/>
+      </defs>
+      <g>
+       <use xlink:href="#mc6728a3b06" x="72.309375" y="203.510978" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_55">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="72.309375" y="212.379142" transform="rotate(-0 72.309375 212.379142)">0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_4">
+      <g>
+       <use xlink:href="#mc6728a3b06" x="152.332481" y="203.510978" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_56">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="152.332481" y="212.379142" transform="rotate(-0 152.332481 212.379142)">1</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <g>
+       <use xlink:href="#mc6728a3b06" x="232.355587" y="203.510978" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_57">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="232.355587" y="212.379142" transform="rotate(-0 232.355587 212.379142)">2</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_6">
+      <g>
+       <use xlink:href="#mc6728a3b06" x="312.378694" y="203.510978" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_58">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="312.378694" y="212.379142" transform="rotate(-0 312.378694 212.379142)">3</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_7">
+      <g>
+       <use xlink:href="#mc6728a3b06" x="392.4018" y="203.510978" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_59">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="392.4018" y="212.379142" transform="rotate(-0 392.4018 212.379142)">4</text>
+     </g>
+    </g>
+    <g id="text_60">
+     <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="260.363675" y="220.738029" transform="rotate(-0 260.363675 220.738029)">E-value, in multiples of the chain's (2.6e-11); lower is stronger</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_8">
+      <defs>
+       <path id="mc5f2fc5ac4" d="M 0 0 
+L -2.5 0 
+" style="stroke: #000000; stroke-width: 0.5"/>
+      </defs>
+      <g>
+       <use xlink:href="#mc5f2fc5ac4" x="72.309375" y="116.090627" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_61">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="67.809375" y="118.274709" transform="rotate(-0 67.809375 118.274709)">regions at 2, no factor</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_9">
+      <g>
+       <use xlink:href="#mc5f2fc5ac4" x="72.309375" y="151.058767" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_62">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="67.809375" y="153.242849" transform="rotate(-0 67.809375 153.242849)">regions at 2, factor 0.432</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_10">
+      <g>
+       <use xlink:href="#mc5f2fc5ac4" x="72.309375" y="186.026908" style="stroke: #000000; stroke-width: 0.5"/>
+      </g>
+     </g>
+     <g id="text_63">
+      <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: end" x="67.809375" y="188.21099" transform="rotate(-0 67.809375 188.21099)">regions at 4, factor 0.432</text>
+     </g>
+    </g>
+   </g>
+   <g id="line2d_11">
+    <path d="M 152.332481 203.510978 
+L 152.332481 95.109742 
+" clip-path="url(#p1287a8e1dc)" style="fill: none; stroke: #d55e00; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_12">
+    <defs>
+     <path id="me40d2cd262" d="M 0 1.5 
+C 0.397805 1.5 0.77937 1.341951 1.06066 1.06066 
+C 1.341951 0.77937 1.5 0.397805 1.5 0 
+C 1.5 -0.397805 1.341951 -0.77937 1.06066 -1.06066 
+C 0.77937 -1.341951 0.397805 -1.5 0 -1.5 
+C -0.397805 -1.5 -0.77937 -1.341951 -1.06066 -1.06066 
+C -1.341951 -0.77937 -1.5 -0.397805 -1.5 0 
+C -1.5 0.397805 -1.341951 0.77937 -1.06066 1.06066 
+C -0.77937 1.341951 -0.397805 1.5 0 1.5 
+z
+" style="stroke: #0072b2"/>
+    </defs>
+    <g clip-path="url(#p1287a8e1dc)">
+     <use xlink:href="#me40d2cd262" x="232.355587" y="116.090627" style="fill: #0072b2; stroke: #0072b2"/>
+    </g>
+   </g>
+   <g id="line2d_13">
+    <defs>
+     <path id="m2c6a5fdfd4" d="M 0 1.5 
+C 0.397805 1.5 0.77937 1.341951 1.06066 1.06066 
+C 1.341951 0.77937 1.5 0.397805 1.5 0 
+C 1.5 -0.397805 1.341951 -0.77937 1.06066 -1.06066 
+C 0.77937 -1.341951 0.397805 -1.5 0 -1.5 
+C -0.397805 -1.5 -0.77937 -1.341951 -1.06066 -1.06066 
+C -1.341951 -0.77937 -1.5 -0.397805 -1.5 0 
+C -1.5 0.397805 -1.341951 0.77937 -1.06066 1.06066 
+C -0.77937 1.341951 -0.397805 1.5 0 1.5 
+z
+" style="stroke: #0072b2"/>
+    </defs>
+    <g clip-path="url(#p1287a8e1dc)">
+     <use xlink:href="#m2c6a5fdfd4" x="232.355587" y="151.058767" style="fill: #ffffff; stroke: #0072b2"/>
+    </g>
+   </g>
+   <g id="line2d_14">
+    <g clip-path="url(#p1287a8e1dc)">
+     <use xlink:href="#me40d2cd262" x="141.502531" y="151.058767" style="fill: #0072b2; stroke: #0072b2"/>
+    </g>
+   </g>
+   <g id="line2d_15">
+    <g clip-path="url(#p1287a8e1dc)">
+     <use xlink:href="#m2c6a5fdfd4" x="392.4018" y="186.026908" style="fill: #ffffff; stroke: #0072b2"/>
+    </g>
+   </g>
+   <g id="line2d_16">
+    <g clip-path="url(#p1287a8e1dc)">
+     <use xlink:href="#me40d2cd262" x="210.695688" y="186.026908" style="fill: #0072b2; stroke: #0072b2"/>
+    </g>
+   </g>
+   <g id="patch_3">
+    <path d="M 72.309375 203.510978 
+L 72.309375 95.109742 
+" style="fill: none; stroke: #000000; stroke-width: 0.5; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 72.309375 203.510978 
+L 448.417974 203.510978 
+" style="fill: none; stroke: #000000; stroke-width: 0.5; stroke-linejoin: miter; stroke-linecap: square"/>
+   </g>
+   <g id="text_64">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="232.355587" y="107.623854" transform="rotate(-0 232.355587 107.623854)">2</text>
+   </g>
+   <g id="text_65">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(464.422596 114.092824)">chain made:</text>
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(464.422596 121.711476)">one row</text>
+   </g>
+   <g id="patch_5">
+    <path d="M 229.352845 151.058767 
+Q 186.927696 151.058767 145.061564 151.058767 
+" style="fill: none; stroke: #999999; stroke-width: 0.5; stroke-linecap: round"/>
+    <path d="M 147.861564 152.458767 
+L 145.061564 151.058767 
+L 147.861564 149.658767 
+" style="fill: none; stroke: #999999; stroke-width: 0.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_66">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="141.502531" y="142.591995" transform="rotate(-0 141.502531 142.591995)">0.865</text>
+   </g>
+   <g id="text_67">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(464.422596 149.060964)">chain not made:</text>
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(464.422596 156.679617)">two rows</text>
+   </g>
+   <g id="patch_6">
+    <path d="M 389.399058 186.026908 
+Q 301.548475 186.026908 214.256909 186.026908 
+" style="fill: none; stroke: #999999; stroke-width: 0.5; stroke-linecap: round"/>
+    <path d="M 217.056909 187.426908 
+L 214.256909 186.026908 
+L 217.056909 184.626908 
+" style="fill: none; stroke: #999999; stroke-width: 0.5; stroke-linecap: round"/>
+   </g>
+   <g id="text_68">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: middle" x="210.695688" y="177.560135" transform="rotate(-0 210.695688 177.560135)">1.73</text>
+   </g>
+   <g id="text_69">
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(464.422596 184.029105)">chain made:</text>
+    <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(464.422596 191.647757)">one row</text>
+   </g>
+   <g id="legend_1">
+    <g id="line2d_17">
+     <path d="M 137.74055 87.547047 
+L 141.34055 87.547047 
+L 144.94055 87.547047 
+" style="fill: none; stroke: #d55e00; stroke-linecap: square"/>
+    </g>
+    <g id="text_70">
+     <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="147.34055" y="89.647047" transform="rotate(-0 147.34055 89.647047)">the chain of both regions</text>
+    </g>
+    <g id="line2d_18">
+     <g>
+      <use xlink:href="#me40d2cd262" x="222.64805" y="87.547047" style="fill: #0072b2; stroke: #0072b2"/>
+     </g>
+    </g>
+    <g id="text_71">
+     <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="228.64805" y="89.647047" transform="rotate(-0 228.64805 89.647047)">each region, as written</text>
+    </g>
+    <g id="line2d_19">
+     <g>
+      <use xlink:href="#m2c6a5fdfd4" x="298.609925" y="87.547047" style="fill: #ffffff; stroke: #0072b2"/>
+     </g>
+    </g>
+    <g id="text_72">
+     <text style="font-size: 6px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif; text-anchor: start" x="304.609925" y="89.647047" transform="rotate(-0 304.609925 89.647047)">each region, before the factor</text>
+    </g>
+   </g>
+  </g>
+  <g id="text_73">
+   <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(156.845776 7.06085)">A chain has to beat the E-value its strongest region is written with</text>
+   <text style="font-size: 7px; font-family: 'Arial', 'Helvetica', 'Liberation Sans', 'DejaVu Sans', sans-serif" transform="translate(35.040854 14.679502)">Made-up pair: the same 25 h/p letters (hydrophobic, polar) in both proteins; lambda 2, K 0.1, 100 targets. The regions' E-values are set by hand.</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p861e337609">
+   <rect x="72.309375" y="22.677785" width="376.108599" height="54.200618"/>
+  </clipPath>
+  <clipPath id="p1287a8e1dc">
+   <rect x="72.309375" y="95.109742" width="376.108599" height="108.401236"/>
+  </clipPath>
+ </defs>
+</svg>
