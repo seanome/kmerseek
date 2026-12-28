@@ -1,6 +1,8 @@
-//! Draws the two figures of `docs/chance_regions`, each as SVG and PNG.
+//! Draws the three figures of `docs/chance_regions`, each as SVG and PNG.
 //!
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
+
+mod simulation;
 
 use std::fmt::Write as _;
 use std::fs;
@@ -556,5 +558,8 @@ fn main() -> Result<()> {
     key_by_alphabet(&mut svg, folder)?;
     mismatches(&mut svg, folder)?;
     shortest_regions(&mut svg, folder)?;
-    save(svg, SHORT_HEIGHT, folder, "short_regions_ecoli")
+    save(svg, SHORT_HEIGHT, folder, "short_regions_ecoli")?;
+    let mut svg = page(simulation::HEIGHT);
+    simulation::draw(&mut svg, folder)?;
+    save(svg, simulation::HEIGHT, folder, "simulated_chance_regions")
 }
