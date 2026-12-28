@@ -17,8 +17,8 @@ use crate::aminoacid::encoded_residues_agree;
 use crate::errors::{IndexError, IndexResult};
 use crate::evalue::{
     fit_bins, fit_bins_with_reference, make_decoy, run_evalue, run_evalue_midp, run_evalue_step,
-    DecoyNull, EvalueSource, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH, MIN_BIN_COUNT,
-    MIN_FIT_POINTS,
+    DecoyNull, EvalueSource, FitFrom, KaCalibration, ScoreBins, SplitMix64, BIN_WIDTH,
+    MIN_BIN_COUNT, MIN_FIT_POINTS,
 };
 use crate::hash_functions::residue_encoder;
 use crate::index::{ProteomeIndex, SearchCache, StoredComposition};
@@ -235,6 +235,8 @@ pub struct KaCalibrationSettings {
     pub n_queries: usize,
     /// Seed of the sampler that picks them.
     pub seed: u64,
+    /// The lowest scores the line is fitted on. Not stored with the fit.
+    pub fit_from: FitFrom,
 }
 
 /// Where the r_database and K in use came from; see `ProteinSearcher::resolve_ka`.
@@ -1630,7 +1632,8 @@ impl ProteinSearcher {
     /// Fit r_database and K of this index for one mismatch penalty and give-up margin by searching
     /// `n_queries` calibration queries built from the index's own sequences (`DecoyNull`)
     /// and reading the slope and intercept off ln(regions with score S) against S
-    /// (`fit_scores`), the related pairs cut off.
+    /// (`fit_scores`), the related pairs cut off. `FitFrom::Seed` also leaves out the
+    /// scores below one matching k-mer.
     ///
     /// Filters are wide open (one shared k-mer, no E-value cap) so the curve holds every
     /// region the procedure can produce; a filter a search adds only removes regions and
@@ -1654,10 +1657,19 @@ impl ProteinSearcher {
     }
 
     fn run_calibration(&self, settings: KaCalibrationSettings) -> IndexResult<KaCalibrationReport> {
-        let KaCalibrationSettings { scoring, null, reference, reference_shuffles, n_queries, seed } =
-            settings;
+        let KaCalibrationSettings {
+            scoring,
+            null,
+            reference,
+            reference_shuffles,
+            n_queries,
+            seed,
+            fit_from,
+        } = settings;
         let (queries, match_probability) = self.calibration_queries(null, n_queries, 1, seed)?;
         let bins = self.calibration_bins(&queries);
+        let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
+        let lowest_bin = fit_from.lowest_bin(self.index.ksize(), lambda_analytic);
         // For the database null the fit stops where the counts rise above the same queries
         // shuffled (`reference`), each of them `reference_shuffles` times.
         let (fit, n_reference_queries, n_reference_regions) = if null == DecoyNull::Database {
@@ -1665,18 +1677,17 @@ impl ProteinSearcher {
                 self.calibration_queries(reference, n_queries, reference_shuffles, seed)?;
             let reference_bins = self.calibration_bins(&shuffled);
             (
-                fit_bins_with_reference(&bins, &reference_bins),
+                fit_bins_with_reference(&bins, &reference_bins, lowest_bin),
                 shuffled.len(),
                 reference_bins.n_regions() as usize,
             )
         } else {
-            (fit_bins(&bins), 0, 0)
+            (fit_bins(&bins, lowest_bin), 0, 0)
         };
         let n_queries = queries.len();
         let query_residues: u64 =
             queries.iter().map(|(_, q)| q.get_raw_sequence().map_or(0, |r| r.len() as u64)).sum();
         let database_residues = self.db_n_residues as u64;
-        let lambda_analytic = karlin_altschul_lambda(match_probability, scoring.mismatch_penalty);
         let fitted = fit.map(|fit| KaCalibration {
             scoring,
             null,
@@ -1896,8 +1907,10 @@ impl ProteinSearcher {
                 let reason = format!(
                     "mismatch penalty {mismatch_penalty}, give-up margin {xdrop}: {} \
                      calibration queries gave {} regions, but fewer than {MIN_FIT_POINTS} score \
-                     bins held {MIN_BIN_COUNT} regions each",
-                    report.n_queries, report.n_regions,
+                     bins held {MIN_BIN_COUNT} regions each{}",
+                    report.n_queries,
+                    report.n_regions,
+                    settings.fit_from.refusal_note(),
                 );
                 Ok((None, KaSource::Unfitted(reason)))
             }
@@ -5580,6 +5593,7 @@ mod tests {
             reference_shuffles: 1,
             n_queries: 0,
             seed: 1,
+            fit_from: FitFrom::default(),
         };
         assert_eq!(searcher.index_pr_same_rule(), Some(PrSameScope::Region));
         let (ka, _) = searcher.resolve_ka(None, settings)?;
@@ -8029,6 +8043,7 @@ mod ka_calibration_tests {
             reference_shuffles: 1,
             n_queries,
             seed: 1,
+            fit_from: FitFrom::default(),
         }
     }
 
@@ -8204,6 +8219,7 @@ mod ka_calibration_tests {
             reference_shuffles: shuffles,
             n_queries: 25,
             seed: 1,
+            fit_from: FitFrom::default(),
         };
         let one = searcher.calibrate_ka(settings(1))?;
         let four = searcher.calibrate_ka(settings(4))?;
@@ -8240,6 +8256,33 @@ mod ka_calibration_tests {
         // each region, so the index stores that rule and the searcher starts on it.
         index.put_pr_same_rule(PrSameScope::Region)?;
         Ok((temp_dir, ProteinSearcher::new(index)?))
+    }
+
+    /// `FitFrom::Seed` leaves out the bins below `seed_bin`, for both kinds of
+    /// calibration query. With `polarity4` at k = 9 on the 25 proteins, one k-mer scores in
+    /// bin 18, x = 9 to 9.5, and the default fit starts one bin lower.
+    /// Drawn in `docs/validation/evalue-fit-from-seed/README.md`, "The test case".
+    #[test]
+    fn test_fit_from_seed_reads_no_bin_below_it() -> Result<()> {
+        const KSIZE: u32 = 9;
+        let temp_dir = TempDir::new()?;
+        let index = ProteomeIndex::new(temp_dir.path().join("index"), KSIZE, 1, "polarity4", true)?;
+        index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
+        index.put_pr_same_rule(PrSameScope::Region)?;
+        let mut searcher = ProteinSearcher::new(index)?;
+        for (null, fit_from, score_lo, r_database) in [
+            (DecoyNull::Database, FitFrom::EveryScore, 17, 0.651),
+            (DecoyNull::Database, FitFrom::Seed, 18, 0.679),
+            (DecoyNull::ShuffledDipeptide, FitFrom::EveryScore, 17, 0.668),
+            (DecoyNull::ShuffledDipeptide, FitFrom::Seed, 18, 0.757),
+        ] {
+            let settings = KaCalibrationSettings { null, fit_from, ..shuffled_settings(2.0, 25) };
+            let fit = searcher.calibrate_ka(settings)?.fitted.expect("7 bins hold 30 regions");
+            assert_eq!(FitFrom::Seed.lowest_bin(KSIZE, fit.lambda_analytic), 18);
+            assert_eq!((fit.score_lo, fit.score_hi), (score_lo, 24), "{null:?} {fit_from:?}");
+            assert_relative_eq!(fit.r_database, r_database, epsilon = 5e-4);
+        }
+        Ok(())
     }
 
     /// Notebook 342's protein20 scoring: mismatch penalty 0.14, give-up margin 0.57.
@@ -8353,6 +8396,16 @@ mod ka_calibration_tests {
             reason,
             "mismatch penalty 0.14, give-up margin 0.57: 25 calibration queries gave 64 \
              regions, but fewer than 4 score bins held 30 regions each"
+        );
+        let from_seed =
+            KaCalibrationSettings { fit_from: FitFrom::Seed, ..nb342_protein20_settings() };
+        let (_, source) = searcher.resolve_ka(None, from_seed)?;
+        let KaSource::Unfitted(with_note) = source else { panic!("{source}") };
+        assert_eq!(
+            with_note,
+            reason
+                + " (--ka-fit-from seed left out the scores below one matching k-mer; \
+                   every-score may still fit)"
         );
         Ok(())
     }

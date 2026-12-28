@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--ka-fit-from seed` on `kmerseek index`, `calibrate` and `search` fits K and r_database only on scores of at least the seed, one full matching k-mer (not the random number of `--ka-seed`). The default, `every-score`, is the fit of 0.6.1. With `polarity4` at k = 9 and 12 on E. coli the default fit can stop below one k-mer, with an `r_database` of 0.17 to 0.37 where higher scores give 0.71 to 0.79. For most alphabets the option changes nothing, and none was better in most of its settings ([comparison](docs/validation/evalue-fit-from-seed/README.md)).
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

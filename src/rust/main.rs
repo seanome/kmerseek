@@ -3,7 +3,7 @@ use clap::{ArgMatches, CommandFactory, FromArgMatches, Parser, Subcommand, Value
 use kmerseek::alphabets::Alphabet;
 use kmerseek::errors::{IndexError, IndexResult};
 use kmerseek::evalue::{
-    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, KaCalibration,
+    calibrate_index, scoring_from_stored_fits, short_fit_warning, DecoyNull, FitFrom, KaCalibration,
 };
 use kmerseek::index::{index_filename, FilenameSettings, StoredComposition};
 use kmerseek::profile::{self, Step, Timer};
@@ -145,6 +145,17 @@ enum Commands {
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
 
+        /// The lowest scores the line is fitted on. `every-score` (default): every score
+        /// above the most common one. `seed`: only scores of at least the seed, which is
+        /// one full matching k-mer (not the random number of --ka-seed). It scores k times the
+        /// database's average lambda, rounded down to a score bin. Below that, real
+        /// sequences can have more regions than shuffled ones without being related, which can
+        /// end the fit too low, as with `polarity4` at k = 12 on E. coli. Changes K and
+        /// r_database, so also E-values, and not always for the better: see
+        /// docs/validation/evalue-fit-from-seed. The index does not store which was used.
+        #[arg(long, value_enum, default_value_t)]
+        ka_fit_from: FitFrom,
+
         /// Write the survival curve the fit was read from (score, regions with score >= it,
         /// and the fit) to this CSV, for plotting with scripts/plot_ka_survival.py.
         #[arg(long, value_name = "PATH")]
@@ -175,7 +186,7 @@ enum Commands {
         /// composition and stores it if the index has none it can use, and changes nothing
         /// else. The flags that only set up a fit (--extend-mismatch-penalty,
         /// --extend-xdrop, --ka-seed, --ka-null, --ka-reference, --ka-reference-shuffles,
-        /// --ka-survival-out) are then refused.
+        /// --ka-fit-from, --ka-survival-out) are then refused.
         #[arg(long, default_value = "200")]
         ka_queries: usize,
 
@@ -205,6 +216,10 @@ enum Commands {
         /// How many times each reference query is shuffled; see `kmerseek index --help`.
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
+
+        /// The lowest scores the line is fitted on; see `kmerseek index --help`.
+        #[arg(long, value_enum, default_value_t)]
+        ka_fit_from: FitFrom,
 
         /// Write the survival curve the fit was read from to this CSV, as
         /// `kmerseek index --ka-survival-out` does.
@@ -369,6 +384,10 @@ enum Commands {
         /// refused with plenty of real regions and almost no shuffled ones.
         #[arg(long, default_value = "1")]
         ka_reference_shuffles: usize,
+
+        /// The lowest scores the line is fitted on when a fit runs here; see `kmerseek index --help`.
+        #[arg(long, value_enum, default_value_t)]
+        ka_fit_from: FitFrom,
 
         /// Chain colinear extended regions at most this many residues apart on the query
         /// (and within --chain-max-shift diagonals) into one region scored with Karlin-Altschul sum statistics (Karlin & Altschul 1993). A
@@ -674,13 +693,14 @@ fn refuse_existing_output(path: &Path) -> IndexResult<()> {
 
 /// The flags of `kmerseek calibrate` that only set up a fit, by argument id, as given on the
 /// command line.
-const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 7] = [
+const CALIBRATE_FIT_ONLY_FLAGS: [(&str, &str); 8] = [
     ("extend_mismatch_penalty", "--extend-mismatch-penalty"),
     ("extend_xdrop", "--extend-xdrop"),
     ("ka_seed", "--ka-seed"),
     ("ka_null", "--ka-null"),
     ("ka_reference", "--ka-reference"),
     ("ka_reference_shuffles", "--ka-reference-shuffles"),
+    ("ka_fit_from", "--ka-fit-from"),
     ("ka_survival_out", "--ka-survival-out"),
 ];
 
@@ -844,6 +864,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_fit_from,
             ka_survival_out,
         } => {
             eprintln!("Indexing FASTA file: {}", input.display());
@@ -968,6 +989,7 @@ fn main() -> IndexResult<()> {
                         reference_shuffles: ka_reference_shuffles,
                         n_queries: ka_queries,
                         seed: ka_seed,
+                        fit_from: ka_fit_from,
                     };
                     calibrate_index(index, settings, ka_survival_out.as_deref())?;
                 } else {
@@ -1002,6 +1024,7 @@ fn main() -> IndexResult<()> {
             ka_null,
             ka_reference,
             ka_reference_shuffles,
+            ka_fit_from,
             chain_max_gap,
             chain_max_shift,
             pr_same_from,
@@ -1132,6 +1155,7 @@ fn main() -> IndexResult<()> {
                     reference_shuffles: ka_reference_shuffles,
                     n_queries: ka_queries,
                     seed: ka_seed,
+                    fit_from: ka_fit_from,
                 };
                 let (ka, source) = searcher.resolve_ka(explicit, settings)?;
                 match ka {
@@ -1145,6 +1169,21 @@ fn main() -> IndexResult<()> {
                     if let Some(warning) = short_fit_warning(fit) {
                         eprintln!("  {warning}");
                     }
+                }
+                match &source {
+                    KaSource::Fitted(fit) => {
+                        if let Some(note) = ka_fit_from.fit_note(searcher.index().ksize(), fit) {
+                            eprintln!("  {note}");
+                        }
+                    }
+                    KaSource::Index(fit) if ka_fit_from == FitFrom::Seed => eprintln!(
+                        "  --ka-fit-from seed had no effect on this search: it uses the fit stored in \
+                         the index, which does not record the --ka-fit-from it was made with. \
+                         `kmerseek calibrate --ka-fit-from seed --extend-mismatch-penalty {} \
+                         --extend-xdrop {}` replaces it with a fit from the seed.",
+                        fit.scoring.mismatch_penalty, fit.scoring.xdrop
+                    ),
+                    _ => {}
                 }
                 searcher.set_extension(Some(ExtensionParams {
                     scoring,
@@ -1480,6 +1519,7 @@ fn main() -> IndexResult<()> {
             pr_same_from,
             ka_reference,
             ka_reference_shuffles,
+            ka_fit_from,
             ka_survival_out,
         } => {
             // --ka-queries 0 fits nothing: it only counts the class composition, so a flag
@@ -1503,6 +1543,7 @@ fn main() -> IndexResult<()> {
                 reference_shuffles: ka_reference_shuffles,
                 n_queries: ka_queries,
                 seed: ka_seed,
+                fit_from: ka_fit_from,
             };
             calibrate_index(index, settings, ka_survival_out.as_deref())?;
         }

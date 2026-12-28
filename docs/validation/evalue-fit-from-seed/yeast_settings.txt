@@ -1,0 +1,31 @@
+# Settings to check once on yeast, written 2026-12-26 before any yeast search of this comparison.
+# Each is its alphabet's first setting on E. coli with --ka-fit-from seed, over the k-mer sizes scored:
+# fewest readings above 1.25, then the smallest distance from 1. protein20 k = 5 and
+# funcgroups8 k = 8 are run in all six settings, because decision_rule.md names them.
+# gbmr4 has no line yet: only 2 of its 6 settings at k = 7 are scored. Over the settings scored so
+# far its first is k = 10, region-database, masked (9 readings above 1.25, distance 0.168).
+# gbmr7, cys2 and the two hpc3 alphabets are not scored yet.
+# On 2026-12-27 the option was renamed (it was one-kmer) and the lines were put in the order of
+# alphabet_order.py. The settings are the same.
+# Columns: alphabet, k, lambda rules, masks, minutes, GB. Minutes and GB come from the E. coli
+# jobs: three times the time per setting for each side, and about twice the peak memory.
+protein20 5 region-length-scaled,region-scaled,region-database plain,masked 40 8
+massspec18 4 region-database masked 65 16
+uniprot18 4 region-scaled plain 115 8
+hsdm17 4 region-length-scaled plain 105 20
+wass14 5 region-database plain 40 8
+mmseqs12 4 region-database plain 220 40
+sdm12 5 region-database plain 105 8
+funcgroups8 6 region-database plain 95 8
+funcgroups8 8 region-length-scaled,region-scaled,region-database plain,masked 75 8
+dayhoff6 6 region-scaled masked 130 8
+aro_hyd_arg_chg_pol5 6 region-database plain 260 20
+wwmj5 9 region-length-scaled plain 40 8
+aro_hyd_chg_pol4 8 region-database plain 65 8
+polarity4 12 region-length-scaled masked 40 8
+hp_kyte_doolittle2 18 region-database plain 290 8
+hp_lehninger2 19 region-database masked 115 8
+hp_lehninger_c_nonpolar2 20 region-length-scaled masked 105 8
+hp_pbotc_1st_ed2 22 region-database masked 40 8
+hp_thomas_dill2 18 region-database plain 235 8
+hp_thomas_dill_no_c2 18 region-scaled masked 175 8
