@@ -80,7 +80,7 @@ score is raised until they agree to 1 part in 10⁹.
 ![Two panels: mismatches allowed against region length at 18 bits for four alphabets; shortest region against the bits needed](short_regions_ecoli.png)
 
 hp_lehninger2 has two classes: hydrophobic `AFGILMPVWY` and polar `CDEHKNQRST`. The
-[README](../../README.md#alphabets) lists the classes of the other alphabets.
+[README](https://github.com/seanome/kmerseek/blob/main/README.md#alphabets) lists the classes of the other alphabets.
 
 A region that scores S is worth (λS − ln K) / ln 2 bits, and a search of m × n positions
 expects m n / 2^bits chance regions that good. Turned around, u gives the score needed for a
