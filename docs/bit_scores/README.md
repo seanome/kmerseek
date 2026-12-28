@@ -1,9 +1,8 @@
 # Match and mismatch scores in bits, per alphabet
 
 When search extends a region, it scores a match +1 and by default a mismatch −2, in every
-alphabet. This page works out what a
-match and a mismatch are worth in bits in each of the 24 alphabets, and which mismatch
-penalty follows from that. Nothing in `kmerseek search` or `kmerseek index` uses these
+alphabet. This page works out what a match and a mismatch are worth in bits in each of the 24
+alphabets, and which mismatch penalty follows from that. Nothing in `kmerseek search` or `kmerseek index` uses these
 values: the default penalty is still 2.
 
 ![Panel a: calculated mismatch penalty per alphabet, with the default of 2 marked. Panel b: SCOPe40 score at the default and at the nearest tested penalties](bit_scores_pfam_scope40.png)
@@ -14,7 +13,7 @@ compares searches at one k per alphabet, the k at which a penalty of 2 scored be
 ## Recommendation
 
 **Do not change the default yet. Test the larger alphabets once more, at their short k, with
-penalties from the calculated one up to about 1. Keep 2 for the hydrophobic-polar (HP)
+penalties from the calculated one up to just under 2. Keep 2 for the hydrophobic-polar (HP)
 alphabets.**
 
 SCOPe40 searches at nearby penalties already exist, so the first test is done (panel b). The
@@ -23,7 +22,8 @@ give-up margin was 4 times the penalty in all of them, so they test the two toge
 - **Nine alphabets gain clearly at short k:** protein20, uniprot18, hsdm17, wass14, mmseqs12,
   sdm12, dayhoff6, wwmj5 and polarity4. Both tested penalties next to the calculated one
   score 1.4 to 2.8 times what 2 does.
-- **The gain shrinks as k grows,** and is nearly gone at the longest k:
+- **The gain shrinks as k grows.** At the longest k it is about 5% or less in most of the nine,
+  but still 20% in protein20 and 11% in wwmj5:
 
   | Alphabet | Shortest k | Middle k | Longest k with a fit |
   |---|---|---|---|
@@ -34,20 +34,22 @@ give-up margin was 4 times the penalty in all of them, so they test the two toge
 
   Each pair is the score at the closest tested penalty below and above the calculated one,
   divided by the score at 2 and the same k.
-- **The HP alphabets do not gain.** The largest gain in panel b is 0.6%. For
+- **The HP alphabets do not gain consistently.** The largest gain in panel b is 0.6%. At longer
+  k it is at most 5%, on low scores, and it changes sign from one k to the next. For
   hp_pbotc_1st_ed_hpc3 the only penalty tested, 1.05, is far below the calculated 1.52.
-- **gbmr4 does not gain:** 1% at most.
+- **gbmr4 gains little:** 1% at the k in panel b, and 7% at most (k = 14).
 - **Five alphabets were tested only well below their calculated penalty.** funcgroups8,
-  aro_hyd_arg_chg_pol5 and aro_hyd_chg_pol4 still score 1.3 to 1.5 times what 2 does, and
-  massspec18 and gbmr7 about the same.
+  aro_hyd_arg_chg_pol5 and aro_hyd_chg_pol4 still score 1.3 to 1.5 times what 2 does.
+  massspec18 and gbmr7 score about the same at the k in panel b, but 1.2 times (k = 4) and
+  1.4 times (k = 11) at their shortest k.
 - **cys2 should not be scored this way.** A match is worth 0.007 bits, so even 1,000 matches
   in a row are worth only 7.
 
 What the next test has to settle:
 
-1. **Which penalty is best.** In all 14 alphabets with a tested penalty on each side of the
-   calculated one, the higher one scores better. The best penalty may therefore lie above the
-   calculated one, but in the larger alphabets nothing between the higher one and 2 was
+1. **Which penalty is best.** Ten larger alphabets have a tested penalty on each side of the
+   calculated one, and in all ten the higher one scores better at every k. The best penalty
+   may therefore lie above the calculated one, but nothing between the higher one and 2 was
    tried.
 2. **Whether E-values hold at the new penalties.** The scores in panel b say how well true
    relatives are ranked, not whether an E-value of 1 means one chance hit.

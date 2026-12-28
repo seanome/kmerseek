@@ -7,7 +7,8 @@
 //! be counted from any database. `p` cannot, because which proteins in it are related is what
 //! a search is for, so it is written as p = u + c (1 - u). The copy rate `c` is measured
 //! beforehand on known related pairs (`copy_rate`): 0 is what chance gives and 1 is always the
-//! same class. It is Cohen's kappa, and `docs/bit_scores/README.md` writes it κ. A mismatch is then worth log2(1 - c), whatever `u` is.
+//! same class. It is Cohen's kappa, and `docs/bit_scores/README.md` writes it κ. A mismatch
+//! is then worth log2(1 - c), whatever `u` is.
 //!
 //! No search code calls this module.
 
@@ -20,7 +21,7 @@ use crate::search::karlin_altschul_lambda;
 pub const AMINO_ACIDS: &[u8; 20] = b"ACDEFGHIKLMNPQRSTVWY";
 
 /// The smallest copy rate [`BitScores::new`] takes. Far below any real alphabet's, and large
-/// enough that the scores keep nine digits.
+/// enough that the match and mismatch scores keep about nine digits.
 const MIN_COPY_RATE: f64 = 1e-6;
 
 /// How often each amino acid of one protein (row) is aligned with each of another (column).
@@ -121,7 +122,8 @@ pub fn match_rate_suited_by(u: f64, penalty: f64) -> Option<f64> {
     positive_lambda(u, penalty).map(|lambda| u * lambda.exp())
 }
 
-/// The lambda of +1 / -`penalty`, or `None` when there is no positive one or the penalty is
+/// The lambda of +1 / -`penalty`, or `None` when there is none above 1e-6 (the smallest
+/// that `karlin_altschul_lambda` looks for) or the penalty is
 /// not a number.
 fn positive_lambda(u: f64, penalty: f64) -> Option<f64> {
     let lambda = karlin_altschul_lambda(u, penalty);
