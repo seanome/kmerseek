@@ -135,9 +135,11 @@ with a stop without using their equations:
   compared with a formula that gives it directly, without going through every score.
 - `test_xdrop_walk_survives_a_drop_of_eight_and_stops_at_nine` in `src/rust/search.rs` runs
   the extension code that search uses.
-- [Random walks against the formulas](simulation.md): 1,000,000 random regions per case hold
-  a seed as often as predicted in the 18 cases of panel c, and the λ with a stop at drop 8
-  and 9 agrees too.
+
+A separate program, `examples/chance_region_simulation.rs`, draws random regions and counts.
+Over the 18 cases of panel c, with 1,000,000 regions each, the share with a seed agrees with
+the prediction, and so does the λ with a stop at drop 8 and 9:
+[Random walks against the formulas](simulation.md).
 
 ## Redraw
 

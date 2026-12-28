@@ -186,14 +186,18 @@ fn published(name: &str) -> Vec<Vec<f64>> {
 }
 
 /// The predicted columns of the published tables hold what the formulas give now, and the
-/// verdict in `docs/chance_regions/simulation.md` follows from the counts beside them.
+/// verdict in `docs/chance_regions/simulation.md` follows from the values beside them. The
+/// standard errors of lambda are taken from the table.
+///
+/// The share of walks that were kept has a prediction too: the chance of reaching S times
+/// e^(lambda S), the factor by which paths to S are drawn too often.
 /// 34.81 and 16.81 are the 1% points of chi-square with 18 and 6 degrees of freedom.
 #[test]
 fn the_published_simulation_agrees_with_the_formulas() {
     let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "table {a}, formula {b}");
     let seeds = published("simulated_seed_probability.tsv");
     assert_eq!(seeds.len(), 18);
-    let (mut sum, mut sum_on_arrival) = (0.0, 0.0);
+    let (mut sum, mut sum_on_arrival, mut sum_kept) = (0.0, 0.0, 0.0);
     for row in seeds {
         let walk = ChanceWalk::new(row[0]).unwrap();
         let share = walk.seed_probability(row[2] as usize, row[1] as usize).unwrap().low;
@@ -202,8 +206,13 @@ fn the_published_simulation_agrees_with_the_formulas() {
         let variance = share * (1.0 - share) / row[4];
         sum += (row[5] / row[4] - share).powi(2) / variance;
         sum_on_arrival += (row[6] / row[4] - share).powi(2) / variance;
+        let reach = walk.reach_probability(row[1] as usize).unwrap();
+        let kept = reach * (walk.lambda() * row[1]).exp();
+        let kept_variance = kept * kept * (1.0 - kept) / row[4];
+        sum_kept += (row[4] / row[3] - kept).powi(2) / kept_variance;
     }
-    println!("seeds {sum}, seeds on arrival {sum_on_arrival}");
+    println!("seeds {sum}, seeds on arrival {sum_on_arrival}, kept {sum_kept}");
+    assert!(sum_kept < 34.81);
     assert!(sum < 34.81);
     assert!(sum_on_arrival > 34.81);
     let sides = published("simulated_lambda_with_drop.tsv");
@@ -212,6 +221,7 @@ fn the_published_simulation_agrees_with_the_formulas() {
     for row in sides {
         let lambda = ChanceWalk::new(row[0]).unwrap().lambda_with_drop(row[1] as usize).unwrap();
         near(row[7], lambda);
+        near(row[5], (1.0 + 1.0 / row[3]).ln());
         sum += ((row[5] - lambda) / row[6]).powi(2);
     }
     println!("sides {sum}");

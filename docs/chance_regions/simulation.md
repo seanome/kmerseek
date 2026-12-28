@@ -4,12 +4,18 @@
 scores high by chance also holds a *seed*, k matches in a row. This page checks that
 prediction by drawing random regions and counting. The two agree.
 
-![Three panels: predicted lines and counted circles for the share of regions with a seed; the differences in percent for the 18 cases; the differences in lambda on one side of a seed for six cases](simulated_chance_regions.png)
-
 A match adds 1 to the score, a mismatch takes 2, and each position matches with chance `u`.
-The regions here have **no give-up margin**: they go on until the score is back at 0. Search
-stops an extension earlier, so it finds fewer of them, as the
-[results](README.md#results) say.
+Two things are counted:
+
+- **Regions with a seed** (panels a and b). These regions have no give-up margin: they go on
+  until the score is back at 0. Search stops an extension earlier, so it finds fewer of them,
+  as the [results](README.md#results) say.
+- **λ on one side of a seed** (panel c). λ says how fast high scores get rarer: one more
+  point is e^λ times rarer. Here the extension does stop, once its score has dropped a set
+  number of points below its best. With the default give-up margin of 8 search stops at a
+  drop of 9; a drop of 8 is there for comparison.
+
+![Three panels: predicted lines and counted circles for the share of regions with a seed; the differences in percent for the 18 cases; the differences in lambda on one side of a seed for six cases](simulated_chance_regions.png)
 
 ## Result
 
@@ -47,7 +53,7 @@ reached: 0.809 instead of 0.5 at u = 0.5. After that the true `u` applies. Walks
 before the score are thrown away. This leaves the counted shares as they are: a path is drawn
 too often by a factor that depends only on the score it has climbed to, and since the score
 rises 1 point at a time, every path arrives at exactly the score asked for. So all kept paths
-share one factor.
+share one factor. The sides of panel c are drawn with the true `u` throughout.
 
 The tests check that:
 
@@ -55,6 +61,7 @@ The tests check that:
   all 65,536 sequences of 16 matches and mismatches;
 - making matches more likely does not change the shares, against 200,000 regions drawn
   without it, at score 6, which is reached often enough;
+- the share of walks that are kept is what the formulas say it should be;
 - the predicted columns of the tables are what the formulas give now.
 
 ## Redraw
@@ -77,4 +84,6 @@ cargo run --release --example chance-region-figure --manifest-path docs/chance_r
 ```
 
 `reached` is the number of regions that reached the score, out of `drawn` walks.
-`seeded_on_arrival` is the wrong count described under Result.
+`seeded_on_arrival` is the wrong count described under Result. `standard_error` comes from the
+counts. For the seed cases, `difference_in_standard_errors` uses the error expected if the
+prediction is right, which is slightly different.

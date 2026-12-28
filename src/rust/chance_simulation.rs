@@ -19,7 +19,7 @@
 //!
 //! Few excursions reach S, so they are drawn with a higher match chance, u e^lambda, until
 //! they reach S or end. Those that end first are thrown away. The others go on with the true
-//! `u`. Lambda is the number for which u e^lambda and (1-u) e^(-2 lambda) add up to 1.
+//! `u`. Lambda is the positive number for which u e^lambda and (1-u) e^(-2 lambda) add up to 1.
 //!
 //! The excursions that are kept are drawn exactly as often, relative to each other, as with
 //! the true `u`. A step of +1 is drawn e^lambda times too often and a step of -2 is drawn
@@ -135,7 +135,7 @@ pub struct Excursions {
 /// When to stop drawing excursions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Until {
-    /// After this many excursions, whether or not they reached the score.
+    /// After this many walks from score 0, whether or not they reached the score.
     Drawn(u64),
     /// After this many excursions that reached the score.
     Reached(u64),
@@ -144,7 +144,7 @@ pub enum Until {
 /// Counts of excursions.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct SeedCounts {
-    /// Excursions started.
+    /// Walks started from score 0. In some the first position is already a mismatch.
     pub drawn: u64,
     /// Those that reached the score.
     pub reached: u64,
