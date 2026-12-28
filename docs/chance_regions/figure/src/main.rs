@@ -9,7 +9,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use resvg::{tiny_skia, usvg};
 
 const WIDTH: f64 = 1200.0;
@@ -102,7 +102,13 @@ impl Svg {
         for &y in ticks.1 {
             let (a, b) = (panel.at((panel.x.0, y)), panel.at((panel.x.1, y)));
             self.line(a, b, GRID, 1.2);
-            self.text((a.0 - 9.0, a.1 + 5.0), 15, "end", "", &format!("{y}{unit}"));
+            self.text(
+                (a.0 - 9.0, a.1 + 5.0),
+                15,
+                "end",
+                "",
+                &format!("{y}{unit}").replace('-', "−"),
+            );
         }
         let (origin, end) = (panel.at((panel.x.0, panel.y.0)), panel.at((panel.x.1, panel.y.0)));
         self.line(origin, end, INK, 1.4);
@@ -141,8 +147,12 @@ fn rows(folder: &Path, name: &str) -> Result<Vec<Vec<String>>> {
     Ok(rows)
 }
 
+/// A number from a table. NaN and infinity are errors: they cannot be drawn, and `f64::max`
+/// would skip a NaN without a word.
 fn number(row: &[String], column: usize) -> Result<f64> {
-    row[column].parse().with_context(|| format!("{row:?} column {column}"))
+    let value: f64 = row[column].parse().with_context(|| format!("{row:?} column {column}"))?;
+    ensure!(value.is_finite(), "{row:?} column {column} is not a finite number");
+    Ok(value)
 }
 
 /// Panel a: k = 5 and score 6, a walk whose fifth match in a row comes after it reaches 6.

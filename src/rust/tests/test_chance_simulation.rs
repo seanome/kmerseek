@@ -4,11 +4,16 @@
 use approx::assert_relative_eq;
 use rstest::rstest;
 
+use super::test_chance_regions::published;
 use crate::chance_regions::ChanceWalk;
 use crate::chance_simulation::{
-    follow_excursion, one_side, raised_match_chance, random_stream, Excursions, Held, SideCounts,
-    Until,
+    follow_excursion, one_side, raised_match_chance, random_stream, Excursions, Held, SeedCounts,
+    SideCounts, Until,
 };
+
+/// How far a count may be from what is expected. The random numbers are the same in every run,
+/// so a test passes or fails for good. Chance alone goes past 4 about once in 16,000 counts.
+const MOST_STANDARD_ERRORS: f64 = 4.0;
 
 /// The scores after each position. Past the end of `matches` every position is a mismatch,
 /// which adds no seed and no new best score, so every walk ends.
@@ -91,6 +96,26 @@ fn a_seed_completed_after_arrival_is_told_apart() {
     assert_eq!(follow(10), Some(Held { seed: true, seed_on_arrival: false }));
 }
 
+/// A run of five completed below S after S was reached counts only if the score is at S again
+/// later. 16 positions are too few for that, so these sequences (1 is a match) are longer.
+/// In the first two the run ends one point below S and the region ends without another. In the
+/// third the run ends at 7, one below, and the score climbs back to 8 without a new run of five.
+#[rstest]
+#[case(7, "111101111011100011111", false)]
+#[case(8, "1111011110111100011111", false)]
+#[case(8, "11110111101111000111110111", true)]
+fn a_seed_completed_below_the_score_counts_only_if_it_is_reached_again(
+    #[case] score: i64,
+    #[case] walk: &str,
+    #[case] seed: bool,
+) {
+    let matches: Vec<bool> = walk.chars().map(|position| position == '1').collect();
+    let mut next = matches.iter().copied().chain(std::iter::repeat(false));
+    let expected = Some(Held { seed, seed_on_arrival: false });
+    assert_eq!(follow_excursion(5, score, |_| next.next().unwrap()), expected);
+    assert_eq!(look_up_excursion(5, score, &matches), expected);
+}
+
 /// Search stops at a drop of 9 and not at 8, so both are here with small ones.
 #[rstest]
 fn the_fast_side_matches_the_written_out_one(#[values(1, 2, 3, 8, 9)] drop: i64) {
@@ -117,27 +142,31 @@ fn the_raised_match_chance_solves_its_equation() {
 
 #[test]
 fn a_match_chance_without_lambda_has_no_raised_one() {
-    for u in [0.0, -0.1, 2.0 / 3.0, 0.9, f64::NAN] {
+    for u in [0.0, -0.1, 2.0 / 3.0, 0.9, 1e-308, f64::NAN] {
         assert_eq!(raised_match_chance(u), None, "{u}");
     }
 }
 
 /// Score 6 is reached often enough to draw with the true match chance. Raising it until the
-/// score is reached must leave both shares unchanged. No formula is involved.
+/// score is reached must leave both shares unchanged. No formula is involved in the shares.
+/// Raising makes a path to score 6 more frequent by e^(6 lambda), and e^lambda is the golden
+/// ratio at u = 1/2, so 17.94 times fewer walks are needed.
 #[test]
 fn raising_the_match_chance_does_not_change_the_shares() {
     let excursions = Excursions { u: 0.5, k: 5, score: 6 };
-    let n = 200_000;
+    let n = 50_000;
     let plain = excursions.draw_with(0.5, Until::Reached(n), &mut random_stream(3, 0));
     let raised = excursions.draw(Until::Reached(n), &mut random_stream(3, 1));
     println!("plain {plain:?} raised {raised:?}");
-    assert!(raised.drawn * 5 < plain.drawn);
+    let fewer = plain.drawn as f64 / raised.drawn as f64;
+    let golden = (1.0 + 5f64.sqrt()) / 2.0;
+    assert_relative_eq!(fewer, golden.powi(6), max_relative = 0.03);
     for (a, b) in
         [(plain.seeded, raised.seeded), (plain.seeded_on_arrival, raised.seeded_on_arrival)]
     {
         let (a, b) = (a as f64 / n as f64, b as f64 / n as f64);
         let error = ((a * (1.0 - a) + b * (1.0 - b)) / n as f64).sqrt();
-        assert!((a - b).abs() < 4.0 * error, "{a} {b} standard error {error}");
+        assert!((a - b).abs() < MOST_STANDARD_ERRORS * error, "{a} {b} standard error {error}");
     }
 }
 
@@ -151,6 +180,20 @@ fn streams_are_reproducible_and_differ() {
     assert_eq!(draw(7).plus(draw(8)).drawn, 4_000);
 }
 
+/// Every field has its own number, so a field that is left out or mixed up shows.
+#[test]
+fn pieces_add_up_in_every_field() {
+    let count = |drawn, reached, seeded, seeded_on_arrival| SeedCounts {
+        drawn,
+        reached,
+        seeded,
+        seeded_on_arrival,
+    };
+    assert_eq!(count(10, 5, 3, 1).plus(count(200, 100, 60, 20)), count(210, 105, 63, 21));
+    let side = |sides, gained, gained_squared| SideCounts { sides, gained, gained_squared };
+    assert_eq!(side(3, 4, 10).plus(side(20, 50, 300)), side(23, 54, 310));
+}
+
 /// Gains of 0, 1 and 3: the mean is 4/3 and q = 4 / (4 + 3). The variance is 7/3, so the
 /// standard error is sqrt(7/9) / (4/3 * 7/3) = 0.28347.
 #[test]
@@ -161,33 +204,35 @@ fn lambda_and_its_error_by_hand() {
 }
 
 /// A small version of the run in `docs/chance_regions/simulation.md`, for every test run.
+///
+/// The exact counts are recorded from a run, not worked out. If they change, the random numbers
+/// have changed and the published tables have to be drawn again. The sides use u = 0.6, where a
+/// drop of 8 or 10 instead of 9 is more than 7 standard errors off; at 0.5 it is about 1.
 #[test]
 fn a_small_simulation_agrees_with_the_formulas() {
     let walk = ChanceWalk::new(0.5).unwrap();
     let share = walk.seed_probability(18, 30).unwrap().low;
     let excursions = Excursions { u: 0.5, k: 18, score: 30 };
     let counts = excursions.draw(Until::Reached(20_000), &mut random_stream(3, 20));
+    let recorded =
+        SeedCounts { drawn: 46_641, reached: 20_000, seeded: 3_769, seeded_on_arrival: 3_463 };
+    assert_eq!(counts, recorded);
     let counted = counts.seeded as f64 / 20_000.0;
     println!("{counts:?} formula {share}");
-    assert!((counted - share).abs() < 4.0 * (share * (1.0 - share) / 20_000.0).sqrt());
+    let error = (share * (1.0 - share) / 20_000.0).sqrt();
+    assert!((counted - share).abs() < MOST_STANDARD_ERRORS * error);
 
-    let sides = SideCounts::draw(0.5, 9, 50_000, &mut random_stream(3, 21));
-    let lambda = walk.lambda_with_drop(9).unwrap();
+    let sides = SideCounts::draw(0.6, 9, 50_000, &mut random_stream(3, 21));
+    let lambda = ChanceWalk::new(0.6).unwrap().lambda_with_drop(9).unwrap();
     println!("{} +- {} formula {lambda}", sides.lambda(), sides.lambda_error());
-    assert!((sides.lambda() - lambda).abs() < 4.0 * sides.lambda_error());
-}
-
-/// The columns of a table in `docs/chance_regions/`, without its header.
-fn published(name: &str) -> Vec<Vec<f64>> {
-    let path = format!("{}/docs/chance_regions/{name}", env!("CARGO_MANIFEST_DIR"));
-    let text = std::fs::read_to_string(path).unwrap();
-    let rows = text.lines().skip(1);
-    rows.map(|line| line.split('\t').map(|entry| entry.parse().unwrap()).collect()).collect()
+    assert!((sides.lambda() - lambda).abs() < MOST_STANDARD_ERRORS * sides.lambda_error());
 }
 
 /// The predicted columns of the published tables hold what the formulas give now, and the
 /// verdict in `docs/chance_regions/simulation.md` follows from the values beside them. The
-/// standard errors of lambda are taken from the table.
+/// columns worked out from the counts are worked out again. For the standard error of lambda
+/// this uses that the gains of one side are geometric: with n sides and mean gain m it is
+/// 1 / sqrt(n m (1+m)).
 ///
 /// The share of walks that were kept has a prediction too: the chance of reaching S times
 /// e^(lambda S), the factor by which paths to S are drawn too often.
@@ -195,6 +240,8 @@ fn published(name: &str) -> Vec<Vec<f64>> {
 #[test]
 fn the_published_simulation_agrees_with_the_formulas() {
     let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "table {a}, formula {b}");
+    // These columns have 2 decimals.
+    let near_2 = |a: f64, b: f64| assert!((a - b).abs() < 0.01, "table {a}, worked out {b}");
     let seeds = published("simulated_seed_probability.tsv");
     assert_eq!(seeds.len(), 18);
     let (mut sum, mut sum_on_arrival, mut sum_kept) = (0.0, 0.0, 0.0);
@@ -203,7 +250,9 @@ fn the_published_simulation_agrees_with_the_formulas() {
         let share = walk.seed_probability(row[2] as usize, row[1] as usize).unwrap().low;
         near(row[9], share);
         near(row[7], row[5] / row[4]);
+        near(row[8], (row[7] * (1.0 - row[7]) / row[4]).sqrt());
         let variance = share * (1.0 - share) / row[4];
+        near_2(row[10], (row[5] / row[4] - share) / variance.sqrt());
         sum += (row[5] / row[4] - share).powi(2) / variance;
         sum_on_arrival += (row[6] / row[4] - share).powi(2) / variance;
         let reach = walk.reach_probability(row[1] as usize).unwrap();
@@ -221,7 +270,10 @@ fn the_published_simulation_agrees_with_the_formulas() {
     for row in sides {
         let lambda = ChanceWalk::new(row[0]).unwrap().lambda_with_drop(row[1] as usize).unwrap();
         near(row[7], lambda);
+        near(row[4], row[3] / (1.0 + row[3]));
         near(row[5], (1.0 + 1.0 / row[3]).ln());
+        near(row[6], 1.0 / (row[2] * row[3] * (1.0 + row[3])).sqrt());
+        near_2(row[8], (row[5] - lambda) / row[6]);
         sum += ((row[5] - lambda) / row[6]).powi(2);
     }
     println!("sides {sum}");

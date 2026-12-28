@@ -6,13 +6,13 @@
 //!
 //! `first` draws one case, `pilot` a small run of all of them. `final` writes the two tables
 //! that `docs/chance_regions/simulation.md` describes. The formulas are used only to fill in
-//! the predicted columns, after all walks are drawn.
+//! the predicted columns of a table, after the walks of that table are drawn.
 
 use std::fmt::Write;
 use std::path::Path;
 use std::time::Instant;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use kmerseek::chance_regions::ChanceWalk;
 use kmerseek::chance_simulation::{random_stream, Excursions, SeedCounts, SideCounts, Until};
 use rayon::prelude::*;
@@ -31,17 +31,22 @@ const DISAGREES_BELOW: f64 = 0.01;
 
 /// How much to draw per case, in pieces that each have their own random stream.
 struct Size {
-    seed: u64,
+    /// Where the random numbers start, not a run of matches.
+    random_seed: u64,
+    /// Pieces per case, at most `MOST_PIECES`.
     pieces: u64,
+    /// When to stop drawing excursions, per piece.
     excursions: Until,
+    /// Sides to draw, per piece.
     sides: u64,
 }
 
-const PILOT: Size = Size { seed: 1, pieces: 1, excursions: Until::Drawn(25_000), sides: 200_000 };
+const PILOT: Size =
+    Size { random_seed: 1, pieces: 1, excursions: Until::Drawn(25_000), sides: 200_000 };
 
 /// 1,000,000 excursions that reach the score and 2,000,000 sides per case.
 const FINAL: Size =
-    Size { seed: 2, pieces: 100, excursions: Until::Reached(10_000), sides: 20_000 };
+    Size { random_seed: 2, pieces: 100, excursions: Until::Reached(10_000), sides: 20_000 };
 
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -74,28 +79,34 @@ fn seed_cases() -> Vec<Excursions> {
     cases.flat_map(|&(u, score)| (18..=23).map(move |k| Excursions { u, k, score })).collect()
 }
 
+/// The most pieces a case can have before its random streams run into those of the next.
+const MOST_PIECES: u64 = 1_000;
+
 /// The random stream of one piece of a case. Cases are numbered from 0, sides after seeds.
 fn stream(case: usize, piece: u64) -> u64 {
-    case as u64 * 1_000 + piece
+    assert!(piece < MOST_PIECES, "a case can have at most {MOST_PIECES} pieces");
+    case as u64 * MOST_PIECES + piece
 }
 
 fn count_seeds(size: &Size, case: usize, excursions: &Excursions) -> SeedCounts {
     let draw = |piece| {
-        excursions.draw(size.excursions, &mut random_stream(size.seed, stream(case, piece)))
+        excursions.draw(size.excursions, &mut random_stream(size.random_seed, stream(case, piece)))
     };
     (0..size.pieces).into_par_iter().map(draw).reduce(SeedCounts::default, SeedCounts::plus)
 }
 
 fn count_sides(size: &Size, case: usize, u: f64, drop: i64) -> SideCounts {
     let draw = |piece| {
-        let rng = &mut random_stream(size.seed, stream(case, piece));
+        let rng = &mut random_stream(size.random_seed, stream(case, piece));
         SideCounts::draw(u, drop, size.sides, rng)
     };
     (0..size.pieces).into_par_iter().map(draw).reduce(SideCounts::default, SideCounts::plus)
 }
 
 /// Prints whether differences, each divided by its standard error, are too large together.
+/// A case without counts has no difference, and that must not read as agreement.
 fn report(what: &str, scaled: &[f64]) -> Result<()> {
+    ensure!(scaled.iter().all(|z| z.is_finite()), "{what}: a case has no usable count: {scaled:?}");
     let sum: f64 = scaled.iter().map(|z| z * z).sum();
     let chance = ChiSquared::new(scaled.len() as f64)?.sf(sum);
     let verdict = if chance < DISAGREES_BELOW { "disagrees" } else { "agrees" };

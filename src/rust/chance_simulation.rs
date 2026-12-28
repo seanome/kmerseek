@@ -8,12 +8,14 @@
 //! Two things are counted:
 //!
 //! - of the excursions (from the step 0 to 1 until the score is back at 0 or below) that
-//!   reach a score S, how many hold a seed, k matches in a row (`Excursions`);
+//!   reach a score S, how many hold a seed (`Excursions`). A seed is k matches in a row. It
+//!   counts only if the score is at S or above when the run is completed, or later in the
+//!   same excursion;
 //! - how many points one side of an extension gains before it has dropped D points below its
 //!   best score (`one_side`).
 //!
-//! The excursions have no give-up margin: they go on until the score is back at 0. Sequences
-//! have no ends.
+//! The excursions have no give-up margin: they go on until the score is back at 0 or
+//! below. Sequences have no ends.
 //!
 //! # Drawing excursions that reach a high score
 //!
@@ -34,11 +36,11 @@ use rand_chacha::ChaCha8Rng;
 /// Points a mismatch costs.
 const MISMATCH_COST: i64 = 2;
 
-/// Random numbers for one piece of work. Two different `stream`s of one `seed` never share
+/// Random numbers for one piece of work. Two different `stream`s of one `random_seed` never share
 /// numbers (ChaCha counts them separately), so pieces can run at the same time and in any
 /// order with the same result.
-pub fn random_stream(seed: u64, stream: u64) -> ChaCha8Rng {
-    let mut rng = ChaCha8Rng::seed_from_u64(seed);
+pub fn random_stream(random_seed: u64, stream: u64) -> ChaCha8Rng {
+    let mut rng = ChaCha8Rng::seed_from_u64(random_seed);
     rng.set_stream(stream);
     rng
 }
@@ -54,9 +56,9 @@ fn walks_end(u: f64) -> bool {
 /// there cannot carry over.
 ///
 /// `None` when `u` is not above 0 and below 2/3: walks may then never end, and there is no
-/// lambda.
+/// lambda. Also `None` below the smallest normal `f64`, 2.2e-308, where 1/u overflows.
 pub fn raised_match_chance(u: f64) -> Option<f64> {
-    if !walks_end(u) {
+    if !walks_end(u) || u < f64::MIN_POSITIVE {
         return None;
     }
     // With y = e^lambda the sum is u y + (1-u) / y^2. It is 1 at y = 1, falls until
@@ -91,7 +93,7 @@ pub struct Held {
 ///
 /// # Panics
 ///
-/// When `k` or `score` is 0.
+/// When `k` is 0 or `score` is below 1.
 pub fn follow_excursion(
     k: usize,
     score: i64,
@@ -145,6 +147,8 @@ pub enum Until {
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct SeedCounts {
     /// Walks started from score 0. In some the first position is already a mismatch.
+    /// `Excursions::draw` raises the match chance, so `reached` / `drawn` is not the chance
+    /// that a chance region reaches the score. That chance is far smaller.
     pub drawn: u64,
     /// Those that reached the score.
     pub reached: u64,
@@ -156,6 +160,7 @@ pub struct SeedCounts {
 
 impl SeedCounts {
     /// The counts of two separate pieces of work together.
+    #[must_use]
     pub fn plus(self, other: Self) -> Self {
         Self {
             drawn: self.drawn + other.drawn,
@@ -180,9 +185,9 @@ impl Excursions {
     ///
     /// # Panics
     ///
-    /// When `u` is not above 0 and below 2/3, or `k` or `score` is 0.
+    /// When `raised_match_chance` has no answer for `u`, `k` is 0 or `score` is below 1.
     pub fn draw(&self, until: Until, rng: &mut impl Rng) -> SeedCounts {
-        let raised = raised_match_chance(self.u).expect("u must be above 0 and below 2/3");
+        let raised = raised_match_chance(self.u).expect("no raised match chance for this u");
         self.draw_with(raised, until, rng)
     }
 
@@ -207,7 +212,7 @@ impl Excursions {
 ///
 /// # Panics
 ///
-/// When `drop` is 0.
+/// When `drop` is below 1.
 pub fn one_side(drop: i64, mut next_match: impl FnMut() -> bool) -> u64 {
     assert!(drop > 0, "the drop must be at least 1");
     let (mut gained, mut below) = (0, 0);
@@ -237,7 +242,7 @@ impl SideCounts {
     ///
     /// # Panics
     ///
-    /// When `u` is not above 0 and below 2/3, or `drop` is 0.
+    /// When `u` is not above 0 and below 2/3, or `drop` is below 1.
     pub fn draw(u: f64, drop: i64, sides: u64, rng: &mut impl Rng) -> Self {
         assert!(walks_end(u), "u must be above 0 and below 2/3, got {u}");
         let mut counts = Self { sides, ..Self::default() };
@@ -250,6 +255,7 @@ impl SideCounts {
     }
 
     /// The counts of two separate pieces of work together.
+    #[must_use]
     pub fn plus(self, other: Self) -> Self {
         Self {
             sides: self.sides + other.sides,
@@ -258,18 +264,20 @@ impl SideCounts {
         }
     }
 
-    /// The mean number of points gained per side.
+    /// The mean number of points gained per side. Not a number when there are no sides.
     pub fn mean_gain(&self) -> f64 {
         self.gained as f64 / self.sides as f64
     }
 
     /// The chance q of one more new best score. Each side makes new best scores until it
     /// stops, so of `gained + sides` attempts `gained` were new best scores.
+    /// Not a number when there are no sides.
     pub fn new_best_chance(&self) -> f64 {
         self.gained as f64 / (self.gained + self.sides) as f64
     }
 
-    /// Lambda for the points gained on one side, -ln(q).
+    /// Lambda for the points gained on one side, -ln(q). Infinite when no point was gained, and
+    /// not a number when there are no sides.
     pub fn lambda(&self) -> f64 {
         -self.new_best_chance().ln()
     }

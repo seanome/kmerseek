@@ -648,7 +648,7 @@ fn shares_found_with_the_give_up_margin() {
 }
 
 /// The columns of a table in `docs/chance_regions/`, without its header.
-fn published(name: &str) -> Vec<Vec<f64>> {
+pub(super) fn published(name: &str) -> Vec<Vec<f64>> {
     let path = format!("{}/docs/chance_regions/{name}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).unwrap();
     text.lines()

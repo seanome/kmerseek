@@ -5,9 +5,10 @@ use std::path::Path;
 
 use anyhow::{ensure, Context, Result};
 
-use super::{number, rows, simulation::seed, simulation::thousands, Svg, INK, QUIET};
+use super::{number, rows, simulation::seed, simulation::thousands, Svg, GRID, INK, QUIET};
 
-pub const HEIGHT: f64 = 650.0;
+/// The height of the page.
+pub const HEIGHT: f64 = 696.0;
 const LEFT: f64 = 40.0;
 const BOLD: &str = r#"font-weight="bold""#;
 
@@ -24,6 +25,7 @@ const EXAMPLES: [&str; 5] = [
 
 /// The case that the examples belong to: the first row of the table.
 struct Case {
+    u: String,
     score: usize,
     k: usize,
     reached: f64,
@@ -37,6 +39,7 @@ impl Case {
         let table = rows(folder, "simulated_seed_probability.tsv")?;
         let row = table.first().context("simulated_seed_probability.tsv is empty")?;
         Ok(Self {
+            u: row[0].clone(),
             score: row[seed::SCORE].parse()?,
             k: row[seed::K].parse()?,
             reached: number(row, seed::REACHED)?,
@@ -47,35 +50,53 @@ impl Case {
     }
 }
 
+/// Draws the whole figure from the tables in `folder`.
 pub fn draw(svg: &mut Svg, folder: &Path) -> Result<()> {
     let case = Case::read(folder)?;
-    let title = format!("How many lucky stretches hold {} matches in a row?", case.k);
+    let title = format!("How many chance regions hold {} matches in a row?", case.k);
     svg.text((LEFT, 36.0), 22, "start", BOLD, &title);
+    let meaning = format!(
+        "Chance region: a stretch where two unrelated sequences line up well by luck. Each position \
+         matches with chance u = {}.",
+        case.u
+    );
+    svg.text((LEFT, 62.0), 15, "start", "", &meaning);
     key(svg, &case);
+    let seeded = EXAMPLES.iter().filter(|example| longest_run(example).1 >= case.k).count();
+    ensure!(seeded == 1, "{seeded} of the examples hold a seed of {}, not one in five", case.k);
     for (i, example) in EXAMPLES.iter().enumerate() {
-        stretch(svg, 108.0 + 57.0 * i as f64, example, &case)?;
+        stretch(svg, 134.0 + 57.0 * i as f64, example, &case)?;
     }
     let quiet = format!(r#"fill="{QUIET}""#);
     let note = format!(
-        "Five examples, chosen so that one in five has a seed. Each is drawn up to score {}; the \
-         count also follows what comes after.",
+        "Five examples, chosen so that one in five has a seed. Each is drawn up to where it first \
+         scores {}.",
         case.score
     );
-    svg.text((LEFT, 406.0), 15, "start", &quiet, &note);
+    svg.text((LEFT, 432.0), 15, "start", &quiet, &note);
+    let later = format!(
+        "The count goes on until the score is back at 0. A later run of {} counts if the score is \
+         {} or more then or afterwards.",
+        case.k, case.score
+    );
+    svg.text((LEFT, 452.0), 15, "start", &quiet, &later);
     shares(svg, &case);
     Ok(())
 }
 
 /// Drawn before the marks it explains.
 fn key(svg: &mut Svg, case: &Case) {
-    let y = 60.0;
+    let y = 86.0;
     svg.rect((LEFT, y), (16.0, 22.0), QUIET, QUIET, 1.0);
     svg.text((64.0, y + 16.0), 15, "start", "", "match, +1");
     svg.rect((170.0, y), (16.0, 22.0), "none", QUIET, 1.0);
     svg.text((194.0, y + 16.0), 15, "start", "", "mismatch, −2");
-    svg.rect((324.0, y), (52.0, 22.0), "none", INK, 2.8);
+    for i in 0..3 {
+        svg.rect((326.0 + 18.0 * f64::from(i), y), (15.0, 20.0), QUIET, QUIET, 1.0);
+    }
+    svg.rect((324.0, y - 2.0), (55.0, 24.0), "none", INK, 2.8);
     let text = format!("seed: {} or more matches in a row", case.k);
-    svg.text((386.0, y + 16.0), 15, "start", "", &text);
+    svg.text((390.0, y + 16.0), 15, "start", "", &text);
 }
 
 /// The start and length of the longest run of matches.
@@ -111,20 +132,21 @@ fn stretch(svg: &mut Svg, top: f64, example: &str, case: &Case) -> Result<()> {
     Ok(())
 }
 
-/// Two whole bars, 0 to 100% of the regions. The part that holds a seed has the colour of the
+/// Two whole bars, 0 to 100% of the regions, light grey where there is no seed. The part that holds a seed has the colour of the
 /// outline around the seed above, not that of a match.
 fn shares(svg: &mut Svg, case: &Case) {
     let (left, width) = (240.0, 900.0);
-    let heading = format!("Of all lucky stretches that score {} or more:", case.score);
-    svg.text((LEFT, 446.0), 19, "start", BOLD, &heading);
-    svg.text((left, 474.0), 15, "start", "", "has a seed");
+    let heading = format!("Of all chance regions that score {} or more:", case.score);
+    svg.text((LEFT, 492.0), 19, "start", BOLD, &heading);
+    svg.text((left, 520.0), 15, "start", "", "has a seed");
     let middle = left + width * (1.0 + case.predicted / 100.0) / 2.0;
-    svg.text((middle, 474.0), 15, "middle", "", "no seed: a search never sees these");
-    let bars = [("Formula", case.predicted, 484.0), ("Counted at random", case.counted, 534.0)];
+    let unseen = format!("no seed: a search with k = {} never sees these", case.k);
+    svg.text((middle, 520.0), 15, "middle", "", &unseen);
+    let bars = [("Predicted by formula", case.predicted, 530.0), ("Counted", case.counted, 580.0)];
     for (name, share, top) in bars {
         svg.text((LEFT, top + 24.0), 17, "start", BOLD, name);
+        svg.rect((left, top), (width, 36.0), GRID, GRID, 1.4);
         svg.rect((left, top), (width * share / 100.0, 36.0), INK, INK, 1.4);
-        svg.rect((left, top), (width, 36.0), "none", INK, 1.4);
         let after = left + width * share / 100.0 + 12.0;
         svg.text((after, top + 24.0), 17, "start", BOLD, &format!("{share:.2}%"));
         let rest = format!("{:.2}%", 100.0 - share);
@@ -132,11 +154,15 @@ fn shares(svg: &mut Svg, case: &Case) {
     }
     for percent in [0.0, 50.0, 100.0] {
         let x = left + width * percent / 100.0;
-        svg.line((x, 576.0), (x, 582.0), INK, 1.4);
-        svg.text((x, 600.0), 15, "middle", "", &format!("{percent}%"));
+        svg.line((x, 622.0), (x, 628.0), INK, 1.4);
+        svg.text((x, 646.0), 15, "middle", "", &format!("{percent}%"));
     }
     let each = thousands(case.reached);
     let error = case.error;
-    let note = format!("Counted in {each} random stretches; standard error {error:.2} points.");
-    svg.text((LEFT, 632.0), 15, "start", &format!(r#"fill="{QUIET}""#), &note);
+    let note = format!(
+        "Counted in {each} random regions that reached score {}; standard error {error:.2} \
+         percentage points.",
+        case.score
+    );
+    svg.text((LEFT, 678.0), 15, "start", &format!(r#"fill="{QUIET}""#), &note);
 }

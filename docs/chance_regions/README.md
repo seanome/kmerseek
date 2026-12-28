@@ -156,7 +156,9 @@ each protein and awk adds them up:
 seqkit fx2tab -n -i -C A -C C -C D -C E -C F -C G -C H -C I -C K -C L -C M -C N -C P -C Q -C R -C S -C T -C V -C W -C Y UP000000625_83333.fasta | awk -F '\t' 'BEGIN {split("ACDEFGHIKLMNPQRSTVWY", aa, ""); print "amino_acid\tcount"} {for (i = 1; i <= 20; i++) n[i] += $(i + 1)} END {for (i = 1; i <= 20; i++) print aa[i] "\t" n[i]}' > docs/chance_regions/amino_acid_counts.tsv
 ```
 
-The tables, then the figures:
+The tables, then the figures. The figure program also reads `simulated_seed_probability.tsv`
+and `simulated_lambda_with_drop.tsv`. Both are in this folder. To draw the figures in another
+folder, copy them there or make them as in [Random walks against the formulas](simulation.md#redraw):
 
 ```bash
 cargo run --no-default-features --example chance_region_tables -- docs/chance_regions
