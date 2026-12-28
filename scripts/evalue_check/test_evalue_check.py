@@ -263,3 +263,57 @@ def test_every_alphabet_has_one_place_in_the_fixed_order():
 def test_uncorrected_table_names():
     assert mct.uncorrected("a.on.ecoli.tsv") == "a.on.ecoli.uncorrected.tsv"
     assert mct.uncorrected("a.on.ecoli.classes.tsv") == "a.on.ecoli.uncorrected.classes.tsv"
+
+
+def test_correction_tables_have_every_row_and_stop_on_a_missing_table(tmp_path):
+    """Each table is found_over_expected.py's layout with 4 queries and a reading of 1 (0.5 without
+    the factor). Table 4 has 12 protein20 runs of 4 kinds and 2 massspec18 runs of 5 + 4 kinds,
+    table 5 six alphabets of 5 + 4 kinds, 15 rows each: the sizes of the committed tables."""
+
+    def fill(folder, db, kinds=None):
+        folder.mkdir(parents=True)
+        for _, name, wanted in kinds or mt.KINDS[db]:
+            for file, ratio in ((name, 1.0), (mct.uncorrected(name), 0.5)):
+                rows = [(wanted, c, g, 4, 4, 4.0, ratio) for c in mt.CUTOFFS for g in mt.GROUPS]
+                mt.write(folder / file, foe.COLUMNS, rows)
+
+    root, scaled, k5, out = (tmp_path / d for d in ("root", "scaled", "k5", "out"))
+    out.mkdir()
+    for option in ("fitted", "closed-form"):
+        for s in (1, 5, 10):
+            for m in (1, 2):
+                own = [k for k in mt.KINDS["ecoli"] if k[0] != "random on random"]
+                fill(scaled / f"s{s}.{option}.m{m}", "ecoli", own)
+        for db in mt.KINDS:
+            fill(k5 / db / f"massspec18.{option}", db)
+    for alphabet in mct.CLOSED_FORM:
+        for db in mt.KINDS:
+            fill(root / db / f"{alphabet}.closed-form", db)
+
+    def run():
+        return subprocess.run(
+            [sys.executable, HERE / "make_correction_tables.py", "--root", root, "--scaled", scaled,
+             "--k5", k5, "--out", out],
+            capture_output=True, text=True, check=False,
+        )  # fmt: skip
+
+    assert run().stdout == "table 4: 990 rows; table 5: 810 rows\n"
+    committed = HERE.parents[1] / "docs/validation/closed_form_k"
+    for name in ("table4_scaled_and_k5.tsv", "table5_whole_number_correction.tsv"):
+        made, kept = ((d / name).read_text().splitlines() for d in (out, committed))
+        keys = 9 if name.startswith("table4") else 6
+        assert [r.split("\t")[:keys] for r in made] == [r.split("\t")[:keys] for r in kept]
+        (out / name).unlink()
+
+    for gone in (
+        scaled / "s5.fitted.m1/yeast.sub8.shuffled.on.ecoli.tsv",
+        k5 / "yeast/massspec18.fitted/ecoli.sub8.random.on.yeast.random_db.tsv",
+        root / "ecoli/wass14.closed-form/ecoli.sub8.random.on.ecoli.random_db.tsv",
+        root / "yeast/protein20.closed-form/ecoli.sub8.on.yeast.uncorrected.classes.tsv",
+    ):
+        text = gone.read_text()
+        gone.unlink()
+        done = run()
+        assert done.returncode == 1 and f"{gone} is missing" in done.stderr
+        assert not list(out.iterdir())
+        gone.write_text(text)

@@ -15,7 +15,8 @@
 # Refuses an OUT that holds a finished run (the file `finished`); the rest of a run that stopped
 # early is written again.
 # Writes into OUT: DB.fit.csv, DB.index.log, QUERIES.on.DB.log, .hits.csv.gz and .tsv
-# (found over expected), and QUERIES.on.DB.classes.tsv for real queries.
+# (found over expected), and QUERIES.on.DB.classes.tsv for real queries. Beside each table is one
+# read without the factor for whole raw scores: .uncorrected.tsv and .uncorrected.classes.tsv.
 set -euo pipefail
 
 : "${BIN:?}" "${SHARED:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}"
@@ -39,6 +40,19 @@ printf '%s\n' "BIN=$BIN" "ALPHABET=$ALPHABET" "KSIZE=$KSIZE" "INDEX_ARGS=${INDEX
     "SEARCH_ARGS=${SEARCH_ARGS:-}" "DATABASES=$DATABASES" "sha256=$(sha256sum < "$BIN")" \
     > "$OUT/settings.txt"
 
+# tables BASE --uncorrected|"" [extra options of found_over_expected.py]
+# Reads $WORK/hits.csv and the variables queries and db of search().
+tables() {
+    local base=$1 option=$2
+    shift 2
+    score --hits "$WORK/hits.csv" --queries "$Q/$queries.fasta" $option "$@" > "$base.tsv"
+    if [[ $queries == *.sub8 ]]; then
+        score --hits "$WORK/hits.csv" --queries "$Q/$queries.fasta" --database "$Q/$db.fasta" \
+            --query-labels "$SHARED/uniprot/${queries%.sub8}.labels.tsv" \
+            --target-labels "$SHARED/uniprot/$db.labels.tsv" $option > "$base.classes.tsv"
+    fi
+}
+
 # search QUERIES DB [extra options of found_over_expected.py]
 search() {
     local queries=$1 db=$2 base=$OUT/$1.on.$2
@@ -46,12 +60,8 @@ search() {
     "$BIN" search --query "$Q/$queries.fasta" --target "$WORK/$db.db" "${setting[@]}" \
         --max-evalue 100 --chain-max-gap 0 --chain-max-shift 0 ${search_args[@]+"${search_args[@]}"} \
         --output "$WORK/hits.csv" 2> "$base.log"
-    score --hits "$WORK/hits.csv" --queries "$Q/$queries.fasta" "$@" > "$base.tsv"
-    if [[ $queries == *.sub8 ]]; then
-        score --hits "$WORK/hits.csv" --queries "$Q/$queries.fasta" --database "$Q/$db.fasta" \
-            --query-labels "$SHARED/uniprot/${queries%.sub8}.labels.tsv" \
-            --target-labels "$SHARED/uniprot/$db.labels.tsv" > "$base.classes.tsv"
-    fi
+    tables "$base" "" "$@"
+    tables "$base.uncorrected" --uncorrected "$@"
     gzip -c "$WORK/hits.csv" > "$base.hits.csv.gz"
     rm -f "$WORK/hits.csv"
 }

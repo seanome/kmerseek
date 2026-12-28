@@ -48,6 +48,23 @@ ROOT=$SCRATCH/readings/yeast DATABASES="yeast yeast.random_db" \
 second binary with `NAME=before` and run it with `OPTIONS=default`. For `hp_lehninger2` at another
 k-mer size, write `hp_lehninger2_k19` in `ALPHABETS`.
 
+`make_correction_tables.py --root` takes the same folder. The runs for its `--scaled` and `--k5`:
+
+```bash
+for option in fitted closed-form; do
+    for s in 1 5 10; do for m in 1 2; do
+        OUT=$SCRATCH/readings_scaled/s$s.$option.m$m ALPHABET=protein20 KSIZE=5 DATABASES=ecoli \
+            INDEX_ARGS="--ka-constants $option --scaled $s" SEARCH_ARGS="--min-shared-kmers $m" \
+            sbatch $SCRIPTS/run_checks.sbatch
+    done; done
+    for db in ecoli yeast; do
+        OUT=$SCRATCH/readings_k5/$db/massspec18.$option ALPHABET=massspec18 KSIZE=5 \
+            DATABASES="$db $db.random_db" INDEX_ARGS="--ka-constants $option" \
+            sbatch $SCRIPTS/run_checks.sbatch
+    done
+done
+```
+
 ## Data
 
 Two UniProt reference proteomes, release 2026_04, one sequence per protein: E. coli K-12
