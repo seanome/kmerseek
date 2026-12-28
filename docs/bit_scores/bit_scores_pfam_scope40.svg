@@ -33,58 +33,58 @@
 <text x="650.9" y="832.0" font-size="15" text-anchor="middle" >2</text>
 <line x1="650.9" y1="137.0" x2="650.9" y2="809.0" stroke="#b5651d" stroke-width="2.6"/>
 <text x="248.0" y="155.0" font-size="15" text-anchor="end" >protein20</text>
-<line x1="280.5" y1="150.0" x2="386.7" y2="150.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="319.7" cy="150.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="281.0" y1="150.0" x2="386.5" y2="150.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="320.1" cy="150.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="181.0" font-size="15" text-anchor="end" >massspec18</text>
-<line x1="311.2" y1="176.0" x2="406.4" y2="176.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="345.1" cy="176.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="310.8" y1="176.0" x2="406.4" y2="176.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="345.4" cy="176.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="207.0" font-size="15" text-anchor="end" >uniprot18</text>
-<line x1="294.2" y1="202.0" x2="395.3" y2="202.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="331.5" cy="202.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="294.2" y1="202.0" x2="395.4" y2="202.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="331.2" cy="202.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="233.0" font-size="15" text-anchor="end" >hsdm17</text>
-<line x1="346.5" y1="228.0" x2="432.5" y2="228.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="376.9" cy="228.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="346.8" y1="228.0" x2="432.3" y2="228.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="377.0" cy="228.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="259.0" font-size="15" text-anchor="end" >wass14</text>
-<line x1="322.9" y1="254.0" x2="415.4" y2="254.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="356.2" cy="254.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="322.9" y1="254.0" x2="415.5" y2="254.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="355.9" cy="254.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="285.0" font-size="15" text-anchor="end" >mmseqs12</text>
 <line x1="364.1" y1="280.0" x2="452.1" y2="280.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="394.8" cy="280.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<circle cx="394.9" cy="280.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="311.0" font-size="15" text-anchor="end" >sdm12</text>
-<line x1="393.4" y1="306.0" x2="470.3" y2="306.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="419.7" cy="306.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="393.2" y1="306.0" x2="470.3" y2="306.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="419.8" cy="306.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="353.0" font-size="15" text-anchor="end" >funcgroups8</text>
-<line x1="438.2" y1="348.0" x2="506.2" y2="348.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="438.2" y1="348.0" x2="506.3" y2="348.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="460.5" cy="348.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="379.0" font-size="15" text-anchor="end" >gbmr7</text>
-<line x1="552.8" y1="374.0" x2="597.3" y2="374.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="552.7" y1="374.0" x2="597.2" y2="374.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="566.4" cy="374.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="405.0" font-size="15" text-anchor="end" >dayhoff6</text>
-<line x1="459.7" y1="400.0" x2="528.9" y2="400.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="459.7" y1="400.0" x2="528.8" y2="400.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="482.4" cy="400.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="431.0" font-size="15" text-anchor="end" >aro_hyd_arg_chg_pol5</text>
-<line x1="484.6" y1="426.0" x2="543.8" y2="426.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="484.5" y1="426.0" x2="543.8" y2="426.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="503.6" cy="426.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="457.0" font-size="15" text-anchor="end" >wwmj5</text>
-<line x1="465.5" y1="452.0" x2="526.7" y2="452.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="485.5" cy="452.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<line x1="465.6" y1="452.0" x2="526.7" y2="452.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<circle cx="485.6" cy="452.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="483.0" font-size="15" text-anchor="end" >aro_hyd_chg_pol4</text>
 <line x1="495.9" y1="478.0" x2="554.4" y2="478.0" stroke="#1e3d6b" stroke-width="2.6"/>
-<circle cx="514.6" cy="478.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
+<circle cx="514.7" cy="478.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="509.0" font-size="15" text-anchor="end" >gbmr4</text>
-<line x1="559.8" y1="504.0" x2="612.4" y2="504.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="559.7" y1="504.0" x2="612.4" y2="504.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="577.0" cy="504.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="535.0" font-size="15" text-anchor="end" >polarity4</text>
 <line x1="521.2" y1="530.0" x2="573.4" y2="530.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="537.1" cy="530.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="577.0" font-size="15" text-anchor="end" >hp_lehninger_hpc3</text>
-<line x1="599.3" y1="572.0" x2="643.8" y2="572.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="599.3" y1="572.0" x2="643.9" y2="572.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="613.4" cy="572.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="603.0" font-size="15" text-anchor="end" >hp_pbotc_1st_ed_hpc3</text>
-<line x1="600.4" y1="598.0" x2="646.0" y2="598.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="600.3" y1="598.0" x2="646.0" y2="598.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="615.0" cy="598.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="629.0" font-size="15" text-anchor="end" >hp_kyte_doolittle2</text>
-<line x1="612.5" y1="624.0" x2="655.8" y2="624.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="612.4" y1="624.0" x2="655.8" y2="624.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="626.3" cy="624.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="655.0" font-size="15" text-anchor="end" >hp_lehninger2</text>
 <line x1="603.6" y1="650.0" x2="647.6" y2="650.0" stroke="#1e3d6b" stroke-width="2.6"/>
@@ -99,7 +99,7 @@
 <line x1="611.9" y1="728.0" x2="655.8" y2="728.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="626.2" cy="728.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="759.0" font-size="15" text-anchor="end" >hp_thomas_dill_no_c2</text>
-<line x1="611.7" y1="754.0" x2="655.8" y2="754.0" stroke="#1e3d6b" stroke-width="2.6"/>
+<line x1="611.7" y1="754.0" x2="655.7" y2="754.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="625.9" cy="754.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="801.0" font-size="15" text-anchor="end" >cys2</text>
 <text x="644.2" y="801.0" font-size="15" text-anchor="end" >48, off this scale</text>
@@ -179,5 +179,5 @@
 <polygon points="846.5,761.0 853.0,749.0 840.0,749.0" fill="#1e3d6b"/>
 <text x="748.0" y="801.0" font-size="15" text-anchor="start" >not searched</text>
 <line x1="740.0" y1="809.0" x2="1160.0" y2="809.0" stroke="#1b2a33" stroke-width="1.4"/>
-<text x="950.0" y="856.0" font-size="16" text-anchor="middle" >Share of true relatives ranked first (same-family score)</text>
+<text x="950.0" y="856.0" font-size="16" text-anchor="middle" >Share of true relatives ranked above the first hit from another fold</text>
 </svg>

@@ -117,7 +117,7 @@ fn searches(
             }
         }
     }
-    frame(svg, &panel, "Share of true relatives ranked first (same-family score)");
+    frame(svg, &panel, "Share of true relatives ranked above the first hit from another fold");
     Ok(())
 }
 

@@ -22,12 +22,19 @@ fn rows(path: &Path, columns: &str) -> Result<Vec<Vec<String>>> {
     let mut lines = text.lines();
     let header = lines.next().unwrap_or_default().replace('\t', " ");
     ensure!(header == columns, "{}: columns are {header}", path.display());
-    Ok(lines.map(|line| line.split('\t').map(String::from).collect()).collect())
+    let width = columns.split(' ').count();
+    lines
+        .map(|line| {
+            let row: Vec<String> = line.split('\t').map(String::from).collect();
+            ensure!(row.len() == width, "{}: not {width} columns: {row:?}", path.display());
+            Ok(row)
+        })
+        .collect()
 }
 
-/// Three decimals, or nothing where there is no value.
+/// Six decimals, or nothing where there is no value.
 fn or_empty(value: Option<f64>) -> String {
-    value.map_or(String::new(), |x| format!("{x:.3}"))
+    value.map_or(String::new(), |x| format!("{x:.6}"))
 }
 
 /// Mismatches in a row that an extension at its best score still gets through. It stops when
@@ -95,7 +102,7 @@ fn bit_scores(tables: &Tables) -> Result<String> {
             let scores = tables.scores(range, name, *u)?;
             writeln!(
                 table,
-                "{range}\t{name}\t{u:.6}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{:.3}\t{:.4}\t{}\t{}\t{}",
+                "{range}\t{name}\t{u:.6}\t{:.4}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{}\t{}\t{}",
                 tables.copy_rate(range, name)?,
                 scores.match_rate(),
                 scores.match_bits(),

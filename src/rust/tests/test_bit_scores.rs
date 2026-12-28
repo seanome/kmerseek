@@ -1,6 +1,7 @@
 use approx::assert_relative_eq;
 
-use crate::bit_scores::{match_rate_suited_by, BitScores};
+use crate::bit_scores::{aligned_counts, copy_rate, match_rate_suited_by, BitScores, AMINO_ACIDS};
+use crate::hash_functions::residue_encoder;
 use crate::search::karlin_altschul_lambda;
 
 /// Worked by hand. Unrelated residues match 1 time in 4 and related ones 1 in 2:
@@ -36,7 +37,9 @@ fn mismatch_bits_do_not_depend_on_u() {
 /// cys2's, where a penalty of 2 has no positive lambda.
 #[test]
 fn search_lambda_agrees_with_the_bits() {
-    for (u, c) in [(0.0612, 0.1988), (0.4390, 0.2574), (0.5040, 0.4626), (0.977, 0.5)] {
+    // protein20, gbmr7, hp_thomas_dill2 and cys2, from docs/bit_scores/bit_scores.tsv.
+    let measured = [(0.061201, 0.1988), (0.439031, 0.2574), (0.504008, 0.4626), (0.977010, 0.2080)];
+    for (u, c) in measured {
         let scores = BitScores::new(u, c).unwrap();
         let lambda = karlin_altschul_lambda(u, scores.penalty());
         let expected = scores.match_bits() * std::f64::consts::LN_2;
@@ -74,4 +77,28 @@ fn chances_outside_zero_to_one_are_refused() {
     }
     assert_eq!(BitScores::new(0.977, 0.5).unwrap().bits_per_position_at(2.0), None);
     assert_eq!(match_rate_suited_by(0.977, 2.0), None);
+    assert_eq!(match_rate_suited_by(0.5, f64::NAN), None);
+    assert_eq!(BitScores::new(0.5, 0.5).unwrap().bits_per_position_at(f64::NAN), None);
+    assert_eq!(BitScores::new(0.0612, 1e-7), None);
+}
+
+/// Part of the BH3 motif of human BCL2 and BCL-xL, the last column a gap in BCL2:
+///
+/// ```text
+/// BCL2     LRQAGDDFSR-     L1 R2 Q1 A1 G1 D2 F1 S1
+///          || ||| |        6 of 10 aligned positions agree
+/// BCL-xL   LREAGDEFELR     L2 R1 E3 A1 G1 D1 F1, without the R next to the gap
+/// ```
+///
+/// By chance: L 1x2 + R 2x1 + A 1 + G 1 + D 2x1 + F 1 = 9 of 100. So the copy rate is
+/// (0.60 - 0.09) / (1 - 0.09) = 51/91. Neither has a cysteine, so in cys2 every residue is
+/// in the same class and there is no copy rate.
+#[test]
+fn copy_rate_of_a_bh3_motif_worked_by_hand() {
+    let counts = aligned_counts("LRQAGDDFSR-", "lreagdefelr");
+    let classes = |alphabet: &str| AMINO_ACIDS.map(residue_encoder(alphabet));
+    let rate = copy_rate(&counts, &classes("protein20")).unwrap();
+    assert_relative_eq!(rate, 51.0 / 91.0, max_relative = 1e-12);
+    assert_eq!(copy_rate(&counts, &classes("cys2")), None);
+    assert_eq!(copy_rate(&aligned_counts("--", "LR"), &classes("protein20")), None);
 }

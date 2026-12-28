@@ -6,15 +6,14 @@
 //! PAIRS.tsv has the columns family, seqid_ali (share of identical residues, 0 to 1), qaln
 //! and taln (the two gapped sequences). `docs/bit_scores/README.md` says how it was made.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use anyhow::{bail, ensure, Context, Result};
 use kmerseek::alphabets::Alphabet;
+use kmerseek::bit_scores::{aligned_counts, copy_rate, AMINO_ACIDS};
 use kmerseek::hash_functions::residue_encoder;
-
-const AMINO_ACIDS: &[u8; 20] = b"ACDEFGHIKLMNPQRSTVWY";
 
 /// Pairs with fewer aligned positions are left out, as in analysis notebook 230.
 const MIN_POSITIONS: u32 = 50;
@@ -22,14 +21,11 @@ const MIN_POSITIONS: u32 = 50;
 /// Identity ranges in percent. The lower end is left out of a range, the upper end is in it.
 const RANGES: [(u32, u32); 4] = [(10, 20), (20, 30), (30, 40), (40, 50)];
 
-/// How often each amino acid of one protein is aligned with each of the other.
-type Aligned = [[u32; 20]; 20];
-
 /// The copy rates of the pairs in one identity range, for one alphabet.
 #[derive(Default)]
 struct Rates {
     /// The sum of the copy rates and the number of pairs, by protein family.
-    by_family: HashMap<String, (f64, u32)>,
+    by_family: BTreeMap<String, (f64, u32)>,
 }
 
 impl Rates {
@@ -48,42 +44,6 @@ impl Rates {
             self.by_family.values().map(|&(sum, n)| (sum - mean * f64::from(n)).powi(2)).sum();
         squares.sqrt() / f64::from(self.pairs())
     }
-}
-
-/// The index of an amino acid, or `None` for a gap or an ambiguous residue.
-fn amino_acid(residue: u8) -> Option<usize> {
-    AMINO_ACIDS.iter().position(|&aa| aa == residue.to_ascii_uppercase())
-}
-
-fn aligned(query: &str, target: &str) -> Aligned {
-    let mut counts = [[0; 20]; 20];
-    for (q, t) in query.bytes().zip(target.bytes()) {
-        if let (Some(q), Some(t)) = (amino_acid(q), amino_acid(t)) {
-            counts[q][t] += 1;
-        }
-    }
-    counts
-}
-
-/// (agreement - chance) / (1 - chance), with chance from the two sequences' own class
-/// counts. `None` when both sequences hold a single class, the same one: they then agree
-/// everywhere whether related or not.
-fn copy_rate(counts: &Aligned, classes: &[u8; 20]) -> Option<f64> {
-    let (mut same, mut total) = (0, 0);
-    let mut shares: BTreeMap<u8, (u32, u32)> = BTreeMap::new();
-    for (q, row) in counts.iter().enumerate() {
-        for (t, &n) in row.iter().enumerate() {
-            total += n;
-            same += if classes[q] == classes[t] { n } else { 0 };
-            shares.entry(classes[q]).or_default().0 += n;
-            shares.entry(classes[t]).or_default().1 += n;
-        }
-    }
-    let by_chance: u64 = shares.values().map(|&(q, t)| u64::from(q) * u64::from(t)).sum();
-    let all = u64::from(total) * u64::from(total);
-    let agreement = u64::from(same) * u64::from(total);
-    (by_chance < all)
-        .then(|| (agreement as f64 - by_chance as f64) / (all as f64 - by_chance as f64))
 }
 
 fn identity_range(identity: f64) -> Option<usize> {
@@ -110,8 +70,10 @@ fn main() -> Result<()> {
         let fields: Vec<&str> = line.split('\t').collect();
         let [family, identity, query, target] = fields[..] else { bail!("not 4 fields: {line}") };
         ensure!(query.len() == target.len(), "sequences of unequal length: {line}");
-        let Some(range) = identity_range(identity.parse()?) else { continue };
-        let counts = aligned(query, target);
+        let identity: f64 = identity.parse().with_context(|| line.clone())?;
+        ensure!((0.0..=1.0).contains(&identity), "identity is not a share from 0 to 1: {line}");
+        let Some(range) = identity_range(identity) else { continue };
+        let counts = aligned_counts(query, target);
         if counts.iter().flatten().sum::<u32>() < MIN_POSITIONS {
             continue;
         }
@@ -124,6 +86,7 @@ fn main() -> Result<()> {
             }
         }
     }
+    ensure!(!rates.is_empty(), "{path}: no pair in any identity range");
     println!("identity\talphabet\tcopy_rate\tstandard_error\tpairs\tfamilies");
     for ((range, i), rates) in &rates {
         let (low, high) = RANGES[*range];
