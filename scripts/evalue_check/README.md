@@ -12,6 +12,8 @@ low, so a chance hit looks better than it is.
 | `found_over_expected.py` | pairs found over pairs expected at E <= 10, 1 and 0.1, for all queries and for four query lengths |
 | `min_shared_kmers_tables.py` | tables of E-values fitted on pairs sharing 1 and 2 k-mers (`--ka-min-shared-kmers`), from the folders `run_checks.sbatch` writes |
 | `plot_min_shared_kmers.py` | figure of the same comparison, one row per alphabet and k |
+| `ka_queries_tables.py` | tables of E-values fitted on 200 and on 1,000 proteins (`--ka-queries`), three draws each, from the same kind of folders |
+| `plot_ka_queries.py` | figure of that comparison, from those tables |
 | `plot_fit.py` | the counts a fit was read from and its line, one panel per `--ka-survival-out` file |
 | `setup.sbatch` | builds kmerseek at one commit, and the first time makes the query sets |
 | `run_checks.sbatch` | nine searches for one kmerseek binary and one kmerseek setting |

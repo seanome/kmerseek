@@ -259,7 +259,20 @@ The choice was made on E. coli's proteins:
 - `cys2` at k = 12 was not measured: its fit on E. coli did not finish within 90 minutes on 8
   cores.
 
-Only five alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
+Fitting 1,000 proteins instead of 200 was tested for `funcgroups8` at k = 8, `gbmr4` at k = 10 and
+`hp_lehninger2` at k = 19, on three draws each. The default stays 200. On E. coli `gbmr4` got closer
+to right and `funcgroups8` further from it. `hp_lehninger2` got closer at E ≤ 10, the default
+`--max-evalue`, and further from it at E ≤ 1 and E ≤ 0.1. On yeast little changed. Three draws are
+few, and their averages overlap. See
+[`docs/validation/ka_queries`](validation/ka_queries/README.md).
+
+For `funcgroups8` more proteins do not repair the fit on pairs sharing 1 k-mer, its default. On E.
+coli and random E. coli together, pairs found over pairs promised was 0.556 from 1 on average with
+200 proteins and 0.783 with 1,000. With 200 proteins and pairs sharing 2 it was 0.713, the average
+over the three draws in [`readings.tsv`](validation/ka_min_shared_kmers/readings.tsv). Pairs sharing
+2 were not fitted on 1,000 proteins.
+
+Only six alphabets were fitted on more than one draw of 200 proteins. Pairs found divided by
 pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 
 | alphabet | k | pairs sharing at least 1 k-mer: three draws | at least 2: three draws | default |
@@ -268,6 +281,7 @@ pairs promised at E ≤ 1, for shuffled E. coli proteins on E. coli:
 | `funcgroups8` | 8 | 0.60, 0.19, 0.00 | 0.10, 0.09, 0.09 | 1 |
 | `dayhoff6` | 8 | 0.64, 0.54, 0.68 | 0.66, 0.54, 0.67 | 2 |
 | `wwmj5` | 11 | 0.65, 0.55, 0.70 | 0.00, 0.00, 0.51 | 1 |
+| `gbmr4` | 10 | 0.49, not run, not run | 0.50, 0.37, 0.66 | 2 |
 | `hp_lehninger2` | 19 | 0.75, 0.69, 0.52 | 0.92, 0.79, 0.75 | 2 |
 
 #### Where the default does worse
@@ -312,7 +326,10 @@ the number matters more: `hp_lehninger2` at k = 19 goes from 0.23 to 0.49 at E �
 Only this one alphabet and k was run with `--scaled 10`.
 
 Every reading, by query length too, is in
-[`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md).
+[`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md), except draws 2
+and 3 of `gbmr4`, draws 2 and 3 of `funcgroups8` and `hp_lehninger2` on yeast and random yeast, and
+the fits on 1,000 proteins, which are in
+[`docs/validation/ka_queries`](validation/ka_queries/README.md).
 
 #### Fits that are far off, and searches without a fit
 
