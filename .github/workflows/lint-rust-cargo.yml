@@ -16,6 +16,10 @@ jobs:
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            docs/chance_regions/figure
 
       - name: Install Python development headers
         run: |
@@ -28,7 +32,13 @@ jobs:
         run: cargo fmt --all -- --check --verbose
 
       - name: Check clippy
-        run: cargo clippy --all -- --deny warnings
+        run: cargo clippy --all --lib --bins --examples -- --deny warnings
+
+      # A package of its own, so the two steps above do not see it.
+      - name: Check the figure program of docs/chance_regions
+        run: |
+          cargo fmt --manifest-path docs/chance_regions/figure/Cargo.toml -- --check
+          cargo clippy --locked --all-targets --manifest-path docs/chance_regions/figure/Cargo.toml -- --deny warnings
 
       # A parameter named `_name` tells rustc not to warn that it is never used, so neither
       # rustc nor clippy reports it. A function that ignores an input it takes looks as if
@@ -36,7 +46,7 @@ jobs:
       # Matches `(_name:`, `, _name:` and a parameter on its own line; a bare `_` is allowed.
       - name: No function parameter silenced with a leading underscore
         run: |
-          if grep -rnE '(\(|,)[[:space:]]*_[a-z][a-z0-9_]*[[:space:]]*:[^:]|^[[:space:]]+_[a-z][a-z0-9_]*[[:space:]]*:[[:space:]]*[&A-Za-z(]' src/rust; then
+          if grep -rnE '(\(|,)[[:space:]]*_[a-z][a-z0-9_]*[[:space:]]*:[^:]|^[[:space:]]+_[a-z][a-z0-9_]*[[:space:]]*:[[:space:]]*[&A-Za-z(]' src/rust docs/chance_regions/figure/src; then
             echo "Unused parameters above: remove them, or use them." >&2
             exit 1
           fi
@@ -55,7 +65,7 @@ jobs:
             { cfg_test = ($0 ~ /^#\[cfg\(test\)\]/) }
             /#!?\[(allow|expect)\(([^)]*[ ,])?(dead_code|unused)/ { print FILENAME ":" FNR ": " $0; found = 1 }
             END { exit !found }
-          ' $(find src/rust benches examples tests -name '*.rs'); then
+          ' $(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs'); then
             echo "Code kept only by an allow attribute above: remove it, or use it." >&2
             exit 1
           fi

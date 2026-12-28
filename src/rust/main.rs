@@ -300,7 +300,7 @@ enum Commands {
         extend_mismatch_penalty: Option<f64>,
 
         /// The give-up margin (BLAST's X-drop): stop extending once the running score has
-        /// fallen this far below its best. Omit it to use the index fit's, or 8 when
+        /// fallen more than this below its best. Omit it to use the index fit's, or 8 when
         /// --extend-mismatch-penalty is given. Given alone, it extends at the penalty of the
         /// index's fit for this margin, or at 2 when the index has none. The index's fits
         /// choose the penalty and margin whatever --pr-same-from is, since neither depends on

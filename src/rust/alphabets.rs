@@ -115,6 +115,8 @@ impl Alphabet {
     /// Every alphabet kmerseek can index with. Error messages, tests and the CLI read their
     /// alphabet lists from here. To add an alphabet: add the variant here and its arms in
     /// this file, then one `ProteinAlphabet` variant and one `From` arm in `main.rs`.
+    /// Add its name to `ALPHABETS` in `examples/chance_region_tables.rs` too; that program
+    /// stops if the list is short, but no test runs it.
     /// `every_alphabet_has_a_cli_value` in `main.rs` fails if the `main.rs` part is missing.
     pub fn all() -> &'static [Alphabet] {
         &[

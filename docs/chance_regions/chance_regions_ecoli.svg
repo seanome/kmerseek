@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1010" width="1200" height="1010" font-family="Arial, Helvetica, Liberation Sans, sans-serif" fill="#1b2a33"><rect width="100%" height="100%" fill="#ffffff"/>
+<text x="18.0" y="37.0" font-size="22" text-anchor="start" font-weight="bold">a</text>
+<text x="44.0" y="37.0" font-size="19" text-anchor="start" font-weight="bold">A seed can be completed after the score is reached</text>
+<text x="44.0" y="60.0" font-size="15" text-anchor="start" fill="#55636b">Here a seed is 5 matches in a row (k = 5) and the score needed is 6; u = 0.5.</text>
+<text x="44.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">93.1% of walks that reach 6 hold a seed, 85.9% already on arrival.</text>
+<line x1="80.0" y1="405.0" x2="540.0" y2="405.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="410.0" font-size="15" text-anchor="end" >0</text>
+<line x1="80.0" y1="332.5" x2="540.0" y2="332.5" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="337.5" font-size="15" text-anchor="end" >2</text>
+<line x1="80.0" y1="260.0" x2="540.0" y2="260.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="265.0" font-size="15" text-anchor="end" >4</text>
+<line x1="80.0" y1="187.5" x2="540.0" y2="187.5" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="192.5" font-size="15" text-anchor="end" >6</text>
+<line x1="80.0" y1="115.0" x2="540.0" y2="115.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="120.0" font-size="15" text-anchor="end" >8</text>
+<line x1="80.0" y1="405.0" x2="540.0" y2="405.0" stroke="#1b2a33" stroke-width="1.4"/>
+<line x1="80.0" y1="405.0" x2="80.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="80.0" y="428.0" font-size="15" text-anchor="middle" >0</text>
+<line x1="123.8" y1="405.0" x2="123.8" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="123.8" y="428.0" font-size="15" text-anchor="middle" >1</text>
+<line x1="167.6" y1="405.0" x2="167.6" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="167.6" y="428.0" font-size="15" text-anchor="middle" >2</text>
+<line x1="211.4" y1="405.0" x2="211.4" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="211.4" y="428.0" font-size="15" text-anchor="middle" >3</text>
+<line x1="255.2" y1="405.0" x2="255.2" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="255.2" y="428.0" font-size="15" text-anchor="middle" >4</text>
+<line x1="299.0" y1="405.0" x2="299.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="299.0" y="428.0" font-size="15" text-anchor="middle" >5</text>
+<line x1="342.9" y1="405.0" x2="342.9" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="342.9" y="428.0" font-size="15" text-anchor="middle" >6</text>
+<line x1="386.7" y1="405.0" x2="386.7" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="386.7" y="428.0" font-size="15" text-anchor="middle" >7</text>
+<line x1="430.5" y1="405.0" x2="430.5" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="430.5" y="428.0" font-size="15" text-anchor="middle" >8</text>
+<line x1="474.3" y1="405.0" x2="474.3" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="474.3" y="428.0" font-size="15" text-anchor="middle" >9</text>
+<line x1="518.1" y1="405.0" x2="518.1" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="518.1" y="428.0" font-size="15" text-anchor="middle" >10</text>
+<text x="310.0" y="452.0" font-size="16" text-anchor="middle" >Aligned position</text>
+<text x="32.0" y="260.0" font-size="16" text-anchor="middle" transform="rotate(-90 32.0 260.0)">Score</text>
+<line x1="80.0" y1="187.5" x2="540.0" y2="187.5" stroke="#1b2a33" stroke-width="1.6"/>
+<polyline points="80.0,405.0 123.8,368.8 167.6,332.5 211.4,296.2 255.2,260.0 299.0,332.5 342.9,296.2 386.7,260.0 430.5,223.8 474.3,187.5 518.1,151.2" fill="none" stroke="#1b2a33" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="123.8" cy="368.8" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="167.6" cy="332.5" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="211.4" cy="296.2" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="255.2" cy="260.0" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="299.0" cy="332.5" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="342.9" cy="296.2" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="386.7" cy="260.0" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="430.5" cy="223.8" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="474.3" cy="187.5" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="518.1" cy="151.2" r="4" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="518.1" cy="151.2" r="7" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
+<text x="294.7" y="356.1" font-size="15" text-anchor="middle" >mismatch, −2</text>
+<text x="84.4" y="180.2" font-size="15" text-anchor="start" >score needed: 6</text>
+<text x="461.1" y="180.2" font-size="15" text-anchor="end" >reaches 6, longest run 4</text>
+<text x="500.6" y="145.8" font-size="15" text-anchor="end" >fifth match in a row, at 7</text>
+<text x="628.0" y="37.0" font-size="22" text-anchor="start" font-weight="bold">b</text>
+<text x="654.0" y="37.0" font-size="19" text-anchor="start" font-weight="bold">23 of 24 alphabets have a positive λ, not cys2</text>
+<text x="654.0" y="60.0" font-size="15" text-anchor="start" fill="#55636b">Dots: each alphabet at the match probability u of the E. coli proteins.</text>
+<text x="654.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">λ: each extra point makes a chance region e^λ times rarer.</text>
+<rect x="996.7" y="115.0" width="153.3" height="290.0" fill="#eef0f1"/>
+<line x1="690.0" y1="405.0" x2="1150.0" y2="405.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="410.0" font-size="15" text-anchor="end" >0</text>
+<line x1="690.0" y1="332.5" x2="1150.0" y2="332.5" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="337.5" font-size="15" text-anchor="end" >1</text>
+<line x1="690.0" y1="260.0" x2="1150.0" y2="260.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="265.0" font-size="15" text-anchor="end" >2</text>
+<line x1="690.0" y1="187.5" x2="1150.0" y2="187.5" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="192.5" font-size="15" text-anchor="end" >3</text>
+<line x1="690.0" y1="115.0" x2="1150.0" y2="115.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="120.0" font-size="15" text-anchor="end" >4</text>
+<line x1="690.0" y1="405.0" x2="1150.0" y2="405.0" stroke="#1b2a33" stroke-width="1.4"/>
+<line x1="690.0" y1="405.0" x2="690.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="690.0" y="428.0" font-size="15" text-anchor="middle" >0</text>
+<line x1="805.0" y1="405.0" x2="805.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="805.0" y="428.0" font-size="15" text-anchor="middle" >0.25</text>
+<line x1="920.0" y1="405.0" x2="920.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="920.0" y="428.0" font-size="15" text-anchor="middle" >0.5</text>
+<line x1="1035.0" y1="405.0" x2="1035.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="1035.0" y="428.0" font-size="15" text-anchor="middle" >0.75</text>
+<line x1="1150.0" y1="405.0" x2="1150.0" y2="411.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="1150.0" y="428.0" font-size="15" text-anchor="middle" >1</text>
+<text x="920.0" y="452.0" font-size="16" text-anchor="middle" >Chance that two unrelated residues match, u</text>
+<text x="642.0" y="260.0" font-size="16" text-anchor="middle" transform="rotate(-90 642.0 260.0)">λ (per point of score)</text>
+<text x="1073.2" y="194.8" font-size="15" text-anchor="middle" >u ≥ 2/3:</text>
+<text x="1073.2" y="213.8" font-size="15" text-anchor="middle" >no positive λ</text>
+<polyline points="699.2,121.4 701.5,137.6 703.8,150.8 706.1,162.0 708.4,171.7 710.7,180.3 713.0,188.0 715.3,194.9 717.6,201.3 719.9,207.1 722.2,212.5 724.5,217.6 726.8,222.3 729.1,226.8 731.4,231.0 733.7,234.9 736.0,238.7 738.3,242.3 740.6,245.8 742.9,249.1 745.2,252.2 747.5,255.3 749.8,258.2 752.1,261.0 754.4,263.7 756.7,266.4 759.0,268.9 761.3,271.4 763.6,273.8 765.9,276.1 768.2,278.4 770.5,280.6 772.8,282.7 775.1,284.8 777.4,286.9 779.7,288.9 782.0,290.8 784.3,292.8 786.6,294.6 788.9,296.5 791.2,298.3 793.5,300.0 795.8,301.8 798.1,303.5 800.4,305.1 802.7,306.8 805.0,308.4 807.3,310.0 809.6,311.5 811.9,313.1 814.2,314.6 816.5,316.1 818.8,317.5 821.1,319.0 823.4,320.4 825.7,321.8 828.0,323.2 830.3,324.6 832.6,326.0 834.9,327.3 837.2,328.7 839.5,330.0 841.8,331.3 844.1,332.6 846.4,333.8 848.7,335.1 851.0,336.4 853.3,337.6 855.6,338.8 857.9,340.0 860.2,341.2 862.5,342.4 864.8,343.6 867.1,344.8 869.4,346.0 871.7,347.1 874.0,348.3 876.3,349.4 878.6,350.6 880.9,351.7 883.2,352.8 885.5,354.0 887.8,355.1 890.1,356.2 892.4,357.3 894.7,358.4 897.0,359.5 899.3,360.5 901.6,361.6 903.9,362.7 906.2,363.8 908.5,364.8 910.8,365.9 913.1,367.0 915.4,368.0 917.7,369.1 920.0,370.1 922.3,371.2 924.6,372.2 926.9,373.2 929.2,374.3 931.5,375.3 933.8,376.4 936.1,377.4 938.4,378.4 940.7,379.5 943.0,380.5 945.3,381.5 947.6,382.6 949.9,383.6 952.2,384.6 954.5,385.7 956.8,386.7 959.1,387.8 961.4,388.8 963.7,389.8 966.0,390.9 968.3,391.9 970.6,393.0 972.9,394.0 975.2,395.0 977.5,396.1 979.8,397.2 982.1,398.2 984.4,399.3 986.7,400.3 989.0,401.4 991.3,402.5 993.6,403.6 995.9,404.6 996.7,405.0" fill="none" stroke="#1b2a33" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="718.2" cy="202.7" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<text x="729.2" y="195.7" font-size="15" text-anchor="start" >protein20 0.061</text>
+<circle cx="725.9" cy="220.4" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="722.7" cy="213.7" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="737.2" cy="240.7" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="733.3" cy="234.3" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="745.0" cy="251.9" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="757.1" cy="266.8" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="790.9" cy="298.0" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="892.0" cy="357.1" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="798.2" cy="303.6" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<text x="809.2" y="296.6" font-size="15" text-anchor="start" >dayhoff6 0.235</text>
+<circle cx="821.0" cy="318.9" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="801.9" cy="306.2" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="828.7" cy="323.7" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="875.5" cy="349.0" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<text x="886.5" y="342.0" font-size="15" text-anchor="start" >gbmr4 0.403</text>
+<circle cx="858.6" cy="340.4" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="918.9" cy="369.6" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="914.8" cy="367.7" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="927.2" cy="373.4" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="923.5" cy="371.7" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="924.9" cy="372.4" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="920.0" cy="370.1" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="921.8" cy="371.0" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<circle cx="922.9" cy="371.4" r="4.5" fill="#ffffff" stroke="#1b2a33" stroke-width="2.4"/>
+<text x="1139.4" y="399.0" font-size="24" text-anchor="middle" >×</text>
+<text x="1147.4" y="375.0" font-size="15" text-anchor="end" >cys2 0.977</text>
+<text x="908.8" y="378.9" font-size="15" text-anchor="end" >8 hydrophobic-polar</text>
+<text x="908.8" y="396.9" font-size="15" text-anchor="end" >(HP) alphabets 0.489–0.516</text>
+<text x="18.0" y="547.0" font-size="22" text-anchor="start" font-weight="bold">c</text>
+<text x="44.0" y="547.0" font-size="19" text-anchor="start" font-weight="bold">At k = 18 or more, most chance regions hold no seed</text>
+<text x="44.0" y="570.0" font-size="15" text-anchor="start" fill="#55636b">An upper limit on what search finds: giving up early loses some, most at u = 0.6.</text>
+<text x="44.0" y="589.0" font-size="15" text-anchor="start" fill="#55636b">Scores S: 30 for u = 0.5, 42 for u = 0.55, 72 for u = 0.6 (λS near 14).</text>
+<line x1="80.0" y1="915.0" x2="540.0" y2="915.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="920.0" font-size="15" text-anchor="end" >0%</text>
+<line x1="80.0" y1="818.3" x2="540.0" y2="818.3" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="823.3" font-size="15" text-anchor="end" >10%</text>
+<line x1="80.0" y1="721.7" x2="540.0" y2="721.7" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="726.7" font-size="15" text-anchor="end" >20%</text>
+<line x1="80.0" y1="625.0" x2="540.0" y2="625.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="71.0" y="630.0" font-size="15" text-anchor="end" >30%</text>
+<line x1="80.0" y1="915.0" x2="540.0" y2="915.0" stroke="#1b2a33" stroke-width="1.4"/>
+<line x1="104.6" y1="915.0" x2="104.6" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="104.6" y="938.0" font-size="15" text-anchor="middle" >18</text>
+<line x1="186.8" y1="915.0" x2="186.8" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="186.8" y="938.0" font-size="15" text-anchor="middle" >19</text>
+<line x1="268.9" y1="915.0" x2="268.9" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="268.9" y="938.0" font-size="15" text-anchor="middle" >20</text>
+<line x1="351.1" y1="915.0" x2="351.1" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="351.1" y="938.0" font-size="15" text-anchor="middle" >21</text>
+<line x1="433.2" y1="915.0" x2="433.2" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="433.2" y="938.0" font-size="15" text-anchor="middle" >22</text>
+<line x1="515.4" y1="915.0" x2="515.4" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="515.4" y="938.0" font-size="15" text-anchor="middle" >23</text>
+<text x="310.0" y="962.0" font-size="16" text-anchor="middle" >k, matches in a row (one shared k-mer)</text>
+<text x="32.0" y="770.0" font-size="16" text-anchor="middle" transform="rotate(-90 32.0 770.0)">Regions with a seed</text>
+<line x1="85.0" y1="611.0" x2="111.0" y2="611.0" stroke="#eb9fbd" stroke-width="9"/>
+<text x="118.0" y="616.0" font-size="15" text-anchor="start" >u = 0.5</text>
+<line x1="242.0" y1="611.0" x2="268.0" y2="611.0" stroke="#c2397a" stroke-width="2.6"/>
+<text x="275.0" y="616.0" font-size="15" text-anchor="start" >u = 0.55</text>
+<line x1="399.0" y1="611.0" x2="425.0" y2="611.0" stroke="#5e1238" stroke-width="2.6"/>
+<text x="432.0" y="616.0" font-size="15" text-anchor="start" >u = 0.6</text>
+<polyline points="104.6,736.1 186.8,777.6 268.9,810.0 351.1,835.0 433.2,854.4 515.4,869.3" fill="none" stroke="#eb9fbd" stroke-width="9" stroke-linejoin="round"/>
+<circle cx="104.6" cy="736.1" r="7.1" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="186.8" cy="777.6" r="7.1" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="268.9" cy="810.0" r="7.1" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="351.1" cy="835.0" r="7.1" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="433.2" cy="854.4" r="7.1" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="515.4" cy="869.3" r="7.1" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<polyline points="104.6,719.7 186.8,767.4 268.9,804.0 351.1,832.0 433.2,853.1 515.4,868.9" fill="none" stroke="#c2397a" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="104.6" cy="719.7" r="3.9000000000000004" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="186.8" cy="767.4" r="3.9000000000000004" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="268.9" cy="804.0" r="3.9000000000000004" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="351.1" cy="832.0" r="3.9000000000000004" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="433.2" cy="853.1" r="3.9000000000000004" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="515.4" cy="868.9" r="3.9000000000000004" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<polyline points="104.6,649.8 186.8,718.3 268.9,770.6 351.1,809.8 433.2,838.7 515.4,859.9" fill="none" stroke="#5e1238" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="104.6" cy="649.8" r="3.9000000000000004" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="186.8" cy="718.3" r="3.9000000000000004" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="268.9" cy="770.6" r="3.9000000000000004" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="351.1" cy="809.8" r="3.9000000000000004" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="433.2" cy="838.7" r="3.9000000000000004" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="515.4" cy="859.9" r="3.9000000000000004" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<text x="628.0" y="547.0" font-size="22" text-anchor="start" font-weight="bold">d</text>
+<text x="654.0" y="547.0" font-size="19" text-anchor="start" font-weight="bold">Giving up early makes high scores rarer than λ says</text>
+<text x="654.0" y="570.0" font-size="15" text-anchor="start" fill="#55636b">One side of one extension. 0% means the stop changes nothing.</text>
+<text x="654.0" y="589.0" font-size="15" text-anchor="start" fill="#55636b">Search stops when the score has dropped by 9 (give-up margin 8.0).</text>
+<line x1="690.0" y1="915.0" x2="1150.0" y2="915.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="920.0" font-size="15" text-anchor="end" >0%</text>
+<line x1="690.0" y1="842.5" x2="1150.0" y2="842.5" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="847.5" font-size="15" text-anchor="end" >10%</text>
+<line x1="690.0" y1="770.0" x2="1150.0" y2="770.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="775.0" font-size="15" text-anchor="end" >20%</text>
+<line x1="690.0" y1="697.5" x2="1150.0" y2="697.5" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="702.5" font-size="15" text-anchor="end" >30%</text>
+<line x1="690.0" y1="625.0" x2="1150.0" y2="625.0" stroke="#e3e8ea" stroke-width="1.2"/>
+<text x="681.0" y="630.0" font-size="15" text-anchor="end" >40%</text>
+<line x1="690.0" y1="915.0" x2="1150.0" y2="915.0" stroke="#1b2a33" stroke-width="1.4"/>
+<line x1="699.2" y1="915.0" x2="699.2" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="699.2" y="938.0" font-size="15" text-anchor="middle" >6</text>
+<line x1="754.4" y1="915.0" x2="754.4" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="754.4" y="938.0" font-size="15" text-anchor="middle" >9</text>
+<line x1="864.8" y1="915.0" x2="864.8" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="864.8" y="938.0" font-size="15" text-anchor="middle" >15</text>
+<line x1="956.8" y1="915.0" x2="956.8" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="956.8" y="938.0" font-size="15" text-anchor="middle" >20</text>
+<line x1="1048.8" y1="915.0" x2="1048.8" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="1048.8" y="938.0" font-size="15" text-anchor="middle" >25</text>
+<line x1="1140.8" y1="915.0" x2="1140.8" y2="921.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="1140.8" y="938.0" font-size="15" text-anchor="middle" >30</text>
+<text x="920.0" y="962.0" font-size="16" text-anchor="middle" >Score drop at which the extension stops</text>
+<text x="642.0" y="770.0" font-size="16" text-anchor="middle" transform="rotate(-90 642.0 770.0)">Increase in λ</text>
+<line x1="754.4" y1="915.0" x2="754.4" y2="646.8" stroke="#55636b" stroke-width="1.6"/>
+<text x="762.4" y="661.2" font-size="15" text-anchor="start" >kmerseek stops at 9 (values in the key)</text>
+<polyline points="699.2,885.5 717.6,898.0 736.0,904.2 754.4,908.5 772.8,911.0 791.2,912.5 809.6,913.5 828.0,914.1 846.4,914.4 864.8,914.6 883.2,914.8 901.6,914.9 920.0,914.9 938.4,914.9 956.8,915.0 975.2,915.0 993.6,915.0 1012.0,915.0 1030.4,915.0 1048.8,915.0 1067.2,915.0 1085.6,915.0 1104.0,915.0 1122.4,915.0 1140.8,915.0" fill="none" stroke="#eb9fbd" stroke-width="9" stroke-linejoin="round"/>
+<circle cx="699.2" cy="885.5" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="717.6" cy="898.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="736.0" cy="904.2" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="754.4" cy="908.5" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="772.8" cy="911.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="791.2" cy="912.5" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="809.6" cy="913.5" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="828.0" cy="914.1" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="846.4" cy="914.4" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="864.8" cy="914.6" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="883.2" cy="914.8" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="901.6" cy="914.9" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="920.0" cy="914.9" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="938.4" cy="914.9" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="956.8" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="975.2" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="993.6" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1012.0" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1030.4" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1048.8" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1067.2" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1085.6" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1104.0" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1122.4" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<circle cx="1140.8" cy="915.0" r="5.8" fill="#eb9fbd" stroke="#eb9fbd" stroke-width="2.4"/>
+<polyline points="699.2,832.5 717.6,860.0 736.0,875.8 754.4,887.8 772.8,895.7 791.2,901.4 809.6,905.3 828.0,908.1 846.4,910.1 864.8,911.5 883.2,912.5 901.6,913.2 920.0,913.7 938.4,914.1 956.8,914.4 975.2,914.5 993.6,914.7 1012.0,914.8 1030.4,914.8 1048.8,914.9 1067.2,914.9 1085.6,914.9 1104.0,915.0 1122.4,915.0 1140.8,915.0" fill="none" stroke="#c2397a" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="699.2" cy="832.5" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="717.6" cy="860.0" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="736.0" cy="875.8" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="754.4" cy="887.8" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="772.8" cy="895.7" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="791.2" cy="901.4" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="809.6" cy="905.3" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="828.0" cy="908.1" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="846.4" cy="910.1" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="864.8" cy="911.5" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="883.2" cy="912.5" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="901.6" cy="913.2" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="920.0" cy="913.7" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="938.4" cy="914.1" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="956.8" cy="914.4" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="975.2" cy="914.5" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="993.6" cy="914.7" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1012.0" cy="914.8" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1030.4" cy="914.8" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1048.8" cy="914.9" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1067.2" cy="914.9" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1085.6" cy="914.9" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1104.0" cy="915.0" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1122.4" cy="915.0" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<circle cx="1140.8" cy="915.0" r="2.6" fill="#c2397a" stroke="#c2397a" stroke-width="2.4"/>
+<polyline points="699.2,650.1 717.6,714.9 736.0,756.1 754.4,790.0 772.8,814.8 791.2,834.7 809.6,850.1 828.0,862.5 846.4,872.3 864.8,880.3 883.2,886.6 901.6,891.8 920.0,896.0 938.4,899.5 956.8,902.3 975.2,904.6 993.6,906.4 1012.0,908.0 1030.4,909.2 1048.8,910.2 1067.2,911.1 1085.6,911.8 1104.0,912.4 1122.4,912.8 1140.8,913.2" fill="none" stroke="#5e1238" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="699.2" cy="650.1" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="717.6" cy="714.9" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="736.0" cy="756.1" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="754.4" cy="790.0" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="772.8" cy="814.8" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="791.2" cy="834.7" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="809.6" cy="850.1" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="828.0" cy="862.5" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="846.4" cy="872.3" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="864.8" cy="880.3" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="883.2" cy="886.6" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="901.6" cy="891.8" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="920.0" cy="896.0" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="938.4" cy="899.5" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="956.8" cy="902.3" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="975.2" cy="904.6" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="993.6" cy="906.4" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1012.0" cy="908.0" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1030.4" cy="909.2" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1048.8" cy="910.2" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1067.2" cy="911.1" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1085.6" cy="911.8" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1104.0" cy="912.4" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1122.4" cy="912.8" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<circle cx="1140.8" cy="913.2" r="2.6" fill="#5e1238" stroke="#5e1238" stroke-width="2.4"/>
+<line x1="695.0" y1="611.0" x2="721.0" y2="611.0" stroke="#eb9fbd" stroke-width="9"/>
+<text x="728.0" y="616.0" font-size="15" text-anchor="start" >u = 0.5: +0.9%</text>
+<line x1="852.0" y1="611.0" x2="878.0" y2="611.0" stroke="#c2397a" stroke-width="2.6"/>
+<text x="885.0" y="616.0" font-size="15" text-anchor="start" >u = 0.55: +3.8%</text>
+<line x1="1009.0" y1="611.0" x2="1035.0" y2="611.0" stroke="#5e1238" stroke-width="2.6"/>
+<text x="1042.0" y="616.0" font-size="15" text-anchor="start" >u = 0.6: +17.2%</text>
+</svg>

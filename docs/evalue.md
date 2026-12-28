@@ -33,15 +33,18 @@ about half of the true pairs at 20-30% identity still share.
 A region starts as an exact shared k-mer. From each end the search walks outward one
 residue at a time along the stored encoded sequences, adding 1 where query and target
 fall in the same class and subtracting C where they differ, and remembers the best score
-it has seen. It stops when the score has fallen X below that best, then cuts the region
-back to where the best was. Seeds on one diagonal whose walks meet are merged.
+it has seen. It stops when the score has fallen more than X below that best, then cuts
+the region back to where the best was. Seeds on one diagonal whose walks meet are merged.
 
 - `S = matches - C × mismatches`: the raw score of the region.
 - `C`: the mismatch penalty, `--extend-mismatch-penalty`. When it is not given, the
   penalty the index's fit was made for, 2 unless the index was built with another; 0
   turns extension and this score off. The benchmarks and the fitted constants use C = 2.
 - `X`: the give-up margin (BLAST's X-drop), `--extend-xdrop`, default 8. With C = 2,
-  four disagreeing positions in a row cost 8 and end the walk.
+  four disagreeing positions in a row, counted from the best score, cost 8 and the walk
+  goes on; a fifth ends it. Protein BLAST's ungapped extension stops at a drop of X or
+  more (`aa_ungapped.c` in the NCBI C++ Toolkit), so its X = 9 acts like X = 8 here.
+  Nucleotide BLAST's (`na_ungapped.c`) stops at a drop of more than X, as here.
 - `m`: query length in residues.
 - `n`: residues in the database, counted when the index is built. The fit below uses the
   same count for N, so K and n are in the same units.
@@ -307,6 +310,10 @@ segments has a positive expected score against every other membrane protein; its
 is 0 (no significance) and the fit puts it at x = 0, but nothing rescues it. Masking long
 hydrophobic runs (what BLAST's SEG filter does for low-complexity stretches) or a
 per-query fit at search time is a separate change.
+
+[What chance alone produces on one diagonal](chance_regions/README.md) gives the probability
+theory for how often a stretch that scores high by chance holds k matches in a row, and for
+how the give-up margin changes λ. Search does not use it.
 
 ## References
 

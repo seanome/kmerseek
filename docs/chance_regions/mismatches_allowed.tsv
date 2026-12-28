@@ -1,0 +1,241 @@
+alphabet	bits	score	length	mismatches_allowed
+protein20	18	5	1	
+protein20	18	5	2	
+protein20	18	5	3	
+protein20	18	5	4	
+protein20	18	5	5	0
+protein20	18	5	6	0
+protein20	18	5	7	0
+protein20	18	5	8	1
+protein20	18	5	9	1
+protein20	18	5	10	1
+protein20	18	5	11	2
+protein20	18	5	12	2
+protein20	18	5	13	2
+protein20	18	5	14	3
+protein20	18	5	15	3
+protein20	18	5	16	3
+protein20	18	5	17	4
+protein20	18	5	18	4
+protein20	18	5	19	4
+protein20	18	5	20	5
+protein20	18	5	21	5
+protein20	18	5	22	5
+protein20	18	5	23	6
+protein20	18	5	24	6
+protein20	18	5	25	6
+protein20	18	5	26	7
+protein20	18	5	27	7
+protein20	18	5	28	7
+protein20	18	5	29	8
+protein20	18	5	30	8
+protein20	18	5	31	8
+protein20	18	5	32	9
+protein20	18	5	33	9
+protein20	18	5	34	9
+protein20	18	5	35	10
+protein20	18	5	36	10
+protein20	18	5	37	10
+protein20	18	5	38	11
+protein20	18	5	39	11
+protein20	18	5	40	11
+protein20	18	5	41	12
+protein20	18	5	42	12
+protein20	18	5	43	12
+protein20	18	5	44	13
+protein20	18	5	45	13
+protein20	18	5	46	13
+protein20	18	5	47	14
+protein20	18	5	48	14
+protein20	18	5	49	14
+protein20	18	5	50	15
+protein20	18	5	51	15
+protein20	18	5	52	15
+protein20	18	5	53	16
+protein20	18	5	54	16
+protein20	18	5	55	16
+protein20	18	5	56	17
+protein20	18	5	57	17
+protein20	18	5	58	17
+protein20	18	5	59	18
+protein20	18	5	60	18
+dayhoff6	18	9	1	
+dayhoff6	18	9	2	
+dayhoff6	18	9	3	
+dayhoff6	18	9	4	
+dayhoff6	18	9	5	
+dayhoff6	18	9	6	
+dayhoff6	18	9	7	
+dayhoff6	18	9	8	
+dayhoff6	18	9	9	0
+dayhoff6	18	9	10	0
+dayhoff6	18	9	11	0
+dayhoff6	18	9	12	1
+dayhoff6	18	9	13	1
+dayhoff6	18	9	14	1
+dayhoff6	18	9	15	2
+dayhoff6	18	9	16	2
+dayhoff6	18	9	17	2
+dayhoff6	18	9	18	3
+dayhoff6	18	9	19	3
+dayhoff6	18	9	20	3
+dayhoff6	18	9	21	4
+dayhoff6	18	9	22	4
+dayhoff6	18	9	23	4
+dayhoff6	18	9	24	5
+dayhoff6	18	9	25	5
+dayhoff6	18	9	26	5
+dayhoff6	18	9	27	6
+dayhoff6	18	9	28	6
+dayhoff6	18	9	29	6
+dayhoff6	18	9	30	7
+dayhoff6	18	9	31	7
+dayhoff6	18	9	32	7
+dayhoff6	18	9	33	8
+dayhoff6	18	9	34	8
+dayhoff6	18	9	35	8
+dayhoff6	18	9	36	9
+dayhoff6	18	9	37	9
+dayhoff6	18	9	38	9
+dayhoff6	18	9	39	10
+dayhoff6	18	9	40	10
+dayhoff6	18	9	41	10
+dayhoff6	18	9	42	11
+dayhoff6	18	9	43	11
+dayhoff6	18	9	44	11
+dayhoff6	18	9	45	12
+dayhoff6	18	9	46	12
+dayhoff6	18	9	47	12
+dayhoff6	18	9	48	13
+dayhoff6	18	9	49	13
+dayhoff6	18	9	50	13
+dayhoff6	18	9	51	14
+dayhoff6	18	9	52	14
+dayhoff6	18	9	53	14
+dayhoff6	18	9	54	15
+dayhoff6	18	9	55	15
+dayhoff6	18	9	56	15
+dayhoff6	18	9	57	16
+dayhoff6	18	9	58	16
+dayhoff6	18	9	59	16
+dayhoff6	18	9	60	17
+gbmr4	18	15	1	
+gbmr4	18	15	2	
+gbmr4	18	15	3	
+gbmr4	18	15	4	
+gbmr4	18	15	5	
+gbmr4	18	15	6	
+gbmr4	18	15	7	
+gbmr4	18	15	8	
+gbmr4	18	15	9	
+gbmr4	18	15	10	
+gbmr4	18	15	11	
+gbmr4	18	15	12	
+gbmr4	18	15	13	
+gbmr4	18	15	14	
+gbmr4	18	15	15	0
+gbmr4	18	15	16	0
+gbmr4	18	15	17	0
+gbmr4	18	15	18	1
+gbmr4	18	15	19	1
+gbmr4	18	15	20	1
+gbmr4	18	15	21	2
+gbmr4	18	15	22	2
+gbmr4	18	15	23	2
+gbmr4	18	15	24	3
+gbmr4	18	15	25	3
+gbmr4	18	15	26	3
+gbmr4	18	15	27	4
+gbmr4	18	15	28	4
+gbmr4	18	15	29	4
+gbmr4	18	15	30	5
+gbmr4	18	15	31	5
+gbmr4	18	15	32	5
+gbmr4	18	15	33	6
+gbmr4	18	15	34	6
+gbmr4	18	15	35	6
+gbmr4	18	15	36	7
+gbmr4	18	15	37	7
+gbmr4	18	15	38	7
+gbmr4	18	15	39	8
+gbmr4	18	15	40	8
+gbmr4	18	15	41	8
+gbmr4	18	15	42	9
+gbmr4	18	15	43	9
+gbmr4	18	15	44	9
+gbmr4	18	15	45	10
+gbmr4	18	15	46	10
+gbmr4	18	15	47	10
+gbmr4	18	15	48	11
+gbmr4	18	15	49	11
+gbmr4	18	15	50	11
+gbmr4	18	15	51	12
+gbmr4	18	15	52	12
+gbmr4	18	15	53	12
+gbmr4	18	15	54	13
+gbmr4	18	15	55	13
+gbmr4	18	15	56	13
+gbmr4	18	15	57	14
+gbmr4	18	15	58	14
+gbmr4	18	15	59	14
+gbmr4	18	15	60	15
+hp_lehninger2	18	24	1	
+hp_lehninger2	18	24	2	
+hp_lehninger2	18	24	3	
+hp_lehninger2	18	24	4	
+hp_lehninger2	18	24	5	
+hp_lehninger2	18	24	6	
+hp_lehninger2	18	24	7	
+hp_lehninger2	18	24	8	
+hp_lehninger2	18	24	9	
+hp_lehninger2	18	24	10	
+hp_lehninger2	18	24	11	
+hp_lehninger2	18	24	12	
+hp_lehninger2	18	24	13	
+hp_lehninger2	18	24	14	
+hp_lehninger2	18	24	15	
+hp_lehninger2	18	24	16	
+hp_lehninger2	18	24	17	
+hp_lehninger2	18	24	18	
+hp_lehninger2	18	24	19	
+hp_lehninger2	18	24	20	
+hp_lehninger2	18	24	21	
+hp_lehninger2	18	24	22	
+hp_lehninger2	18	24	23	
+hp_lehninger2	18	24	24	0
+hp_lehninger2	18	24	25	0
+hp_lehninger2	18	24	26	0
+hp_lehninger2	18	24	27	1
+hp_lehninger2	18	24	28	1
+hp_lehninger2	18	24	29	1
+hp_lehninger2	18	24	30	2
+hp_lehninger2	18	24	31	2
+hp_lehninger2	18	24	32	2
+hp_lehninger2	18	24	33	3
+hp_lehninger2	18	24	34	3
+hp_lehninger2	18	24	35	3
+hp_lehninger2	18	24	36	4
+hp_lehninger2	18	24	37	4
+hp_lehninger2	18	24	38	4
+hp_lehninger2	18	24	39	5
+hp_lehninger2	18	24	40	5
+hp_lehninger2	18	24	41	5
+hp_lehninger2	18	24	42	6
+hp_lehninger2	18	24	43	6
+hp_lehninger2	18	24	44	6
+hp_lehninger2	18	24	45	7
+hp_lehninger2	18	24	46	7
+hp_lehninger2	18	24	47	7
+hp_lehninger2	18	24	48	8
+hp_lehninger2	18	24	49	8
+hp_lehninger2	18	24	50	8
+hp_lehninger2	18	24	51	9
+hp_lehninger2	18	24	52	9
+hp_lehninger2	18	24	53	9
+hp_lehninger2	18	24	54	10
+hp_lehninger2	18	24	55	10
+hp_lehninger2	18	24	56	10
+hp_lehninger2	18	24	57	11
+hp_lehninger2	18	24	58	11
+hp_lehninger2	18	24	59	11
+hp_lehninger2	18	24	60	12

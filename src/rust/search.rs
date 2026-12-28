@@ -85,8 +85,9 @@ impl Default for SearchFilters {
 /// `docs/evalue.md` uses 2.
 pub const DEFAULT_MISMATCH_PENALTY: f64 = 2.0;
 
-/// The give-up margin unless `--extend-xdrop` sets another. With a penalty of 2, four
-/// disagreeing positions in a row cost 8 and end the extension.
+/// The give-up margin unless `--extend-xdrop` sets another. The extension ends when the score
+/// is more than this below its best. With a penalty of 2, four disagreeing positions in a
+/// row, counted from the best score, cost 8 and do not end it; a fifth does.
 pub const DEFAULT_XDROP: f64 = 8.0;
 
 /// The two numbers that decide how a region grows past its seed and what its score is.
@@ -98,7 +99,7 @@ pub struct ExtensionScoring {
     /// Must be positive.
     pub mismatch_penalty: f64,
     /// The give-up margin (BLAST's X-drop): extension stops once the running score has
-    /// fallen this far below its best so far.
+    /// fallen more than this below its best so far.
     pub xdrop: f64,
 }
 
@@ -139,7 +140,7 @@ impl Default for ExtensionScoring {
 /// notebooks 230 and 232), so an exact run is a seed, not the match. `extend_regions` walks
 /// outward from each seed along the stored encoded sequences, +1 per agreeing position and
 /// `-mismatch_penalty` per disagreeing one, and stops when the running score has fallen
-/// `xdrop` below its best. Two seeds on one diagonal whose extensions meet become one
+/// more than `xdrop` below its best. Two seeds on one diagonal whose extensions meet become one
 /// region.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ExtensionParams {
@@ -4967,6 +4968,48 @@ mod tests {
         println!("{q} {t}");
         assert_eq!(walk(&residues_agree("sdm12")), 3);
         assert_eq!(walk(&|a, b| a == b), 0);
+    }
+
+    /// Four mismatches at 2 points each drop the score by 8, which does not exceed the
+    /// default margin of 8, so nine matches after them still set a new best and all 13
+    /// positions are kept. Five mismatches drop it by 10 and the walk stops there. With
+    /// whole-number scores the first drop that stops the walk is 9, which is what
+    /// `chance_regions::stopping_drop` returns.
+    ///
+    /// The three walks, one column per position. The test sets the agreement directly, so
+    /// there are no residues to show: `|` is a match (+1) and `x` a mismatch (-2).
+    ///
+    /// ```text
+    /// four mismatches, then nine matches: the drop reaches 8 and the walk goes on
+    ///   agree:   x  x  x  x  |  |  |  |  |  |  |  |  |
+    ///   score:  -2 -4 -6 -8 -7 -6 -5 -4 -3 -2 -1  0  1    best 1, keeps 13
+    ///   drop:    2  4  6  8  7  6  5  4  3  2  1  0  0
+    ///
+    /// five mismatches, then twenty matches: the drop reaches 10 and the walk stops
+    ///   agree:   x  x  x  x  x  |  |  | ...
+    ///   score:  -2 -4 -6 -8 -10 stop                      best 0, keeps 0
+    ///   drop:    2  4  6  8  10
+    ///
+    /// a match between the mismatches: the drop goes 8, 7, 9 and the walk stops at 9
+    ///   agree:   |  x  x  x  x  |  x  |  |  | ...
+    ///   score:   1 -1 -3 -5 -7 -6 -8 stop                 best 1, keeps 1
+    ///   drop:    0  2  4  6  8  7  9
+    /// ```
+    #[test]
+    fn test_xdrop_walk_survives_a_drop_of_eight_and_stops_at_nine() {
+        let params = extension(DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP);
+        let kept = |mismatches: usize, matches: usize| {
+            let agrees = [vec![b'-'; mismatches], vec![b'+'; matches]].concat();
+            let end = agrees.len();
+            xdrop_walk(&agrees, &agrees, (0..end).zip(0..end), params, &|q, _| q == b'+')
+        };
+        assert_eq!(kept(4, 9), 13);
+        assert_eq!(kept(5, 20), 0);
+        // One match, then five mismatches with a match between: drops of 8, 7, then 9.
+        let agrees = b"+----+-+++++++++++";
+        let end = agrees.len();
+        let length = xdrop_walk(agrees, agrees, (0..end).zip(0..end), params, &|q, _| q == b'+');
+        assert_eq!(length, 1);
     }
 
     #[test]
