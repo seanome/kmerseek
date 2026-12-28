@@ -2,7 +2,9 @@
 # Each is its alphabet's first setting on E. coli with --ka-fit-from seed, over the k-mer sizes scored:
 # fewest readings above 1.25, then the smallest distance from 1. protein20 k = 5 and
 # funcgroups8 k = 8 are run in all six settings, because decision_rule.md names them.
-# gbmr4 waits for its k = 7. gbmr7, cys2 and the two hpc3 alphabets are not scored yet.
+# gbmr4 has no line yet: only 2 of its 6 settings at k = 7 are scored. Over the settings scored so
+# far its first is k = 10, region-database, masked (9 readings above 1.25, distance 0.168).
+# gbmr7, cys2 and the two hpc3 alphabets are not scored yet.
 # On 2026-12-27 the option was renamed (it was one-kmer) and the lines were put in the order of
 # alphabet_order.py. The settings are the same.
 # Columns: alphabet, k, lambda rules, masks, minutes, GB. Minutes and GB come from the E. coli
