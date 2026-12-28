@@ -4,6 +4,12 @@
 scores high by chance also holds a *seed*, k matches in a row. This page checks that
 prediction by drawing random regions and counting. The two agree.
 
+![Five example stretches as rows of matches and mismatches, one of which holds 20 matches in a row; below, two bars from 0 to 100% with the share that holds a seed, 18.51% by the formula and 18.54% counted](stretches_with_a_seed.png)
+
+Two unrelated proteins can line up well by luck. A search starts from a seed, so it never
+sees a lucky stretch without one. The bars are one case: half of all positions match by
+chance, a seed is 18 matches, and the score is 30 or more.
+
 A match adds 1 to the score, a mismatch takes 2, and each position matches with chance `u`.
 Two things are counted:
 

@@ -1,8 +1,9 @@
-//! Draws the three figures of `docs/chance_regions`, each as SVG and PNG.
+//! Draws the four figures of `docs/chance_regions`, each as SVG and PNG.
 //!
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 
 mod simulation;
+mod stretches;
 
 use std::fmt::Write as _;
 use std::fs;
@@ -76,6 +77,14 @@ impl Svg {
         let _ = writeln!(
             self.0,
             r#"<circle cx="{x:.1}" cy="{y:.1}" r="{radius}" fill="{fill}" stroke="{stroke}" stroke-width="2.4"/>"#
+        );
+    }
+
+    fn rect(&mut self, (x, y): Point, size: Point, fill: &str, stroke: &str, border: f64) {
+        let _ = writeln!(
+            self.0,
+            r#"<rect x="{x:.1}" y="{y:.1}" width="{:.1}" height="{:.1}" fill="{fill}" stroke="{stroke}" stroke-width="{border}"/>"#,
+            size.0, size.1
         );
     }
 
@@ -561,5 +570,8 @@ fn main() -> Result<()> {
     save(svg, SHORT_HEIGHT, folder, "short_regions_ecoli")?;
     let mut svg = page(simulation::HEIGHT);
     simulation::draw(&mut svg, folder)?;
-    save(svg, simulation::HEIGHT, folder, "simulated_chance_regions")
+    save(svg, simulation::HEIGHT, folder, "simulated_chance_regions")?;
+    let mut svg = page(stretches::HEIGHT);
+    stretches::draw(&mut svg, folder)?;
+    save(svg, stretches::HEIGHT, folder, "stretches_with_a_seed")
 }

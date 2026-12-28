@@ -1,4 +1,4 @@
-//! The figure of `docs/chance_regions/simulation.md`: random walks counted, next to what the
+//! The second figure of `docs/chance_regions/simulation.md`: random walks counted, next to what the
 //! formulas predict. It says only what the two tables hold, so a rerun redraws it.
 
 use std::path::Path;
@@ -12,7 +12,7 @@ const TOP: f64 = 185.0;
 const PLOT_HEIGHT: f64 = 290.0;
 
 /// Columns of `simulated_seed_probability.tsv`.
-mod seed {
+pub mod seed {
     pub const SCORE: usize = 1;
     pub const K: usize = 2;
     pub const REACHED: usize = 4;
@@ -71,7 +71,7 @@ pub fn draw(svg: &mut Svg, folder: &Path) -> Result<()> {
     Ok(())
 }
 
-fn thousands(n: f64) -> String {
+pub fn thousands(n: f64) -> String {
     let digits = format!("{n:.0}");
     let mut text = String::new();
     for (i, digit) in digits.chars().enumerate() {
