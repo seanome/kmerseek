@@ -13,7 +13,10 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{bail, ensure, Context, Result};
-use kmerseek::bit_scores::{match_bits_at, match_rate_suited_by, nearest_tested, BitScores};
+use kmerseek::alphabets::Alphabet;
+use kmerseek::bit_scores::{
+    match_bits_at, match_rate_suited_by, nearest_tested, BitScores, IDENTITY_RANGES,
+};
 use kmerseek::search::{DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP};
 
 /// The rows of a tab-separated table, after checking that its columns are the ones expected.
@@ -61,11 +64,15 @@ impl Tables {
         )?
         .into_iter()
         .map(|row| Ok((row[0].clone(), row[1].parse()?)))
-        .collect::<Result<_>>()?;
+        .collect::<Result<Vec<_>>>()?;
+        let (found, expected) = (chances.len(), Alphabet::all().len());
+        ensure!(found == expected, "alphabets.tsv: {found} alphabets, not {expected}");
         let rates = rows(
             &docs.join("bit_scores/copy_rates.tsv"),
             "identity alphabet copy_rate standard_error pairs families",
         )?;
+        let (found, expected) = (rates.len(), IDENTITY_RANGES.len() * chances.len());
+        ensure!(found == expected, "copy_rates.tsv: {found} rows, not {expected}");
         Ok(Self { chances, rates })
     }
 
@@ -153,13 +160,18 @@ fn near_calculated(tables: &Tables, docs: &Path) -> Result<String> {
     for (name, u) in &tables.chances {
         let calculated = tables.scores(MAIN_RANGE, name, *u)?.penalty();
         let searches = Searches::of(name, &all)?;
+        let at_default = || searches.0.iter().filter(|s| s.1 == DEFAULT_MISMATCH_PENALTY);
+        ensure!(
+            name == "cys2" || at_default().next().is_some(),
+            "{name}: no search at the default"
+        );
         let penalties: Vec<f64> = searches.0.iter().map(|s| s.1).collect();
         let (below, above) = nearest_tested(&penalties, calculated, DEFAULT_MISMATCH_PENALTY);
         let cells = |ksize: u32, penalty: Option<f64>| {
             let name = penalty.map_or(String::new(), |c| c.to_string());
             format!("{name}\t{}", searches.score(ksize, penalty))
         };
-        for (ksize, _, score) in searches.0.iter().filter(|s| s.1 == DEFAULT_MISMATCH_PENALTY) {
+        for (ksize, _, score) in at_default() {
             let (below, above) = (cells(*ksize, below), cells(*ksize, above));
             writeln!(table, "{name}\t{calculated:.3}\t{ksize}\t{score}\t{below}\t{above}")?;
         }

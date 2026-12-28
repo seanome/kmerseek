@@ -101,7 +101,8 @@ fn the_published_comparison_matches_the_searches() {
     let table = published("bit_scores/scope40_near_calculated.tsv");
     let number = |cell: &str| cell.parse::<f64>().unwrap();
     let at_default = searches.iter().filter(|s| number(&s[2]) == DEFAULT_MISMATCH_PENALTY);
-    assert_eq!(table.len(), at_default.count());
+    // 300 searches ran at a penalty of 2, and 93 of them had no fit.
+    assert_eq!((table.len(), at_default.count()), (207, 207));
     let score = |name: &str, ksize: &str, penalty: f64| {
         let search =
             searches.iter().find(|s| s[0] == name && s[1] == ksize && number(&s[2]) == penalty);
@@ -110,6 +111,7 @@ fn the_published_comparison_matches_the_searches() {
     for row in table {
         let (name, ksize) = (&row[0], &row[2]);
         let main = scores.iter().find(|s| s[0] == "20-30%" && s[1] == *name).unwrap();
+        assert_eq!(row[1], format!("{:.3}", number(&main[7])), "{name}");
         let tested: Vec<f64> =
             searches.iter().filter(|s| s[0] == *name).map(|s| number(&s[2])).collect();
         let (below, above) = nearest_tested(&tested, number(&main[7]), DEFAULT_MISMATCH_PENALTY);
@@ -119,6 +121,20 @@ fn the_published_comparison_matches_the_searches() {
                 .map_or([String::new(), String::new()], |c| [c.to_string(), score(name, ksize, c)]);
             assert_eq!(cells, expected, "{name} k = {ksize}");
         }
+    }
+}
+
+/// `pfam_pair_checks.tsv` was measured at the penalties that `bit_scores.tsv` has now, in the
+/// same order. Its other columns need the pair file, which is not in the repository.
+#[test]
+fn the_pair_checks_used_the_published_penalties() {
+    let scores = published("bit_scores/bit_scores.tsv");
+    let main: Vec<_> = scores.iter().filter(|row| row[0] == "20-30%").collect();
+    let checks = published("bit_scores/pfam_pair_checks.tsv");
+    assert_eq!((checks.len(), main.len()), (24, 24));
+    for (check, main) in checks.iter().zip(main) {
+        let penalty: f64 = main[7].parse().unwrap();
+        assert_eq!(check[..2], [main[1].clone(), format!("{penalty:.3}")]);
     }
 }
 
@@ -190,7 +206,14 @@ fn chances_outside_zero_to_one_are_refused() {
 /// ```
 ///
 /// By chance: F 1x2 + R 2x1 + D 1 + G 2x2 + N 1 + W 1 = 11 of 100. So the copy rate is
-/// (0.70 - 0.11) / (1 - 0.11) = 59/89. Neither has a cysteine, so in cys2 every residue is in
+/// (0.70 - 0.11) / (1 - 0.11) = 59/89.
+///
+/// In dayhoff6 the classes are AGPST, C, DENQ, HKR, ILMV and FWY. L with M now agrees too,
+/// so 8 of 10 do. By chance: AGPST 2x3 + DENQ 2x2 + HKR 2x1 + ILMV 2x1 + FWY 2x3 = 20 of 100
+/// (BCL2 has G2, D N, R2, L V and F W; BAX has S G2, D N, R, M and F2 W). So the copy rate is
+/// (0.80 - 0.20) / (1 - 0.20) = 0.75.
+///
+/// Neither has a cysteine, so in cys2 every residue is in
 /// the same class and there is no copy rate. Drawn in
 /// `docs/bit_scores/copy_rate_bcl2_bax_bh1.png`.
 #[test]
@@ -199,6 +222,8 @@ fn copy_rate_of_a_bh1_motif_worked_by_hand() {
     let classes = |alphabet: &str| CANONICAL_AA.map(residue_encoder(alphabet));
     let rate = copy_rate(&counts, &classes("protein20")).unwrap();
     assert_relative_eq!(rate, 59.0 / 89.0, max_relative = 1e-12);
+    let rate = copy_rate(&counts, &classes("dayhoff6")).unwrap();
+    assert_relative_eq!(rate, 0.75, max_relative = 1e-12);
     assert_eq!(copy_rate(&counts, &classes("cys2")), None);
     assert_eq!(copy_rate(&aligned_counts("--", "LR").unwrap(), &classes("protein20")), None);
 }

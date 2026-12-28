@@ -83,8 +83,8 @@ pub fn copy_rate(counts: &AlignedCounts, classes: &[u8; 20]) -> Option<f64> {
     (chance < all).then(|| ((same * total) as f64 - chance as f64) / (all - chance) as f64)
 }
 
-/// The largest of `penalties` that is not above `calculated`, and the smallest that is above
-/// it but below `default`. Either can be missing.
+/// Of the `penalties` below `default`, the largest that is not above `calculated` and the
+/// smallest that is above it. Either can be missing.
 #[must_use]
 pub fn nearest_tested(
     penalties: &[f64],
@@ -142,7 +142,7 @@ impl BitScores {
     }
 
     /// The average score in bits of an aligned position of related proteins. No other pair of
-    /// scores gives more at this `u` and match rate. It is at most the mutual information
+    /// scores in bits (with a lambda of ln 2) gives more at this `u` and match rate. It is at most the mutual information
     /// that `docs/two_letters_explainer.html` calls bits per position, because one score for
     /// every match cannot reward a rare class more.
     #[must_use]

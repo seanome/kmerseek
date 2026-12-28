@@ -27,101 +27,101 @@
 <line x1="1087.1" y1="810.0" x2="1087.1" y2="816.0" stroke="#1b2a33" stroke-width="1.4"/>
 <text x="1087.1" y="833.0" font-size="15" text-anchor="middle" >50</text>
 <line x1="260.0" y1="810.0" x2="1120.0" y2="810.0" stroke="#1b2a33" stroke-width="1.4"/>
+<line x1="260.0" y1="135.0" x2="1120.0" y2="135.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="177.0" x2="1120.0" y2="177.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="203.0" x2="1120.0" y2="203.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="229.0" x2="1120.0" y2="229.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="255.0" x2="1120.0" y2="255.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="281.0" x2="1120.0" y2="281.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="307.0" x2="1120.0" y2="307.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="349.0" x2="1120.0" y2="349.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="375.0" x2="1120.0" y2="375.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="401.0" x2="1120.0" y2="401.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="427.0" x2="1120.0" y2="427.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="453.0" x2="1120.0" y2="453.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="479.0" x2="1120.0" y2="479.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="505.0" x2="1120.0" y2="505.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="531.0" x2="1120.0" y2="531.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="573.0" x2="1120.0" y2="573.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="599.0" x2="1120.0" y2="599.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="625.0" x2="1120.0" y2="625.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="651.0" x2="1120.0" y2="651.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="677.0" x2="1120.0" y2="677.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="703.0" x2="1120.0" y2="703.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="729.0" x2="1120.0" y2="729.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="755.0" x2="1120.0" y2="755.0" stroke="#e3e8ea" stroke-width="1"/>
+<line x1="260.0" y1="797.0" x2="1120.0" y2="797.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="658.7" y1="122.0" x2="658.7" y2="810.0" stroke="#b5651d" stroke-width="2.6"/>
 <text x="248.0" y="140.0" font-size="15" text-anchor="end" >protein20</text>
-<line x1="260.0" y1="135.0" x2="1120.0" y2="135.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="281.4" y1="135.0" x2="389.0" y2="135.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="321.3" cy="135.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="182.0" font-size="15" text-anchor="end" >massspec18</text>
-<line x1="260.0" y1="177.0" x2="1120.0" y2="177.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="311.8" y1="177.0" x2="409.3" y2="177.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="347.1" cy="177.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="208.0" font-size="15" text-anchor="end" >uniprot18</text>
-<line x1="260.0" y1="203.0" x2="1120.0" y2="203.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="294.9" y1="203.0" x2="398.1" y2="203.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="332.6" cy="203.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="234.0" font-size="15" text-anchor="end" >hsdm17</text>
-<line x1="260.0" y1="229.0" x2="1120.0" y2="229.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="348.5" y1="229.0" x2="435.8" y2="229.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="379.3" cy="229.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="260.0" font-size="15" text-anchor="end" >wass14</text>
-<line x1="260.0" y1="255.0" x2="1120.0" y2="255.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="324.2" y1="255.0" x2="418.6" y2="255.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="357.8" cy="255.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="286.0" font-size="15" text-anchor="end" >mmseqs12</text>
-<line x1="260.0" y1="281.0" x2="1120.0" y2="281.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="366.2" y1="281.0" x2="456.0" y2="281.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="397.6" cy="281.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="312.0" font-size="15" text-anchor="end" >sdm12</text>
-<line x1="260.0" y1="307.0" x2="1120.0" y2="307.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="395.9" y1="307.0" x2="474.5" y2="307.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="423.0" cy="307.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="354.0" font-size="15" text-anchor="end" >funcgroups8</text>
-<line x1="260.0" y1="349.0" x2="1120.0" y2="349.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="441.7" y1="349.0" x2="511.2" y2="349.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="464.5" cy="349.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="380.0" font-size="15" text-anchor="end" >gbmr7</text>
-<line x1="260.0" y1="375.0" x2="1120.0" y2="375.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="558.6" y1="375.0" x2="604.0" y2="375.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="572.5" cy="375.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="406.0" font-size="15" text-anchor="end" >dayhoff6</text>
-<line x1="260.0" y1="401.0" x2="1120.0" y2="401.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="463.7" y1="401.0" x2="534.2" y2="401.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="486.9" cy="401.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="432.0" font-size="15" text-anchor="end" >aro_hyd_arg_chg_pol5</text>
-<line x1="260.0" y1="427.0" x2="1120.0" y2="427.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="489.0" y1="427.0" x2="549.5" y2="427.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="508.5" cy="427.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="458.0" font-size="15" text-anchor="end" >wwmj5</text>
-<line x1="260.0" y1="453.0" x2="1120.0" y2="453.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="469.7" y1="453.0" x2="532.0" y2="453.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="490.1" cy="453.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="484.0" font-size="15" text-anchor="end" >aro_hyd_chg_pol4</text>
-<line x1="260.0" y1="479.0" x2="1120.0" y2="479.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="500.7" y1="479.0" x2="560.3" y2="479.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="519.8" cy="479.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="510.0" font-size="15" text-anchor="end" >gbmr4</text>
-<line x1="260.0" y1="505.0" x2="1120.0" y2="505.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="565.7" y1="505.0" x2="619.5" y2="505.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="583.3" cy="505.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="536.0" font-size="15" text-anchor="end" >polarity4</text>
-<line x1="260.0" y1="531.0" x2="1120.0" y2="531.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="526.4" y1="531.0" x2="579.7" y2="531.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="542.7" cy="531.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="578.0" font-size="15" text-anchor="end" >hp_lehninger_hpc3</text>
-<line x1="260.0" y1="573.0" x2="1120.0" y2="573.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="606.1" y1="573.0" x2="651.6" y2="573.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="620.5" cy="573.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="604.0" font-size="15" text-anchor="end" >hp_pbotc_1st_ed_hpc3</text>
-<line x1="260.0" y1="599.0" x2="1120.0" y2="599.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="607.2" y1="599.0" x2="653.7" y2="599.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="622.1" cy="599.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="630.0" font-size="15" text-anchor="end" >hp_kyte_doolittle2</text>
-<line x1="260.0" y1="625.0" x2="1120.0" y2="625.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="619.5" y1="625.0" x2="663.8" y2="625.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="633.6" cy="625.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="656.0" font-size="15" text-anchor="end" >hp_lehninger2</text>
-<line x1="260.0" y1="651.0" x2="1120.0" y2="651.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="610.5" y1="651.0" x2="655.4" y2="651.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="624.6" cy="651.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="682.0" font-size="15" text-anchor="end" >hp_lehninger_c_nonpolar2</text>
-<line x1="260.0" y1="677.0" x2="1120.0" y2="677.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="613.1" y1="677.0" x2="657.3" y2="677.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="627.1" cy="677.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="708.0" font-size="15" text-anchor="end" >hp_pbotc_1st_ed2</text>
-<line x1="260.0" y1="703.0" x2="1120.0" y2="703.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="613.4" y1="703.0" x2="659.0" y2="703.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="628.0" cy="703.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="734.0" font-size="15" text-anchor="end" >hp_thomas_dill2</text>
-<line x1="260.0" y1="729.0" x2="1120.0" y2="729.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="618.9" y1="729.0" x2="663.8" y2="729.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="633.5" cy="729.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="760.0" font-size="15" text-anchor="end" >hp_thomas_dill_no_c2</text>
-<line x1="260.0" y1="755.0" x2="1120.0" y2="755.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="618.7" y1="755.0" x2="663.7" y2="755.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="633.2" cy="755.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="248.0" y="802.0" font-size="15" text-anchor="end" >cys2</text>
-<line x1="260.0" y1="797.0" x2="1120.0" y2="797.0" stroke="#e3e8ea" stroke-width="1"/>
 <line x1="1074.0" y1="797.0" x2="1100.3" y2="797.0" stroke="#1e3d6b" stroke-width="2.6"/>
 <circle cx="1081.0" cy="797.0" r="5" fill="#1e3d6b" stroke="#1e3d6b" stroke-width="2.4"/>
 <text x="690.0" y="857.0" font-size="16" text-anchor="middle" >Penalty for a mismatch when a match scores +1 (equal steps are equal ratios)</text>
@@ -132,4 +132,5 @@
 <text x="72.0" y="91.0" font-size="15" text-anchor="start" >calculated, from relatives 10–20% identical (left end) to 40–50% (right end)</text>
 <line x1="720.0" y1="50.0" x2="720.0" y2="70.0" stroke="#b5651d" stroke-width="2.6"/>
 <text x="734.0" y="65.0" font-size="15" text-anchor="start" >2, the default penalty of kmerseek</text>
+<text x="720.0" y="91.0" font-size="15" text-anchor="start" fill="#55636b">Class shares from E. coli proteins, relatives from Pfam alignments</text>
 </svg>

@@ -6,7 +6,7 @@ search to the penalty it used. protein20 comes from kmerseek 0.5.1 and every oth
 from 0.5.0, because 0.5.0 did not extend protein20 regions. Extended searches on an index
 with no Karlin-Altschul fit are left out (625 of 1,396): they were ranked by another E-value.
 
-    python scripts/scope40_scores_by_penalty.py ANALYSIS_CHECKOUT > docs/bit_scores/scope40_scores.tsv
+    python scripts/scope40_scores_by_penalty.py ANALYSIS_CHECKOUT > scores.tmp && mv scores.tmp docs/bit_scores/scope40_scores.tsv
 
 ANALYSIS_CHECKOUT is a checkout of commit 6cb67eb7b8f61d666a115623e8c3de6ed7ebc648.
 """

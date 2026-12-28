@@ -8,7 +8,10 @@
 <text x="80.0" y="89.0" font-size="15" text-anchor="start" >closest tested penalty above it, if under 2</text>
 <line x1="640.0" y1="60.0" x2="670.0" y2="60.0" stroke="#b5651d" stroke-width="2"/>
 <text x="680.0" y="65.0" font-size="15" text-anchor="start" >1: the same as at a penalty of 2. Higher is better.</text>
-<text x="40.0" y="117.0" font-size="15" text-anchor="start" fill="#55636b">Up: score divided by the score at a penalty of 2 and the same k. The score is the mean share of a protein domain's true relatives</text>
+<line x1="651.5" y1="80.5" x2="658.5" y2="87.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="651.5" y1="87.5" x2="658.5" y2="80.5" stroke="#55636b" stroke-width="1.6"/>
+<text x="680.0" y="89.0" font-size="15" text-anchor="start" >no E-value fit: at the bottom for the lower penalty, at the top for the other</text>
+<text x="40.0" y="117.0" font-size="15" text-anchor="start" fill="#55636b">Up: sensitivity divided by the sensitivity at a penalty of 2 and the same k. Sensitivity is the mean share of a domain's true relatives</text>
 <text x="40.0" y="137.0" font-size="15" text-anchor="start" fill="#55636b">that kmerseek 0.5 ranks above the first hit from another fold (SCOPe40, 5,713 domains searched against all). Equal steps are equal ratios.</text>
 <line x1="52.0" y1="269.5" x2="238.0" y2="269.5" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="45.0" y="274.0" font-size="13" text-anchor="end" >0.5</text>
@@ -62,6 +65,8 @@
 <text x="441.4" y="315.0" font-size="13" text-anchor="middle" >25</text>
 <text x="284.0" y="164.0" font-size="15" text-anchor="start" font-weight="bold">massspec18</text>
 <text x="284.0" y="181.0" font-size="13" text-anchor="start" >suits 0.192; tested 0.09</text>
+<line x1="309.1" y1="285.5" x2="316.1" y2="292.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="309.1" y1="292.5" x2="316.1" y2="285.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="291.2" y1="235.1" x2="298.3" y2="242.2" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="298.3" y1="242.2" x2="305.5" y2="244.6" stroke="#8fc7c0" stroke-width="6"/>
 <circle cx="291.2" cy="235.1" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
@@ -287,6 +292,8 @@
 <text x="673.4" y="493.0" font-size="13" text-anchor="middle" >25</text>
 <text x="516.0" y="342.0" font-size="15" text-anchor="start" font-weight="bold">funcgroups8</text>
 <text x="516.0" y="359.0" font-size="13" text-anchor="start" >suits 0.465; tested 0.281</text>
+<line x1="584.0" y1="463.5" x2="591.0" y2="470.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="584.0" y1="470.5" x2="591.0" y2="463.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="544.6" y1="406.0" x2="551.8" y2="411.7" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="551.8" y1="411.7" x2="558.9" y2="416.0" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="558.9" y1="416.0" x2="566.1" y2="419.4" stroke="#8fc7c0" stroke-width="6"/>
@@ -319,6 +326,8 @@
 <text x="905.4" y="493.0" font-size="13" text-anchor="middle" >25</text>
 <text x="748.0" y="342.0" font-size="15" text-anchor="start" font-weight="bold">gbmr7</text>
 <text x="748.0" y="359.0" font-size="13" text-anchor="start" >suits 1.047; tested 0.801</text>
+<line x1="887.6" y1="463.5" x2="894.6" y2="470.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="887.6" y1="470.5" x2="894.6" y2="463.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="805.2" y1="408.6" x2="812.4" y2="420.2" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="812.4" y1="420.2" x2="819.5" y2="419.8" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="819.5" y1="419.8" x2="826.7" y2="420.8" stroke="#8fc7c0" stroke-width="6"/>
@@ -418,6 +427,8 @@
 <text x="209.4" y="671.0" font-size="13" text-anchor="middle" >25</text>
 <text x="52.0" y="520.0" font-size="15" text-anchor="start" font-weight="bold">aro_hyd_arg_chg_pol5</text>
 <text x="52.0" y="537.0" font-size="13" text-anchor="start" >suits 0.647; tested 0.422</text>
+<line x1="141.5" y1="641.5" x2="148.5" y2="648.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="141.5" y1="648.5" x2="148.5" y2="641.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="87.8" y1="590.3" x2="94.9" y2="591.9" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="94.9" y1="591.9" x2="102.1" y2="593.0" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="102.1" y1="593.0" x2="109.2" y2="595.7" stroke="#8fc7c0" stroke-width="6"/>
@@ -497,6 +508,8 @@
 <text x="673.4" y="671.0" font-size="13" text-anchor="middle" >25</text>
 <text x="516.0" y="520.0" font-size="15" text-anchor="start" font-weight="bold">aro_hyd_chg_pol4</text>
 <text x="516.0" y="537.0" font-size="13" text-anchor="start" >suits 0.704; tested 0.465</text>
+<line x1="598.3" y1="641.5" x2="605.3" y2="648.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="598.3" y1="648.5" x2="605.3" y2="641.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="551.8" y1="588.3" x2="558.9" y2="590.3" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="558.9" y1="590.3" x2="566.1" y2="593.7" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="566.1" y1="593.7" x2="573.2" y2="595.1" stroke="#8fc7c0" stroke-width="6"/>
@@ -531,12 +544,17 @@
 <text x="905.4" y="671.0" font-size="13" text-anchor="middle" >25</text>
 <text x="748.0" y="520.0" font-size="15" text-anchor="start" font-weight="bold">gbmr4</text>
 <text x="748.0" y="537.0" font-size="13" text-anchor="start" >suits 1.135; tested 0.758 and 1.662</text>
+<line x1="859.0" y1="641.5" x2="866.0" y2="648.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="859.0" y1="648.5" x2="866.0" y2="641.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="866.1" y1="641.5" x2="873.1" y2="648.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="866.1" y1="648.5" x2="873.1" y2="641.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="887.6" y1="641.5" x2="894.6" y2="648.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="887.6" y1="648.5" x2="894.6" y2="641.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="819.5" y1="605.7" x2="826.7" y2="602.5" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="826.7" y1="602.5" x2="833.8" y2="609.9" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="833.8" y1="609.9" x2="841.0" y2="601.7" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="841.0" y1="601.7" x2="848.2" y2="603.4" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="848.2" y1="603.4" x2="855.3" y2="602.5" stroke="#8fc7c0" stroke-width="6"/>
-<line x1="855.3" y1="602.5" x2="876.8" y2="599.8" stroke="#8fc7c0" stroke-width="6"/>
 <circle cx="819.5" cy="605.7" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
 <circle cx="826.7" cy="602.5" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
 <circle cx="833.8" cy="609.9" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
@@ -544,14 +562,14 @@
 <circle cx="848.2" cy="603.4" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
 <circle cx="855.3" cy="602.5" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
 <circle cx="876.8" cy="599.8" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
+<line x1="859.0" y1="549.5" x2="866.0" y2="556.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="859.0" y1="556.5" x2="866.0" y2="549.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="819.5" y1="598.6" x2="826.7" y2="596.5" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="826.7" y1="596.5" x2="833.8" y2="598.2" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="833.8" y1="598.2" x2="841.0" y2="598.4" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="841.0" y1="598.4" x2="848.2" y2="599.2" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="848.2" y1="599.2" x2="855.3" y2="599.1" stroke="#5b2a6e" stroke-width="1.8"/>
-<line x1="855.3" y1="599.1" x2="869.6" y2="598.8" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="869.6" y1="598.8" x2="876.8" y2="598.8" stroke="#5b2a6e" stroke-width="1.8"/>
-<line x1="876.8" y1="598.8" x2="891.1" y2="599.5" stroke="#5b2a6e" stroke-width="1.8"/>
 <circle cx="819.5" cy="598.6" r="2" fill="#5b2a6e" stroke="#5b2a6e" stroke-width="2.4"/>
 <circle cx="826.7" cy="596.5" r="2" fill="#5b2a6e" stroke="#5b2a6e" stroke-width="2.4"/>
 <circle cx="833.8" cy="598.2" r="2" fill="#5b2a6e" stroke="#5b2a6e" stroke-width="2.4"/>
@@ -645,11 +663,20 @@
 <text x="209.4" y="849.0" font-size="13" text-anchor="middle" >25</text>
 <text x="52.0" y="698.0" font-size="15" text-anchor="start" font-weight="bold">hp_lehninger_hpc3</text>
 <text x="52.0" y="715.0" font-size="13" text-anchor="start" >suits 1.501; tested 1.052 and 1.666</text>
+<line x1="170.1" y1="819.5" x2="177.1" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="170.1" y1="826.5" x2="177.1" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="205.9" y1="819.5" x2="212.9" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="205.9" y1="826.5" x2="212.9" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="213.0" y1="819.5" x2="220.0" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="213.0" y1="826.5" x2="220.0" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="220.2" y1="819.5" x2="227.2" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="220.2" y1="826.5" x2="227.2" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="227.3" y1="819.5" x2="234.3" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="227.3" y1="826.5" x2="234.3" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="137.8" y1="805.5" x2="145.0" y2="808.4" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="145.0" y1="808.4" x2="152.2" y2="808.1" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="152.2" y1="808.1" x2="159.3" y2="802.1" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="159.3" y1="802.1" x2="166.5" y2="797.4" stroke="#8fc7c0" stroke-width="6"/>
-<line x1="166.5" y1="797.4" x2="180.8" y2="788.7" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="180.8" y1="788.7" x2="187.9" y2="786.4" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="187.9" y1="786.4" x2="195.1" y2="786.1" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="195.1" y1="786.1" x2="202.2" y2="782.3" stroke="#8fc7c0" stroke-width="6"/>
@@ -710,10 +737,19 @@
 <text x="441.4" y="849.0" font-size="13" text-anchor="middle" >25</text>
 <text x="284.0" y="698.0" font-size="15" text-anchor="start" font-weight="bold">hp_pbotc_1st_ed_hpc3</text>
 <text x="284.0" y="715.0" font-size="13" text-anchor="start" >suits 1.519; tested 1.053</text>
+<line x1="395.0" y1="819.5" x2="402.0" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="395.0" y1="826.5" x2="402.0" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="437.9" y1="819.5" x2="444.9" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="437.9" y1="826.5" x2="444.9" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="445.0" y1="819.5" x2="452.0" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="445.0" y1="826.5" x2="452.0" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="452.2" y1="819.5" x2="459.2" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="452.2" y1="826.5" x2="459.2" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="459.3" y1="819.5" x2="466.3" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="459.3" y1="826.5" x2="466.3" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="369.8" y1="806.2" x2="377.0" y2="810.4" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="377.0" y1="810.4" x2="384.2" y2="821.0" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="384.2" y1="821.0" x2="391.3" y2="809.2" stroke="#8fc7c0" stroke-width="6"/>
-<line x1="391.3" y1="809.2" x2="405.6" y2="790.8" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="405.6" y1="790.8" x2="412.8" y2="786.1" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="412.8" y1="786.1" x2="419.9" y2="788.6" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="419.9" y1="788.6" x2="427.1" y2="786.4" stroke="#8fc7c0" stroke-width="6"/>
@@ -792,6 +828,8 @@
 <text x="905.4" y="849.0" font-size="13" text-anchor="middle" >25</text>
 <text x="748.0" y="698.0" font-size="15" text-anchor="start" font-weight="bold">hp_lehninger2</text>
 <text x="748.0" y="715.0" font-size="13" text-anchor="start" >suits 1.548; tested 1.509 and 1.661</text>
+<line x1="916.2" y1="819.5" x2="923.2" y2="826.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="916.2" y1="826.5" x2="923.2" y2="819.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="833.8" y1="779.2" x2="841.0" y2="778.4" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="841.0" y1="778.4" x2="848.2" y2="778.4" stroke="#8fc7c0" stroke-width="6"/>
 <line x1="848.2" y1="778.4" x2="855.3" y2="777.7" stroke="#8fc7c0" stroke-width="6"/>
@@ -815,6 +853,8 @@
 <circle cx="898.2" cy="776.6" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
 <circle cx="905.4" cy="775.3" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
 <circle cx="912.5" cy="776.7" r="4" fill="#8fc7c0" stroke="#8fc7c0" stroke-width="2.4"/>
+<line x1="916.2" y1="727.5" x2="923.2" y2="734.5" stroke="#55636b" stroke-width="1.6"/>
+<line x1="916.2" y1="734.5" x2="923.2" y2="727.5" stroke="#55636b" stroke-width="1.6"/>
 <line x1="833.8" y1="777.8" x2="841.0" y2="777.4" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="841.0" y1="777.4" x2="848.2" y2="776.4" stroke="#5b2a6e" stroke-width="1.8"/>
 <line x1="848.2" y1="776.4" x2="855.3" y2="777.2" stroke="#5b2a6e" stroke-width="1.8"/>

@@ -11,7 +11,7 @@ use crate::{number, page, rows, save, Panel, Point, Svg, GRID, INK, QUIET};
 
 /// The first alphabet of each size group but the first.
 const GROUP_STARTS: [&str; 4] = ["massspec18", "funcgroups8", "hp_lehninger_hpc3", "cys2"];
-/// The calculated penalty, and nothing else.
+/// The calculated penalty.
 const CALCULATED: &str = "#1e3d6b";
 /// The default penalty of kmerseek, `DEFAULT_MISMATCH_PENALTY`, and searches at it.
 const AT_DEFAULT: &str = "#b5651d";
@@ -28,7 +28,9 @@ fn table(folder: &Path, name: &str, columns: &str) -> Result<Vec<Vec<String>>> {
     let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
     let header = text.lines().next().unwrap_or_default().replace('\t', " ");
     ensure!(header == columns, "{}: columns are {header}", path.display());
-    rows(folder, name)
+    let rows = rows(folder, name)?;
+    ensure!(!rows.is_empty(), "{}: no rows", path.display());
+    Ok(rows)
 }
 
 /// The place of a value on the page, or an error when it is outside the panel.
@@ -57,23 +59,28 @@ fn penalties(scores: &[Vec<String>]) -> Result<Svg> {
         svg.text((foot.0, bottom + 23.0), 15, "middle", "", &format!("{tick}"));
     }
     svg.line((panel.left, bottom), (panel.left + panel.width, bottom), INK, 1.4);
+    let mut y = panel.top - ROW / 2.0;
+    let heights: Vec<f64> = main
+        .iter()
+        .map(|row| {
+            y += ROW + if GROUP_STARTS.contains(&row[1].as_str()) { GROUP_GAP } else { 0.0 };
+            y
+        })
+        .collect();
+    for &y in &heights {
+        svg.line((panel.left, y), (panel.left + panel.width, y), GRID, 1.0);
+    }
     svg.line(at(DEFAULT_PENALTY, panel.top)?, at(DEFAULT_PENALTY, bottom)?, AT_DEFAULT, 2.6);
-    let mut y = panel.top + ROW / 2.0;
-    for row in main {
+    for (row, y) in main.into_iter().zip(heights) {
         let name = &row[1];
-        if GROUP_STARTS.contains(&name.as_str()) {
-            y += GROUP_GAP;
-        }
         let penalty = |range: &str| {
             let row = scores.iter().find(|row| row[0] == range && row[1] == *name);
             number(row.with_context(|| format!("no {name} at {range}"))?, 7)
         };
         svg.text((248.0, y + 5.0), 15, "end", "", name);
-        svg.line((panel.left, y), (panel.left + panel.width, y), GRID, 1.0);
         svg.line(at(penalty("10-20%")?, y)?, at(penalty("40-50%")?, y)?, CALCULATED, 2.6);
         let dot = at(penalty("20-30%")?, y)?;
         svg.dot(dot, 5.0, CALCULATED, CALCULATED);
-        y += ROW;
     }
     let middle = panel.left + panel.width / 2.0;
     let title = "Penalty for a mismatch when a match scores +1 (equal steps are equal ratios)";
@@ -96,13 +103,15 @@ fn penalties_key(svg: &mut Svg) {
     svg.text((72.0, 91.0), 15, "start", "", range);
     svg.line((720.0, 50.0), (720.0, 70.0), AT_DEFAULT, 2.6);
     svg.text((734.0, 65.0), 15, "start", "", "2, the default penalty of kmerseek");
+    let sources = "Class shares from E. coli proteins, relatives from Pfam alignments";
+    svg.text((720.0, 91.0), 15, "start", &format!(r#"fill="{QUIET}""#), sources);
 }
 
 const COLUMNS: usize = 5;
 /// Room for one small plot with its labels.
 const PLOT: (f64, f64) = (232.0, 178.0);
 const PLOTS_TOP: f64 = 190.0;
-/// Every k that was searched at the default penalty, and the ratios that the plots show.
+/// Every k with a fit at the default penalty, and the ratios that the plots show.
 const KS: (f64, f64) = (3.0, 29.0);
 const RATIOS: (f64, f64) = (0.25, 4.0);
 
@@ -150,23 +159,38 @@ fn gain(svg: &mut Svg, panel: &Panel, searches: &[Vec<String>]) -> Result<()> {
     }
     let first = &searches[0];
     svg.text((panel.left, panel.top - 26.0), 15, "start", BOLD, &first[0]);
-    let above = if first[6].is_empty() { String::new() } else { format!(" and {}", first[6]) };
-    let tested = format!("suits {}; tested {}{above}", first[1], first[4]);
+    let tested: Vec<&str> =
+        [&first[4], &first[6]].into_iter().filter(|c| !c.is_empty()).map(|c| c.as_str()).collect();
+    let tested = format!("suits {}; tested {}", first[1], tested.join(" and "));
     svg.text((panel.left, panel.top - 9.0), 13, "start", "", &tested);
     for (column, colour, width, radius) in [(5, BELOW, 6.0, 4.0), (7, ABOVE, 1.8, 2.0)] {
         let mut points = Vec::new();
-        for row in searches.iter().filter(|row| !row[column].is_empty()) {
-            let ratio = number(row, column)? / number(row, 3)?;
-            points.push(inside(panel, &first[0], (number(row, 2)?, ratio.log2()))?);
+        for row in searches {
+            let k = number(row, 2)?;
+            if !row[column].is_empty() {
+                let ratio = number(row, column)? / number(row, 3)?;
+                points.push((k, inside(panel, &first[0], (k, ratio.log2()))?));
+            } else if !row[column - 1].is_empty() {
+                // Searched at this penalty, without a fit.
+                let edge = if column == 5 { bottom - 7.0 } else { panel.top + 7.0 };
+                cross(svg, (panel.at((k, panel.y.0)).0, edge));
+            }
         }
-        for ends in points.windows(2) {
-            svg.line(ends[0], ends[1], colour, width);
+        // A line joins two scores only when no k between them is missing.
+        for ends in points.windows(2).filter(|ends| ends[1].0 - ends[0].0 == 1.0) {
+            svg.line(ends[0].1, ends[1].1, colour, width);
         }
-        for point in points {
+        for (_, point) in points {
             svg.dot(point, radius, colour, colour);
         }
     }
     Ok(())
+}
+
+/// The mark of a search without a score.
+fn cross(svg: &mut Svg, (x, y): Point) {
+    svg.line((x - 3.5, y - 3.5), (x + 3.5, y + 3.5), QUIET, 1.6);
+    svg.line((x - 3.5, y + 3.5), (x + 3.5, y - 3.5), QUIET, 1.6);
 }
 
 fn gains_key(svg: &mut Svg) {
@@ -181,9 +205,12 @@ fn gains_key(svg: &mut Svg) {
     svg.text((80.0, 89.0), 15, "start", "", "closest tested penalty above it, if under 2");
     svg.line((640.0, 60.0), (670.0, 60.0), AT_DEFAULT, 2.0);
     svg.text((680.0, 65.0), 15, "start", "", "1: the same as at a penalty of 2. Higher is better.");
+    cross(svg, (655.0, 84.0));
+    let missing = "no E-value fit: at the bottom for the lower penalty, at the top for the other";
+    svg.text((680.0, 89.0), 15, "start", "", missing);
     let quiet = format!(r#"fill="{QUIET}""#);
-    let axis = "Up: score divided by the score at a penalty of 2 and the same k. The score is \
-                the mean share of a protein domain's true relatives";
+    let axis = "Up: sensitivity divided by the sensitivity at a penalty of 2 and the same k. \
+                Sensitivity is the mean share of a domain's true relatives";
     svg.text((40.0, 117.0), 15, "start", &quiet, axis);
     let data = "that kmerseek 0.5 ranks above the first hit from another fold (SCOPe40, 5,713 \
                 domains searched against all). Equal steps are equal ratios.";
@@ -205,7 +232,7 @@ fn copy_rate_of_bh1() -> Svg {
     let mut svg = page(BH1_HEIGHT);
     let title = "Copy rate of one aligned pair, in the 20-letter alphabet protein20";
     svg.text((40.0, 38.0), 19, "start", BOLD, title);
-    svg.line((52.0, 56.0), (52.0, 74.0), CALCULATED, 5.0);
+    svg.line((52.0, 56.0), (52.0, 74.0), INK, 5.0);
     svg.text((68.0, 71.0), 15, "start", "", "the two residues are the same");
     svg.text((330.0, 71.0), 15, "start", "", "–  no residue here, so this position is not counted");
     let x = |i: usize| 230.0 + 60.0 * i as f64;
@@ -217,7 +244,7 @@ fn copy_rate_of_bh1() -> Svg {
     }
     let columns = BH1[0].1.bytes().zip(BH1[1].1.bytes());
     for (i, _) in columns.enumerate().filter(|(_, (a, b))| a == b) {
-        svg.line((x(i), 137.0), (x(i), 168.0), CALCULATED, 5.0);
+        svg.line((x(i), 137.0), (x(i), 168.0), INK, 5.0);
     }
     for (i, line) in worked_out().iter().enumerate() {
         svg.text((40.0, 245.0 + 26.0 * i as f64), 16, "start", "", line);
