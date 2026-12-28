@@ -342,8 +342,9 @@ the empty fields too, since they read as NaN.
 | `region_evalue_source` | `ka`, `ka_step` (the Karlin-Altschul E-value times (1 − e^(−λ)) / λ), `ka_chain` (a chain of regions, above), or `run_step` (the run E-value times its factor) | all |
 | `pr_same_from` | the `--pr-same-from` value `region_pr_same` was counted by, e.g. `region-scaled`; the same on every row of a search | all |
 
-`region_evalue` is never the smaller of the two E-values. Picking the better of two tests
-makes a region look more significant than either test says.
+`region_evalue` is not chosen by which E-value is lower. The kind of region and the source of
+K decide it, and the factor for whole-number scores can put it below both columns. Picking the
+better of two tests would make a region look more significant than either test says.
 
 ### Which one to use
 
