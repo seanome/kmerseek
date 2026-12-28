@@ -123,8 +123,7 @@ pub fn match_rate_suited_by(u: f64, penalty: f64) -> Option<f64> {
 }
 
 /// The lambda of +1 / -`penalty`, or `None` when there is none above 1e-6 (the smallest
-/// that `karlin_altschul_lambda` looks for) or the penalty is
-/// not a number.
+/// that `karlin_altschul_lambda` looks for) or the penalty is not a number.
 fn positive_lambda(u: f64, penalty: f64) -> Option<f64> {
     let lambda = karlin_altschul_lambda(u, penalty);
     (lambda > 0.0 && !penalty.is_nan()).then_some(lambda)
