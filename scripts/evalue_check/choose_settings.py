@@ -8,7 +8,7 @@ setting whose E-values are right still puts a reading above 1.25 now and then by
 distance from 1 is the mean of |ln reading| over the eight readings of all queries together. The
 first setting of an alphabet is the passing one with the smallest distance or, when none passes,
 the one with the fewest readings above 1.25 (then the smallest distance). The last column counts
-readings whose value less two standard errors is still above 1.25: those are not chance.
+readings whose value less two standard errors is still above 1.25: those are unlikely to be chance.
 """
 
 import csv
