@@ -107,6 +107,7 @@ fn searches(
             svg.text((panel.left + 8.0, y + 5.0), 15, "start", "", "not searched");
             continue;
         }
+        svg.text((1194.0, y + 5.0), 15, "end", "", &format!("k = {}", row[1]));
         let at = |column: usize| {
             Ok::<Point, anyhow::Error>((panel.at((number(row, column)?, 0.0)).0, *y))
         };
@@ -142,7 +143,7 @@ fn key(svg: &mut Svg) {
         19,
         "start",
         r#"font-weight="bold""#,
-        "Most large alphabets gain on SCOPe40",
+        "Most large alphabets gain at short k (SCOPe40)",
     );
     triangle(svg, (734.0, 56.0), -1.0);
     svg.text(
