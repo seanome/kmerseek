@@ -327,7 +327,8 @@ Only this one alphabet and k was run with `--scaled 10`.
 
 Every reading, by query length too, is in
 [`docs/validation/ka_min_shared_kmers`](validation/ka_min_shared_kmers/README.md), except draws 2
-and 3 of `gbmr4` and the fits on 1,000 proteins, which are in
+and 3 of `gbmr4`, draws 2 and 3 of `funcgroups8` and `hp_lehninger2` on yeast and random yeast, and
+the fits on 1,000 proteins, which are in
 [`docs/validation/ka_queries`](validation/ka_queries/README.md).
 
 #### Fits that are far off, and searches without a fit
