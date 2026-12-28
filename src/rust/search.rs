@@ -5370,7 +5370,8 @@ mod tests {
     /// With a closed-form K a member is written at its corrected E-value, so a chain has to
     /// beat that. Both members have ka_evalue 2 E, twice the chain's: the chain is made. At
     /// lambda 2 the factor is (1 - e^-2) / 2 = 0.432, the members are written at 0.865 E, and
-    /// a chain at E would raise the pair's lowest E-value: it is not made.
+    /// a chain at E would raise the pair's lowest E-value: it is not made. Drawn in
+    /// `docs/images/chain_vs_corrected_member_evalue_made_up_hp_pattern.png`.
     #[test]
     fn test_chain_has_to_beat_its_best_members_corrected_evalue() {
         let q = sketch_from_hp_pattern("q", HP_PATTERN);

@@ -292,7 +292,11 @@ ends as in kmerseek 0.6.1, which scored it as an exact run, keeps its E-value: 0
 
 Not corrected: a fitted line, since whether its K already holds the step has not been measured; a K
 given with `--ka-k`; and a chain of regions (`ka_chain`), whose score is a sum. A chain is made only
-when its E-value is no higher than its strongest member's corrected one.
+when its E-value is no higher than its strongest member's corrected one:
+
+![Two regions at twice the chain's E-value are chained without the factor and kept apart with it](images/chain_vs_corrected_member_evalue_made_up_hp_pattern.png)
+
+Drawn by `scripts/plot_chain_vs_corrected_member.py`.
 
 Two limits of the closed form:
 
