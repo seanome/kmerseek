@@ -8,7 +8,8 @@
 # scored. Submit from the folder with PR 198's scripts and these:
 #   ROOT=<evalue_check folder> BIN=<kmerseek> OUT=<folder> ALPHABET= KSIZE= RULES= MASKS= \
 #       sbatch run_yeast.sbatch
-# SIDES can name one of the two fits, to finish a job that ran out of time.
+# SIDES can name one of the two fits, to finish a job that ran out of time. First delete or move the
+# setting folders which that fit left behind: run_checks.sbatch stops at a folder that exists.
 # Writes OUT/<every-score|seed>/k<K>/yeast/<setting>/ and OUT/scores/<side>_k<K>.<alphabet>.tsv.
 set -euo pipefail
 : "${ROOT:?}" "${BIN:?}" "${OUT:?}" "${ALPHABET:?}" "${KSIZE:?}" "${RULES:?}" "${MASKS:?}"
