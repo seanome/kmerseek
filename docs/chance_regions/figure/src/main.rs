@@ -1,5 +1,5 @@
 //! Draws the two figures of `docs/chance_regions`, each as SVG and PNG, or with
-//! `--bit-scores` the one of `docs/bit_scores`.
+//! `--bit-scores` the three of `docs/bit_scores`.
 //!
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- --bit-scores docs/bit_scores
@@ -79,11 +79,6 @@ impl Svg {
             self.0,
             r#"<circle cx="{x:.1}" cy="{y:.1}" r="{radius}" fill="{fill}" stroke="{stroke}" stroke-width="2.4"/>"#
         );
-    }
-
-    fn shape(&mut self, corners: &[Point], fill: &str) {
-        let corners: Vec<String> = corners.iter().map(|(x, y)| format!("{x:.1},{y:.1}")).collect();
-        let _ = writeln!(self.0, r#"<polygon points="{}" fill="{fill}"/>"#, corners.join(" "));
     }
 
     fn heading(&mut self, panel: &Panel, letter: &str, title: &str, notes: [&str; 2]) {
@@ -557,7 +552,7 @@ fn main() -> Result<()> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let folder = match args[..] {
         ["--bit-scores", folder] => return bit_scores::draw(Path::new(folder)),
-        [folder] => Path::new(folder),
+        [folder] if !folder.starts_with("--") => Path::new(folder),
         _ => bail!("usage: chance-region-figure [--bit-scores] TABLE_FOLDER"),
     };
     let mut svg = page(HEIGHT);

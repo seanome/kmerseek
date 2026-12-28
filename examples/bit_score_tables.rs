@@ -1,6 +1,6 @@
 //! Writes the two calculated tables of `docs/bit_scores/`: `bit_scores.tsv`, what a match and
 //! a mismatch are worth in bits in every alphabet, and `scope40_near_calculated.tsv`, how
-//! searches at the nearest tested penalties scored against searches at a penalty of 2.
+//! searches at the nearest tested penalties scored against searches at the default one.
 //!
 //! cargo run --no-default-features --example bit_score_tables -- docs
 //!
@@ -13,7 +13,7 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{bail, ensure, Context, Result};
-use kmerseek::bit_scores::{match_rate_suited_by, BitScores};
+use kmerseek::bit_scores::{match_bits_at, match_rate_suited_by, nearest_tested, BitScores};
 use kmerseek::search::{DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP};
 
 /// The rows of a tab-separated table, after checking that its columns are the ones expected.
@@ -37,8 +37,8 @@ fn or_empty(value: Option<f64>) -> String {
     value.map_or(String::new(), |x| format!("{x:.6}"))
 }
 
-/// Mismatches in a row that an extension at its best score still gets through. It stops when
-/// the drop is more than the give-up margin.
+/// Mismatches in a row that an extension at its best score still gets through at the default
+/// give-up margin. It stops when the drop is more than the margin.
 fn mismatches_survived(penalty: f64) -> f64 {
     (DEFAULT_XDROP / penalty).floor()
 }
@@ -95,21 +95,23 @@ impl Tables {
 fn bit_scores(tables: &Tables) -> Result<String> {
     let mut table = String::from(
         "identity\talphabet\tu\tcopy_rate\tmatch_rate\tmatch_bits\tmismatch_bits\tpenalty\t\
-         bits_per_position\tbits_per_position_now\tmatch_rate_suited_now\tmismatches_survived\n",
+         average_bits\tmatch_bits_at_default\taverage_bits_at_default\t\
+         match_rate_suited_by_default\tmismatches_survived\n",
     );
     for range in tables.ranges() {
         for (name, u) in &tables.chances {
             let scores = tables.scores(range, name, *u)?;
             writeln!(
                 table,
-                "{range}\t{name}\t{u:.6}\t{:.4}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{}\t{}\t{}",
+                "{range}\t{name}\t{u:.6}\t{:.4}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{}\t{}\t{}\t{}",
                 tables.copy_rate(range, name)?,
                 scores.match_rate(),
                 scores.match_bits(),
                 scores.mismatch_bits(),
                 scores.penalty(),
-                scores.bits_per_position(),
-                or_empty(scores.bits_per_position_at(DEFAULT_MISMATCH_PENALTY)),
+                scores.average_bits(),
+                or_empty(match_bits_at(*u, DEFAULT_MISMATCH_PENALTY)),
+                or_empty(scores.average_bits_at(DEFAULT_MISMATCH_PENALTY)),
                 or_empty(match_rate_suited_by(*u, DEFAULT_MISMATCH_PENALTY)),
                 mismatches_survived(scores.penalty()),
             )?;
@@ -118,60 +120,49 @@ fn bit_scores(tables: &Tables) -> Result<String> {
     Ok(table)
 }
 
-/// One search of `scope40_scores.tsv`.
-struct Search {
-    ksize: u32,
-    penalty: f64,
-    score: f64,
+/// The scores of one alphabet's searches, by k and penalty.
+struct Searches(Vec<(u32, f64, String)>);
+
+impl Searches {
+    fn of(name: &str, all: &[Vec<String>]) -> Result<Self> {
+        let rows = all.iter().filter(|row| row[0] == name);
+        let parse = |row: &Vec<String>| Ok((row[1].parse()?, row[2].parse()?, row[3].clone()));
+        let searches = rows.map(parse).collect::<Result<Vec<_>>>()?;
+        // Only cys2 was not searched. Any other alphabet without rows means a broken table.
+        ensure!(searches.is_empty() == (name == "cys2"), "{name}: {} searches", searches.len());
+        Ok(Self(searches))
+    }
+
+    /// The score as it is in the table, or nothing when that search is not in it.
+    fn score(&self, ksize: u32, penalty: Option<f64>) -> &str {
+        let search = self.0.iter().find(|s| s.0 == ksize && Some(s.1) == penalty);
+        search.map_or("", |s| &s.2)
+    }
 }
 
-/// The searches of each alphabet at the k where a penalty of 2 scores best: the one at 2, and
-/// the tested penalties closest to the calculated one from below and from above. Choosing k
-/// for the penalty of 2 can only favour 2. "Above" is left empty when it is 2 or more.
+/// Every search at the default penalty beside those of the same alphabet and k at the two
+/// tested penalties closest to the calculated one. A score is left empty when that search had
+/// no fit, and "above" when no tested penalty lies between the calculated one and the default.
 fn near_calculated(tables: &Tables, docs: &Path) -> Result<String> {
     let all =
         rows(&docs.join("bit_scores/scope40_scores.tsv"), "alphabet ksize penalty score kmerseek")?;
     let mut table = String::from(
-        "alphabet\tksize\tcalculated_penalty\tscore_at_2\t\
+        "alphabet\tcalculated_penalty\tksize\tscore_at_default\t\
          penalty_below\tscore_below\tpenalty_above\tscore_above\n",
     );
     for (name, u) in &tables.chances {
         let calculated = tables.scores(MAIN_RANGE, name, *u)?.penalty();
-        let searches = all
-            .iter()
-            .filter(|row| row[0] == *name)
-            .map(|row| {
-                Ok(Search {
-                    ksize: row[1].parse()?,
-                    penalty: row[2].parse()?,
-                    score: row[3].parse()?,
-                })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        let at_two = searches.iter().filter(|s| s.penalty == DEFAULT_MISMATCH_PENALTY);
-        let Some(at_two) = at_two.max_by(|a, b| a.score.total_cmp(&b.score)) else {
-            // cys2 was not searched.
-            writeln!(table, "{name}\t\t{calculated:.3}\t\t\t\t\t")?;
-            continue;
+        let searches = Searches::of(name, &all)?;
+        let penalties: Vec<f64> = searches.0.iter().map(|s| s.1).collect();
+        let (below, above) = nearest_tested(&penalties, calculated, DEFAULT_MISMATCH_PENALTY);
+        let cells = |ksize: u32, penalty: Option<f64>| {
+            let name = penalty.map_or(String::new(), |c| c.to_string());
+            format!("{name}\t{}", searches.score(ksize, penalty))
         };
-        let same_k = || searches.iter().filter(|s| s.ksize == at_two.ksize);
-        let below = same_k()
-            .filter(|s| s.penalty <= calculated)
-            .max_by(|a, b| a.penalty.total_cmp(&b.penalty));
-        let above = same_k()
-            .filter(|s| s.penalty > calculated && s.penalty < DEFAULT_MISMATCH_PENALTY)
-            .min_by(|a, b| a.penalty.total_cmp(&b.penalty));
-        let cells = |search: Option<&Search>| {
-            search.map_or("\t".into(), |s| format!("{}\t{:.4}", s.penalty, s.score))
-        };
-        writeln!(
-            table,
-            "{name}\t{}\t{calculated:.3}\t{:.4}\t{}\t{}",
-            at_two.ksize,
-            at_two.score,
-            cells(below),
-            cells(above)
-        )?;
+        for (ksize, _, score) in searches.0.iter().filter(|s| s.1 == DEFAULT_MISMATCH_PENALTY) {
+            let (below, above) = (cells(*ksize, below), cells(*ksize, above));
+            writeln!(table, "{name}\t{calculated:.3}\t{ksize}\t{score}\t{below}\t{above}")?;
+        }
     }
     Ok(table)
 }
@@ -181,8 +172,7 @@ fn main() -> Result<()> {
     let [docs] = args.as_slice() else { bail!("usage: bit_score_tables DOCS_FOLDER") };
     let docs = Path::new(docs);
     let tables = Tables::read(docs)?;
-    // Both are worked out before either is written, so that an error cannot leave tables
-    // from different inputs side by side.
+    // Both are worked out before either is written, so that a wrong input changes neither.
     let made = [
         ("bit_scores.tsv", bit_scores(&tables)?),
         ("scope40_near_calculated.tsv", near_calculated(&tables, docs)?),

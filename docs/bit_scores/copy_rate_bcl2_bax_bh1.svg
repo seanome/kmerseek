@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" font-family="Arial, Helvetica, Liberation Sans, sans-serif" fill="#1b2a33"><rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40.0" y="38.0" font-size="19" text-anchor="start" font-weight="bold">Copy rate of one aligned pair, in the 20-letter alphabet protein20</text>
+<line x1="52.0" y1="56.0" x2="52.0" y2="74.0" stroke="#1e3d6b" stroke-width="5"/>
+<text x="68.0" y="71.0" font-size="15" text-anchor="start" >the two residues are the same</text>
+<text x="330.0" y="71.0" font-size="15" text-anchor="start" >–  no residue here, so this position is not counted</text>
+<text x="40.0" y="125.0" font-size="16" text-anchor="start" >BCL2, 137–146</text>
+<text x="230.0" y="125.0" font-size="24" text-anchor="middle" >L</text>
+<text x="290.0" y="125.0" font-size="24" text-anchor="middle" >F</text>
+<text x="350.0" y="125.0" font-size="24" text-anchor="middle" >R</text>
+<text x="410.0" y="125.0" font-size="24" text-anchor="middle" >D</text>
+<text x="470.0" y="125.0" font-size="24" text-anchor="middle" >G</text>
+<text x="530.0" y="125.0" font-size="24" text-anchor="middle" >–</text>
+<text x="590.0" y="125.0" font-size="24" text-anchor="middle" >V</text>
+<text x="650.0" y="125.0" font-size="24" text-anchor="middle" >N</text>
+<text x="710.0" y="125.0" font-size="24" text-anchor="middle" >W</text>
+<text x="770.0" y="125.0" font-size="24" text-anchor="middle" >G</text>
+<text x="830.0" y="125.0" font-size="24" text-anchor="middle" >R</text>
+<text x="40.0" y="195.0" font-size="16" text-anchor="start" >BAX, 99–109</text>
+<text x="230.0" y="195.0" font-size="24" text-anchor="middle" >M</text>
+<text x="290.0" y="195.0" font-size="24" text-anchor="middle" >F</text>
+<text x="350.0" y="195.0" font-size="24" text-anchor="middle" >S</text>
+<text x="410.0" y="195.0" font-size="24" text-anchor="middle" >D</text>
+<text x="470.0" y="195.0" font-size="24" text-anchor="middle" >G</text>
+<text x="530.0" y="195.0" font-size="24" text-anchor="middle" >N</text>
+<text x="590.0" y="195.0" font-size="24" text-anchor="middle" >F</text>
+<text x="650.0" y="195.0" font-size="24" text-anchor="middle" >N</text>
+<text x="710.0" y="195.0" font-size="24" text-anchor="middle" >W</text>
+<text x="770.0" y="195.0" font-size="24" text-anchor="middle" >G</text>
+<text x="830.0" y="195.0" font-size="24" text-anchor="middle" >R</text>
+<line x1="290.0" y1="137.0" x2="290.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<line x1="410.0" y1="137.0" x2="410.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<line x1="470.0" y1="137.0" x2="470.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<line x1="650.0" y1="137.0" x2="650.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<line x1="710.0" y1="137.0" x2="710.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<line x1="770.0" y1="137.0" x2="770.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<line x1="830.0" y1="137.0" x2="830.0" y2="168.0" stroke="#1e3d6b" stroke-width="5"/>
+<text x="40.0" y="245.0" font-size="16" text-anchor="start" >Agree: 7 of 10 positions.</text>
+<text x="40.0" y="271.0" font-size="16" text-anchor="start" >By chance: 11 of the 100 ways to pair a residue of one with one of the other.</text>
+<text x="40.0" y="297.0" font-size="16" text-anchor="start" >Copy rate = (0.70 − 0.11) / (1 − 0.11) = 0.66, where 0 is chance and 1 is always the same.</text>
+</svg>

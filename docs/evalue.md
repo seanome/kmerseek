@@ -315,7 +315,7 @@ per-query fit at search time is a separate change.
 theory for how often a stretch that scores high by chance holds k matches in a row, and for
 how the give-up margin changes λ. Search does not use it.
 [Match and mismatch scores in bits, per alphabet](bit_scores/README.md) works out which C
-suits each alphabet, and compares it with searches at C = 2.
+suits each alphabet, and compares searches at the nearest tested C with searches at C = 2.
 
 ## References
 

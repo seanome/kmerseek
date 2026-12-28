@@ -17,7 +17,7 @@ use std::sync::LazyLock;
 
 /// The 20 canonical residues, sorted. Every alphabet here must cover all of these and
 /// nothing else, whichever family it belongs to.
-const CANONICAL_AA: &[u8] = b"ACDEFGHIKLMNPQRSTVWY";
+pub const CANONICAL_AA: &[u8; 20] = b"ACDEFGHIKLMNPQRSTVWY";
 
 // ----------------------------------------------------------------------------
 // HP alphabets: two classes, or three where cysteine is split out.

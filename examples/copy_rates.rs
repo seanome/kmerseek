@@ -11,15 +11,14 @@ use std::fs::File;
 use std::io::{BufRead, BufReader};
 
 use anyhow::{bail, ensure, Context, Result};
-use kmerseek::alphabets::Alphabet;
-use kmerseek::bit_scores::{aligned_counts, copy_rate, AMINO_ACIDS};
+use kmerseek::alphabets::{Alphabet, CANONICAL_AA};
+use kmerseek::bit_scores::{
+    aligned_counts, copy_rate, identity_range, AlignedCounts, IDENTITY_RANGES,
+};
 use kmerseek::hash_functions::residue_encoder;
 
 /// Pairs with fewer aligned positions are left out, as in analysis notebook 230.
 const MIN_POSITIONS: u32 = 50;
-
-/// Identity ranges in percent. The lower end is left out of a range, the upper end is in it.
-const RANGES: [(u32, u32); 4] = [(10, 20), (20, 30), (30, 40), (40, 50)];
 
 /// The copy rates of the pairs in one identity range, for one alphabet.
 #[derive(Default)]
@@ -46,50 +45,66 @@ impl Rates {
     }
 }
 
-fn identity_range(identity: f64) -> Option<usize> {
-    RANGES.iter().position(|&(low, high)| {
-        identity > f64::from(low) / 100.0 && identity <= f64::from(high) / 100.0
-    })
+/// One aligned pair of related proteins.
+struct Pair<'a> {
+    family: &'a str,
+    /// Its place in `IDENTITY_RANGES`.
+    range: usize,
+    counts: AlignedCounts,
 }
 
-fn main() -> Result<()> {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let [path] = args.as_slice() else { bail!("usage: copy_rates PAIRS.tsv") };
-    let alphabets: Vec<(&str, [u8; 20])> = Alphabet::all()
-        .iter()
-        .map(|alphabet| {
-            (alphabet.to_moltype(), AMINO_ACIDS.map(residue_encoder(alphabet.to_moltype())))
-        })
-        .collect();
-    let mut rates: BTreeMap<(usize, usize), Rates> = BTreeMap::new();
-    let mut lines = BufReader::new(File::open(path).with_context(|| path.clone())?).lines();
+/// The pair on one line of the file, or `None` when it is outside every identity range or
+/// too short.
+fn parse(line: &str) -> Result<Option<Pair<'_>>> {
+    let fields: Vec<&str> = line.split('\t').collect();
+    let [family, identity, query, target] = fields[..] else { bail!("not 4 fields: {line}") };
+    let counts = aligned_counts(query, target)
+        .with_context(|| format!("sequences of unequal length: {line}"))?;
+    let identity: f64 = identity.parse().with_context(|| line.to_string())?;
+    ensure!((0.0..=1.0).contains(&identity), "identity is not a share from 0 to 1: {line}");
+    let Some(range) = identity_range(identity) else { return Ok(None) };
+    let long_enough = counts.iter().flatten().sum::<u32>() >= MIN_POSITIONS;
+    Ok(long_enough.then_some(Pair { family, range, counts }))
+}
+
+/// The name of every alphabet and the class of each amino acid in it.
+fn alphabets() -> Vec<(&'static str, [u8; 20])> {
+    let names = Alphabet::all().iter().map(|alphabet| alphabet.to_moltype());
+    names.map(|name| (name, CANONICAL_AA.map(residue_encoder(name)))).collect()
+}
+
+/// The rates by identity range and alphabet, each as its place in its list.
+type Table = BTreeMap<(usize, usize), Rates>;
+
+fn measure(path: &str, alphabets: &[(&str, [u8; 20])]) -> Result<Table> {
+    let mut table = Table::new();
+    let mut lines = BufReader::new(File::open(path).with_context(|| path.to_string())?).lines();
     let header = lines.next().context("no header")??;
     ensure!(header == "family\tseqid_ali\tqaln\ttaln", "unexpected header: {header}");
     for line in lines {
         let line = line?;
-        let fields: Vec<&str> = line.split('\t').collect();
-        let [family, identity, query, target] = fields[..] else { bail!("not 4 fields: {line}") };
-        ensure!(query.len() == target.len(), "sequences of unequal length: {line}");
-        let identity: f64 = identity.parse().with_context(|| line.clone())?;
-        ensure!((0.0..=1.0).contains(&identity), "identity is not a share from 0 to 1: {line}");
-        let Some(range) = identity_range(identity) else { continue };
-        let counts = aligned_counts(query, target);
-        if counts.iter().flatten().sum::<u32>() < MIN_POSITIONS {
-            continue;
-        }
+        let Some(pair) = parse(&line)? else { continue };
         for (i, (_, classes)) in alphabets.iter().enumerate() {
-            if let Some(rate) = copy_rate(&counts, classes) {
-                let rates = rates.entry((range, i)).or_default();
-                let sum = rates.by_family.entry(family.to_string()).or_default();
+            if let Some(rate) = copy_rate(&pair.counts, classes) {
+                let rates = table.entry((pair.range, i)).or_default();
+                let sum = rates.by_family.entry(pair.family.to_string()).or_default();
                 sum.0 += rate;
                 sum.1 += 1;
             }
         }
     }
-    ensure!(!rates.is_empty(), "{path}: no pair in any identity range");
+    ensure!(!table.is_empty(), "{path}: no pair in any identity range");
+    Ok(table)
+}
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let [path] = args.as_slice() else { bail!("usage: copy_rates PAIRS.tsv") };
+    let alphabets = alphabets();
+    let table = measure(path, &alphabets)?;
     println!("identity\talphabet\tcopy_rate\tstandard_error\tpairs\tfamilies");
-    for ((range, i), rates) in &rates {
-        let (low, high) = RANGES[*range];
+    for ((range, i), rates) in &table {
+        let (low, high) = IDENTITY_RANGES[*range];
         println!(
             "{low}-{high}%\t{}\t{:.4}\t{:.4}\t{}\t{}",
             alphabets[*i].0,

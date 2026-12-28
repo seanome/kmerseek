@@ -1,219 +1,267 @@
-//! The figures of `docs/bit_scores`: the penalty that suits each alphabet, with how searches
-//! near it scored against searches at the default penalty of 2, and the copy rate of one
-//! aligned pair worked out residue by residue.
+//! The figures of `docs/bit_scores`: the penalty that suits each alphabet; how searches near
+//! it scored against searches at the default penalty, by k; and the copy rate of one aligned
+//! pair worked out residue by residue.
 
+use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 
 use crate::{number, page, rows, save, Panel, Point, Svg, GRID, INK, QUIET};
 
-const HEIGHT: f64 = 880.0;
-const TOP: f64 = 150.0;
-const ROW: f64 = 26.0;
-/// Extra space before the first alphabet of each of these, which starts a new size group.
-const GROUP_STARTS: [&str; 3] = ["funcgroups8", "hp_lehninger_hpc3", "cys2"];
-const GROUP_GAP: f64 = 16.0;
+/// The first alphabet of each size group but the first.
+const GROUP_STARTS: [&str; 4] = ["massspec18", "funcgroups8", "hp_lehninger_hpc3", "cys2"];
+/// The calculated penalty, and nothing else.
 const CALCULATED: &str = "#1e3d6b";
-const AT_TWO: &str = "#b5651d";
+/// The default penalty of kmerseek, `DEFAULT_MISMATCH_PENALTY`, and searches at it.
+const AT_DEFAULT: &str = "#b5651d";
 const DEFAULT_PENALTY: f64 = 2.0;
-/// The largest penalty panel a has room for.
-const LARGEST_PENALTY: f64 = 2.5;
+/// Searches at the closest tested penalties: a wide pale band under a thin dark line, so that
+/// both show where they coincide.
+const BELOW: &str = "#8fc7c0";
+const ABOVE: &str = "#5b2a6e";
+const BOLD: &str = r#"font-weight="bold""#;
 
-/// Where each alphabet's row sits on the page.
-fn heights(table: &[Vec<String>]) -> Vec<(String, f64)> {
-    let mut y = TOP;
-    let mut heights = Vec::new();
-    for row in table {
-        if GROUP_STARTS.contains(&row[0].as_str()) {
+/// The rows of a table, after checking that its columns are the ones expected.
+fn table(folder: &Path, name: &str, columns: &str) -> Result<Vec<Vec<String>>> {
+    let path = folder.join(name);
+    let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
+    let header = text.lines().next().unwrap_or_default().replace('\t', " ");
+    ensure!(header == columns, "{}: columns are {header}", path.display());
+    rows(folder, name)
+}
+
+/// The place of a value on the page, or an error when it is outside the panel.
+fn inside(panel: &Panel, what: &str, (x, y): Point) -> Result<Point> {
+    let fits = |value: f64, range: (f64, f64)| (range.0..=range.1).contains(&value);
+    ensure!(fits(x, panel.x) && fits(y, panel.y), "{what}: ({x}, {y}) is outside its panel");
+    Ok(panel.at((x, y)))
+}
+
+/// The calculated penalty of every alphabet, placed by ratio.
+fn penalties(scores: &[Vec<String>]) -> Result<Svg> {
+    let mut svg = page(PENALTIES_HEIGHT);
+    let main: Vec<_> = scores.iter().filter(|row| row[0] == "20-30%").collect();
+    let gaps = GROUP_GAP * GROUP_STARTS.len() as f64;
+    let height = ROW * main.len() as f64 + gaps;
+    let x = (0.1f64.log2(), 64f64.log2());
+    let panel = Panel { x, y: (0.0, 1.0), left: 260.0, top: 122.0, width: 860.0, height };
+    let bottom = panel.top + height;
+    let at = |penalty: f64, y: f64| -> Result<Point> {
+        Ok((inside(&panel, "penalty", (penalty.log2(), 0.0))?.0, y))
+    };
+    for tick in [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0] {
+        let foot = at(tick, bottom)?;
+        svg.line((foot.0, panel.top), foot, GRID, 1.2);
+        svg.line(foot, (foot.0, bottom + 6.0), INK, 1.4);
+        svg.text((foot.0, bottom + 23.0), 15, "middle", "", &format!("{tick}"));
+    }
+    svg.line((panel.left, bottom), (panel.left + panel.width, bottom), INK, 1.4);
+    svg.line(at(DEFAULT_PENALTY, panel.top)?, at(DEFAULT_PENALTY, bottom)?, AT_DEFAULT, 2.6);
+    let mut y = panel.top + ROW / 2.0;
+    for row in main {
+        let name = &row[1];
+        if GROUP_STARTS.contains(&name.as_str()) {
             y += GROUP_GAP;
         }
-        heights.push((row[0].clone(), y));
-        y += ROW;
-    }
-    heights
-}
-
-fn square(svg: &mut Svg, (x, y): Point) {
-    svg.shape(
-        &[(x - 8.0, y - 8.0), (x + 8.0, y - 8.0), (x + 8.0, y + 8.0), (x - 8.0, y + 8.0)],
-        AT_TWO,
-    );
-}
-
-/// A triangle that points up (`up` = 1) or down (-1).
-fn triangle(svg: &mut Svg, (x, y): Point, up: f64) {
-    svg.shape(&[(x, y - 7.0 * up), (x + 6.5, y + 5.0 * up), (x - 6.5, y + 5.0 * up)], CALCULATED);
-}
-
-fn vertical_axis(svg: &mut Svg, panel: &Panel, at: f64, label: &str) {
-    let (top, bottom) = (panel.at((at, 1.0)), panel.at((at, 0.0)));
-    svg.line(top, bottom, GRID, 1.2);
-    svg.line(bottom, (bottom.0, bottom.1 + 6.0), INK, 1.4);
-    svg.text((bottom.0, bottom.1 + 23.0), 15, "middle", "", label);
-}
-
-fn frame(svg: &mut Svg, panel: &Panel, title: &str) {
-    svg.line(panel.at((panel.x.0, 0.0)), panel.at((panel.x.1, 0.0)), INK, 1.4);
-    let middle = panel.left + panel.width / 2.0;
-    svg.text((middle, panel.top + panel.height + 47.0), 16, "middle", "", title);
-}
-
-fn panel(left: f64, width: f64, x: (f64, f64), bottom: f64) -> Panel {
-    let top = TOP - ROW / 2.0;
-    Panel { x, y: (0.0, 1.0), left, top, width, height: bottom - top }
-}
-
-/// Panel a: the calculated penalties, placed by ratio.
-fn penalties(svg: &mut Svg, scores: &Path, heights: &[(String, f64)], bottom: f64) -> Result<()> {
-    let panel = panel(260.0, 420.0, (0.1f64.log2(), LARGEST_PENALTY.log2()), bottom);
-    let x = |penalty: f64| panel.at((penalty.log2(), 0.0)).0;
-    for tick in [0.1, 0.2, 0.5, 1.0, 2.0] {
-        vertical_axis(svg, &panel, f64::log2(tick), &format!("{tick}"));
-    }
-    svg.line((x(DEFAULT_PENALTY), panel.top), (x(DEFAULT_PENALTY), bottom), AT_TWO, 2.6);
-    let table = rows(scores, "bit_scores.tsv")?;
-    for (name, y) in heights {
-        svg.text((248.0, y + 5.0), 15, "end", "", name);
         let penalty = |range: &str| {
-            let row = table.iter().find(|row| row[0] == range && row[1] == *name);
+            let row = scores.iter().find(|row| row[0] == range && row[1] == *name);
             number(row.with_context(|| format!("no {name} at {range}"))?, 7)
         };
-        let main = penalty("20-30%")?;
-        if main > LARGEST_PENALTY {
-            svg.text((x(1.9), y + 5.0), 15, "end", "", &format!("{main:.0}, off this scale"));
-            continue;
-        }
-        svg.line((x(penalty("10-20%")?), *y), (x(penalty("40-50%")?), *y), CALCULATED, 2.6);
-        svg.dot((x(main), *y), 5.0, CALCULATED, CALCULATED);
+        svg.text((248.0, y + 5.0), 15, "end", "", name);
+        svg.line((panel.left, y), (panel.left + panel.width, y), GRID, 1.0);
+        svg.line(at(penalty("10-20%")?, y)?, at(penalty("40-50%")?, y)?, CALCULATED, 2.6);
+        let dot = at(penalty("20-30%")?, y)?;
+        svg.dot(dot, 5.0, CALCULATED, CALCULATED);
+        y += ROW;
     }
-    frame(svg, &panel, "Penalty for a mismatch when a match scores +1");
-    Ok(())
+    let middle = panel.left + panel.width / 2.0;
+    let title = "Penalty for a mismatch when a match scores +1 (equal steps are equal ratios)";
+    svg.text((middle, bottom + 47.0), 16, "middle", "", title);
+    penalties_key(&mut svg);
+    Ok(svg)
 }
 
-/// Panel b: the SCOPe40 score at a penalty of 2 and at the tested penalties next to the
-/// calculated one.
-fn searches(
-    svg: &mut Svg,
-    near: &[Vec<String>],
-    heights: &[(String, f64)],
-    bottom: f64,
-) -> Result<()> {
-    let panel = panel(740.0, 420.0, (0.0, 0.17), bottom);
-    for tick in [0.0, 0.05, 0.1, 0.15] {
-        vertical_axis(svg, &panel, tick, &format!("{tick}"));
-    }
-    for (row, (_, y)) in near.iter().zip(heights) {
-        if row[3].is_empty() {
-            svg.text((panel.left + 8.0, y + 5.0), 15, "start", "", "not searched");
-            continue;
-        }
-        svg.text((1194.0, y + 5.0), 15, "end", "", &format!("k = {}", row[1]));
-        let at = |column: usize| {
-            Ok::<Point, anyhow::Error>((panel.at((number(row, column)?, 0.0)).0, *y))
+const PENALTIES_HEIGHT: f64 = 880.0;
+const ROW: f64 = 26.0;
+/// Extra space between two size groups.
+const GROUP_GAP: f64 = 16.0;
+
+fn penalties_key(svg: &mut Svg) {
+    svg.text((40.0, 34.0), 19, "start", BOLD, "Large alphabets suit a smaller mismatch penalty");
+    svg.dot((52.0, 60.0), 5.0, CALCULATED, CALCULATED);
+    svg.text((72.0, 65.0), 15, "start", "", "calculated, for relatives 20–30% identical");
+    svg.line((40.0, 86.0), (64.0, 86.0), CALCULATED, 2.6);
+    let range = "calculated, from relatives 10–20% identical (left end) to 40–50% (right end)";
+    svg.text((72.0, 91.0), 15, "start", "", range);
+    svg.line((720.0, 50.0), (720.0, 70.0), AT_DEFAULT, 2.6);
+    svg.text((734.0, 65.0), 15, "start", "", "2, the default penalty of kmerseek");
+}
+
+const COLUMNS: usize = 5;
+/// Room for one small plot with its labels.
+const PLOT: (f64, f64) = (232.0, 178.0);
+const PLOTS_TOP: f64 = 190.0;
+/// Every k that was searched at the default penalty, and the ratios that the plots show.
+const KS: (f64, f64) = (3.0, 29.0);
+const RATIOS: (f64, f64) = (0.25, 4.0);
+
+fn gains_height(near: &[Vec<String>]) -> f64 {
+    let lines = near.chunk_by(|a, b| a[0] == b[0]).count().div_ceil(COLUMNS);
+    PLOTS_TOP + PLOT.1 * lines as f64
+}
+
+/// One small plot per alphabet: the score at the two closest tested penalties, divided by the
+/// score at the default penalty and the same k.
+fn gains(near: &[Vec<String>]) -> Result<Svg> {
+    let plots: Vec<&[Vec<String>]> = near.chunk_by(|a, b| a[0] == b[0]).collect();
+    let lines = plots.len().div_ceil(COLUMNS);
+    let mut svg = page(gains_height(near));
+    gains_key(&mut svg);
+    for (i, searches) in plots.iter().enumerate() {
+        let (column, line) = (i % COLUMNS, i / COLUMNS);
+        let panel = Panel {
+            x: KS,
+            y: (RATIOS.0.log2(), RATIOS.1.log2()),
+            left: 52.0 + PLOT.0 * column as f64,
+            top: PLOTS_TOP + PLOT.1 * line as f64,
+            width: PLOT.0 - 46.0,
+            height: PLOT.1 - 72.0,
         };
-        square(svg, at(3)?);
-        for (column, up) in [(5, -1.0), (7, 1.0)] {
-            if !row[column].is_empty() {
-                triangle(svg, at(column)?, up);
-            }
+        gain(&mut svg, &panel, searches)?;
+    }
+    svg.text((600.0, PLOTS_TOP + PLOT.1 * lines as f64 - 18.0), 16, "middle", "", "k-mer size k");
+    Ok(svg)
+}
+
+fn gain(svg: &mut Svg, panel: &Panel, searches: &[Vec<String>]) -> Result<()> {
+    let (right, bottom) = (panel.left + panel.width, panel.top + panel.height);
+    for ratio in [0.5, 1.0, 2.0, 4.0] {
+        let y = panel.at((KS.0, f64::log2(ratio))).1;
+        let (colour, width) = if ratio == 1.0 { (AT_DEFAULT, 2.0) } else { (GRID, 1.2) };
+        svg.line((panel.left, y), (right, y), colour, width);
+        svg.text((panel.left - 7.0, y + 4.5), 13, "end", "", &format!("{ratio}"));
+    }
+    svg.line((panel.left, bottom), (right, bottom), INK, 1.4);
+    for k in [5.0, 10.0, 15.0, 20.0, 25.0] {
+        let x = panel.at((k, panel.y.0)).0;
+        svg.line((x, bottom), (x, bottom + 5.0), INK, 1.4);
+        svg.text((x, bottom + 19.0), 13, "middle", "", &format!("{k}"));
+    }
+    let first = &searches[0];
+    svg.text((panel.left, panel.top - 26.0), 15, "start", BOLD, &first[0]);
+    let above = if first[6].is_empty() { String::new() } else { format!(" and {}", first[6]) };
+    let tested = format!("suits {}; tested {}{above}", first[1], first[4]);
+    svg.text((panel.left, panel.top - 9.0), 13, "start", "", &tested);
+    for (column, colour, width, radius) in [(5, BELOW, 6.0, 4.0), (7, ABOVE, 1.8, 2.0)] {
+        let mut points = Vec::new();
+        for row in searches.iter().filter(|row| !row[column].is_empty()) {
+            let ratio = number(row, column)? / number(row, 3)?;
+            points.push(inside(panel, &first[0], (number(row, 2)?, ratio.log2()))?);
+        }
+        for ends in points.windows(2) {
+            svg.line(ends[0], ends[1], colour, width);
+        }
+        for point in points {
+            svg.dot(point, radius, colour, colour);
         }
     }
-    frame(svg, &panel, "Share of true relatives ranked above the first hit from another fold");
     Ok(())
 }
 
-fn key(svg: &mut Svg) {
-    svg.text((18.0, 32.0), 22, "start", r#"font-weight="bold""#, "a");
-    svg.text(
-        (44.0, 32.0),
-        19,
-        "start",
-        r#"font-weight="bold""#,
-        "Large alphabets suit a smaller penalty",
-    );
-    svg.dot((52.0, 56.0), 5.0, CALCULATED, CALCULATED);
-    svg.text((68.0, 61.0), 15, "start", "", "calculated, relatives 20–30% identical");
-    svg.line((40.0, 80.0), (64.0, 80.0), CALCULATED, 2.6);
-    svg.text((68.0, 85.0), 15, "start", "", "from 10–20% (left end) to 40–50% identical");
-    svg.line((52.0, 94.0), (52.0, 114.0), AT_TWO, 2.6);
-    svg.text((68.0, 109.0), 15, "start", "", "2, the default");
-    svg.text((700.0, 32.0), 22, "start", r#"font-weight="bold""#, "b");
-    svg.text(
-        (726.0, 32.0),
-        19,
-        "start",
-        r#"font-weight="bold""#,
-        "Most large alphabets gain at short k (SCOPe40)",
-    );
-    triangle(svg, (734.0, 56.0), -1.0);
-    svg.text(
-        (750.0, 61.0),
-        15,
-        "start",
-        "",
-        "closest tested penalty at or below the calculated one",
-    );
-    triangle(svg, (734.0, 80.0), 1.0);
-    svg.text((750.0, 85.0), 15, "start", "", "closest tested above it, if under 2");
-    square(svg, (734.0, 104.0));
-    svg.text((750.0, 109.0), 15, "start", "", "2, the default");
-    svg.text((880.0, 109.0), 15, "start", &format!(r#"fill="{QUIET}""#), "Right is better.");
+fn gains_key(svg: &mut Svg) {
+    let title = "Smaller penalties rank relatives better in most large alphabets, at short k";
+    svg.text((40.0, 34.0), 19, "start", BOLD, title);
+    svg.line((40.0, 60.0), (70.0, 60.0), BELOW, 6.0);
+    svg.dot((55.0, 60.0), 4.0, BELOW, BELOW);
+    let below = "closest tested penalty at or below the one that suits the alphabet";
+    svg.text((80.0, 65.0), 15, "start", "", below);
+    svg.line((40.0, 84.0), (70.0, 84.0), ABOVE, 1.8);
+    svg.dot((55.0, 84.0), 2.0, ABOVE, ABOVE);
+    svg.text((80.0, 89.0), 15, "start", "", "closest tested penalty above it, if under 2");
+    svg.line((640.0, 60.0), (670.0, 60.0), AT_DEFAULT, 2.0);
+    svg.text((680.0, 65.0), 15, "start", "", "1: the same as at a penalty of 2. Higher is better.");
+    let quiet = format!(r#"fill="{QUIET}""#);
+    let axis = "Up: score divided by the score at a penalty of 2 and the same k. The score is \
+                the mean share of a protein domain's true relatives";
+    svg.text((40.0, 117.0), 15, "start", &quiet, axis);
+    let data = "that kmerseek 0.5 ranks above the first hit from another fold (SCOPe40, 5,713 \
+                domains searched against all). Equal steps are equal ratios.";
+    svg.text((40.0, 137.0), 15, "start", &quiet, data);
 }
 
-/// Residues 97-106 of human BCL2 and 90-99 of human BCL-xL, part of the BH3 motif: the pair
-/// of the test `copy_rate_of_a_bh3_motif_worked_by_hand`.
-const BH3: [(&str, &str); 2] = [("BCL2, 97–106", "LRQAGDDFSR"), ("BCL-xL, 90–99", "LREAGDEFEL")];
+/// Part of the BH1 motif of human BCL2 and BAX, aligned: the pair of the test
+/// `copy_rate_of_a_bh1_motif_worked_by_hand`.
+const BH1: [(&str, &str); 2] = [("BCL2, 137–146", "LFRDG-VNWGR"), ("BAX, 99–109", "MFSDGNFNWGR")];
 
-/// How many of ten aligned pairs agree, and how many of the 100 ways to pair any residue of
-/// one with any of the other do.
-fn agreements(a: &str, b: &str) -> (usize, usize) {
-    let same = a.bytes().zip(b.bytes()).filter(|(x, y)| x == y).count();
-    let chance = a.bytes().map(|x| b.bytes().filter(|&y| y == x).count()).sum();
-    (same, chance)
+/// The pairs of residues that neither gap touches.
+fn aligned() -> Vec<(u8, u8)> {
+    let pairs = BH1[0].1.bytes().zip(BH1[1].1.bytes());
+    pairs.filter(|&(a, b)| a != b'-' && b != b'-').collect()
 }
 
-/// The copy rate of the BH3 pair, with a bar between the residues that agree.
-fn copy_rate_of_bh3(folder: &Path) -> Result<()> {
-    let height = 330.0;
-    let mut svg = page(height);
-    let bold = r#"font-weight="bold""#;
-    svg.text((40.0, 38.0), 19, "start", bold, "Copy rate of one aligned pair, protein20");
+/// The copy rate of the BH1 pair, with a bar between the residues that agree.
+fn copy_rate_of_bh1() -> Svg {
+    let mut svg = page(BH1_HEIGHT);
+    let title = "Copy rate of one aligned pair, in the 20-letter alphabet protein20";
+    svg.text((40.0, 38.0), 19, "start", BOLD, title);
     svg.line((52.0, 56.0), (52.0, 74.0), CALCULATED, 5.0);
     svg.text((68.0, 71.0), 15, "start", "", "the two residues are the same");
+    svg.text((330.0, 71.0), 15, "start", "", "–  no residue here, so this position is not counted");
     let x = |i: usize| 230.0 + 60.0 * i as f64;
-    for ((name, residues), y) in BH3.iter().zip([125.0, 195.0]) {
+    for ((name, residues), y) in BH1.iter().zip([125.0, 195.0]) {
         svg.text((40.0, y), 16, "start", "", name);
-        for (i, residue) in residues.chars().enumerate() {
+        for (i, residue) in residues.replace('-', "–").chars().enumerate() {
             svg.text((x(i), y), 24, "middle", "", &residue.to_string());
         }
     }
-    let (a, b) = (BH3[0].1, BH3[1].1);
-    for (i, _) in a.bytes().zip(b.bytes()).enumerate().filter(|(_, (p, q))| p == q) {
+    let columns = BH1[0].1.bytes().zip(BH1[1].1.bytes());
+    for (i, _) in columns.enumerate().filter(|(_, (a, b))| a == b) {
         svg.line((x(i), 137.0), (x(i), 168.0), CALCULATED, 5.0);
     }
-    let (same, chance) = agreements(a, b);
-    let rate = (same as f64 / 10.0 - chance as f64 / 100.0) / (1.0 - chance as f64 / 100.0);
-    let lines = [
-        format!("Agree: {same} of 10 positions."),
-        format!("By chance: {chance} of the 100 ways to pair a residue of one with one of the other."),
-        format!("Copy rate = (0.{same}0 − 0.0{chance}) / (1 − 0.0{chance}) = {rate:.2}, where 0 is chance and 1 is always the same."),
-    ];
-    for (i, line) in lines.iter().enumerate() {
+    for (i, line) in worked_out().iter().enumerate() {
         svg.text((40.0, 245.0 + 26.0 * i as f64), 16, "start", "", line);
     }
-    save(svg, height, folder, "copy_rate_bcl2_bclxl_bh3")
+    svg
 }
 
-/// Draws the figures from the tables in `folder`, and saves them there.
+const BH1_HEIGHT: f64 = 330.0;
+
+/// The copy rate of the BH1 pair in three steps.
+fn worked_out() -> [String; 3] {
+    let pairs = aligned();
+    let (n, ways) = (pairs.len(), pairs.len() * pairs.len());
+    let same = pairs.iter().filter(|(a, b)| a == b).count();
+    let chance: usize =
+        pairs.iter().map(|(a, _)| pairs.iter().filter(|(_, b)| a == b).count()).sum();
+    let (agree, by_chance) = (same as f64 / n as f64, chance as f64 / ways as f64);
+    let rate = (agree - by_chance) / (1.0 - by_chance);
+    [
+        format!("Agree: {same} of {n} positions."),
+        format!("By chance: {chance} of the {ways} ways to pair a residue of one with one of the other."),
+        format!("Copy rate = ({agree:.2} − {by_chance:.2}) / (1 − {by_chance:.2}) = {rate:.2}, where 0 is chance and 1 is always the same."),
+    ]
+}
+
+/// Draws the figures from the tables in `folder`, and saves them there. All are drawn before
+/// the first is saved, so that a wrong table changes none of them.
 pub fn draw(folder: &Path) -> Result<()> {
-    copy_rate_of_bh3(folder)?;
-    let near = rows(folder, "scope40_near_calculated.tsv")?;
-    let heights = heights(&near);
-    let bottom = heights.last().context("no alphabets")?.1 + ROW / 2.0;
-    let mut svg = page(HEIGHT);
-    key(&mut svg);
-    penalties(&mut svg, folder, &heights, bottom)?;
-    searches(&mut svg, &near, &heights, bottom)?;
-    save(svg, HEIGHT, folder, "bit_scores_pfam_scope40")
+    let scores = table(
+        folder,
+        "bit_scores.tsv",
+        "identity alphabet u copy_rate match_rate match_bits mismatch_bits penalty average_bits \
+         match_bits_at_default average_bits_at_default match_rate_suited_by_default \
+         mismatches_survived",
+    )?;
+    let near = table(
+        folder,
+        "scope40_near_calculated.tsv",
+        "alphabet calculated_penalty ksize score_at_default penalty_below score_below \
+         penalty_above score_above",
+    )?;
+    let penalties = penalties(&scores)?;
+    let gains = gains(&near)?;
+    save(penalties, PENALTIES_HEIGHT, folder, "penalty_by_alphabet_pfam_ecoli")?;
+    save(gains, gains_height(&near), folder, "gain_by_k_scope40")?;
+    save(copy_rate_of_bh1(), BH1_HEIGHT, folder, "copy_rate_bcl2_bax_bh1")
 }

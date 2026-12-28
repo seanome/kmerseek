@@ -5,25 +5,36 @@ alphabet. This page works out what a match and a mismatch are worth in bits in e
 alphabets, and which mismatch penalty follows from that. Nothing in `kmerseek search` or `kmerseek index` uses these
 values: the default penalty is still 2.
 
-![Panel a: calculated mismatch penalty per alphabet, with the default of 2 marked. Panel b: SCOPe40 score at the default and at the nearest tested penalties](bit_scores_pfam_scope40.png)
+![The mismatch penalty that suits each of the 24 alphabets, from 0.16 in protein20 to 48 in cys2, with the default of 2 marked](penalty_by_alphabet_pfam_ecoli.png)
 
-In panel a equal steps are equal ratios: from 0.1 to 0.2 is as far as from 1 to 2. Panel b
-compares searches at one k per alphabet, the k at which a penalty of 2 scored best.
+Terms used below:
+
+- **HP alphabets** sort residues into hydrophobic and polar, some with cysteine apart. The
+  [README](../../README.md#alphabets) lists the residues of every class.
+- **k** is the length of the exact match that a region starts from.
+- **Give-up margin** (`--extend-xdrop`, default 8): an extension ends when its score is more
+  than this below its best.
+- **λ**, **K** and **r_database** turn a score into an E-value. K and r_database are fitted to
+  each index; "a fit" below means that this worked. [How a region gets an
+  E-value](../evalue.md) explains all three.
+- **SCOPe40** is a set of protein domains of known structure, at most 40% identical to each
+  other. A domain's true relatives here are those in its SCOPe family.
 
 ## Recommendation
 
-**Do not change the default yet. Test the larger alphabets once more, at their short k, with
-penalties from the calculated one up to just under 2. Keep 2 for the hydrophobic-polar (HP)
-alphabets.**
+Do not change the default yet. Test the larger alphabets once more, at their short k, with
+penalties from the calculated one up to just under 2. Keep 2 for the HP alphabets.
 
-SCOPe40 searches at nearby penalties already exist, so the first test is done (panel b). The
-give-up margin was 4 times the penalty in all of them, so they test the two together.
+SCOPe40 searches at nearby penalties already exist, so the first test is done. The score is
+the mean share of a domain's true relatives that rank above its first hit from another fold,
+with hits ranked by E-value.
 
-- **Nine alphabets gain clearly at short k:** protein20, uniprot18, hsdm17, wass14, mmseqs12,
-  sdm12, dayhoff6, wwmj5 and polarity4. Both tested penalties next to the calculated one
-  score 1.4 to 2.8 times what 2 does.
-- **The gain shrinks as k grows.** At the longest k it is about 5% or less in most of the nine,
-  but still 20% in protein20 and 11% in wwmj5:
+![Score at the closest tested penalties divided by the score at 2, against k, for 23 alphabets. Most large alphabets gain at short k; the HP alphabets do not](gain_by_k_scope40.png)
+
+- **Nine alphabets gain at short k:** protein20, uniprot18, hsdm17, wass14, mmseqs12, sdm12,
+  dayhoff6, wwmj5 and polarity4. At their shortest k, both tested penalties next to the
+  calculated one score 1.4 to 3.7 times what 2 does.
+- **The gain shrinks as k grows:**
 
   | Alphabet | Shortest k | Middle k | Longest k with a fit |
   |---|---|---|---|
@@ -34,29 +45,55 @@ give-up margin was 4 times the penalty in all of them, so they test the two toge
 
   Each pair is the score at the closest tested penalty below and above the calculated one,
   divided by the score at 2 and the same k.
-- **The HP alphabets do not gain consistently.** The largest gain in panel b is 0.6%. At longer
-  k it is at most 5%, on low scores, and it changes sign from one k to the next. For
-  hp_pbotc_1st_ed_hpc3 the only penalty tested, 1.05, is far below the calculated 1.52.
-- **gbmr4 gains little:** 1% at the k in panel b, and 7% at most (k = 14).
-- **Five alphabets were tested only well below their calculated penalty.** funcgroups8,
-  aro_hyd_arg_chg_pol5 and aro_hyd_chg_pol4 still score 1.3 to 1.5 times what 2 does.
-  massspec18 and gbmr7 score about the same at the k in panel b, but 1.2 times (k = 4) and
-  1.4 times (k = 11) at their shortest k.
+- **No gain was seen near the default k.** kmerseek searches protein20 at k = 10 unless told
+  otherwise. protein20 was tested at k = 4 to 8, and at 7 and 8 the penalties score within 1%
+  of each other. A better score would need a shorter k as well as a new penalty.
+- **Too low a penalty loses.** polarity4 at 0.57 scores below 2 from k = 14 on, down to 0.88
+  times at k = 19. gbmr4 at 0.758 scores 0.75 to 0.98 times. The two three-class HP alphabets
+  at 1.05 score 0.32 to 0.87 times.
+- **gbmr4 gains little at 1.662:** 7% at most (k = 14).
+- **The two-class HP alphabets do not gain consistently.** They score 0.94 to 1.05 times what 2
+  does. Most gain at some k and lose at others, and the largest gains are on low scores.
+- **Some alphabets have no tested penalty between the calculated one and 2.** Among the larger
+  ones these are funcgroups8, aro_hyd_arg_chg_pol5, aro_hyd_chg_pol4, massspec18 and gbmr7.
+  Below the calculated penalty they still score 1.2 to 1.5 times what 2 does at their shortest
+  k. hp_pbotc_1st_ed_hpc3 was tested at 0.957 and 1.053, both far below the calculated 1.52.
 - **cys2 should not be scored this way.** A match is worth 0.007 bits, so even 1,000 matches
-  in a row are worth only 7.
+  in a row are worth only 7. It was not searched.
+
+What these searches cannot show:
+
+- **Penalty and give-up margin changed together.** The margin was 4 times the penalty in all
+  of them.
+- **The margin was an exact tie.** Four mismatches in a row should just survive. At decimal
+  penalties, rounding ended some of those extensions one mismatch early, more often at the
+  lower tested penalty than at the higher one, and never at 2. In protein20, on the first
+  4,000 Pfam pairs at 20–30% identity, this shortened 10% of the regions at 0.142 and 9% at
+  0.211. The effect on the scores was not measured.
+- **Searches without a fit are left out:** 625 of 1,396. Low penalties lost the most: 206 of
+  300 at the lowest penalty of each alphabet, against 93 of 300 at 2.
+- **Many of the relatives are more distant than 20–30% identity.** Of 25,070 same-family pairs
+  with a measured identity, 51% are at or below 20% and 31% at 20–30%. For relatives at 10–20%
+  the calculated penalty of protein20 is 0.12, below both tested ones.
+- **They are not today's defaults.** They ran on kmerseek 0.5.0 (protein20 on 0.5.1) with
+  `--chain-max-gap 30 --chain-max-shift 10`, which joins nearby regions and is off by default.
+  Version 0.6.0 changed the default filters and how u is counted. Within one alphabet the
+  settings were the same at every penalty.
 
 What the next test has to settle:
 
 1. **Which penalty is best.** Ten larger alphabets have a tested penalty on each side of the
-   calculated one, and in all ten the higher one scores better at every k. The best penalty
-   may therefore lie above the calculated one, but nothing between the higher one and 2 was
-   tried.
-2. **Whether E-values hold at the new penalties.** The scores in panel b say how well true
-   relatives are ranked, not whether an E-value of 1 means one chance hit.
+   calculated one. In all ten the higher one scores better at every k where both had a fit. The
+   best penalty may therefore lie above the calculated one, but the rounding above favours the
+   higher one too, and nothing between it and 2 was tried. The next margin should not be a
+   whole multiple of the penalty: 4.5 times it, for example.
+2. **Whether E-values hold at the new penalties.** The scores say how well true relatives are
+   ranked, not whether an E-value of 1 means one chance hit. A lower penalty also leaves more
+   regions without λ (next section).
 
 Scores in bits do not make E-values mean the same in every alphabet by themselves. The
-E-value already turns a +1/−C score into bits with λ. A new penalty changes which regions
-are found and how far they grow.
+E-value already turns a +1/−C score into bits with λ (C is the mismatch penalty). A new
+penalty changes which regions are found and how far they grow.
 
 ## The scores
 
@@ -64,21 +101,29 @@ are found and how far they grow.
 |---|---|---|
 | u | chance that two unrelated residues fall in the same class; can be counted from any database | sum over classes of share² |
 | κ | copy rate: how far above chance the residues of related proteins match, from 0 (chance) to 1 (always); Cohen's kappa | measured beforehand, below |
-| p | chance that two aligned residues of related proteins fall in the same class | u + κ (1 − u) |
-| match | bits for a match | log2(p / u) |
-| mismatch | bits for a mismatch | log2((1 − p) / (1 − u)) = log2(1 − κ) |
+| Pr(match \| related) | chance that two aligned residues of related proteins fall in the same class | u + κ (1 − u) |
+| match | bits for a match | log2(Pr(match \| related) / u) |
+| mismatch | bits for a mismatch | log2((1 − Pr(match \| related)) / (1 − u)) = log2(1 − κ) |
 | penalty | cost of a mismatch when a match scores +1 | −mismatch / match |
 
 These are log-odds scores, the reasoning behind BLOSUM (Altschul 1991). Which proteins in a
 new database are related is not known, so κ is fixed per alphabet beforehand, as BLOSUM62 is.
-In this table only u changes with the database. (Search counts u for each region.) If κ is
-wrong for a database, relatives may be missed, but the λ equation still holds, because it
-uses u and the penalty and not κ. The fitted K and r_database belong to one penalty and have
-to be fitted again for a new one.
+Of the two inputs, u and κ, only u is counted again for a new database; the match score and
+the penalty then follow from it. (Search counts u for each region.) If κ is wrong for a
+database, relatives may be missed, but the λ equation still holds, because it uses u and the
+penalty and not κ. The fitted K and r_database belong to one penalty and have to be fitted
+again for a new one.
+
+λ exists only while u is below C / (1 + C). That limit is 0.667 at a penalty of 2, but 0.137
+at the calculated penalty of protein20, 0.355 in dayhoff6, 0.455 in polarity4 and 0.511 in
+gbmr7. A region with u above it gets no Karlin-Altschul E-value and is ranked by the [run
+E-value](../evalue.md) instead. With u counted over each whole pair of the Pfam set at 20–30%
+identity, 15.0% of pairs are above the limit in gbmr7 and 5.7% in polarity4 (0.2% and 0.1% at a
+penalty of 2). In the other alphabets it is 3.1% or less, except cys2.
 
 With u from the *E. coli* proteins and κ from Pfam pairs at 20–30% identity:
 
-| Alphabet | u | κ | p | Match (bits) | Mismatch (bits) | Penalty | Bits per position | Same, at a penalty of 2 |
+| Alphabet | u | κ | Pr(match \| related) | Match (bits) | Mismatch (bits) | Penalty | Average score per position (bits) | Same, at a penalty of 2 |
 |---|---|---|---|---|---|---|---|---|
 | protein20 | 0.061 | 0.199 | 0.248 | 2.018 | −0.320 | 0.16 | 0.260 | −5.06 |
 | massspec18 | 0.078 | 0.217 | 0.278 | 1.836 | −0.353 | 0.19 | 0.256 | −4.28 |
@@ -96,7 +141,7 @@ With u from the *E. coli* proteins and κ from Pfam pairs at 20–30% identity:
 | gbmr4 | 0.403 | 0.426 | 0.657 | 0.705 | −0.800 | 1.13 | 0.189 | −0.03 |
 | polarity4 | 0.367 | 0.284 | 0.546 | 0.576 | −0.481 | 0.84 | 0.096 | −0.46 |
 | hp_lehninger_hpc3 | 0.498 | 0.397 | 0.697 | 0.486 | −0.730 | 1.50 | 0.118 | 0.06 |
-| hp_pbotc_1st_ed_hpc3 | 0.489 | 0.433 | 0.710 | 0.540 | −0.820 | 1.52 | 0.146 | 0.10 |
+| hp_pbotc_1st_ed_hpc3 | 0.489 | 0.434 | 0.710 | 0.540 | −0.820 | 1.52 | 0.146 | 0.10 |
 | hp_kyte_doolittle2 | 0.516 | 0.430 | 0.724 | 0.489 | −0.810 | 1.66 | 0.130 | 0.11 |
 | hp_lehninger2 | 0.508 | 0.394 | 0.702 | 0.467 | −0.724 | 1.55 | 0.112 | 0.07 |
 | hp_lehninger_c_nonpolar2 | 0.511 | 0.401 | 0.707 | 0.469 | −0.740 | 1.58 | 0.115 | 0.08 |
@@ -105,28 +150,42 @@ With u from the *E. coli* proteins and κ from Pfam pairs at 20–30% identity:
 | hp_thomas_dill_no_c2 | 0.506 | 0.454 | 0.731 | 0.529 | −0.873 | 1.65 | 0.151 | 0.13 |
 | cys2 | 0.977 | 0.208 | 0.982 | 0.007 | −0.336 | 47.76 | 0.001 | none |
 
-"Bits per position" is the average for related proteins at this identity. Below 0, a region
-loses score as it grows through a related stretch. That happens at a penalty of 2 in all 15
+The match and mismatch bits hold at the calculated penalty. At today's penalty of 2 a match is
+worth λ / ln 2 bits, which is 4.0 in protein20, 2.0 in dayhoff6, 1.1 in gbmr4 and 0.66 in
+hp_lehninger2.
+
+The average score is for related proteins at this identity. Below 0, a region loses score as it
+grows through a related stretch. That happens at a penalty of 2 in all 15
 alphabets with four or more letters. A penalty of 2 suits relatives that match at 99.6% of
 positions in protein20 and at 80 to 82% in the HP alphabets.
 
-The whole table, with the other identity ranges, is `bit_scores.tsv`.
+cys2 has none, because its u is above 0.667. The average is at most the "bits per position" of
+the [two-letter explainer](../two_letters_explainer.html), which also counts that a match in a
+rare class says more than one in a common class.
 
-κ for one pair, on ten aligned residues of two human proteins:
+The whole table, with the other identity ranges, is `bit_scores.tsv`. Its columns ending in
+`_at_default` are for a penalty of 2. `match_rate_suited_by_default` is the share of matching
+positions for which 2 would be the best penalty. `mismatches_survived` is how many mismatches in
+a row an extension gets through at the calculated penalty and the default margin of 8.
 
-![Ten aligned residues of BCL2 and BCL-xL, of which six agree, giving a copy rate of 0.56](copy_rate_bcl2_bclxl_bh3.png)
+κ for one pair, on part of the BH1 motif of two human proteins:
+
+![Eleven aligned positions of BCL2 and BAX, one of them a gap; seven of the other ten agree, giving a copy rate of 0.66](copy_rate_bcl2_bax_bh1.png)
 
 ## Choices that move the numbers
 
 - **Identity range.** Closer relatives give a higher penalty: protein20 goes from 0.12 at
-  10–20% identity to 0.26 at 40–50%, and hp_thomas_dill2 from 1.48 to 2.08.
-- **Class shares.** The `c_opt` column of `kappa_by_alphabet.tsv` in the analysis repository
-  (seanome/2024-kmerseek-analysis) takes classes of equal size (u = 1 / classes). With the real shares gbmr7 goes from 0.32 to 1.05,
-  hp_lehninger_hpc3 from 0.87 to 1.50 and gbmr4 from 0.67 to 1.13. The other alphabets in
-  that file move by 0.3 or less.
+  10–20% identity to 0.26 at 40–50%, and hp_thomas_dill2 from 1.48 to 2.08. In protein20 the
+  same class means the same residue, so choosing pairs at 20–30% identity nearly fixes κ: any
+  such pairs give a penalty of about 0.13 to 0.18.
+- **Class shares.** Two other pages show best penalties for classes of equal size (u = 1 /
+  classes): the [two-letter explainer](../two_letters_explainer.html) (Figure 6, C_best) and
+  the [alphabet sweep explainer](../alphabet_sweep_explainer.html). With the real shares gbmr7
+  goes from the 0.32 of the second page to 1.05, hp_lehninger_hpc3 from 0.87 to 1.50 and gbmr4 from 0.67 to 1.13.
+  The other alphabets measured there move by 0.3 or less.
 - **cys2.** κ averages over protein pairs, and pairs in which neither protein has an aligned
-  cysteine are left out (30,373 of 37,085 remain). Counting over positions instead gives 0.32
-  in place of 0.21. The match score stays near 0.01 bits.
+  cysteine are left out (30,373 of 37,085 remain). Pooling the counts of all pairs instead
+  gives 0.33 in place of 0.21. The match score stays near 0.01 bits.
 
 ## What this does not say
 
@@ -136,27 +195,30 @@ The whole table, with the other identity ranges, is `bit_scores.tsv`.
   matches and may match more often than that, which would call for a higher penalty.
 - u is from *E. coli* and κ from Pfam. With u from the Pfam pairs themselves the penalties
   move by at most 0.09, in the 19 alphabets where that was worked out (not cys2).
-- The give-up margin has to change with the penalty. At a margin of 8 and protein20's 0.16,
-  an extension gets through 50 mismatches in a row. The SCOPe40 searches used 4 times the
-  penalty, so panel b compares penalty and margin together.
-- The formula for K (`karlin_altschul_k_theory`) needs a whole-number penalty, so there are
-  no calculated E-values at these penalties. `kmerseek calibrate` can fit one.
+- The give-up margin has to shrink with the penalty. At a margin of 8 and protein20's
+  calculated 0.158, an extension gets through 50 mismatches in a row.
+- The formula for K needs a whole-number penalty, so at these penalties K has to be fitted.
+  `kmerseek search` does that itself when the index has no fit for the penalty;
+  `kmerseek index` and `kmerseek calibrate` store one in the index.
 
 ## How it was checked
 
-- Scores in bits must have λ = ln 2. The solver that search uses gives that at four settings,
-  including cys2's u (`src/rust/tests/test_bit_scores.rs`).
+- Scores in bits must have λ = ln 2. The solver that search uses gives that for every
+  alphabet and identity range (`src/rust/tests/test_bit_scores.rs`). The same tests rebuild
+  `bit_scores.tsv` and `scope40_near_calculated.tsv`.
 - The 21 copy rates that analysis notebooks 230 and 342 had measured in Python come out the
   same to four decimals in the Rust program used here.
 
 ## Redraw
 
 `copy_rates.tsv` was measured on the aligned pairs of analysis notebook 230: 163,448 pairs
-from the 29,151 families of the Pfam-A 38.2 seed alignments, of which 37,085 are at 20–30%
-identity with at least 50 aligned positions. The pair file is not in this repository. It is
-written by `scripts/pfam_seed_pair_alignments.py` in seanome/2024-kmerseek-analysis
-(SHA-256 `d7a47ffae9976371e005301cff2ac601f7a8ffd14aec96bbb3fbcdf297f9b7b8`); its columns
-`family`, `seqid_ali`, `qaln` and `taln`, saved as tab-separated text, are the input:
+from the 29,151 families of the Pfam-A 38.2 seed alignments, at most 6 drawn at random from
+each family. Of these, 37,085 are at 20–30% identity with at least 50 aligned positions. The
+pair file is not in this repository. It is written as `230_pfam_seed_pair_alignments.parquet` by `scripts/pfam_seed_pair_alignments.py`
+in seanome/2024-kmerseek-analysis (SHA-256
+`d7a47ffae9976371e005301cff2ac601f7a8ffd14aec96bbb3fbcdf297f9b7b8`). Its columns `family`,
+`seqid_ali`, `qaln` and `taln`, saved as tab-separated text (SHA-256
+`28971f49417dd91d2bf4e16d361c3439b534838ecb77cfd10c52d42163313bf8`), are the input:
 
 ```bash
 cargo run --release --no-default-features --example copy_rates -- pfam_pairs.tsv > docs/bit_scores/copy_rates.tsv
@@ -165,7 +227,8 @@ cargo run --release --no-default-features --example copy_rates -- pfam_pairs.tsv
 `scope40_scores.tsv` holds the same-family scores of the SCOPe40 searches in pull request 229
 of that repository: for each of 5,713 query domains, the share of its true relatives ranked
 above the first hit from another fold, then the mean. `scripts/scope40_scores_by_penalty.py`
-collects them. Then the tables, and the figure:
+collects them. The identities of the SCOPe40 pairs are in `scope40_pair_identity.tsv.gz`
+there. Then the tables, and the three figures:
 
 ```bash
 cargo run --no-default-features --example bit_score_tables -- docs
@@ -177,5 +240,6 @@ cargo run --release --example chance-region-figure --manifest-path docs/chance_r
 
 ## Reference
 
-Altschul SF (1991). Amino acid substitution matrices from an information theoretic
-perspective. J Mol Biol 219:555-565.
+Altschul, Stephen F. 1991. "Amino Acid Substitution Matrices from an Information Theoretic
+Perspective." *Journal of Molecular Biology* 219 (3): 555–65.
+https://doi.org/10.1016/0022-2836(91)90193-A.
