@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An extension no longer ends one mismatch early when the drop equals `--extend-xdrop` at a decimal penalty. Rounding could put such a drop just above the margin, for example four mismatches at `--extend-mismatch-penalty 0.142 --extend-xdrop 0.568`. Search output changes only at settings like these; at the defaults of 2 and 8 the sums are exact and nothing changes.
 - New library module `chance_regions`, the probability theory of regions that match by chance under +1/-2 scoring. Search does not use it, so search output does not change. It gives the share of the stretches that score high by chance that also hold k matches in a row: 18.5% at k = 18 and 4.7% at k = 23, for a match chance of 0.5 and a score of 30. It also gives how much rarer high scores become because an extension stops early, the shortest region that is worth a number of bits, and the most mismatches it can hold (one more bit means half as many chance regions). [What chance alone produces on one diagonal](docs/chance_regions/README.md).
 - The help text and docs now say when an extension ends: when the score is more than `--extend-xdrop` below its best, not when it reaches that drop. The search did this before too. The drawings in the [Karlin-Altschul explainer](docs/karlin_altschul_explainer.html) ended an extension as soon as the drop reached `--extend-xdrop`, and now follow the same rule.
 

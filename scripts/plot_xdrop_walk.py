@@ -32,6 +32,11 @@ GIVE_UP_COLOR = "#e76f51"  # the give-up line
 SCORE_COLOR = "#222222"  # the running score
 
 
+# Same as in src/rust/search.rs: a drop equal to the margin must not end the walk because of
+# rounding.
+DROP_ROUNDING = 1e-6
+
+
 def walk(query_enc, target_enc, pairs, penalty, xdrop):
     """One side of the walk.
 
@@ -48,7 +53,7 @@ def walk(query_enc, target_enc, pairs, penalty, xdrop):
         steps.append((qi, ti, score))
         if score > best:
             best, kept = score, n
-        elif best - score > xdrop:
+        elif best - score > xdrop + DROP_ROUNDING:
             break
     return kept, steps
 

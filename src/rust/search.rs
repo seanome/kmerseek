@@ -3445,6 +3445,12 @@ pub fn find_matched_regions(
     consecutive_regions
 }
 
+/// How far above the give-up margin a drop must be to end an extension. Adding decimal
+/// penalties rounds: from a best score of 1, four mismatches at 0.142 come out as a drop just
+/// above 0.568. Without this, such an extension would end at a drop equal to its margin. Whole
+/// penalties and margins, like the defaults, add up exactly and are not affected.
+const DROP_ROUNDING: f64 = 1e-6;
+
 /// Walk one direction from a seed edge along the encoded sequences until the give-up
 /// margin ends it.
 ///
@@ -3469,7 +3475,7 @@ fn xdrop_walk(
         if score > best {
             best = score;
             best_len = n + 1;
-        } else if best - score > params.scoring.xdrop {
+        } else if best - score > params.scoring.xdrop + DROP_ROUNDING {
             break;
         }
     }
@@ -5010,6 +5016,26 @@ mod tests {
         let end = agrees.len();
         let length = xdrop_walk(agrees, agrees, (0..end).zip(0..end), params, &|q, _| q == b'+');
         assert_eq!(length, 1);
+    }
+
+    /// The same rule at decimal penalties, with a margin of 4 times the penalty: four
+    /// mismatches in a row after any number of matches do not end the walk, and a fifth does.
+    #[test]
+    fn test_xdrop_walk_survives_a_drop_equal_to_a_decimal_margin() {
+        for (penalty, margin) in [(0.142, 0.568), (0.211, 0.844), (0.149, 0.596), (2.0, 8.0)] {
+            let params = extension(penalty, margin);
+            for matches in 0..400 {
+                let kept = |mismatches: usize| {
+                    let run = |agree: u8, n: usize| vec![agree; n];
+                    let agrees =
+                        [run(b'+', matches), run(b'-', mismatches), run(b'+', 20)].concat();
+                    let end = agrees.len();
+                    xdrop_walk(&agrees, &agrees, (0..end).zip(0..end), params, &|q, _| q == b'+')
+                };
+                assert_eq!(kept(4), matches + 24, "penalty {penalty} after {matches} matches");
+                assert_eq!(kept(5), matches, "penalty {penalty} after {matches} matches");
+            }
+        }
     }
 
     #[test]
