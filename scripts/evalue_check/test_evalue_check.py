@@ -3,6 +3,7 @@ ribonuclease test proteins of tests/testdata/fasta."""
 
 import gzip
 import math
+import os
 import subprocess
 import sys
 from collections import Counter
@@ -308,3 +309,35 @@ def test_ranked_table_follows_the_alphabet_order_then_ksize(tmp_path):
     choose_per_ksize.main(tmp_path / "scores.tsv", chosen, *tables)
     rows = [line.split("\t")[:2] for line in chosen.read_text().splitlines()[1:]]
     assert rows == [["4", "wass14"], ["5", "wass14"], ["5", "dayhoff6"], ["20", "hp_lehninger2"]]
+
+
+def test_group_job_runs_only_the_missing_runs(tmp_path):
+    """Plain and masked are checked one by one, and only a half-made folder is named."""
+    last = "ecoli.sub8.random.on.ecoli.random_db.hits.csv.gz"
+    here = Path(__file__).resolve().parent
+    for folder in ("logs", "shared/scripts"):
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "logs/run_combined.sbatch").write_text((here / "run_combined.sbatch").read_text())
+    stand_in = f'mkdir "$OUT" && echo "${{OUT##*.}}" >> "{tmp_path}/ran" && gzip < /dev/null > "$OUT/{last}"\n'
+    (tmp_path / "shared/scripts/run_checks.sbatch").write_text(stand_in)
+    (tmp_path / "list").write_text("sdm12 4 region-scaled closed-form\n")
+    (tmp_path / "groups").write_text("sdm12\n")
+
+    def submit(runs, **masks):
+        env = {"PATH": os.environ["PATH"], "ROOT": tmp_path, "RUNS": runs, "LIST": tmp_path / "list",
+               "GROUPS_FILE": tmp_path / "groups", "SLURM_ARRAY_TASK_ID": "1", **masks}  # fmt: skip
+        (tmp_path / "ran").write_text("")
+        job = subprocess.run(["bash", here / "run_combined_group.sbatch"], env=env, capture_output=True, text=True)
+        return job.returncode, (tmp_path / "ran").read_text().split(), job.stdout
+
+    assert submit("a", MASKS="masked") == (0, ["masked"], "")
+    assert submit("a", MASKS="plain") == (0, ["plain"], "")
+    assert submit("a") == (0, [], "")
+    assert submit("b", MASKS="plain") == (0, ["plain"], "")
+    assert submit("b") == (0, ["masked"], "")
+    assert submit("c") == (0, ["plain", "masked"], "")
+    half_made = tmp_path / "c/ecoli/sdm12.region-scaled.closed-form.masked"
+    (half_made / last).unlink()
+    code, ran, printed = submit("c")
+    assert (code, ran) == (1, [])
+    assert f"{half_made};" in printed and ".plain" not in printed
