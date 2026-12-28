@@ -62,16 +62,16 @@ pub enum ChanceError {
     #[error("the chance of reaching score {0} is too small to represent")]
     ScoreTooHigh(usize),
     /// A score or drop above any real protein's length, named in the message.
-    #[error("the {0} must be at most 100000")]
+    #[error("the {0} must be at most {max}", max = MAX_SCORE)]
     TooLarge(&'static str),
     /// The give-up margin is negative, not a number, or as long as no real protein is.
-    #[error("the give-up margin must be at least 0 and below 100000, got {0}")]
+    #[error("the give-up margin must be at least 0 and below {max}, got {0}", max = MAX_SCORE)]
     Margin(f64),
     /// The bits asked for are not a number above 0.
     #[error("bits must be a number above 0, got {0}")]
     Bits(f64),
     /// The bits asked for need a score above any real protein's length.
-    #[error("{0} bits need a score above 100000")]
+    #[error("{0} bits need a score above {max}", max = MAX_SCORE)]
     BitsTooHigh(f64),
     /// The score is so low that the bits formula, made for high scores, does not hold.
     #[error("those bits lead to score {0}, too low for the bits formula at this match chance")]
