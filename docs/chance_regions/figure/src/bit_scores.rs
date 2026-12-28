@@ -1,5 +1,6 @@
-//! The figure of `docs/bit_scores`: the penalty that suits each alphabet, and how searches
-//! near it scored against searches at the default penalty of 2.
+//! The figures of `docs/bit_scores`: the penalty that suits each alphabet, with how searches
+//! near it scored against searches at the default penalty of 2, and the copy rate of one
+//! aligned pair worked out residue by residue.
 
 use std::path::Path;
 
@@ -160,8 +161,53 @@ fn key(svg: &mut Svg) {
     svg.text((880.0, 109.0), 15, "start", &format!(r#"fill="{QUIET}""#), "Right is better.");
 }
 
-/// Draws the figure from the tables in `folder`, and saves it there.
+/// Residues 97-106 of human BCL2 and 90-99 of human BCL-xL, part of the BH3 motif: the pair
+/// of the test `copy_rate_of_a_bh3_motif_worked_by_hand`.
+const BH3: [(&str, &str); 2] = [("BCL2, 97–106", "LRQAGDDFSR"), ("BCL-xL, 90–99", "LREAGDEFEL")];
+
+/// How many of ten aligned pairs agree, and how many of the 100 ways to pair any residue of
+/// one with any of the other do.
+fn agreements(a: &str, b: &str) -> (usize, usize) {
+    let same = a.bytes().zip(b.bytes()).filter(|(x, y)| x == y).count();
+    let chance = a.bytes().map(|x| b.bytes().filter(|&y| y == x).count()).sum();
+    (same, chance)
+}
+
+/// The copy rate of the BH3 pair, with a bar between the residues that agree.
+fn copy_rate_of_bh3(folder: &Path) -> Result<()> {
+    let height = 330.0;
+    let mut svg = page(height);
+    let bold = r#"font-weight="bold""#;
+    svg.text((40.0, 38.0), 19, "start", bold, "Copy rate of one aligned pair, protein20");
+    svg.line((52.0, 56.0), (52.0, 74.0), CALCULATED, 5.0);
+    svg.text((68.0, 71.0), 15, "start", "", "the two residues are the same");
+    let x = |i: usize| 230.0 + 60.0 * i as f64;
+    for ((name, residues), y) in BH3.iter().zip([125.0, 195.0]) {
+        svg.text((40.0, y), 16, "start", "", name);
+        for (i, residue) in residues.chars().enumerate() {
+            svg.text((x(i), y), 24, "middle", "", &residue.to_string());
+        }
+    }
+    let (a, b) = (BH3[0].1, BH3[1].1);
+    for (i, _) in a.bytes().zip(b.bytes()).enumerate().filter(|(_, (p, q))| p == q) {
+        svg.line((x(i), 137.0), (x(i), 168.0), CALCULATED, 5.0);
+    }
+    let (same, chance) = agreements(a, b);
+    let rate = (same as f64 / 10.0 - chance as f64 / 100.0) / (1.0 - chance as f64 / 100.0);
+    let lines = [
+        format!("Agree: {same} of 10 positions."),
+        format!("By chance: {chance} of the 100 ways to pair a residue of one with one of the other."),
+        format!("Copy rate = (0.{same}0 − 0.0{chance}) / (1 − 0.0{chance}) = {rate:.2}, where 0 is chance and 1 is always the same."),
+    ];
+    for (i, line) in lines.iter().enumerate() {
+        svg.text((40.0, 245.0 + 26.0 * i as f64), 16, "start", "", line);
+    }
+    save(svg, height, folder, "copy_rate_bcl2_bclxl_bh3")
+}
+
+/// Draws the figures from the tables in `folder`, and saves them there.
 pub fn draw(folder: &Path) -> Result<()> {
+    copy_rate_of_bh3(folder)?;
     let near = rows(folder, "scope40_near_calculated.tsv")?;
     let heights = heights(&near);
     let bottom = heights.last().context("no alphabets")?.1 + ROW / 2.0;

@@ -112,6 +112,10 @@ positions in protein20 and at 80 to 82% in the HP alphabets.
 
 The whole table, with the other identity ranges, is `bit_scores.tsv`.
 
+κ for one pair, on ten aligned residues of two human proteins:
+
+![Ten aligned residues of BCL2 and BCL-xL, of which six agree, giving a copy rate of 0.56](copy_rate_bcl2_bclxl_bh3.png)
+
 ## Choices that move the numbers
 
 - **Identity range.** Closer relatives give a higher penalty: protein20 goes from 0.12 at
