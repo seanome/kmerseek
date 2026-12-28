@@ -2,6 +2,7 @@
 set -euo pipefail
 export ROOT=$SCRATCH/evalue_check; E=$ROOT/evalue-3-fit-stability; cd $E/pr198
 name=$(basename $1 .txt); ids=
+export SEED_NAME=one-kmer  # what kmerseek.p3-combined-fit-from calls seed
 while read -r a k min gb; do
     export ALPHABET=$a KSIZE=$k
     new=$(BIN=$ROOT/shared/bin/kmerseek.p3-combined-fit-from OUT=$E/fit_from/k$k/ecoli sbatch --parsable --job-name=p3-ff-$a-$k --time=$min --mem=${gb}G --output=$E/logs/%x_%j.log run_fit_from.sbatch < /dev/null)
