@@ -19,7 +19,7 @@ use crate::tests::test_fixtures::{TEST_BLC2_FASTA, TEST_CED9_FASTA, TEST_FASTA_G
 /// `NotFoundError`. When the guess does not exist this falls back to
 /// `target/<profile>/kmerseek` (or under `CARGO_TARGET_DIR` when that is set), which is
 /// where Cargo still puts the binary.
-fn kmerseek() -> Command {
+pub(crate) fn kmerseek() -> Command {
     let guess = assert_cmd::cargo::cargo_bin("kmerseek");
     if guess.exists() {
         return Command::new(guess);
@@ -1289,6 +1289,9 @@ fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error
                 index_path.to_str().unwrap(),
                 "--output",
                 temp_dir.path().join("out.csv").to_str().unwrap(),
+                // The fits below were measured on pairs sharing 1 k-mer.
+                "--min-shared-kmers",
+                "1",
             ]);
             cmd.args(extra);
             Ok(cmd.assert())
@@ -1323,8 +1326,9 @@ fn test_cli_search_fits_ka_when_no_k_is_given() -> Result<(), Box<dyn std::error
         .success()
         .stderr(predicate::str::contains(
             "Karlin-Altschul: no fit (mismatch penalty 3, give-up margin 8: 1 calibration \
-             queries gave 416 regions, but fewer than 4 score bins held 30 regions each); \
-             regions are extended but not chained",
+             queries gave 416 regions in pairs sharing at least 1 k-mer, but fewer than 4 \
+             score bins held 30 regions each, or their counts did not fall as the score \
+             rose); regions are extended but not chained",
         ));
     // Shuffled queries have no relatives, so no reference is searched and none is reported.
     search(&["--extend-mismatch-penalty", "3", "--ka-null", "shuffled"])?.success().stderr(
@@ -1394,6 +1398,8 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
             "hp",
             "--ka-queries",
             "25",
+            "--ka-min-shared-kmers",
+            "1",
         ])
         .assert()
         .success()
@@ -1463,7 +1469,9 @@ fn test_cli_ka_fit_at_index_time_is_reused() -> Result<(), Box<dyn std::error::E
     assert_eq!(extended, 71);
     assert!(rows.iter().all(|r| r[ka_evalue].is_empty()));
     assert!(rows.iter().all(|r| &r[source] == "run_step"));
-    search(&["--extend-mismatch-penalty", "3", "--ka-queries", "25"])?.success().stderr(
+    // This fit too was measured on pairs sharing 1 k-mer.
+    let fit_now = ["--extend-mismatch-penalty", "3", "--ka-queries", "25"];
+    search(&[&fit_now[..], &["--min-shared-kmers", "1"]].concat())?.success().stderr(
         predicate::str::contains(
             "Karlin-Altschul: K 0.0505, r_database 0.916 (fitted now: 25 database queries, 9854 regions; r_database 0.916",
         ),
@@ -1651,7 +1659,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     let unfit = temp_dir.path().join("unfit.csv");
     index("1", "database", &unfit)?.success().stderr(predicate::str::contains(
         "1 queries gave 416 regions and 1 shuffled queries gave 447 chance regions, but \
-         fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing \
+         fewer than 4 score bins above the peak hold 30 of each, or their counts did not fall as the \
+         score rose, so there is no line to fit; nothing \
          stored. Raise --ka-reference-shuffles when the chance regions are what ran out, \
          --ka-queries when both did.",
     ));
@@ -1661,7 +1670,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     index("1", "shuffled", &temp_dir.path().join("unfit_shuffled.csv"))?.success().stderr(
         predicate::str::contains(
             "1 queries gave 361 regions, but fewer than 4 score bins above the peak hold 30 of \
-             them, too few to fit; nothing stored. Raise --ka-queries.",
+             them, or their counts did not fall as the score rose, so there is no line to fit; \
+             nothing stored. Raise --ka-queries.",
         ),
     );
 
@@ -1691,7 +1701,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
              slope 0.694 over the same bins",
         ))
         .stderr(predicate::str::contains(
-            "WARNING: the fit has only 6 bins (x 6.0..9.0) below the relatives at x none.",
+            "WARNING: the fit has only 6 bins (x 6.0..9.0): a bin needs 30 regions and as many \
+             shuffled ones.",
         ))
         .stderr(predicate::str::contains(format!(
             "Survival curve written to {}",
@@ -1735,6 +1746,7 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "database_residues",
             "bin_width",
             "pr_same_from",
+            "min_shared_kmers",
         ]
     );
     let rows: Vec<csv::StringRecord> = reader.records().collect::<Result<_, _>>()?;
@@ -1752,8 +1764,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
     // got there. The line is written at full precision so its tail can be plotted on a log
     // axis.
     assert_eq!((&rows[28][1], &rows[28][2], &rows[28][3]), ("1", "0.09476199040546565", ""));
-    // Fit constants repeat on every row; the last is the rule the fit was made with, the
-    // default, as the index was built without --pr-same-from.
+    // Fit constants repeat on every row; the last two are the rule the fit was made
+    // with and how many k-mers a pair had to share, 2 by default.
     let constants = |r: &csv::StringRecord| r.iter().skip(5).map(str::to_owned).collect::<Vec<_>>();
     assert!(rows.iter().all(|r| constants(r) == constants(&rows[0])));
     assert_eq!(
@@ -1773,7 +1785,8 @@ fn test_cli_ka_fit_on_few_queries_warns_and_writes_the_survival_curve(
             "1566",
             "9288",
             "0.5",
-            "region"
+            "region",
+            "2"
         ]
     );
     Ok(())
@@ -2010,10 +2023,12 @@ fn test_cli_calibrate_stores_a_second_penalty() -> Result<(), Box<dyn std::error
     kmerseek()
         .args(["calibrate", "--target", index_path, "--ka-queries", "0"])
         .args(["--extend-xdrop", "6", "--ka-survival-out", "unused.csv"])
+        .args(["--ka-min-shared-kmers", "2"])
         .assert()
         .failure()
         .stderr(predicate::str::contains(
-            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-survival-out would do nothing",
+            "--ka-queries 0 makes no fit, so --extend-xdrop, --ka-min-shared-kmers, \
+             --ka-survival-out would do nothing",
         ));
     // A bad penalty is refused before the index is opened, with the index's wording: the
     // default --ka-queries, 200, asks for a fit, so the penalty is checked.

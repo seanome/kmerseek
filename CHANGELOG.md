@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The fit of K and r_database counts only pairs sharing at least 2 k-mers, the number a default search needs to report a pair. It counted pairs sharing 1. `wwmj5` and `funcgroups8` still count pairs sharing 1, because 2 made their E-values less accurate on E. coli. The new option `--ka-min-shared-kmers` on `kmerseek index` and `kmerseek calibrate` sets the number, which is stored in the index and written to the `min_shared_kmers` column of `--ka-survival-out`. On E. coli, E-values of the hydrophobic-polar alphabets get lower and closer to right: `hp_lehninger2` at k = 19 finds 0.92 of the pairs that E ≤ 1 promises, up from 0.75. `protein20`, `uniprot18` and `massspec18` at k = 6, and `hp_kyte_doolittle2` at k = 26, can end up with no stored fit on a database as small as E. coli's, and a default search then reports exact runs. `kmerseek search` says so when its `--min-shared-kmers` is not the number the index was fitted with. [Which pairs the fit counts](docs/evalue.md#which-pairs-the-fit-counts---ka-min-shared-kmers)
+- `kmerseek index`, `calibrate` and `search` warn when a fit's r_database is under 0.5. Its E-values are then likely far too high, and `--max-evalue` can drop related proteins. `--extend-mismatch-penalty 0` searches on exact runs, which use no fit.
+- The warning for a line fitted on fewer than 8 score bins counts only the bins it was fitted on, those with at least 30 regions, and says so when that is why there are few. It counted every bin from the first to the last, so some fits on 4 to 7 bins got no warning.
+- In the library, `KaCalibrationSettings` has a new field `min_shared_kmers`, `evalue::write_survival_csv` takes it as a last argument, and `ProteomeIndex::put_ka_calibration` takes the other entries to write in the same batch.
+- `kmerseek calibrate` replaces a stored fit in place. It moved the new fit behind the others, so on an index with fits for two give-up margins a later default search could switch to the other one.
+
 ## 0.6.1
 
 Search output is the same as 0.6.0 unless `--chain-max-gap` is set. [What 0.6.1 changes against 0.6.0](docs/release-0.6.1/check.md), measured on the 25 BCL-2-like test proteins and their 500 shuffles.

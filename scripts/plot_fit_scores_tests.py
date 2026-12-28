@@ -19,11 +19,15 @@ import argparse
 import json
 import math
 import os
+import sys
 
 import matplotlib
 
 matplotlib.use("Agg")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 import matplotlib.pyplot as plt
+import pubfig as pf
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator, NullLocator
 
@@ -375,12 +379,41 @@ def plot_rising_test(record):
     return fig
 
 
+def plot_full_bins_test(record):
+    """`test_short_fit_warning_counts_full_bins`, at print size."""
+    pf.use_style()
+    fig, axes = pf.figure(pf.TWO_COLUMN_MM, 62, ncols=2, sharey=True)
+    floor = record["min_bin_count"]
+    for ax, case in zip(axes, record["cases"]):
+        fit = case["fit"]
+        used = [(s, c) for s, c, _ in usable_bins(case["bins"], [], floor)]
+        unused = [(s, c) for s, c in case["bins"] if (s, c) not in used]
+        ax.axhline(floor, color="black", ls=":", lw=0.8, label=f"{floor} regions")
+        ax.plot(*zip(*used), "o", color=FIT_COLOR, label="bins the line is fitted to")
+        ax.plot(*zip(*unused), "o", mfc="white", color=COUNT_COLOR, label="bins it leaves out")
+        ends = [fit["score_lo"], fit["score_hi"]]
+        heights = [math.exp(fit["ln_intercept"] - fit["lambda"] * s) for s in ends]
+        ax.plot(ends, heights, color=FIT_COLOR, label="fitted line")
+        ax.set_title(f"line from bin {ends[0]} to bin {ends[1]}, {case['label']}")
+        ax.set_xticks([s for s, _ in case["bins"]])
+        ax.set_xlabel("score bin (12, the fullest, is never fitted)")
+    axes[0].set_ylabel("regions in the bin")
+    axes[0].set_yscale("log")
+    axes[0].set_ylim(17, 120)
+    axes[0].yaxis.set_minor_locator(NullLocator())
+    axes[0].set_yticks([20, 30, 50, 100], labels=["20", "30", "50", "100"])
+    pf.shared_legend(fig, frameon=False)
+    return fig
+
+
 PLOTTERS = {
     "survival_and_bin_counts": plot_counts_test,
     "fit_scores_recovers_slope_and_stops_at_homolog_excess": plot_single_curve_test,
     "fit_scores_with_reference_stops_where_the_ratio_rises": plot_reference_test,
     "fit_scores_needs_enough_bins": plot_too_few_bins_test,
     "fits_refuse_a_rising_curve": plot_rising_test,
+    # Last, because it sets the style of every figure drawn after it.
+    "short_fit_warning_counts_full_bins": plot_full_bins_test,
 }
 
 
@@ -393,8 +426,11 @@ def main():
     for test, plotter in PLOTTERS.items():
         with open(os.path.join(args.data_dir, f"{test}.json")) as handle:
             fig = plotter(json.load(handle))
-        fig.tight_layout(rect=(0, 0, 1, fig.panels_top))
-        fig.savefig(os.path.join(args.output, f"{test}.png"), dpi=130)
+        if hasattr(fig, "panels_top"):
+            fig.tight_layout(rect=(0, 0, 1, fig.panels_top))
+            fig.savefig(os.path.join(args.output, f"{test}.png"), dpi=130)
+        else:
+            pf.save(fig, os.path.join(args.output, test), formats=("png",))
         plt.close(fig)
 
 

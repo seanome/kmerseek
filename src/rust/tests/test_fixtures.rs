@@ -1,5 +1,9 @@
 pub const TEST_FASTA_GZ: &str =
     "tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz";
+/// The 125 reviewed Swiss-Prot entries annotated as ribonucleases on 2026-09-17: real
+/// proteins from many unrelated families, so most pairs of them match by chance.
+pub const TEST_RIBONUCLEASES_FASTA_GZ: &str =
+    "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz";
 pub const TEST_CED9_FASTA: &str = "tests/testdata/fasta/ced9.fasta";
 pub const TEST_BLC2_FASTA: &str = "tests/testdata/fasta/bcl2.fasta";
 /// Two decoys from notebook 344 (seanome/2024-kmerseek-analysis PR 174): dipeptide shuffles,

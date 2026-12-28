@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Make the query sets and the random databases that the E-value checks search.
+
+    python make_queries.py --out DIR ecoli.fasta yeast.fasta
+
+For each proteome NAME.fasta, writes into DIR:
+  NAME.fasta                 the proteome, copied
+  NAME.sub8.fasta            every 8th protein: records 1, 9, 17, ... in file order
+  NAME.sub8.shuffled.fasta   each protein of sub8 with its residues in random order
+  NAME.sub8.random.fasta     each protein of sub8 replaced by one of the same length, its
+                             residues drawn one by one from all the residues of the proteome
+  NAME.sub8.reversed.fasta   each protein of sub8 back to front
+  NAME.random_db.fasta       the whole proteome made random the same way, a database
+Every record keeps its source protein's header, so a search row names the source protein.
+"""
+
+import argparse
+import random
+from pathlib import Path
+
+import screed
+
+QUERY_SEED = 1
+DATABASE_SEED = 2
+EVERY = 8
+
+
+def read_fasta(path):
+    """Records of a FASTA file as (header without '>', sequence)."""
+    with screed.open(str(path)) as records:
+        return [(record.name, record.sequence) for record in records]
+
+
+def write_fasta(path, records):
+    with open(path, "w") as out:
+        out.writelines(f">{header}\n{sequence}\n" for header, sequence in records)
+
+
+def shuffled(records, seed):
+    rng = random.Random(seed)
+    return [(h, "".join(rng.sample(s, len(s)))) for h, s in records]
+
+
+def randomized(records, proteome, seed):
+    """Same headers and lengths, each residue drawn from all the residues of the proteome.
+
+    Sorted first, so the draws do not depend on the order of the proteins.
+    """
+    residues = sorted("".join(s for _, s in proteome))
+    rng = random.Random(seed)
+    return [(h, "".join(rng.choices(residues, k=len(s)))) for h, s in records]
+
+
+def reverse(records):
+    return [(h, s[::-1]) for h, s in records]
+
+
+def query_sets(proteome):
+    """File name ending to records, for one proteome."""
+    sub8 = proteome[::EVERY]
+    return {
+        "": proteome,
+        ".sub8": sub8,
+        ".sub8.shuffled": shuffled(sub8, QUERY_SEED),
+        ".sub8.random": randomized(sub8, proteome, QUERY_SEED),
+        ".sub8.reversed": reverse(sub8),
+        ".random_db": randomized(proteome, proteome, DATABASE_SEED),
+    }
+
+
+def check_same_size(made, source):
+    """Every output has the record count and the total length of its input."""
+    sizes = [(len(r), sum(len(s) for _, s in r)) for r in (made, source)]
+    if sizes[0] != sizes[1]:
+        raise ValueError(f"records and residues changed: {sizes[1]} to {sizes[0]}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("proteomes", nargs="+", type=Path, metavar="NAME.fasta")
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    for path in args.proteomes:
+        proteome = read_fasta(path)
+        for ending, records in query_sets(proteome).items():
+            source = proteome if ending in ("", ".random_db") else proteome[::EVERY]
+            check_same_size(records, source)
+            out = args.out / f"{path.stem}{ending}.fasta"
+            write_fasta(out, records)
+            print(f"{out.name}\t{len(records)}\t{sum(len(s) for _, s in records)}")
+
+
+if __name__ == "__main__":
+    main()

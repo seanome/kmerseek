@@ -30,9 +30,8 @@ mod tests {
         DEFAULT_BATCH_SIZE,
     };
     use crate::sketch::ProteinSketch;
+    use crate::tests::test_fixtures::TEST_RIBONUCLEASES_FASTA_GZ;
 
-    const RIBONUCLEASES_FASTA_GZ: &str =
-        "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz";
     const RNAS1_DAMKO_FASTA: &str = "tests/testdata/fasta/rnas1_damko_P00659.fasta";
 
     /// P00659 (RNAS1_DAMKO), 124 residues, 12 B and 10 Z.
@@ -299,7 +298,7 @@ mod tests {
         ksize: u32,
     ) -> Result<(Vec<ProteinSketch>, Vec<SearchResult>)> {
         let targets = ProteomeIndex::new(temp_dir.path().join("targets"), ksize, 1, moltype, true)?;
-        targets.process_fasta(RIBONUCLEASES_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
+        targets.process_fasta(TEST_RIBONUCLEASES_FASTA_GZ, 0, DEFAULT_BATCH_SIZE)?;
         let searcher = ProteinSearcher::new(targets)?;
 
         let query_index =

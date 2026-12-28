@@ -30,9 +30,10 @@ command rm -rf "$OUT"
 mkdir -p "$OUT"
 
 # README's table is measured under --pr-same-from region, so the index stores `region`
-# and every search names it too.
+# and every search names it too. Its searches report pairs sharing 1 k-mer
+# (--min-shared-kmers 0), so the fit counts those pairs.
 "$KMERSEEK" index --input "$F" --output "$OUT/idx.db" --ksize 19 --alphabet hp_lehninger2 \
-    --pr-same-from region
+    --pr-same-from region --ka-min-shared-kmers 1
 for mode in exact extended; do
     # The index stores a fit, so a search with no flag would extend: exact needs 0.
     extra=(--extend-mismatch-penalty 0)

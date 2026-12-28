@@ -44,7 +44,8 @@ use crate::types::MolType;
 /// 128 bits) instead of their k-mer set, the key stored in `ProteinSketchStore::md5sum`, one
 /// alias record per repeated name, and a small primary-name record.
 /// 8 = `total_residues` in the metadata. Still 8 with the optional keys `class_counts`,
-/// `pr_same_rule` and `ka_calibration_<rule>` added after 0.5.1: an index without them
+/// `pr_same_rule` and `ka_calibration_<rule>` added after 0.5.1, and
+/// `ka_min_shared_kmers[_<rule>]` added after 0.6.1: an index without them
 /// reads as before, and kmerseek 0.5.1 ignores them, so it reads a `region` index built by
 /// a later version and its fits as its own (`KA_CALIBRATION_KEY`).
 pub const SCHEMA_VERSION: u32 = 8;
@@ -80,6 +81,47 @@ fn ka_calibration_key(rule: PrSameScope) -> &'static [u8] {
         PrSameScope::RegionDatabase => b"ka_calibration_region-database",
         PrSameScope::Pair => b"ka_calibration_pair",
         PrSameScope::RegionLengthScaled => b"ka_calibration_region-length-scaled",
+    }
+}
+
+/// The key holding, for Pr(same) rule `rule`, how many k-mers a pair had to share for each
+/// stored fit to count its regions: a bincode `Vec<FittedOn>`, one entry per scoring. Its own
+/// key because a field added to `KaCalibration` would make older indexes read wrong numbers. A
+/// fit with no entry was made by kmerseek 0.6.1 or earlier, which counted pairs sharing 1 k-mer.
+fn ka_min_shared_kmers_key(rule: PrSameScope) -> &'static [u8] {
+    match rule {
+        PrSameScope::Region => b"ka_min_shared_kmers",
+        PrSameScope::RegionScaled => b"ka_min_shared_kmers_region-scaled",
+        PrSameScope::RegionDatabase => b"ka_min_shared_kmers_region-database",
+        PrSameScope::Pair => b"ka_min_shared_kmers_pair",
+        PrSameScope::RegionLengthScaled => b"ka_min_shared_kmers_region-length-scaled",
+    }
+}
+
+/// How many k-mers a pair had to share for the fit with these constants to count its regions.
+/// kmerseek 0.6.1 and earlier replace a fit and leave this entry, so it belongs to the stored fit
+/// for `scoring` only while `k` and `r_database` are still that fit's.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+struct FittedOn {
+    scoring: ExtensionScoring,
+    min_shared_kmers: usize,
+    k: f64,
+    r_database: f64,
+}
+
+impl FittedOn {
+    fn is_for(&self, fit: &KaCalibration) -> bool {
+        (self.scoring, self.k, self.r_database) == (fit.scoring, fit.k, fit.r_database)
+    }
+}
+
+/// Put `new` where the first item that is `same` stands, or at the end when there is none.
+/// The place matters: a search with no --extend-* flag takes the first stored fit at the
+/// default penalty, so a fit made again must not move behind the others.
+fn replace_or_push<T>(all: &mut Vec<T>, same: impl Fn(&T) -> bool, new: T) {
+    match all.iter().position(same) {
+        Some(at) => all[at] = new,
+        None => all.push(new),
     }
 }
 
@@ -1677,15 +1719,59 @@ impl ProteomeIndex {
         Ok(self.ka_calibrations()?.into_iter().find(|c| c.scoring == scoring))
     }
 
+    /// The entries under `ka_min_shared_kmers_key`, also those of fits since replaced.
+    fn fitted_on(&self) -> IndexResult<Vec<FittedOn>> {
+        let Some(rule) = self.pr_same_rule()? else { return Ok(Vec::new()) };
+        match self.db.get(ka_min_shared_kmers_key(rule))? {
+            Some(bytes) => Ok(bincode::deserialize(&bytes)?),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    /// How many k-mers a pair had to share for each stored fit to count its regions, by
+    /// scoring, in the order they were stored. A fit made by kmerseek 0.6.1 or earlier has no
+    /// entry; it counted pairs sharing 1.
+    pub fn ka_min_shared_kmers(&self) -> IndexResult<Vec<(ExtensionScoring, usize)>> {
+        let (fits, mut entries) = (self.ka_calibrations()?, self.fitted_on()?);
+        entries.retain(|entry| fits.iter().any(|fit| entry.is_for(fit)));
+        Ok(entries.iter().map(|entry| (entry.scoring, entry.min_shared_kmers)).collect())
+    }
+
+    /// The key and value that record how many k-mers a pair had to share for `fit` to count its
+    /// regions: the list `ka_min_shared_kmers` reads, with the entry for this penalty and give-up
+    /// margin replaced. For the `extra` of `put_ka_calibration`.
+    pub fn ka_min_shared_kmers_entry(
+        &self,
+        fit: &KaCalibration,
+        min_shared_kmers: usize,
+    ) -> IndexResult<(&'static [u8], Vec<u8>)> {
+        let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
+        let KaCalibration { scoring, k, r_database, .. } = *fit;
+        let mut all = self.fitted_on()?;
+        let new = FittedOn { scoring, min_shared_kmers, k, r_database };
+        replace_or_push(&mut all, |entry| entry.scoring == scoring, new);
+        Ok((ka_min_shared_kmers_key(rule), bincode::serialize(&all)?))
+    }
+
     /// Store a fit, made with the index's Pr(same) rule, replacing any earlier fit for the
-    /// same penalty and give-up margin. Refused when the index's rule is one this version
-    /// does not know.
-    pub fn put_ka_calibration(&self, calibration: &KaCalibration) -> IndexResult<()> {
+    /// same penalty and give-up margin, together with the `extra` keys and values that
+    /// describe how it was made: all of them are written, or none. Pass
+    /// `ka_min_shared_kmers_entry` in `extra`: a new fit without it reads as made on pairs
+    /// sharing 1 k-mer. Refused when the index's rule is one this version does not know.
+    pub fn put_ka_calibration(
+        &self,
+        calibration: &KaCalibration,
+        extra: &[(&[u8], Vec<u8>)],
+    ) -> IndexResult<()> {
         let rule = self.pr_same_rule()?.ok_or_else(|| unknown_rule_error(self.path()))?;
         let mut all = self.ka_calibrations()?;
-        all.retain(|c| c.scoring != calibration.scoring);
-        all.push(calibration.clone());
-        self.db.put(ka_calibration_key(rule), bincode::serialize(&all)?)?;
+        replace_or_push(&mut all, |c| c.scoring == calibration.scoring, calibration.clone());
+        let mut batch = WriteBatch::default();
+        batch.put(ka_calibration_key(rule), bincode::serialize(&all)?);
+        for (key, value) in extra {
+            batch.put(key, value);
+        }
+        self.db.write(batch)?;
         Ok(())
     }
 
@@ -3036,12 +3122,12 @@ mod tests {
         let index = ProteomeIndex::new(dir.path().join("u.db"), 10, 1, "protein20", false)?;
         index.process_fasta(TEST_FASTA_GZ, 0, 1000)?;
         let scoring = ExtensionScoring { mismatch_penalty: 2.0, xdrop: 8.0 };
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
         // Every position up to 4 is a rule this version knows; 5 is one it does not.
         index.db.put(super::PR_SAME_RULE_KEY, 5u32.to_le_bytes())?;
         assert_eq!(index.pr_same_rule()?, None);
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02));
+        let refused = index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[]);
         assert!(refused.unwrap_err().to_string().contains("does not know"));
         let searcher = ProteinSearcher::new(index)?;
         assert_eq!(searcher.index_pr_same_rule(), None);
@@ -3086,7 +3172,7 @@ mod tests {
             let index = ProteomeIndex::open_for_calibration(&db_path)?;
             assert_eq!(index.total_residues(), 9288, "the 25 test proteins' residues");
             assert_eq!(index.ka_calibration(scoring)?, None);
-            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04))?;
+            index.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.04), &[])?;
         }
         let index = ProteomeIndex::open_for_search(&db_path)?;
         assert_eq!(index.ka_calibration(scoring)?.map(|c| c.k), Some(0.04));
@@ -5268,11 +5354,11 @@ mod tests {
         let scoring =
             |mismatch_penalty: f64, xdrop: f64| ExtensionScoring { mismatch_penalty, xdrop };
         assert_eq!(index.ka_calibrations()?, Vec::new());
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01))?;
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.01), &[])?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(3.0, 8.0), 0.02), &[])?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
 
-        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03))?;
+        index.put_ka_calibration(&KaCalibration::placeholder(scoring(2.0, 8.0), 0.03), &[])?;
         assert_eq!(index.ka_calibrations()?.len(), 2);
         assert_eq!(index.ka_calibration(scoring(2.0, 8.0))?.map(|c| c.k), Some(0.03));
         assert_eq!(index.ka_calibration(scoring(3.0, 8.0))?.map(|c| c.k), Some(0.02));
@@ -5280,20 +5366,24 @@ mod tests {
         Ok(())
     }
 
-    /// The fits' key for each rule is stored data and must not follow a rename of the rule
-    /// on the command line. The literals are the keys this code writes.
+    /// The keys of the fits and of their filters for each rule are stored data and must not
+    /// follow a rename of the rule on the command line. The literals are the keys this code
+    /// writes.
     #[test]
     fn test_ka_calibration_key_bytes_are_fixed() {
         use crate::search::PrSameScope::*;
-        let expected: [(crate::search::PrSameScope, &[u8]); 5] = [
-            (Region, b"ka_calibration"),
-            (RegionScaled, b"ka_calibration_region-scaled"),
-            (RegionDatabase, b"ka_calibration_region-database"),
-            (Pair, b"ka_calibration_pair"),
-            (RegionLengthScaled, b"ka_calibration_region-length-scaled"),
+        let expected: [(crate::search::PrSameScope, &str); 5] = [
+            (Region, ""),
+            (RegionScaled, "_region-scaled"),
+            (RegionDatabase, "_region-database"),
+            (Pair, "_pair"),
+            (RegionLengthScaled, "_region-length-scaled"),
         ];
-        for (rule, key) in expected {
-            assert_eq!(super::ka_calibration_key(rule), key, "{rule}");
+        for (rule, suffix) in expected {
+            let fits = format!("ka_calibration{suffix}");
+            assert_eq!(super::ka_calibration_key(rule), fits.as_bytes(), "{rule}");
+            let filters = format!("ka_min_shared_kmers{suffix}");
+            assert_eq!(super::ka_min_shared_kmers_key(rule), filters.as_bytes(), "{rule}");
         }
     }
 
@@ -5323,16 +5413,16 @@ mod tests {
         let dir = tempdir()?;
         let region = ProteomeIndex::new(dir.path().join("r.db"), 10, 1, "protein20", false)?;
         region.put_pr_same_rule(PrSameScope::Region)?;
-        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01))?;
+        region.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.01), &[])?;
         assert_eq!(raw_keys(&region)?, ["ka_calibration"]);
 
         let database = ProteomeIndex::new(dir.path().join("d.db"), 10, 1, "protein20", false)?;
         database.put_pr_same_rule(PrSameScope::RegionDatabase)?;
-        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02))?;
+        database.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.02), &[])?;
         assert_eq!(raw_keys(&database)?, ["ka_calibration_region-database"]);
 
         let default = ProteomeIndex::new(dir.path().join("p.db"), 10, 1, "protein20", false)?;
-        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03))?;
+        default.put_ka_calibration(&KaCalibration::placeholder(scoring, 0.03), &[])?;
         assert_eq!(raw_keys(&default)?, ["ka_calibration_region-length-scaled"]);
         assert_eq!(database.ka_calibration(scoring)?.map(|c| c.k), Some(0.02));
         Ok(())
