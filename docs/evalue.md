@@ -231,9 +231,9 @@ whose hits are all chance. A search promises E chance pairs per query at E-value
 the pairs found by the pairs promised says how right it is: 1 is right, below 1 the E-values are
 too high, above 1 too low. The k-mer sizes are those from which UniRef50 no longer holds every
 possible k-mer, for example 6 for `protein20`. The two-letter hydrophobic-polar alphabets were
-also run at 19, because E. coli's proteins give too few chance regions at 26 to 29. For
-`hp_lehninger2` 19 is where the human proteome no longer holds every possible k-mer; for the
-others that is 18 to 20.
+also run at 19 and 23, because E. coli's proteins give too few chance regions at 26 to 29. For
+`hp_lehninger2` those are where the human proteome and Swiss-Prot no longer hold every possible
+k-mer; for the others that is 18 to 20 and 20 to 22.
 
 ![Pairs found divided by pairs promised at E ≤ 1 for 20 alphabets, with the fit counting pairs sharing 1 or 2 k-mers](images/ka_min_shared_kmers_found_over_promised_ecoli_yeast.png)
 
