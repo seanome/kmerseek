@@ -16,6 +16,10 @@ jobs:
     strategy:
       matrix:
         rust: [1.82.0, stable]
+    env:
+      # rust-toolchain.toml asks for stable and overrides the toolchain installed below.
+      # This variable outranks that file; without it the 1.82.0 job runs stable.
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
 
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +28,11 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.rust }}
+
+      - name: Print the Rust version in use
+        run: |
+          rustc --version
+          cargo --version
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
