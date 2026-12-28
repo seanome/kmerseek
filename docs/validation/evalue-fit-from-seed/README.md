@@ -11,7 +11,9 @@ The option was called `one-kmer` until 2026-12-27, and the searches here were ru
 Their folders and `settings.txt` files on Sherlock keep it: a folder named `one-kmer` holds runs of
 what is now `seed`. No index stores the name, and the scripts here read those folders as they are.
 
-A reading here is pairs found over pairs expected at E-values just above 1 or just below 1. PRs 190
+A reading here is pairs found over pairs expected, either at E-values from 1 up to a limit of 10 or
+more, or from a limit of 0.1 or less up to 1. For polarity4 at k = 12 the upper limit is 10 to 19
+and the lower one 0.05 to 0.1 (`to_evalue` and `from_evalue` in its two tables). PRs 190
 to 193 and 196 use the same word for the ratio among all pairs at E <= 10, 1 or 0.1, so counts of
 readings above 1.25 cannot be compared between those PRs and this one.
 
