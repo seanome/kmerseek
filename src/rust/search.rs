@@ -4975,6 +4975,26 @@ mod tests {
     /// positions are kept. Five mismatches drop it by 10 and the walk stops there. With
     /// whole-number scores the first drop that stops the walk is 9, which is what
     /// `chance_regions::stopping_drop` returns.
+    ///
+    /// The three walks, one column per position. The test sets the agreement directly, so
+    /// there are no residues to show: `|` is a match (+1) and `x` a mismatch (-2).
+    ///
+    /// ```text
+    /// four mismatches, then nine matches: the drop reaches 8 and the walk goes on
+    ///   agree:   x  x  x  x  |  |  |  |  |  |  |  |  |
+    ///   score:  -2 -4 -6 -8 -7 -6 -5 -4 -3 -2 -1  0  1    best 1, keeps 13
+    ///   drop:    2  4  6  8  7  6  5  4  3  2  1  0  0
+    ///
+    /// five mismatches, then twenty matches: the drop reaches 10 and the walk stops
+    ///   agree:   x  x  x  x  x  |  |  | ...
+    ///   score:  -2 -4 -6 -8 -10 stop                      best 0, keeps 0
+    ///   drop:    2  4  6  8  10
+    ///
+    /// a match between the mismatches: the drop goes 8, 7, 9 and the walk stops at 9
+    ///   agree:   |  x  x  x  x  |  x  |  |  | ...
+    ///   score:   1 -1 -3 -5 -7 -6 -8 stop                 best 1, keeps 1
+    ///   drop:    0  2  4  6  8  7  9
+    /// ```
     #[test]
     fn test_xdrop_walk_survives_a_drop_of_eight_and_stops_at_nine() {
         let params = extension(DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP);
