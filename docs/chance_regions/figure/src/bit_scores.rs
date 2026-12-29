@@ -213,7 +213,8 @@ fn gains_key(svg: &mut Svg) {
                 Sensitivity is the mean share of a domain's true relatives";
     svg.text((40.0, 117.0), 15, "start", &quiet, axis);
     let data = "that kmerseek 0.5 ranks above the first hit from another fold (SCOPe40, 5,713 \
-                domains searched against all). Equal steps are equal ratios.";
+                domains searched against all). Equal steps are equal ratios. A k with no fit at 2 is \
+                left out.";
     svg.text((40.0, 137.0), 15, "start", &quiet, data);
 }
 

@@ -12,7 +12,7 @@
 <line x1="651.5" y1="87.5" x2="658.5" y2="80.5" stroke="#55636b" stroke-width="1.6"/>
 <text x="680.0" y="89.0" font-size="15" text-anchor="start" >no E-value fit: at the bottom for the lower penalty, at the top for the other</text>
 <text x="40.0" y="117.0" font-size="15" text-anchor="start" fill="#55636b">Up: sensitivity divided by the sensitivity at a penalty of 2 and the same k. Sensitivity is the mean share of a domain's true relatives</text>
-<text x="40.0" y="137.0" font-size="15" text-anchor="start" fill="#55636b">that kmerseek 0.5 ranks above the first hit from another fold (SCOPe40, 5,713 domains searched against all). Equal steps are equal ratios.</text>
+<text x="40.0" y="137.0" font-size="15" text-anchor="start" fill="#55636b">that kmerseek 0.5 ranks above the first hit from another fold (SCOPe40, 5,713 domains searched against all). Equal steps are equal ratios. A k with no fit at 2 is left out.</text>
 <line x1="52.0" y1="269.5" x2="238.0" y2="269.5" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="45.0" y="274.0" font-size="13" text-anchor="end" >0.5</text>
 <line x1="52.0" y1="243.0" x2="238.0" y2="243.0" stroke="#b5651d" stroke-width="2"/>
