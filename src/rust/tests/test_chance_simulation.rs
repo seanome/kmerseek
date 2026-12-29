@@ -207,7 +207,7 @@ fn lambda_and_its_error_by_hand() {
 ///
 /// The exact counts are recorded from a run, not worked out. If they change, the random numbers
 /// have changed and the published tables have to be drawn again. The sides use u = 0.6, where a
-/// drop of 8 or 10 instead of 9 is more than 7 standard errors off; at 0.5 it is about 1.
+/// drop of 8 or 10 instead of 9 is more than 5 standard errors off; at 0.5 it is about 1.
 #[test]
 fn a_small_simulation_agrees_with_the_formulas() {
     let walk = ChanceWalk::new(0.5).unwrap();
