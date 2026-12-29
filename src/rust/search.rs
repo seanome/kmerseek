@@ -5020,6 +5020,8 @@ mod tests {
 
     /// The same rule at decimal penalties, with a margin of 4 times the penalty: four
     /// mismatches in a row after any number of matches do not end the walk, and a fifth does.
+    /// `docs/images/xdrop_walk_decimal_margin.png` draws both walks for one match first, at a
+    /// penalty of 0.142 (`scripts/plot_xdrop_walk_decimal_margin.py`).
     #[test]
     fn test_xdrop_walk_survives_a_drop_equal_to_a_decimal_margin() {
         for (penalty, margin) in [(0.142, 0.568), (0.211, 0.844), (0.149, 0.596), (2.0, 8.0)] {
