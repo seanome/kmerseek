@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from plot_xdrop_walk import plot_walk, title_line, walk_both_ways
+from plot_xdrop_walk import plot_walk, title_line, walk, walk_both_ways
 
 FIXTURE = os.path.join(os.path.dirname(__file__), "testdata", "bcl2_vs_ced9.hp.k12.pair.json")
 
@@ -32,6 +32,17 @@ def test_a_penalty_above_the_margin_stops_at_the_first_mismatch(pair):
     )
     assert (left_kept, right_kept) == (0, 0)
     assert ([s for _, _, s in left_steps], [s for _, _, s in right_steps]) == ([-9], [-9])
+
+
+@pytest.mark.parametrize(("mismatches", "expected"), [(4, 25), (5, 1)])
+def test_a_drop_equal_to_a_decimal_margin_does_not_end_the_walk(mismatches, expected):
+    """Same case as `test_xdrop_walk_survives_a_drop_equal_to_a_decimal_margin` in search.rs:
+    four mismatches at 0.142 drop the score by the margin of 0.568, and a fifth goes past it."""
+    query = "+" + "-" * mismatches + "+" * 20
+    target = "+" * len(query)
+    positions = range(len(query))
+    kept, _ = walk(query, target, zip(positions, positions), penalty=0.142, xdrop=0.568)
+    assert kept == expected
 
 
 def test_title_states_both_sides(pair):
