@@ -113,7 +113,10 @@ fn lambda_with_margin(u: f64, penalty: f64, margin: f64) -> Option<f64> {
         }
     }
     let total = |lambda: f64| rises.iter().map(|(h, p)| p * (lambda * h).exp()).sum::<f64>();
-    let (mut low, mut high) = (usual / 2.0, usual * 4.0);
+    let (mut low, mut high) = (usual / 2.0, usual);
+    while total(high) < 1.0 {
+        high *= 2.0;
+    }
     for _ in 0..60 {
         let middle = (low + high) / 2.0;
         if total(middle) < 1.0 {
