@@ -19,21 +19,9 @@ use kmerseek::bit_scores::{
 };
 use kmerseek::search::{DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP};
 
-/// The rows of a tab-separated table, after checking that its columns are the ones expected.
-fn rows(path: &Path, columns: &str) -> Result<Vec<Vec<String>>> {
-    let text = fs::read_to_string(path).with_context(|| path.display().to_string())?;
-    let mut lines = text.lines();
-    let header = lines.next().unwrap_or_default().replace('\t', " ");
-    ensure!(header == columns, "{}: columns are {header}", path.display());
-    let width = columns.split(' ').count();
-    lines
-        .map(|line| {
-            let row: Vec<String> = line.split('\t').map(String::from).collect();
-            ensure!(row.len() == width, "{}: not {width} columns: {row:?}", path.display());
-            Ok(row)
-        })
-        .collect()
-}
+#[path = "shared/tables.rs"]
+mod tables;
+use tables::rows;
 
 /// Six decimals, or nothing where there is no value.
 fn or_empty(value: Option<f64>) -> String {

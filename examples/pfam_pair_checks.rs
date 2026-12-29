@@ -13,7 +13,7 @@ use std::fmt::Write;
 use std::fs;
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use kmerseek::alphabets::CANONICAL_AA;
 use kmerseek::bit_scores::{copy_rate, AlignedCounts, BitScores, IDENTITY_RANGES};
 use kmerseek::search::{karlin_altschul_lambda, DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP};
@@ -21,6 +21,10 @@ use kmerseek::search::{karlin_altschul_lambda, DEFAULT_MISMATCH_PENALTY, DEFAULT
 #[path = "shared/pfam_pairs.rs"]
 mod pfam_pairs;
 use pfam_pairs::{alphabets, for_each_pair};
+
+#[path = "shared/tables.rs"]
+mod tables;
+use tables::rows;
 
 /// Added to a margin, so that rounding does not decide whether a drop equal to it ends the
 /// extension.
@@ -204,19 +208,23 @@ impl Checks {
     }
 }
 
-fn rows(path: &Path) -> Result<Vec<Vec<String>>> {
-    let text = fs::read_to_string(path).with_context(|| path.display().to_string())?;
-    Ok(text.lines().skip(1).map(|l| l.split('\t').map(String::from).collect()).collect())
-}
-
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [path, folder] = args.as_slice() else {
         bail!("usage: pfam_pair_checks PAIRS.tsv BIT_SCORES_FOLDER")
     };
     let folder = Path::new(folder);
-    let (scores, near) =
-        (rows(&folder.join("bit_scores.tsv"))?, rows(&folder.join("scope40_near_calculated.tsv"))?);
+    let scores = rows(
+        &folder.join("bit_scores.tsv"),
+        "identity alphabet u copy_rate match_rate match_bits mismatch_bits penalty average_bits \
+         match_bits_at_default average_bits_at_default match_rate_suited_by_default \
+         mismatches_survived",
+    )?;
+    let near = rows(
+        &folder.join("scope40_near_calculated.tsv"),
+        "alphabet calculated_penalty ksize score_at_default penalty_below score_below \
+         penalty_above score_above",
+    )?;
     let mut checks = Vec::new();
     let mut rates = Vec::new();
     let alphabets = alphabets();
@@ -225,6 +233,8 @@ fn main() -> Result<()> {
         let &(name, classes) = alphabet.with_context(|| format!("no alphabet {}", row[1]))?;
         let ksizes = near.iter().filter(|row| row[0] == name).map(|row| row[2].parse());
         let ksizes = ksizes.collect::<Result<Vec<usize>, _>>()?;
+        // Only cys2 was not searched. Any other alphabet without a k means a broken table.
+        ensure!(ksizes.is_empty() == (name == "cys2"), "{name}: {} k-mer sizes", ksizes.len());
         let mut class_of = [None; 256];
         for (aa, class) in CANONICAL_AA.iter().zip(classes) {
             class_of[usize::from(*aa)] = Some(class);
@@ -242,6 +252,8 @@ fn main() -> Result<()> {
             beside: 0,
         });
     }
+    let (found, expected) = (checks.len(), alphabets.len());
+    ensure!(found == expected, "bit_scores.tsv: {found} alphabets at 20-30%, not {expected}");
     let (mut pairs, mut all) = (0, [[0u32; 20]; 20]);
     for_each_pair(path, |pair| {
         if IDENTITY_RANGES[pair.range] != (20, 30) {
