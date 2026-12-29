@@ -25,12 +25,19 @@ const EXAMPLES: [&str; 5] = [
 
 /// The case that the examples belong to: the first row of the table.
 struct Case {
+    /// The chance that two unrelated residues match, a fraction as written in the table.
     u: String,
+    /// The score that a region has to reach.
     score: usize,
+    /// Matches in a row that make a seed.
     k: usize,
+    /// How many regions reached the score.
     reached: f64,
+    /// Counted share of those regions with a seed, in percent.
     counted: f64,
+    /// Standard error of `counted`, in percentage points.
     error: f64,
+    /// The share that the formula gives, in percent.
     predicted: f64,
 }
 
