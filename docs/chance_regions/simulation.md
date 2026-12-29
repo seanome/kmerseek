@@ -75,10 +75,12 @@ The tests check that:
 - making matches more likely does not change the shares, against 50,000 regions drawn
   without it, at score 6, which is reached often enough;
 - a seed completed late counts only if the score is at S then or later, on sequences of up to
-  26 positions;
+  26 positions (two of them are drawn below);
 - the share of walks that are kept is what the formulas say it should be;
 - the predicted columns of the tables are what the formulas give now, and the other columns
   follow from the counts.
+
+![Two walks of the score with the same first 22 positions, k = 5 and S = 8. Both reach 8 at position 14, then drop to 2 and complete five matches in a row at 7. On the left the region ends and no seed is counted. On the right the score is back at 8 and the seed is counted](run_completed_below_the_score.png)
 
 ## Redraw
 

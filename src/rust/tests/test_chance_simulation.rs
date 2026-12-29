@@ -100,6 +100,7 @@ fn a_seed_completed_after_arrival_is_told_apart() {
 /// later. 16 positions are too few for that, so these sequences (1 is a match) are longer.
 /// In the first two the run ends one point below S and the region ends without another. In the
 /// third the run ends at 7, one below, and the score climbs back to 8 without a new run of five.
+/// The two cases with S = 8 are drawn in `docs/chance_regions/run_completed_below_the_score.png`.
 #[rstest]
 #[case(7, "111101111011100011111", false)]
 #[case(8, "1111011110111100011111", false)]

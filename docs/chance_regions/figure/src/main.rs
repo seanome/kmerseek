@@ -1,7 +1,8 @@
-//! Draws the four figures of `docs/chance_regions`, each as SVG and PNG.
+//! Draws the five figures of `docs/chance_regions`, each as SVG and PNG.
 //!
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 
+mod late_run;
 mod simulation;
 mod stretches;
 
@@ -583,5 +584,8 @@ fn main() -> Result<()> {
     save(svg, simulation::HEIGHT, folder, "simulated_chance_regions")?;
     let mut svg = page(stretches::HEIGHT);
     stretches::draw(&mut svg, folder)?;
-    save(svg, stretches::HEIGHT, folder, "stretches_with_a_seed")
+    save(svg, stretches::HEIGHT, folder, "stretches_with_a_seed")?;
+    let mut svg = page(late_run::HEIGHT);
+    late_run::draw(&mut svg)?;
+    save(svg, late_run::HEIGHT, folder, "run_completed_below_the_score")
 }
