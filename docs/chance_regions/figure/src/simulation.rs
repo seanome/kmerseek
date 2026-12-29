@@ -6,11 +6,11 @@ use std::path::Path;
 
 use anyhow::{ensure, Context, Result};
 
-use super::{number, rows, Panel, Svg, BY_U, GRID, INK, LINE, QUIET};
+use super::{number, table, Panel, Svg, BY_U, GRID, INK, LINE, QUIET};
 
 /// The height of the page.
-pub const HEIGHT: f64 = 587.0;
-const TOP: f64 = 212.0;
+pub const HEIGHT: f64 = 629.0;
+const TOP: f64 = 254.0;
 const PLOT_HEIGHT: f64 = 290.0;
 
 /// Columns of `simulated_seed_probability.tsv`.
@@ -57,15 +57,32 @@ struct Difference {
 
 const SEEDS: &str = "simulated_seed_probability.tsv";
 const SIDES: &str = "simulated_lambda_with_drop.tsv";
+/// The headers that the column numbers above belong to.
+const SEED_COLUMNS: &str = "u score k drawn reached seeded seeded_on_arrival share standard_error \
+                            predicted difference_in_standard_errors";
+const SIDE_COLUMNS: &str = "u drop sides mean_gain new_best_chance lambda_with_drop \
+                            standard_error predicted difference_in_standard_errors";
+
+/// The rows of a table that has these columns, in this order.
+fn rows_with(folder: &Path, name: &str, columns: &str) -> Result<Vec<Vec<String>>> {
+    let (header, rows) = table(folder, name)?;
+    ensure!(header.join(" ") == columns, "{name} has the columns {header:?}, not {columns}");
+    Ok(rows)
+}
+
+/// The rows of `simulated_seed_probability.tsv`.
+pub fn seed_rows(folder: &Path) -> Result<Vec<Vec<String>>> {
+    rows_with(folder, SEEDS, SEED_COLUMNS)
+}
 
 /// Draws the whole figure from the two tables in `folder`.
 pub fn draw(svg: &mut Svg, folder: &Path) -> Result<()> {
-    let seeds = rows(folder, SEEDS)?;
-    let sides = rows(folder, SIDES)?;
+    let seeds = seed_rows(folder)?;
+    let sides = rows_with(folder, SIDES, SIDE_COLUMNS)?;
     let regions = count_per_case(&seeds, seed::REACHED).context(SEEDS)?;
     let walked = count_per_case(&sides, side::SIDES).context(SIDES)?;
     title(svg, &seeds, &sides)?;
-    shares(svg, &seeds)?;
+    shares(svg, &seeds).context(SEEDS)?;
 
     let columns = (seed::K, seed::SHARE, seed::ERROR, seed::PREDICTED);
     let shares = by_u(&seeds, columns, |row| format!(", S = {}", row[seed::SCORE]));
@@ -81,16 +98,16 @@ pub fn draw(svg: &mut Svg, folder: &Path) -> Result<()> {
         width: 420.0,
         height: PLOT_HEIGHT,
     };
-    let notes = [&format!("{regions} regions per case"), "0 = exactly as predicted"];
+    let notes = [&format!("{regions} regions per case"), "0 = as predicted"];
     let heading = format!("The same {} cases, difference from predicted", seeds.len());
     svg.heading(&panel, "b", &heading, notes);
     differences(svg, &panel, "k", &shares);
 
     let x = (0.0, (sides.len() + BY_U.len()) as f64);
     let panel = Panel { x, left: 985.0, width: 190.0, ..panel };
-    let notes = [&format!("{walked} sides per case"), "0 = exactly as predicted"];
+    let notes = [&format!("{walked} sides per case"), "0 = as predicted"];
     svg.heading(&panel, "c", "λ on one side of a seed", notes);
-    differences(svg, &panel, "Drop at which it stops", &lambdas);
+    differences(svg, &panel, "Drop where a side stops", &lambdas);
     Ok(())
 }
 
@@ -108,7 +125,7 @@ fn count_per_case(table: &[Vec<String>], column: usize) -> Result<String> {
 /// The end of the difference axis in percent: 2, or more if a case or its error bar needs it.
 /// An even number, so that the tick halfway is a whole one.
 fn limit(panels: &[&Vec<Group>]) -> f64 {
-    let cases = panels.iter().flat_map(|groups| groups.iter()).flat_map(|(_, cases)| cases);
+    let cases = panels.iter().flat_map(|groups| groups.iter()).flat_map(|(_, _, cases)| cases);
     cases.map(|case| 2.0 * (case.percent.abs() / 2.0 + case.error).ceil()).fold(2.0, f64::max)
 }
 
@@ -137,22 +154,34 @@ fn title(svg: &mut Svg, seeds: &[Vec<String>], sides: &[Vec<String>]) -> Result<
     let most = largest(seeds, seed::IN_ERRORS)?.max(largest(sides, side::IN_ERRORS)?);
     let cases = seeds.len() + sides.len();
     let text = format!(
-        "Random walks against the formulas: the largest of {cases} differences is {most:.1} \
+        "Random walks against the formulas: the largest of {cases} differences is {most:.2} \
          standard errors"
     );
     svg.text((18.0, 34.0), 22, "start", r#"font-weight="bold""#, &text);
+    // Of 24 normal deviates the largest is 2 or more with chance 1 - 0.9545^24 = 0.67, and
+    // above 3.5 with chance 1 - 0.99953^24 = 0.01.
+    ensure!(cases == 24, "the next line of text is about 24 cases, not {cases}");
+    let scale = "If all 24 predictions are right, chance alone makes the largest difference 2 or \
+                 more in 2 of 3 runs, and more than 3.5 in 1 of 100.";
+    svg.text((18.0, 58.0), 15, "start", "", scale);
     // The key, before the marks it explains.
-    let y = 66.0;
+    let y = 88.0;
     svg.line((18.0, y), (48.0, y), BY_U[1].1, LINE);
-    svg.text((56.0, y + 5.0), 15, "start", "", "predicted, one shade per u");
-    svg.dot((262.0, y), 5.0, "#ffffff", INK);
-    svg.text((276.0, y + 5.0), 15, "start", "", "counted in random walks (larger for u = 0.5)");
+    svg.text((56.0, y + 5.0), 15, "start", "", "predicted (wide line in a: u = 0.5)");
+    svg.dot((322.0, y), 5.0, BY_U[1].1, INK);
+    svg.text((336.0, y + 5.0), 15, "start", "", "counted (large circle in a: u = 0.5)");
     svg.line((620.0, y - 11.0), (620.0, y + 11.0), INK, 2.0);
-    let bars = "2 standard errors either way; by chance about 1 line in 20 misses 0";
+    let bars = "2 standard errors either way";
     svg.text((630.0, y + 5.0), 15, "start", "", bars);
-    let symbols = "u: chance that a position matches. λ: each extra point makes a high score e^λ \
-                   times rarer. Drop: how far the score is below its best.";
-    svg.text((18.0, y + 32.0), 15, "start", "", symbols);
+    let terms = [
+        "u: chance that a position matches, one shade each. Seed: k matches in a row. It counts if the score is at \
+         S or above when it is complete, or later in the region.",
+        "Side: the extension from a seed in one direction. Drop: how far its score is below its \
+         best. λ: each extra point makes a high score e^λ times rarer.",
+    ];
+    for (i, line) in terms.iter().enumerate() {
+        svg.text((18.0, y + 30.0 + 22.0 * i as f64), 15, "start", "", line);
+    }
     Ok(())
 }
 
@@ -166,7 +195,13 @@ fn shares(svg: &mut Svg, table: &[Vec<String>]) -> Result<()> {
         width: 310.0,
         height: PLOT_HEIGHT,
     };
-    let notes = ["Chance regions that reach score S,", "with no give-up margin"];
+    let mut scores = Vec::new();
+    for (u, _, _) in BY_U {
+        let row = table.iter().find(|row| row[0] == u).with_context(|| format!("no u = {u}"))?;
+        scores.push(row[seed::SCORE].as_str());
+    }
+    let scores = format!("S = {} for u = {}", scores.join(", "), BY_U.map(|by| by.0).join(", "));
+    let notes = ["Of the chance regions that reach score S", scores.as_str()];
     svg.heading(&panel, "a", "Regions that hold a seed", notes);
     let ticks: Vec<f64> = (18..=23).map(f64::from).collect();
     let titles = ("k, matches in a row", "Regions with a seed");
@@ -178,8 +213,14 @@ fn shares(svg: &mut Svg, table: &[Vec<String>]) -> Result<()> {
         let mut predicted = Vec::new();
         for row in table.iter().filter(|row| row[0] == u) {
             let k = number(row, seed::K)?;
-            predicted.push((k, 100.0 * number(row, seed::PREDICTED)?));
-            counted.push(((k, 100.0 * number(row, seed::SHARE)?), radius));
+            let (formula, count) = (number(row, seed::PREDICTED)?, number(row, seed::SHARE)?);
+            let fits = |share: f64| (0.0..=panel.y.1).contains(&(100.0 * share));
+            ensure!(
+                ticks.contains(&k) && fits(formula) && fits(count),
+                "panel a cannot show {row:?}"
+            );
+            predicted.push((k, 100.0 * formula));
+            counted.push(((k, 100.0 * count), radius, colour));
         }
         svg.curve(&panel, &predicted, colour, width);
         let first = panel.at(*predicted.first().with_context(|| format!("no case for u = {u}"))?);
@@ -187,13 +228,14 @@ fn shares(svg: &mut Svg, table: &[Vec<String>]) -> Result<()> {
         svg.rect((first.0 - 76.0, first.1 - 8.0), (64.0, 16.0), "#ffffff", "none", 0.0);
         svg.text((first.0 - 14.0, first.1 + 5.0), 15, "end", "", &format!("u = {u}"));
     }
-    for (point, radius) in counted {
-        svg.dot(panel.at(point), radius, "#ffffff", INK);
+    for (point, radius, colour) in counted {
+        svg.dot(panel.at(point), radius, colour, INK);
     }
     Ok(())
 }
 
-type Group = (String, Vec<Difference>);
+/// The label of a match chance, its colour and its cases.
+type Group = (String, &'static str, Vec<Difference>);
 
 /// The cases of each match chance. `columns` are the label, value, error and prediction.
 fn by_u(
@@ -202,19 +244,21 @@ fn by_u(
     more: impl Fn(&[String]) -> String,
 ) -> Result<Vec<Group>> {
     let mut groups = Vec::new();
-    for (u, _, _) in BY_U {
+    for (u, colour, _) in BY_U {
         let rows: Vec<_> = table.iter().filter(|row| row[0] == u).collect();
         let first = rows.first().with_context(|| format!("no case for u = {u}"))?;
         let mut cases = Vec::new();
         for row in &rows {
+            ensure!(more(row) == more(first), "u = {u} has more than one score");
             let predicted = number(row, predicted)?;
+            ensure!(predicted > 0.0, "no difference in percent from a prediction of 0: {row:?}");
             cases.push(Difference {
                 label: row[label].clone(),
                 percent: 100.0 * (number(row, value)? / predicted - 1.0),
                 error: 100.0 * number(row, error)? / predicted,
             });
         }
-        groups.push((format!("u = {u}{}", more(first)), cases));
+        groups.push((format!("u = {u}{}", more(first)), colour, cases));
     }
     Ok(groups)
 }
@@ -226,7 +270,7 @@ fn differences(svg: &mut Svg, panel: &Panel, across: &str, groups: &[Group]) {
     svg.axes(panel, (&[], &[-end, -end / 2.0, 0.0, end / 2.0, end]), titles, "%");
     svg.line(panel.at((panel.x.0, 0.0)), panel.at((panel.x.1, 0.0)), QUIET, 2.0);
     let mut x = 1.0;
-    for (i, (name, cases)) in groups.iter().enumerate() {
+    for (i, (name, colour, cases)) in groups.iter().enumerate() {
         if i > 0 {
             svg.line(panel.at((x - 1.0, panel.y.0)), panel.at((x - 1.0, panel.y.1)), GRID, 1.2);
         }
@@ -235,8 +279,9 @@ fn differences(svg: &mut Svg, panel: &Panel, across: &str, groups: &[Group]) {
         for case in cases {
             let (low, high) = (case.percent - 2.0 * case.error, case.percent + 2.0 * case.error);
             svg.line(panel.at((x, low)), panel.at((x, high)), INK, 2.0);
-            svg.dot(panel.at((x, case.percent)), 4.5, "#ffffff", INK);
+            svg.dot(panel.at((x, case.percent)), 4.5, colour, INK);
             let foot = panel.at((x, panel.y.0));
+            svg.line(foot, (foot.0, foot.1 + 6.0), INK, 1.4);
             svg.text((foot.0, foot.1 + 23.0), 15, "middle", "", &case.label);
             x += 1.0;
         }

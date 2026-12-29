@@ -56,8 +56,8 @@ fn walks_end(u: f64) -> bool {
 /// there cannot carry over.
 ///
 /// `None` when `u` is not above 0 and below 2/3: walks may then never end, and there is no
-/// lambda. Also `None` below the smallest normal `f64`, 2.2e-308, where 1/u overflows.
-pub fn raised_match_chance(u: f64) -> Option<f64> {
+/// lambda. Also `None` below the smallest normal `f64`, 2.2e-308: a little lower, 1/u overflows.
+pub(crate) fn raised_match_chance(u: f64) -> Option<f64> {
     if !walks_end(u) || u < f64::MIN_POSITIVE {
         return None;
     }
@@ -78,7 +78,7 @@ pub fn raised_match_chance(u: f64) -> Option<f64> {
 
 /// What one excursion that reached the score held.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Held {
+pub(crate) struct Held {
     /// k matches in a row, with the score at S or above when the run was completed or later.
     pub seed: bool,
     /// k matches in a row by the time the score first reached S. Too strict a count, kept to
@@ -94,7 +94,7 @@ pub struct Held {
 /// # Panics
 ///
 /// When `k` is 0 or `score` is below 1.
-pub fn follow_excursion(
+pub(crate) fn follow_excursion(
     k: usize,
     score: i64,
     mut next_match: impl FnMut(bool) -> bool,
@@ -183,11 +183,15 @@ impl SeedCounts {
 impl Excursions {
     /// Draws excursions with the raised match chance until they reach the score.
     ///
+    /// This can take very long for `u` close to 2/3 together with a large `k`. The score then
+    /// hardly falls on average, and an excursion without a seed is followed back to 0.
+    ///
     /// # Panics
     ///
     /// When `raised_match_chance` has no answer for `u`, `k` is 0 or `score` is below 1.
     pub fn draw(&self, until: Until, rng: &mut impl Rng) -> SeedCounts {
-        let raised = raised_match_chance(self.u).expect("no raised match chance for this u");
+        let raised = raised_match_chance(self.u)
+            .unwrap_or_else(|| panic!("no raised match chance for u = {}", self.u));
         self.draw_with(raised, until, rng)
     }
 
@@ -213,7 +217,7 @@ impl Excursions {
 /// # Panics
 ///
 /// When `drop` is below 1.
-pub fn one_side(drop: i64, mut next_match: impl FnMut() -> bool) -> u64 {
+pub(crate) fn one_side(drop: i64, mut next_match: impl FnMut() -> bool) -> u64 {
     assert!(drop > 0, "the drop must be at least 1");
     let (mut gained, mut below) = (0, 0);
     while below < drop {
@@ -244,7 +248,7 @@ impl SideCounts {
     ///
     /// When `u` is not above 0 and below 2/3, or `drop` is below 1.
     pub fn draw(u: f64, drop: i64, sides: u64, rng: &mut impl Rng) -> Self {
-        assert!(walks_end(u), "u must be above 0 and below 2/3, got {u}");
+        assert!(walks_end(u), "u must be above 0 and 3u below 2, got {u}");
         let mut counts = Self { sides, ..Self::default() };
         for _ in 0..sides {
             let gained = one_side(drop, || rng.gen_bool(u));
@@ -276,13 +280,14 @@ impl SideCounts {
         self.gained as f64 / (self.gained + self.sides) as f64
     }
 
-    /// Lambda for the points gained on one side, -ln(q). Infinite when no point was gained, and
+    /// Lambda for the points gained on one side, -ln(q). It includes the stop, so compare it with
+    /// `ChanceWalk::lambda_with_drop` and not with `ChanceWalk::lambda`. Infinite when no point was gained, and
     /// not a number when there are no sides.
-    pub fn lambda(&self) -> f64 {
+    pub fn lambda_with_drop(&self) -> f64 {
         -self.new_best_chance().ln()
     }
 
-    /// The standard error of `lambda`, from the spread of the gains that were drawn and not
+    /// The standard error of `lambda_with_drop`, from the spread of the gains that were drawn and not
     /// from a formula for that spread. With m the mean gain, lambda = ln(1 + 1/m), which
     /// changes by 1 / (m (1+m)) per unit of m. Needs at least two sides and one point gained.
     pub fn lambda_error(&self) -> f64 {

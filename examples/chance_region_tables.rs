@@ -1,4 +1,5 @@
-//! Writes the tables behind `docs/chance_regions/`.
+//! Writes the tables of formula values in `docs/chance_regions/`. `chance_region_simulation`
+//! writes the two `simulated_*` ones.
 //!
 //! cargo run --no-default-features --example chance_region_tables -- docs/chance_regions
 //!

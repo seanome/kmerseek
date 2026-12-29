@@ -17,7 +17,8 @@ const HEIGHT: f64 = 1010.0;
 const INK: &str = "#1b2a33";
 const QUIET: &str = "#55636b";
 const GRID: &str = "#e3e8ea";
-/// Colour and line width per match probability, the same in panels c and d: light to dark of
+/// Colour and line width per match probability, the same in every panel that
+/// compares them: light to dark of
 /// one hue that no alphabet has. u = 0.5 is a wide band drawn first, so it still shows where
 /// another line covers it.
 const BY_U: [(&str, &str, f64); 3] =
@@ -136,15 +137,21 @@ impl Svg {
 
 /// The rows of a tab-separated table, without its header.
 fn rows(folder: &Path, name: &str) -> Result<Vec<Vec<String>>> {
+    Ok(table(folder, name)?.1)
+}
+
+/// The header and the rows of a tab-separated table.
+fn table(folder: &Path, name: &str) -> Result<(Vec<String>, Vec<Vec<String>>)> {
     let path = folder.join(name);
     let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
     let mut lines = text.lines().map(|l| l.split('\t').map(String::from).collect::<Vec<_>>());
-    let columns = lines.next().with_context(|| format!("{name} is empty"))?.len();
+    let header = lines.next().with_context(|| format!("{name} is empty"))?;
+    let columns = header.len();
     let rows: Vec<_> = lines.collect();
     if let Some(row) = rows.iter().find(|row| row.len() != columns) {
         bail!("{name} has {columns} columns, but not in the row {row:?}");
     }
-    Ok(rows)
+    Ok((header, rows))
 }
 
 /// A number from a table. NaN and infinity are errors: they cannot be drawn, and `f64::max`
@@ -567,21 +574,23 @@ fn save_png(image: &tiny_skia::Pixmap, path: &Path) -> Result<()> {
 fn main() -> Result<()> {
     let folder = std::env::args().nth(1).context("usage: chance-region-figure TABLE_FOLDER")?;
     let folder = Path::new(&folder);
-    let mut svg = page(HEIGHT);
-    late_seed(&mut svg);
-    lambda(&mut svg, folder)?;
-    seeds(&mut svg, folder)?;
-    drops(&mut svg, folder)?;
-    save(svg, HEIGHT, folder, "chance_regions_ecoli")?;
-    let mut svg = page(SHORT_HEIGHT);
-    key_by_alphabet(&mut svg, folder)?;
-    mismatches(&mut svg, folder)?;
-    shortest_regions(&mut svg, folder)?;
-    save(svg, SHORT_HEIGHT, folder, "short_regions_ecoli")?;
-    let mut svg = page(simulation::HEIGHT);
-    simulation::draw(&mut svg, folder)?;
-    save(svg, simulation::HEIGHT, folder, "simulated_chance_regions")?;
-    let mut svg = page(stretches::HEIGHT);
-    stretches::draw(&mut svg, folder)?;
-    save(svg, stretches::HEIGHT, folder, "stretches_with_a_seed")
+    // All four are drawn before the first is saved, so that a table with an error in it does not
+    // leave a mix of old and new figures.
+    let mut ecoli = page(HEIGHT);
+    late_seed(&mut ecoli);
+    lambda(&mut ecoli, folder)?;
+    seeds(&mut ecoli, folder)?;
+    drops(&mut ecoli, folder)?;
+    let mut short = page(SHORT_HEIGHT);
+    key_by_alphabet(&mut short, folder)?;
+    mismatches(&mut short, folder)?;
+    shortest_regions(&mut short, folder)?;
+    let mut simulated = page(simulation::HEIGHT);
+    simulation::draw(&mut simulated, folder)?;
+    let mut examples = page(stretches::HEIGHT);
+    stretches::draw(&mut examples, folder)?;
+    save(ecoli, HEIGHT, folder, "chance_regions_ecoli")?;
+    save(short, SHORT_HEIGHT, folder, "short_regions_ecoli")?;
+    save(simulated, simulation::HEIGHT, folder, "simulated_chance_regions")?;
+    save(examples, stretches::HEIGHT, folder, "simulated_stretches_with_a_seed")
 }

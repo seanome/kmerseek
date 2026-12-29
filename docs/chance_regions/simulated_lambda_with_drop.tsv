@@ -1,4 +1,4 @@
-u	drop	sides	mean_gain	new_best_chance	lambda	standard_error	predicted	difference_in_standard_errors
+u	drop	sides	mean_gain	new_best_chance	lambda_with_drop	standard_error	predicted	difference_in_standard_errors
 0.5	8	2000000	1.588522	0.613679	0.488283	0.000349	0.488353	-0.20
 0.5	9	2000000	1.599717	0.615343	0.485576	0.000347	0.485508	0.20
 0.55	8	2000000	2.341624	0.700744	0.355612	0.000253	0.356046	-1.72

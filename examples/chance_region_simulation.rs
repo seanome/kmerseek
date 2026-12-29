@@ -6,7 +6,9 @@
 //!
 //! `first` draws one case, `pilot` a small run of all of them. `final` writes the two tables
 //! that `docs/chance_regions/simulation.md` describes. The formulas are used only to fill in
-//! the predicted columns of a table, after the walks of that table are drawn.
+//! the predicted columns of a table, after the walks of that table are drawn. The exit status
+//! is an error if a count disagrees with its prediction, or if the count that is wrong on
+//! purpose agrees. The tables are written first, so that they can be looked at.
 
 use std::fmt::Write;
 use std::path::Path;
@@ -52,24 +54,33 @@ fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let start = Instant::now();
-    match args.as_slice() {
-        ["first"] => print!("{}", seed_table(&PILOT, &seed_cases()[..1])?),
+    let as_expected = match args.as_slice() {
+        ["first"] => {
+            let (table, as_expected) = seed_table(&PILOT, &seed_cases()[..1])?;
+            print!("{table}");
+            as_expected
+        }
         ["pilot"] => {
-            print!("{}\n{}", seed_table(&PILOT, &seed_cases())?, side_table(&PILOT)?);
+            let (seeds, sides) = (seed_table(&PILOT, &seed_cases())?, side_table(&PILOT)?);
+            print!("{}\n{}", seeds.0, sides.0);
+            seeds.1 && sides.1
         }
         ["final", folder] => {
+            let (seeds, sides) = (seed_table(&FINAL, &seed_cases())?, side_table(&FINAL)?);
             let tables = [
-                ("simulated_seed_probability.tsv", seed_table(&FINAL, &seed_cases())?),
-                ("simulated_lambda_with_drop.tsv", side_table(&FINAL)?),
+                ("simulated_seed_probability.tsv", seeds.0),
+                ("simulated_lambda_with_drop.tsv", sides.0),
             ];
             for (name, table) in tables {
                 let path = Path::new(folder).join(name);
                 std::fs::write(&path, table).with_context(|| path.display().to_string())?;
             }
+            seeds.1 && sides.1
         }
         _ => bail!("usage: chance_region_simulation first | pilot | final FOLDER"),
-    }
+    };
     eprintln!("{:.1} s", start.elapsed().as_secs_f64());
+    ensure!(as_expected, "a comparison above did not come out as it should");
     Ok(())
 }
 
@@ -82,7 +93,8 @@ fn seed_cases() -> Vec<Excursions> {
 /// The most pieces a case can have before its random streams run into those of the next.
 const MOST_PIECES: u64 = 1_000;
 
-/// The random stream of one piece of a case. Cases are numbered from 0, sides after seeds.
+/// The random stream of one piece of a case. Cases are numbered from 0, sides after seeds,
+/// so adding a case changes the numbers drawn for all cases after it.
 fn stream(case: usize, piece: u64) -> u64 {
     assert!(piece < MOST_PIECES, "a case can have at most {MOST_PIECES} pieces");
     case as u64 * MOST_PIECES + piece
@@ -103,23 +115,36 @@ fn count_sides(size: &Size, case: usize, u: f64, drop: i64) -> SideCounts {
     (0..size.pieces).into_par_iter().map(draw).reduce(SideCounts::default, SideCounts::plus)
 }
 
-/// Prints whether differences, each divided by its standard error, are too large together.
+/// Prints whether differences, each divided by its standard error, are too large together, and
+/// returns whether they agree.
 /// A case without counts has no difference, and that must not read as agreement.
-fn report(what: &str, scaled: &[f64]) -> Result<()> {
+fn report(what: &str, scaled: &[f64]) -> Result<bool> {
     ensure!(scaled.iter().all(|z| z.is_finite()), "{what}: a case has no usable count: {scaled:?}");
     let sum: f64 = scaled.iter().map(|z| z * z).sum();
     let chance = ChiSquared::new(scaled.len() as f64)?.sf(sum);
-    let verdict = if chance < DISAGREES_BELOW { "disagrees" } else { "agrees" };
+    let agrees = chance >= DISAGREES_BELOW;
+    let verdict = if agrees { "agrees" } else { "disagrees" };
     let largest = scaled.iter().fold(0.0f64, |most, z| most.max(z.abs()));
     eprintln!(
         "{what}: {verdict}. chi-square {sum:.2} for {} cases, p = {chance:.3e}, largest \
          difference {largest:.2} standard errors",
         scaled.len()
     );
-    Ok(())
+    Ok(agrees)
 }
 
-fn seed_table(size: &Size, cases: &[Excursions]) -> Result<String> {
+/// A difference with 2 decimals, without the "-0.00" that a small negative one would give.
+fn two_decimals(z: f64) -> String {
+    let text = format!("{z:.2}");
+    if text == "-0.00" {
+        "0.00".into()
+    } else {
+        text
+    }
+}
+
+/// The table, and whether both comparisons came out as they should.
+fn seed_table(size: &Size, cases: &[Excursions]) -> Result<(String, bool)> {
     let counts: Vec<SeedCounts> =
         cases.iter().enumerate().map(|(i, case)| count_seeds(size, i, case)).collect();
     let mut table = String::from(
@@ -140,16 +165,21 @@ fn seed_table(size: &Size, cases: &[Excursions]) -> Result<String> {
         let Excursions { u, k, score } = case;
         writeln!(
             table,
-            "{u}\t{score}\t{k}\t{}\t{}\t{}\t{}\t{share:.6}\t{error:.6}\t{predicted:.6}\t{z:.2}",
-            n.drawn, n.reached, n.seeded, n.seeded_on_arrival
+            "{u}\t{score}\t{k}\t{}\t{}\t{}\t{}\t{share:.6}\t{error:.6}\t{predicted:.6}\t{}",
+            n.drawn,
+            n.reached,
+            n.seeded,
+            n.seeded_on_arrival,
+            two_decimals(z)
         )?;
     }
-    report("seed probability", &scaled)?;
-    report("wrong count on purpose (seeds on arrival only)", &scaled_on_arrival)?;
-    Ok(table)
+    let agrees = report("seed probability", &scaled)?;
+    let wrong = report("wrong count on purpose (seeds on arrival only)", &scaled_on_arrival)?;
+    Ok((table, agrees && !wrong))
 }
 
-fn side_table(size: &Size) -> Result<String> {
+/// The table, and whether the counts agree with the predictions.
+fn side_table(size: &Size) -> Result<(String, bool)> {
     let first_case = seed_cases().len();
     let cases = MATCH_CHANCES.iter().flat_map(|&(u, _)| DROPS.map(|drop| (u, drop)));
     let counts: Vec<(f64, i64, SideCounts)> = cases
@@ -157,23 +187,24 @@ fn side_table(size: &Size) -> Result<String> {
         .map(|(i, (u, drop))| (u, drop, count_sides(size, first_case + i, u, drop)))
         .collect();
     let mut table = String::from(
-        "u\tdrop\tsides\tmean_gain\tnew_best_chance\tlambda\tstandard_error\tpredicted\t\
+        "u\tdrop\tsides\tmean_gain\tnew_best_chance\tlambda_with_drop\tstandard_error\tpredicted\t\
          difference_in_standard_errors\n",
     );
     let mut scaled = Vec::new();
     for (u, drop, n) in &counts {
         let predicted = ChanceWalk::new(*u)?.lambda_with_drop(*drop as usize)?;
-        let (lambda, error) = (n.lambda(), n.lambda_error());
+        let (lambda, error) = (n.lambda_with_drop(), n.lambda_error());
         let z = (lambda - predicted) / error;
         scaled.push(z);
         writeln!(
             table,
-            "{u}\t{drop}\t{}\t{:.6}\t{:.6}\t{lambda:.6}\t{error:.6}\t{predicted:.6}\t{z:.2}",
+            "{u}\t{drop}\t{}\t{:.6}\t{:.6}\t{lambda:.6}\t{error:.6}\t{predicted:.6}\t{}",
             n.sides,
             n.mean_gain(),
-            n.new_best_chance()
+            n.new_best_chance(),
+            two_decimals(z)
         )?;
     }
-    report("lambda with a stop", &scaled)?;
-    Ok(table)
+    let agrees = report("lambda with a stop", &scaled)?;
+    Ok((table, agrees))
 }

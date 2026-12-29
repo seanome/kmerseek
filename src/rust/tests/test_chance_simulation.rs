@@ -3,6 +3,7 @@
 
 use approx::assert_relative_eq;
 use rstest::rstest;
+use statrs::distribution::{ChiSquared, ContinuousCDF};
 
 use super::test_chance_regions::published;
 use crate::chance_regions::ChanceWalk;
@@ -99,7 +100,15 @@ fn a_seed_completed_after_arrival_is_told_apart() {
 /// A run of five completed below S after S was reached counts only if the score is at S again
 /// later. 16 positions are too few for that, so these sequences (1 is a match) are longer.
 /// In the first two the run ends one point below S and the region ends without another. In the
-/// third the run ends at 7, one below, and the score climbs back to 8 without a new run of five.
+/// third the run ends at 7, one below, and the score climbs back to 8 without a new run of five:
+///
+/// ```text
+/// match  1 1 1 1 0 1 1 1 1 0 1 1 1 1 0 0 0 1 1 1 1 1 0 1 1 1
+/// score  1 2 3 4 2 3 4 5 6 4 5 6 7 8 6 4 2 3 4 5 6 7 5 6 7 8
+///                                  ^ S reached     ^ run    ^ at S again: the seed counts
+/// ```
+///
+/// The second is the same walk without the last four positions, so its seed does not count.
 #[rstest]
 #[case(7, "111101111011100011111", false)]
 #[case(8, "1111011110111100011111", false)]
@@ -199,7 +208,7 @@ fn pieces_add_up_in_every_field() {
 #[test]
 fn lambda_and_its_error_by_hand() {
     let counts = SideCounts { sides: 3, gained: 4, gained_squared: 10 };
-    assert_relative_eq!(counts.lambda(), -(4f64 / 7.0).ln(), max_relative = 1e-14);
+    assert_relative_eq!(counts.lambda_with_drop(), -(4f64 / 7.0).ln(), max_relative = 1e-14);
     assert_relative_eq!(counts.lambda_error(), 0.283_473_354_756_9, max_relative = 1e-10);
 }
 
@@ -223,9 +232,25 @@ fn a_small_simulation_agrees_with_the_formulas() {
     assert!((counted - share).abs() < MOST_STANDARD_ERRORS * error);
 
     let sides = SideCounts::draw(0.6, 9, 50_000, &mut random_stream(3, 21));
+    assert_eq!(sides, SideCounts { sides: 50_000, gained: 195_469, gained_squared: 1_720_471 });
     let lambda = ChanceWalk::new(0.6).unwrap().lambda_with_drop(9).unwrap();
-    println!("{} +- {} formula {lambda}", sides.lambda(), sides.lambda_error());
-    assert!((sides.lambda() - lambda).abs() < MOST_STANDARD_ERRORS * sides.lambda_error());
+    println!("{} +- {} formula {lambda}", sides.lambda_with_drop(), sides.lambda_error());
+    assert!(
+        (sides.lambda_with_drop() - lambda).abs() < MOST_STANDARD_ERRORS * sides.lambda_error()
+    );
+}
+
+/// The same for the last seed case of the published table and for a drop of 8, with another
+/// random seed. The case above has the lowest u, k and S, so on its own it would not notice
+/// that one of them, or the random seed, is not used.
+#[test]
+fn other_cases_give_their_recorded_counts() {
+    let excursions = Excursions { u: 0.6, k: 23, score: 72 };
+    let counts = excursions.draw(Until::Reached(2_000), &mut random_stream(4, 1_023));
+    let recorded = SeedCounts { drawn: 11_081, reached: 2_000, seeded: 103, seeded_on_arrival: 90 };
+    assert_eq!(counts, recorded);
+    let sides = SideCounts::draw(0.5, 8, 50_000, &mut random_stream(4, 1_022));
+    assert_eq!(sides, SideCounts { sides: 50_000, gained: 79_315, gained_squared: 327_719 });
 }
 
 /// The predicted columns of the published tables hold what the formulas give now, and the
@@ -240,10 +265,15 @@ fn a_small_simulation_agrees_with_the_formulas() {
 #[test]
 fn the_published_simulation_agrees_with_the_formulas() {
     let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "table {a}, formula {b}");
-    // These columns have 2 decimals.
-    let near_2 = |a: f64, b: f64| assert!((a - b).abs() < 0.01, "table {a}, worked out {b}");
+    // These columns have 2 decimals, and the standard error they are divided by has 3 digits.
+    let near_2 = |a: f64, b: f64| assert!((a - b).abs() < 0.03, "table {a}, worked out {b}");
     let seeds = published("simulated_seed_probability.tsv");
-    assert_eq!(seeds.len(), 18);
+    let cases: Vec<_> = seeds.iter().map(|row| (row[0], row[1], row[2], row[4])).collect();
+    let expected: Vec<_> = [(0.5, 30.0), (0.55, 42.0), (0.6, 72.0)]
+        .into_iter()
+        .flat_map(|(u, score)| (18..=23).map(move |k| (u, score, k as f64, 1e6)))
+        .collect();
+    assert_eq!(cases, expected);
     let (mut sum, mut sum_on_arrival, mut sum_kept) = (0.0, 0.0, 0.0);
     for row in seeds {
         let walk = ChanceWalk::new(row[0]).unwrap();
@@ -255,6 +285,9 @@ fn the_published_simulation_agrees_with_the_formulas() {
         near_2(row[10], (row[5] / row[4] - share) / variance.sqrt());
         sum += (row[5] / row[4] - share).powi(2) / variance;
         sum_on_arrival += (row[6] / row[4] - share).powi(2) / variance;
+        // The page says that this wrong count is 7 to 12% too low.
+        let too_low = 1.0 - row[6] / row[4] / share;
+        assert!((0.065..0.125).contains(&too_low), "{too_low}");
         let reach = walk.reach_probability(row[1] as usize).unwrap();
         let kept = reach * (walk.lambda() * row[1]).exp();
         let kept_variance = kept * kept * (1.0 - kept) / row[4];
@@ -265,17 +298,58 @@ fn the_published_simulation_agrees_with_the_formulas() {
     assert!(sum < 34.81);
     assert!(sum_on_arrival > 34.81);
     let sides = published("simulated_lambda_with_drop.tsv");
-    assert_eq!(sides.len(), 6);
+    let cases: Vec<_> = sides.iter().map(|row| (row[0], row[1], row[2])).collect();
+    let expected: Vec<_> =
+        [0.5, 0.55, 0.6].into_iter().flat_map(|u| [8.0, 9.0].map(|drop| (u, drop, 2e6))).collect();
+    assert_eq!(cases, expected);
     let mut sum = 0.0;
     for row in sides {
         let lambda = ChanceWalk::new(row[0]).unwrap().lambda_with_drop(row[1] as usize).unwrap();
         near(row[7], lambda);
         near(row[4], row[3] / (1.0 + row[3]));
         near(row[5], (1.0 + 1.0 / row[3]).ln());
-        near(row[6], 1.0 / (row[2] * row[3] * (1.0 + row[3])).sqrt());
+        let error = 1.0 / (row[2] * row[3] * (1.0 + row[3])).sqrt();
+        assert_relative_eq!(row[6], error, max_relative = 0.01);
         near_2(row[8], (row[5] - lambda) / row[6]);
         sum += ((row[5] - lambda) / row[6]).powi(2);
     }
     println!("sides {sum}");
     assert!(sum < 16.81);
+}
+
+/// The numbers typed into the page and the changelog are those of the tables.
+#[test]
+fn the_page_gives_the_numbers_of_the_tables() {
+    let read = |name: &str| {
+        let path = format!("{}/{name}", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(path).unwrap();
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    // Chi-square's chance of larger differences and the largest one.
+    let verdict = |z: Vec<f64>| {
+        let sum = z.iter().map(|z| z * z).sum();
+        let chance = ChiSquared::new(z.len() as f64).unwrap().sf(sum);
+        (chance, z.iter().fold(0.0f64, |most, z| most.max(z.abs())))
+    };
+    let seeds = published("simulated_seed_probability.tsv");
+    let expected_error = |row: &[f64]| (row[9] * (1.0 - row[9]) / row[4]).sqrt();
+    let (chance, most) =
+        verdict(seeds.iter().map(|row| (row[7] - row[9]) / expected_error(row)).collect());
+    let sides = published("simulated_lambda_with_drop.tsv");
+    let (side_chance, side_most) =
+        verdict(sides.iter().map(|row| (row[5] - row[7]) / row[6]).collect());
+    let (counted, predicted) = (100.0 * seeds[0][7], 100.0 * seeds[0][9]);
+    let page = read("docs/chance_regions/simulation.md");
+    for text in [
+        format!("{predicted:.2}% predicted and {counted:.2}% counted"),
+        format!("{counted:.2}% of the regions hold a seed"),
+        format!("The prediction is {predicted:.2}%"),
+        format!("| 1,000,000 regions | yes | {chance:.2} | {most:.1} standard errors |"),
+        format!("| 2,000,000 sides | yes | {side_chance:.2} | {side_most:.1} standard errors |"),
+    ] {
+        assert!(page.contains(&text), "{text}");
+    }
+    let changelog = read("CHANGELOG.md");
+    assert!(changelog.contains(&format!("the largest difference is {most:.1} standard errors")));
+    assert!(changelog.contains(&format!("6 cases, largest difference {side_most:.1} standard")));
 }
