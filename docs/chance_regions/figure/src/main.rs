@@ -1,7 +1,8 @@
-//! Draws the four figures of `docs/chance_regions`, each as SVG and PNG.
+//! Draws the five figures of `docs/chance_regions`, each as SVG and PNG.
 //!
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 
+mod late_run;
 mod simulation;
 mod stretches;
 
@@ -574,7 +575,7 @@ fn save_png(image: &tiny_skia::Pixmap, path: &Path) -> Result<()> {
 fn main() -> Result<()> {
     let folder = std::env::args().nth(1).context("usage: chance-region-figure TABLE_FOLDER")?;
     let folder = Path::new(&folder);
-    // All four are drawn before the first is saved, so that a table with an error in it does not
+    // All five are drawn before the first is saved, so that a table with an error in it does not
     // leave a mix of old and new figures.
     let mut ecoli = page(HEIGHT);
     late_seed(&mut ecoli);
@@ -589,8 +590,11 @@ fn main() -> Result<()> {
     simulation::draw(&mut simulated, folder)?;
     let mut examples = page(stretches::HEIGHT);
     stretches::draw(&mut examples, folder)?;
+    let mut late = page(late_run::HEIGHT);
+    late_run::draw(&mut late)?;
     save(ecoli, HEIGHT, folder, "chance_regions_ecoli")?;
     save(short, SHORT_HEIGHT, folder, "short_regions_ecoli")?;
     save(simulated, simulation::HEIGHT, folder, "simulated_chance_regions")?;
-    save(examples, stretches::HEIGHT, folder, "simulated_stretches_with_a_seed")
+    save(examples, stretches::HEIGHT, folder, "simulated_stretches_with_a_seed")?;
+    save(late, late_run::HEIGHT, folder, "run_completed_below_the_score")
 }

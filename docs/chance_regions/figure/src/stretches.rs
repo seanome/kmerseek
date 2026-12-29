@@ -30,19 +30,19 @@ const EXAMPLES: [&str; 5] = [
 
 /// The case that the examples belong to: the first row of the table.
 struct Case {
-    /// The chance that a position matches, as the table writes it.
+    /// The chance that two unrelated residues match, a fraction as written in the table.
     u: String,
-    /// The score S that a region has to reach.
+    /// The score that a region has to reach.
     score: usize,
     /// Matches in a row that make a seed.
     k: usize,
-    /// Regions that reached the score.
+    /// How many regions reached the score.
     reached: f64,
-    /// Percent of them with a seed.
+    /// Counted share of those regions with a seed, in percent.
     counted: f64,
-    /// The standard error of `counted`, in percentage points.
+    /// Standard error of `counted`, in percentage points.
     error: f64,
-    /// Percent with a seed by the formula.
+    /// The share that the formula gives, in percent.
     predicted: f64,
 }
 

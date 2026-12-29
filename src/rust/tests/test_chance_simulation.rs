@@ -100,15 +100,8 @@ fn a_seed_completed_after_arrival_is_told_apart() {
 /// A run of five completed below S after S was reached counts only if the score is at S again
 /// later. 16 positions are too few for that, so these sequences (1 is a match) are longer.
 /// In the first two the run ends one point below S and the region ends without another. In the
-/// third the run ends at 7, one below, and the score climbs back to 8 without a new run of five:
-///
-/// ```text
-/// match  1 1 1 1 0 1 1 1 1 0 1 1 1 1 0 0 0 1 1 1 1 1 0 1 1 1
-/// score  1 2 3 4 2 3 4 5 6 4 5 6 7 8 6 4 2 3 4 5 6 7 5 6 7 8
-///                                  ^ S reached     ^ run    ^ at S again: the seed counts
-/// ```
-///
-/// The second is the same walk without the last four positions, so its seed does not count.
+/// third the run ends at 7, one below, and the score climbs back to 8 without a new run of five.
+/// The two cases with S = 8 are drawn in `docs/chance_regions/run_completed_below_the_score.png`.
 #[rstest]
 #[case(7, "111101111011100011111", false)]
 #[case(8, "1111011110111100011111", false)]
@@ -216,7 +209,7 @@ fn lambda_and_its_error_by_hand() {
 ///
 /// The exact counts are recorded from a run, not worked out. If they change, the random numbers
 /// have changed and the published tables have to be drawn again. The sides use u = 0.6, where a
-/// drop of 8 or 10 instead of 9 is more than 7 standard errors off; at 0.5 it is about 1.
+/// drop of 8 or 10 instead of 9 is more than 5 standard errors off; at 0.5 it is about 1.
 #[test]
 fn a_small_simulation_agrees_with_the_formulas() {
     let walk = ChanceWalk::new(0.5).unwrap();
