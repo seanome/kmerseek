@@ -2,13 +2,19 @@ name: Coverage
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
     branches: [main]
 
 env:
   CARGO_TERM_COLOR: always
   TARPAULIN_VERSION: "0.31.2"
+
+# A new push to a pull request cancels its older run. Every other run has its own group
+# (the run id), so runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   coverage:
