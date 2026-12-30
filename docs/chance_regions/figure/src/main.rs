@@ -1,6 +1,10 @@
-//! Draws the two figures of `docs/chance_regions`, each as SVG and PNG.
+//! Draws the two figures of `docs/chance_regions`, each as SVG and PNG, or with
+//! `--bit-scores` the three of `docs/bit_scores`.
 //!
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
+//! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- --bit-scores docs/bit_scores
+
+mod bit_scores;
 
 use std::fmt::Write as _;
 use std::fs;
@@ -544,8 +548,13 @@ fn save_png(image: &tiny_skia::Pixmap, path: &Path) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let folder = std::env::args().nth(1).context("usage: chance-region-figure TABLE_FOLDER")?;
-    let folder = Path::new(&folder);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let folder = match args[..] {
+        ["--bit-scores", folder] => return bit_scores::draw(Path::new(folder)),
+        [folder] if !folder.starts_with("--") => Path::new(folder),
+        _ => bail!("usage: chance-region-figure [--bit-scores] TABLE_FOLDER"),
+    };
     let mut svg = page(HEIGHT);
     late_seed(&mut svg);
     lambda(&mut svg, folder)?;

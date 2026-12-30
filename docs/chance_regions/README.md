@@ -161,6 +161,9 @@ cargo run --no-default-features --example chance_region_tables -- docs/chance_re
 cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 ```
 
+[Match and mismatch scores in bits](../bit_scores/README.md) takes its u from
+`alphabets.tsv`, so redraw that page too when the counts change.
+
 The shares found with the give-up margin on, from 400,000 random walks each:
 
 ```bash
