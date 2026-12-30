@@ -6,9 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
   TARPAULIN_VERSION: "0.31.2"
+  # Of the archive downloaded below. Change it together with the version.
+  TARPAULIN_SHA256: 47781f68fd98db830983a59020bbbaf0841322b362c8d7a7634b7d88128a22ba
 
 jobs:
   coverage:
@@ -35,7 +40,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-tarpaulin
-          key: cargo-tarpaulin-${{ env.TARPAULIN_VERSION }}
+          key: cargo-tarpaulin-${{ env.TARPAULIN_VERSION }}-${{ env.TARPAULIN_SHA256 }}
 
       - name: Setup TMPDIR
         run: |
@@ -52,8 +57,10 @@ jobs:
       - name: Install cargo-tarpaulin (prebuilt)
         if: steps.cache-tarpaulin.outputs.cache-hit != 'true'
         run: |
-          curl -sL "https://github.com/xd009642/tarpaulin/releases/download/${TARPAULIN_VERSION}/cargo-tarpaulin-x86_64-unknown-linux-musl.tar.gz" \
-            | tar xz -C ~/.cargo/bin
+          archive="$RUNNER_TEMP/cargo-tarpaulin.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/xd009642/tarpaulin/releases/download/${TARPAULIN_VERSION}/cargo-tarpaulin-x86_64-unknown-linux-musl.tar.gz"
+          echo "${TARPAULIN_SHA256}  $archive" | sha256sum -c -
+          tar xzf "$archive" -C ~/.cargo/bin
 
       - name: Build binary for CLI tests
         run: |
@@ -78,6 +85,8 @@ jobs:
           # --lib: the kmerseek binary's own tests (in main.rs) segfault under tarpaulin
           # before any test reports, though they pass under cargo test (see ci.yml). The
           # library's test binary holds every other test, the CLI tests included.
+          # The report therefore leaves out main.rs: the CLI tests run the program built
+          # above, which does not measure coverage.
           CARGO_BUILD_JOBS=2 cargo tarpaulin --no-dead-code --lib \
             --out Xml --output-dir coverage/ \
             --timeout 120 --skip-clean --no-default-features
@@ -91,8 +100,12 @@ jobs:
       - name: Upload Rust coverage to Codecov
         uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
         with:
-          file: ./coverage/cobertura.xml
+          # The Codecov program that the action downloads; without this it takes the newest.
+          # Dependabot does not update it.
+          version: v11.4.0
+          files: ./coverage/cobertura.xml
           flags: rust
           name: codecov-rust
-          fail_ci_if_error: false
+          # Fail on main only: pull requests from forks and Dependabot do not get the token.
+          fail_ci_if_error: ${{ github.event_name == 'push' }}
           token: ${{ secrets.CODECOV_TOKEN }}

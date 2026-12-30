@@ -1,5 +1,6 @@
-# The workflows name third-party actions by commit, so they never update by themselves.
-# Once a week Dependabot looks for newer versions and opens one PR with all of them.
+# The workflows name third-party actions by commit, so they never update by themselves, and
+# GitHub sends no security alerts for them. These weekly PRs are the only news of a fix.
+# Not covered: the Codecov and tarpaulin programs, whose versions are in coverage.yml.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,8 +8,22 @@ updates:
     schedule:
       interval: weekly
     # Wait a week after a release, so a compromised one has time to be found and withdrawn.
+    # This does not work for dtolnay/rust-toolchain: Dependabot dates its commits by that
+    # repository's only release, from 2022. Check the commit's own date before merging it.
     cooldown:
       default-days: 7
     groups:
-      github-actions:
+      # These run only on main, so the checks on a pull request say nothing about them.
+      main-only-actions:
+        patterns:
+          - actions/configure-pages
+          - actions/upload-pages-artifact
+          - actions/deploy-pages
+          - actions/jekyll-build-pages
+          - actions/upload-artifact
+          - benchmark-action/github-action-benchmark
+      # dtolnay/rust-toolchain is left out, so it gets a pull request of its own.
+      other-actions:
         patterns: ["*"]
+        exclude-patterns:
+          - dtolnay/rust-toolchain
