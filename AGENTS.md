@@ -59,6 +59,9 @@ Rust protein k-mer search tool using HP/Dayhoff/protein encodings and MinHash sk
 
 ## Testing
 - All tests: `cargo test --no-default-features --lib -- --test-threads=2`
+- CI also runs these, so run them after changing a public function:
+  `cargo test --doc --no-default-features` and
+  `cargo build --no-default-features --examples --benches`
 - Single test: `cargo test --no-default-features --lib search::tests::test_search_database_bcl2_ced9`
 - With default threads, occasional SIGABRT from RocksDB lock contention in parallel tests (pre-existing, not a bug in our code)
 - `test_cli_search_bcl2_ced9` now checks for "Total matches" (was "Found") in stderr

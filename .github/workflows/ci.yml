@@ -60,27 +60,27 @@ jobs:
       - name: Build
         # --locked: fail if Cargo.lock does not match Cargo.toml, instead of rewriting it.
         # Keep it on the first cargo command; the later ones then use the same lock file.
-        run: cargo build --locked --verbose --no-default-features
+        # --bins --examples --benches: check that all of them compile. It also builds the
+        # dependencies as the tests need them, so RocksDB is compiled once, not twice.
+        run: cargo build --locked --verbose --no-default-features --bins --examples --benches
 
       - name: Run tests
         # --bins: the tests inside main.rs live in the kmerseek binary, not the library.
+        # --lib includes the command-line tests, which run target/debug/kmerseek from "Build".
         run: cargo test --verbose --no-default-features --lib --bins
 
-      - name: Run CLI tests
-        run: |
-          cargo build --bin kmerseek --no-default-features
-          cargo test tests::test_cli --verbose --no-default-features
-
       - name: Run documentation examples
+        env:
+          # Documentation examples ignore RUSTFLAGS; this gives them the same linker.
+          RUSTDOCFLAGS: ${{ env.RUSTFLAGS }}
         run: cargo test --doc --no-default-features
 
-      - name: Check that examples and benchmarks compile
-        run: cargo check --no-default-features --examples --benches
-
       - name: Test CLI binary
+        # Not `cargo run --bin kmerseek`: without the examples and tests it needs other
+        # dependency features, so it would compile RocksDB again.
         run: |
-          cargo run --bin kmerseek --no-default-features -- --help
-          cargo run --bin kmerseek --no-default-features -- index --help
+          target/debug/kmerseek --help
+          target/debug/kmerseek index --help
 
   python-scripts:
     name: Test Python scripts
@@ -164,7 +164,7 @@ jobs:
           cargo run --release --bin kmerseek --no-default-features -- index \
             --input tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz \
             --output test_output_gz.db \
-            --ksize 10 \
+            --ksize 12 \
             --alphabet hp_lehninger2
 
           cargo run --release --bin kmerseek --no-default-features -- index \
@@ -173,11 +173,24 @@ jobs:
             --ksize 8 \
             --alphabet dayhoff6
 
-          ls -la test_output*.db
+          # Name each index: `test_output*.db` would pass with only one of them there.
+          ls -la test_output.db test_output_gz.db test_output_dayhoff.db
+
+          # The settings of test_cli_search_bcl2_ced9, which runs the debug program.
+          cargo run --release --bin kmerseek --no-default-features -- search \
+            --query tests/testdata/fasta/ced9.fasta \
+            --target test_output_gz.db \
+            --output test_output_search.csv \
+            --ksize 12 \
+            --alphabet hp_lehninger2 \
+            --extend-mismatch-penalty 0 \
+            --min-shared-kmers 0 \
+            --max-evalue 10
+          grep BCL2_HUMAN test_output_search.csv
 
       - name: Cleanup
         if: always()
-        run: rm -rf test_output*.db
+        run: rm -rf test_output*
 
   benchmark:
     name: Benchmark

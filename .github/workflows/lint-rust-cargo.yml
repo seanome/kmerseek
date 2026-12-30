@@ -32,7 +32,7 @@ jobs:
         run: cargo fmt --all -- --check --verbose
 
       - name: Check clippy
-        run: cargo clippy --all --lib --bins --examples -- --deny warnings
+        run: cargo clippy --all --lib --bins --examples --benches -- --deny warnings
 
       # A package of its own, so the two steps above do not see it.
       - name: Check the figure program of docs/chance_regions
