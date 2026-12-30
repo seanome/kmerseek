@@ -1,6 +1,10 @@
 name: Coverage
 
 on:
+  # Saves main's builds again; see the schedule in ci.yml.
+  schedule:
+    - cron: "17 6 * * 5"
+  workflow_dispatch:
   push:
     branches: [main, develop]
   pull_request:
@@ -30,7 +34,8 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          # Only main saves; see the test job in ci.yml.
+          env-vars: ImageOS
+          # Only main saves this build; see the test job in ci.yml.
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cache cargo-tarpaulin binary
