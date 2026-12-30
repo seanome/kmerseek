@@ -1,0 +1,14 @@
+# The workflows name third-party actions by commit, so they never update by themselves.
+# Once a week Dependabot looks for newer versions and opens one PR with all of them.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release, so a compromised one has time to be found and withdrawn.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
