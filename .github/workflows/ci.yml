@@ -71,6 +71,12 @@ jobs:
           cargo build --bin kmerseek --no-default-features
           cargo test tests::test_cli --verbose --no-default-features
 
+      - name: Run documentation examples
+        run: cargo test --doc --no-default-features
+
+      - name: Check that examples and benchmarks compile
+        run: cargo check --no-default-features --examples --benches
+
       - name: Test CLI binary
         run: |
           cargo run --bin kmerseek --no-default-features -- --help
@@ -147,20 +153,21 @@ jobs:
         run: cargo build --release --no-default-features
 
       - name: Test CLI with real data
+        # --release: run the binary built in the step above, not a new debug build.
         run: |
-          cargo run --bin kmerseek --no-default-features -- index \
+          cargo run --release --bin kmerseek --no-default-features -- index \
             --input tests/testdata/fasta/ced9.fasta \
             --output test_output.db \
             --ksize 5 \
             --alphabet protein20
 
-          cargo run --bin kmerseek --no-default-features -- index \
+          cargo run --release --bin kmerseek --no-default-features -- index \
             --input tests/testdata/fasta/bcl2_first25_uniprotkb_accession_O43236_OR_accession_2025_02_06.fasta.gz \
             --output test_output_gz.db \
             --ksize 10 \
             --alphabet hp_lehninger2
 
-          cargo run --bin kmerseek --no-default-features -- index \
+          cargo run --release --bin kmerseek --no-default-features -- index \
             --input tests/testdata/fasta/ced9.fasta \
             --output test_output_dayhoff.db \
             --ksize 8 \
