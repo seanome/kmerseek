@@ -2,15 +2,15 @@ name: Lint (Rust "cargo fmt" and "cargo clippy")
 
 on: [push, pull_request]
 
-# A new push to a pull request cancels its older run. Every other run has its own group
-# (the run id), so runs on main are never cancelled.
+# A new push to a pull request cancels its older run; see ci.yml.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   fmt:
     name: Check Rust Formatting
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
       PYO3_PYTHON: python3
