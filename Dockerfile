@@ -18,7 +18,7 @@ COPY src/ src/
 COPY benches/ benches/
 COPY examples/ examples/
 
-RUN cargo build --release --no-default-features --bin kmerseek
+RUN cargo build --release --locked --no-default-features --bin kmerseek
 
 # ── runtime ──────────────────────────────────────────────────────────────────
 FROM debian:trixie-slim AS runtime
