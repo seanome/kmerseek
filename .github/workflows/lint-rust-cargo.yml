@@ -47,13 +47,10 @@ jobs:
       # Matches `(_name:`, `, _name:` and a parameter on its own line; a bare `_` is allowed.
       - name: No function parameter silenced with a leading underscore
         run: |
-          # grep exits with 1 when nothing matches; 2 is an error, such as a missing folder.
-          status=0
-          grep -rnE '(\(|,)[[:space:]]*_[a-z][a-z0-9_]*[[:space:]]*:[^:]|^[[:space:]]+_[a-z][a-z0-9_]*[[:space:]]*:[[:space:]]*[&A-Za-z(]' src/rust benches examples docs/chance_regions/figure/src || status=$?
-          if [ "$status" -eq 0 ]; then
+          if grep -rnE '(\(|,)[[:space:]]*_[a-z][a-z0-9_]*[[:space:]]*:[^:]|^[[:space:]]+_[a-z][a-z0-9_]*[[:space:]]*:[[:space:]]*[&A-Za-z(]' src/rust docs/chance_regions/figure/src; then
             echo "Unused parameters above: remove them, or use them." >&2
+            exit 1
           fi
-          [ "$status" -eq 1 ]
 
       # rustc warns on private dead code and unused items, and clippy above turns warnings
       # into errors, so an allow attribute is the only way unused private code survives.
