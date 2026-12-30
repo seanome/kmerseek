@@ -459,6 +459,8 @@ fn unsupported_input_is_an_error() {
     }
     // The largest margin accepted gives the largest drop accepted.
     assert_eq!(stopping_drop(99_999.5), Ok(100_000));
+    // Within the allowance for rounding of 100,000, which would give a drop above the largest.
+    assert_eq!(stopping_drop(99_999.999_999_5), Err(ChanceError::Margin(99_999.999_999_5)));
     assert!(walk.lambda_with_drop(100_000).is_ok());
     assert_eq!(stopping_drop(100_000.0), Err(ChanceError::Margin(100_000.0)));
     // Equations for scores up to 100,000 with 412 numbers each are above the memory limit.

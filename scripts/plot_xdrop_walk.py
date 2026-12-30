@@ -26,6 +26,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
+from matplotlib.text import Text
 
 SEED_COLOR = "#9e9e9e"  # exact seed
 KEPT_COLOR = "#2a9d8f"  # residues the walk adds to the region
@@ -159,37 +160,68 @@ def best_score(kept, steps):
     return steps[kept - 1][2] if kept else 0.0
 
 
-def annotate(ax, left, right, text_y):
-    """Say on each side what the walk kept and how far below its best it stopped."""
+def stop_label(best, end_score, xdrop, protein_end):
+    """Why a walk ended: the score fell too far, or a protein had no more residues."""
+    if best - end_score > xdrop + SCORE_ROUNDING:
+        return f"stops {best - end_score:g} below its best"
+    return f"reaches the {protein_end} of a protein"
+
+
+def annotate(ax, left, right, region, xdrop, text_y, unit):
+    """Say on each side what the walk kept and why it ended. Returns the labels: the two
+    about the best score, then the two about the end. `unit` is the height of one step of
+    label spacing in score units."""
     (left_kept, left_steps), (right_kept, right_steps) = left, right
-    left_end = left_steps[-1]
-    right_end = right_steps[-1]
+    # A seed at the end of a protein leaves no step to walk, so the label points at the seed.
+    left_x, _, left_score = left_steps[-1] if left_steps else (region["query_start"], None, 0.0)
+    right_x, _, right_score = right_steps[-1] if right_steps else (region["query_end"] - 1, None, 0.0)
     left_best = best_score(left_kept, left_steps)
-    peak_score = best_score(right_kept, right_steps)
+    right_best = best_score(right_kept, right_steps)
+    peak_x = right_steps[max(right_kept, 1) - 1][0] if right_steps else right_x
+    line = {"arrowstyle": "-", "color": SCORE_COLOR, "lw": 0.8}
     kept_left = f"best {left_best:+g}" if left_kept else "never above 0"
-    ax.text(left_end[0] + 0.2, text_y, f"{kept_left}: keeps {left_kept}", fontsize=9)
-    ax.annotate(
-        f"stops {left_best - left_end[2]:g} below its best",
-        xy=(left_end[0], left_end[2]),
-        xytext=(left_end[0] + 0.6, left_end[2] - 1.6),
-        fontsize=9,
-        arrowprops={"arrowstyle": "-", "color": SCORE_COLOR, "lw": 0.8},
-    )
-    peak_x = right_steps[max(right_kept, 1) - 1][0]
-    ax.annotate(
-        f"best {peak_score:+g} after {right_kept} residues: keeps {right_kept}",
-        xy=(peak_x, peak_score),
-        xytext=(peak_x - 1, text_y),
-        fontsize=9,
-        arrowprops={"arrowstyle": "-", "color": SCORE_COLOR, "lw": 0.8},
-    )
-    ax.annotate(
-        f"stops {peak_score - right_end[2]:g} below its best",
-        xy=(right_end[0], right_end[2]),
-        xytext=(right_end[0] - 6, right_end[2] - 1.6),
-        fontsize=9,
-        arrowprops={"arrowstyle": "-", "color": SCORE_COLOR, "lw": 0.8},
-    )
+
+    def point_at(text, xy, xytext):
+        return ax.annotate(text, xy=xy, xytext=xytext, fontsize=9, arrowprops=line)
+
+    return [
+        ax.text(left_x + 0.2, text_y, f"{kept_left}: keeps {left_kept}", fontsize=9),
+        point_at(
+            f"best {right_best:+g} after {right_kept} residues: keeps {right_kept}",
+            (peak_x, right_best),
+            (peak_x - 1, text_y),
+        ),
+        point_at(
+            stop_label(left_best, left_score, xdrop, "start"),
+            (left_x, left_score),
+            (left_x + 0.6, left_score - 1.6 * unit),
+        ),
+        point_at(
+            stop_label(right_best, right_score, xdrop, "end"),
+            (right_x, right_score),
+            (right_x - 6, right_score - 1.6 * unit),
+        ),
+    ]
+
+
+def text_box(ax, label):
+    """The box of a label's words in data coordinates, without its leader line."""
+    return Text.get_window_extent(label).transformed(ax.transData.inverted())
+
+
+def fit_labels(ax, labels, steps, unit):
+    """Move labels that leave the panel back inside, and labels at the end of a walk below
+    every score they would cover."""
+    ax.figure.canvas.draw()
+    right_edge = ax.get_xlim()[1]
+    for label in labels:
+        x, y = label.get_position()
+        label.set_position((x - max(0.0, text_box(ax, label).x1 - right_edge), y))
+    for label in labels[2:]:
+        box = text_box(ax, label)
+        covered = [score for qi, _, score in steps if box.x0 - 0.5 <= qi <= box.x1 + 0.5]
+        x, y = label.get_position()
+        label.set_position((x, min([y] + [score - 1.6 * unit for score in covered])))
 
 
 def legend_handles(penalty, xdrop):
@@ -217,11 +249,13 @@ def plot_walk(pair, region, penalty=2.0, xdrop=8.0):
     draw_side(ax, qs - 0.5, left_kept, left_steps, xdrop, pair, region)
     draw_side(ax, qe - 0.5, right_kept, right_steps, xdrop, pair, region)
     scores = [score for _, _, score in left_steps + right_steps]
-    bottom, top = min(-12.5, min(scores) - 2.5), max(3.8, max(scores) + 2.8)
-    annotate(ax, left, right, top - 1.2)
+    low, high = min([-10.0] + scores), max([1.0] + scores)
+    unit = (high - low) / 11
+    bottom, top = low - 2.5 * unit, high + 2.8 * unit
+    labels = annotate(ax, left, right, region, xdrop, top - 1.2 * unit, unit)
     ax.text(
         (qs + qe) / 2 - 0.5,
-        bottom + 0.9,
+        bottom + 0.9 * unit,
         f"seed: {short_name(pair['query']['name'])} {qs}..{qe} = "
         f"{short_name(pair['target']['name'])} {region['target_start']}..{region['target_end']}, "
         f"{region['length']} residues, exact",
@@ -230,7 +264,9 @@ def plot_walk(pair, region, penalty=2.0, xdrop=8.0):
     )
     ax.axhline(0, color=SCORE_COLOR, lw=0.5, alpha=0.5, zorder=1)
     ax.set_ylim(bottom, top)
-    ax.set_xlim(left_steps[-1][0] - 0.8, right_steps[-1][0] + 0.8)
+    first = left_steps[-1][0] if left_steps else qs
+    last = right_steps[-1][0] if right_steps else qe - 1
+    ax.set_xlim(first - 0.8, last + 0.8)
     ax.set_ylabel("running score")
     ax.set_xlabel(f"position in {short_name(pair['query']['name'])} (0-based, as in the CSV)")
     fig.suptitle(title_line(pair, left_kept, right_kept, penalty, xdrop), fontsize=11, y=0.995)
@@ -243,6 +279,7 @@ def plot_walk(pair, region, penalty=2.0, xdrop=8.0):
         frameon=False,
     )
     fig.tight_layout(rect=(0, 0, 1, 0.88))
+    fit_labels(ax, labels, left_steps + right_steps, unit)
     return fig
 
 

@@ -3454,7 +3454,8 @@ pub fn find_matched_regions(
 ///
 /// The size lies between two others. Along the 35,991 residues of titin, each step rounds a
 /// score below 65,536 by at most 3.7e-12, which adds up to at most 1.3e-7. Penalties and
-/// margins with up to five decimals give scores that are equal or at least 1e-5 apart.
+/// margins with up to five decimals give scores that are equal or at least 1e-5 apart. A
+/// penalty below 1e-6 is too small to be told apart from 0 here.
 pub const SCORE_ROUNDING: f64 = 1e-6;
 
 /// How many positions an extension keeps on one side of a seed.
