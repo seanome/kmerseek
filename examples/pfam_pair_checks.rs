@@ -16,7 +16,10 @@ use std::path::Path;
 use anyhow::{bail, ensure, Context, Result};
 use kmerseek::alphabets::CANONICAL_AA;
 use kmerseek::bit_scores::{copy_rate, AlignedCounts, BitScores, IDENTITY_RANGES};
-use kmerseek::search::{karlin_altschul_lambda, DEFAULT_MISMATCH_PENALTY, DEFAULT_XDROP};
+use kmerseek::search::{
+    karlin_altschul_lambda, positions_kept, ExtensionScoring, DEFAULT_MISMATCH_PENALTY,
+    DEFAULT_XDROP, SCORE_ROUNDING,
+};
 
 #[path = "shared/pfam_pairs.rs"]
 mod pfam_pairs;
@@ -25,10 +28,6 @@ use pfam_pairs::{alphabets, for_each_pair};
 #[path = "shared/tables.rs"]
 mod tables;
 use tables::rows;
-
-/// Added to a margin, so that rounding does not decide whether a drop equal to it ends the
-/// extension.
-const ROUNDING: f64 = 1e-6;
 
 /// The chance that a residue of one protein and one of the other fall in the same class.
 fn chance_of_same(counts: &AlignedCounts, classes: &[u8; 20]) -> f64 {
@@ -71,21 +70,6 @@ fn sides(stretch: &[bool], ksize: usize) -> Vec<Vec<bool>> {
     sides
 }
 
-/// How many positions an extension keeps: up to its last best score, before the score is more
-/// than `margin` below the best. The rule of search.
-fn kept(side: &[bool], penalty: f64, margin: f64) -> usize {
-    let (mut score, mut best, mut kept) = (0.0, 0.0, 0);
-    for (i, &same) in side.iter().enumerate() {
-        score += if same { 1.0 } else { -penalty };
-        if score > best {
-            (best, kept) = (score, i + 1);
-        } else if best - score > margin + ROUNDING {
-            break;
-        }
-    }
-    kept
-}
-
 /// Lambda on one side of a seed when an extension ends more than `margin` below its best.
 ///
 /// From one best score to the next, the score either rises by some amount h or falls too far
@@ -104,9 +88,9 @@ fn lambda_with_margin(u: f64, penalty: f64, margin: f64) -> Option<f64> {
         for (b, chance) in walks {
             for (b, chance) in [(b, chance * u), (b + 1, chance * (1.0 - u))] {
                 let score = f64::from(n - b) - penalty * f64::from(b);
-                if score > ROUNDING {
+                if score > SCORE_ROUNDING {
                     rises.push((score, chance));
-                } else if -score <= margin + ROUNDING {
+                } else if -score <= margin + SCORE_ROUNDING {
                     *next.entry(b).or_default() += chance;
                 }
             }
@@ -132,7 +116,7 @@ fn lambda_with_margin(u: f64, penalty: f64, margin: f64) -> Option<f64> {
     Some(low)
 }
 
-/// The penalty and margin pairs that `kept` is measured at: 4, 4.5 and 8 times the
+/// The penalty and margin pairs that `Checks::kept` is measured at: 4, 4.5 and 8 times the
 /// calculated penalty, it with the default margin, and both defaults.
 fn settings(penalty: f64) -> [(f64, f64); 5] {
     [
@@ -174,8 +158,11 @@ impl Checks {
         for stretch in stretches(sequences, &self.class_of) {
             for side in sides(&stretch, ksize) {
                 self.beside += side.len();
-                for (sum, (penalty, margin)) in self.kept.iter_mut().zip(settings(self.penalty)) {
-                    *sum += kept(&side, penalty, margin);
+                for (sum, (mismatch_penalty, xdrop)) in
+                    self.kept.iter_mut().zip(settings(self.penalty))
+                {
+                    let scoring = ExtensionScoring { mismatch_penalty, xdrop };
+                    *sum += positions_kept(side.iter().copied(), scoring);
                 }
             }
         }
