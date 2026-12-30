@@ -3445,6 +3445,41 @@ pub fn find_matched_regions(
     consecutive_regions
 }
 
+/// Two scores of one extension that differ by less than this are equal.
+///
+/// Adding decimal penalties rounds: from a best score of 1, four mismatches at 0.142 come out
+/// as a drop just above 0.568. Without this allowance such an extension would end at a drop
+/// equal to its margin, and a score that only climbs back to its best could count as a new
+/// best. Whole penalties and margins, like the defaults, add up exactly and are not affected.
+///
+/// The size lies between two others. Along the 35,991 residues of titin, each step rounds a
+/// score below 65,536 by at most 3.7e-12, which adds up to at most 1.3e-7. Penalties and
+/// margins with up to five decimals give scores that are equal or at least 1e-5 apart. A
+/// penalty below 1e-6 is too small to be told apart from 0 here.
+pub const SCORE_ROUNDING: f64 = 1e-6;
+
+/// How many positions an extension keeps on one side of a seed.
+///
+/// `agreements` says for each position, stepping away from the seed, whether the two residues
+/// agree. The score starts at 0, gains 1 per agreement and loses the mismatch penalty
+/// otherwise. The extension ends once the score is more than the give-up margin below its
+/// best, and keeps the positions up to that best, or up to the first of several equal ones.
+pub fn positions_kept(agreements: impl Iterator<Item = bool>, scoring: ExtensionScoring) -> usize {
+    let mut score = 0.0;
+    let mut best = 0.0;
+    let mut best_len = 0;
+    for (n, agree) in agreements.enumerate() {
+        score += if agree { 1.0 } else { -scoring.mismatch_penalty };
+        if score > best + SCORE_ROUNDING {
+            best = score;
+            best_len = n + 1;
+        } else if best - score > scoring.xdrop + SCORE_ROUNDING {
+            break;
+        }
+    }
+    best_len
+}
+
 /// Walk one direction from a seed edge along the encoded sequences until the give-up
 /// margin ends it.
 ///
@@ -3461,19 +3496,7 @@ fn xdrop_walk(
     params: ExtensionParams,
     agree: &impl Fn(u8, u8) -> bool,
 ) -> usize {
-    let mut score = 0.0;
-    let mut best = 0.0;
-    let mut best_len = 0;
-    for (n, (qi, ti)) in positions.enumerate() {
-        score += if agree(q[qi], t[ti]) { 1.0 } else { -params.scoring.mismatch_penalty };
-        if score > best {
-            best = score;
-            best_len = n + 1;
-        } else if best - score > params.scoring.xdrop {
-            break;
-        }
-    }
-    best_len
+    positions_kept(positions.map(|(qi, ti)| agree(q[qi], t[ti])), params.scoring)
 }
 
 /// Grow each exact-run region outward with mismatches allowed, then merge regions on one
@@ -5010,6 +5033,98 @@ mod tests {
         let end = agrees.len();
         let length = xdrop_walk(agrees, agrees, (0..end).zip(0..end), params, &|q, _| q == b'+');
         assert_eq!(length, 1);
+    }
+
+    /// The same rule at decimal penalties, with a margin of 4 times the penalty: four
+    /// mismatches in a row do not end the walk, and a fifth does. Before the mismatches come 0
+    /// to 399 matches, since the rounding depends on the score so far, and after them 20. So
+    /// the walk keeps the first matches plus 4 + 20, or only the first matches.
+    ///
+    /// 0.142, 0.211 (protein20) and 0.149 (uniprot18) are penalties of the SCOPe40 searches in
+    /// `docs/bit_scores/README.md`; 2 and 8 are the defaults.
+    #[test]
+    fn test_xdrop_walk_survives_a_drop_equal_to_a_decimal_margin() {
+        for (penalty, margin) in [(0.142, 0.568), (0.211, 0.844), (0.149, 0.596), (2.0, 8.0)] {
+            let params = extension(penalty, margin);
+            for matches in 0..400 {
+                let kept = |mismatches: usize| {
+                    let run = |agree: u8, n: usize| vec![agree; n];
+                    let agrees =
+                        [run(b'+', matches), run(b'-', mismatches), run(b'+', 20)].concat();
+                    let end = agrees.len();
+                    xdrop_walk(&agrees, &agrees, (0..end).zip(0..end), params, &|q, _| q == b'+')
+                };
+                assert_eq!(kept(4), matches + 24, "penalty {penalty} after {matches} matches");
+                assert_eq!(kept(5), matches, "penalty {penalty} after {matches} matches");
+            }
+        }
+    }
+
+    /// Positions kept for a side written as `|` (match) and `x` (mismatch).
+    fn kept_of(side: &str, mismatch_penalty: f64, xdrop: f64) -> usize {
+        let scoring = ExtensionScoring { mismatch_penalty, xdrop };
+        positions_kept(side.bytes().map(|c| c == b'|'), scoring)
+    }
+
+    /// The allowance for rounding must not swallow a real difference: four mismatches at 0.142
+    /// drop the score by 0.568, which is more than a margin of 0.567, so only the first match
+    /// is kept.
+    #[test]
+    fn test_positions_kept_ends_just_past_a_decimal_margin() {
+        assert_eq!(kept_of("|xxxx||||||||||||||||||||", 0.142, 0.567), 1);
+        assert_eq!(kept_of("|xxxx||||||||||||||||||||", 0.142, 0.568), 25);
+    }
+
+    /// A score that only climbs back to its best is not a new best, so the shorter of two
+    /// equally good extensions is kept: 10 x 0.1 = 1 match, 5 x 0.6 = 3 matches and
+    /// 5 x 1.6 = 8 matches all add 0.
+    #[test]
+    fn test_positions_kept_ignores_a_tie_with_the_best() {
+        assert_eq!(kept_of("xxxxxxxxxx|", 0.1, 8.0), 0);
+        assert_eq!(kept_of("xx|xx|x|", 0.6, 8.0), 0);
+        assert_eq!(kept_of("|||||||||||xxxxx||||||||", 1.6, 8.0), 11);
+    }
+
+    /// The extended regions of two of the BCL-2-like test proteins, as query (start, end).
+    fn extended_spans(
+        ids: [&str; 2],
+        ksize: u32,
+        alphabet: &str,
+        scoring: ExtensionScoring,
+    ) -> Result<Vec<(u32, u32)>> {
+        let sketch = |id| -> Result<ProteinSketch> {
+            let (name, sequence) = read_fasta_record(TEST_FASTA_GZ, id)?;
+            ProteinSketch::from_protein_sequence(&name, &sequence, ksize, 1, alphabet)
+        };
+        let (query, target) = (sketch(ids[0])?, sketch(ids[1])?);
+        let regions = find_matched_regions(&query, &target, &query.intersect(&target));
+        let params = extension(scoring.mismatch_penalty, scoring.xdrop);
+        let extended = extend_regions(regions, &query, &target, params);
+        Ok(extended.iter().map(|r| (r.start, r.end)).collect())
+    }
+
+    /// Both uses of the allowance on real proteins, drawn in
+    /// `docs/images/extension_rounding_bni3l_bnip3_mcl1_fbx10.png`
+    /// (`scripts/plot_extension_rounding.py`).
+    ///
+    /// BNI3L against its relative BNIP3, protein20, k = 5: the four mismatches at BNI3L 55..59
+    /// drop the score by 4 x 0.142 = 0.568, the margin. The walk goes on and keeps 53..90.
+    /// Without the allowance it ends there and the region is 59..90.
+    ///
+    /// MCL1 against FBX10, hp_lehninger2, k = 19: MCL1 151..163 holds 7 matches and 5
+    /// mismatches at 1.4, which add 0. The region starts at 163. Without the allowance it
+    /// starts at 151.
+    #[test]
+    fn test_rounding_does_not_move_the_ends_of_real_regions() -> Result<()> {
+        let scoring = |mismatch_penalty, xdrop| ExtensionScoring { mismatch_penalty, xdrop };
+        let bni3l = extended_spans(["BNI3L", "BNIP3_"], 5, "protein20", scoring(0.142, 0.568))?;
+        println!("{bni3l:?}");
+        assert!(bni3l.contains(&(53, 90)));
+        assert!(!bni3l.contains(&(59, 90)));
+        let mcl1 = extended_spans(["MCL1", "FBX10"], 19, "hp_lehninger2", scoring(1.4, 8.0))?;
+        println!("{mcl1:?}");
+        assert_eq!(mcl1, [(163, 211)]);
+        Ok(())
     }
 
     #[test]

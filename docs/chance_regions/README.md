@@ -69,9 +69,9 @@ score is raised until they agree to 1 part in 10⁹.
 - Following a walk only until it first reaches S misses seeds. For k = 5, S = 6 and u = 0.5
   it gives 85.9% where the answer is 93.1% (panel a shows such a walk). k = 5 keeps the
   drawing small. At k = 18 and S = 30 it gives 17.0% where the answer is 18.5%.
-- Search stops when `best - score > 8.0`. Scores are whole numbers here, so that is a drop
-  of 9, not 8. On one side of a seed this raises λ by 0.9% at u = 0.5, 3.8% at 0.55 and
-  17.2% at 0.6.
+- Search stops when the score is more than 8 below its best. Scores are whole numbers here,
+  so that is a drop of 9, not 8. On one side of a seed this raises λ by 0.9% at u = 0.5,
+  3.8% at 0.55 and 17.2% at 0.6.
 - With the amino acid frequencies of the *E. coli* proteins, 23 of 24 alphabets have a
   positive λ. cys2 has u = 0.977 and none (`alphabets.tsv`).
 
@@ -160,6 +160,9 @@ cargo run --no-default-features --example chance_region_tables -- docs/chance_re
 ```bash
 cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 ```
+
+[Match and mismatch scores in bits](../bit_scores/README.md) takes its u from
+`alphabets.tsv`, so redraw that page too when the counts change.
 
 The shares found with the give-up margin on, from 400,000 random walks each:
 

@@ -1,5 +1,6 @@
 pub mod alphabets;
 pub mod aminoacid;
+pub mod bit_scores;
 pub mod chance_regions;
 pub mod config;
 pub mod errors;
