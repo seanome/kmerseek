@@ -17,7 +17,7 @@ jobs:
       # The two jobs use different compilers, so let each one finish and report.
       fail-fast: false
       matrix:
-        # The number is rust-version in Cargo.toml.
+        # The number is rust-version in Cargo.toml; a check below fails any other number.
         # Keep the quotes: YAML reads an unquoted 1.90 as 1.9.
         rust: ["1.82.0", stable]
     env:
@@ -40,8 +40,11 @@ jobs:
 
       - name: Check that rustc is the rust-version in Cargo.toml
         if: startsWith(matrix.rust, '1.')
+        # Naming bash turns on pipefail: if cargo cannot read Cargo.toml, the step stops at cargo's error.
+        shell: bash
         run: |
-          minimum=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].rust_version')
+          minimum=$(cargo metadata --no-deps --format-version 1 |
+            jq -r '.packages[] | select(.name == "kmerseek").rust_version')
           case "$(rustc --version)" in
             "rustc $minimum"[.\ ]*) echo "rustc is $minimum, as Cargo.toml says" ;;
             *) echo "::error::Cargo.toml says $minimum, but this job runs $(rustc --version)"; exit 1 ;;
@@ -59,7 +62,7 @@ jobs:
 
       - name: Build
         # --locked: fail if Cargo.lock does not match Cargo.toml, instead of rewriting it.
-        # Keep it on the first cargo command; the later ones then use the same lock file.
+        # Keep it on the first command that builds; the later ones then use the same lock file.
         run: cargo build --locked --verbose --no-default-features
 
       - name: Run tests

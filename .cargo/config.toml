@@ -15,3 +15,8 @@
 # this value; add "-include cstdint" to it there if the same error appears.
 # Remove this once rocksdb is bumped to a version whose bundled RocksDB includes <cstdint>.
 CXXFLAGS = "-include cstdint"
+
+[resolver]
+# `cargo update` prefers dependency versions that work with rust-version in Cargo.toml.
+# It still takes a newer one if no older version fits. Cargo before 1.84 ignores this.
+incompatible-rust-versions = "fallback"
