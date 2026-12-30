@@ -247,7 +247,8 @@ jobs:
         id: history
         # The next step fails if the branch does not exist. It compares with the last result
         # stored, so when two pushes overlap and the older commit finishes last, that commit
-        # must not store its result: it would be compared with the newer one.
+        # must not store its result: it would be compared with the newer one. A newer result
+        # stored in the seconds between this check and the next step is not noticed.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -262,34 +263,44 @@ jobs:
           fi
 
           git fetch origin "$branch"
-          store=true
+          last=none
           if git cat-file -e FETCH_HEAD:dev/bench/data.js; then
-            git show FETCH_HEAD:dev/bench/data.js > "$RUNNER_TEMP/data.js"
-            last=$(sed '1s/^window.BENCHMARK_DATA = //' "$RUNNER_TEMP/data.js" |
-              jq -er '.entries.Benchmark[-1].commit.id') || last=
-            if [ -z "$last" ]; then
-              # Stop here: the next step would replace the file with an empty history.
-              echo "::error::Cannot read dev/bench/data.js on the benchmark-data branch"
-              exit 1
-            fi
+            # The action drops the first 24 characters, `window.BENCHMARK_DATA = `, unread.
+            last=$(git show FETCH_HEAD:dev/bench/data.js | tail -c +25 | jq -ers '
+              if length != 1 then null
+              else .[0].entries.Benchmark // [] |
+                if length == 0 then "none" else .[-1].commit.id end
+              end') || last=
+          fi
+
+          store=true
+          if [ -z "$last" ]; then
+            # Stop here: the next step would replace the file with an empty history.
+            echo "::error::Cannot read dev/bench/data.js on the benchmark-data branch." \
+              "Revert that branch's last commit, or delete the branch to start a new history."
+            exit 1
+          elif [ "$last" = none ]; then
+            echo "::warning::No earlier benchmark results, so nothing to compare with"
+          else
             order=$(gh api "repos/$GITHUB_REPOSITORY/compare/$last...$GITHUB_SHA" --jq .status) ||
               order=unknown
             echo "Compared with the last stored commit $last, this one is: $order"
             if [ "$order" = behind ]; then
               store=false
-              echo "::warning::Result not stored: the newer commit $last already has one"
+              echo "::warning::Result not stored, and not checked for a slowdown: the newer" \
+                "commit $last already has one. The result is in the benchmark-results artifact."
             elif [ "$order" = unknown ]; then
               echo "::warning::Could not check whether the last stored commit $last is newer"
             fi
-          else
-            echo "::warning::No earlier benchmark results, so nothing to compare with"
           fi
           echo "store=$store" >> "$GITHUB_OUTPUT"
 
       - name: Store benchmark result
-        if: steps.history.outputs.store == 'true'
         uses: benchmark-action/github-action-benchmark@v1
         with:
+          # The step above reads this name and folder: change them in both places.
+          name: Benchmark
+          benchmark-data-dir-path: dev/bench
           tool: "cargo"
           output-file-path: benchmark_results.txt
           # The history is dev/bench/data.js on this branch, with charts in index.html beside it.
@@ -301,3 +312,4 @@ jobs:
           comment-on-alert: true
           alert-threshold: "150%"
           fail-on-alert: false
+        if: steps.history.outputs.store == 'true'

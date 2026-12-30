@@ -1,7 +1,6 @@
 use criterion::{criterion_group, criterion_main, Criterion};
 use kmerseek::hash_functions::{encode_by_alphabet, encode_with_fn, get_encoding_fn_from_moltype};
 use kmerseek::index::ProteomeIndex;
-use std::fs;
 use std::fs::File;
 use std::io::Write;
 use std::mem;
@@ -282,42 +281,10 @@ FSAEFLKVFIPSLFLSHVLALGLGIYIGKRLSTPSASTY";
             let db_path = temp_dir.path().join(format!("db_{}_{}", moltype, ksize));
 
             // Create index with efficient storage disabled (store_raw_sequences = false)
-            let index = ProteomeIndex::new(db_path.clone(), ksize, 1, moltype, false).unwrap();
+            let index = ProteomeIndex::new(db_path, ksize, 1, moltype, false).unwrap();
 
             c.bench_function(&format!("process_fasta_{}_{}", moltype, ksize), |b| {
-                b.iter(|| {
-                    // Record start time for CPU measurement
-                    let start_time = Instant::now();
-
-                    // Process the FASTA file
-                    index.process_fasta(&fasta_path, 0, 1000).unwrap();
-
-                    // Record end time
-                    let end_time = Instant::now();
-                    let cpu_time = end_time.duration_since(start_time);
-
-                    // Calculate database file size
-                    let mut total_size = 0u64;
-                    if db_path.exists() {
-                        if db_path.is_dir() {
-                            // Sum up all files in the RocksDB directory
-                            for entry in fs::read_dir(&db_path).unwrap().flatten() {
-                                if let Ok(metadata) = entry.metadata() {
-                                    total_size += metadata.len();
-                                }
-                            }
-                        } else {
-                            // Single file
-                            if let Ok(metadata) = fs::metadata(&db_path) {
-                                total_size = metadata.len();
-                            }
-                        }
-                    }
-
-                    // To stderr: text on stdout would split Criterion's result line.
-                    eprintln!("CPU time: {:?}", cpu_time);
-                    eprintln!("Database size: {} bytes", total_size);
-                })
+                b.iter(|| index.process_fasta(&fasta_path, 0, 1000).unwrap())
             });
         }
     }
@@ -354,42 +321,10 @@ FSAEFLKVFIPSLFLSHVLALGLGIYIGKRLSTPSASTY";
             let db_path = temp_dir.path().join(format!("db_efficient_{}_{}", moltype, ksize));
 
             // Create index with efficient storage enabled (store_raw_sequences = true)
-            let index = ProteomeIndex::new(db_path.clone(), ksize, 1, moltype, true).unwrap();
+            let index = ProteomeIndex::new(db_path, ksize, 1, moltype, true).unwrap();
 
             c.bench_function(&format!("process_fasta_efficient_{}_{}", moltype, ksize), |b| {
-                b.iter(|| {
-                    // Record start time for CPU measurement
-                    let start_time = Instant::now();
-
-                    // Process the FASTA file
-                    index.process_fasta(&fasta_path, 0, 1000).unwrap();
-
-                    // Record end time
-                    let end_time = Instant::now();
-                    let cpu_time = end_time.duration_since(start_time);
-
-                    // Calculate database file size
-                    let mut total_size = 0u64;
-                    if db_path.exists() {
-                        if db_path.is_dir() {
-                            // Sum up all files in the RocksDB directory
-                            for entry in fs::read_dir(&db_path).unwrap().flatten() {
-                                if let Ok(metadata) = entry.metadata() {
-                                    total_size += metadata.len();
-                                }
-                            }
-                        } else {
-                            // Single file
-                            if let Ok(metadata) = fs::metadata(&db_path) {
-                                total_size = metadata.len();
-                            }
-                        }
-                    }
-
-                    // To stderr: text on stdout would split Criterion's result line.
-                    eprintln!("CPU time: {:?}", cpu_time);
-                    eprintln!("Database size: {} bytes", total_size);
-                })
+                b.iter(|| index.process_fasta(&fasta_path, 0, 1000).unwrap())
             });
         }
     }
@@ -454,7 +389,7 @@ fn benchmark_search_throughput(c: &mut Criterion) {
             // benchmark: batch search at several batch sizes (simulated by repeating query)
             // Each result is dropped before the next search: ced9 at hp_lehninger2 k=10 returns
             // about 80 MB per search, so holding 500 of them took 39 GB and stopped the CI runner.
-            // So there is no 500-query batch: the `search_batch500_*` series ends in the history.
+            // So there is no 500-query batch.
             for n_queries in [10usize, 100] {
                 let queries: Vec<ProteinSketch> = vec![query_sig.clone(); n_queries];
                 let bench_name = format!("search_batch{n_queries}_{moltype}_k{ksize}");
