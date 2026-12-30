@@ -423,6 +423,8 @@ fn follow_to_new_best(u: f64, drop: usize) -> f64 {
 fn lambda_with_drop_matches_following_one_side() {
     assert_eq!(stopping_drop(DEFAULT_XDROP), Ok(9));
     assert_eq!(stopping_drop(7.5), Ok(8));
+    // Within the search's allowance for rounding of 8, so the same as 8.
+    assert_eq!(stopping_drop(7.9999995), Ok(9));
     for u in [0.1, 0.50, 0.55, 0.60, 0.65] {
         let walk = ChanceWalk::new(u).unwrap();
         for drop in [1, 2, 3, 8, 9, 30] {
