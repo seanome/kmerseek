@@ -51,6 +51,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.rust }}
+          # Only main saves. A pull request can read main's caches but not another pull
+          # request's, and copies saved by each one push main's out of the 10 GB limit.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install build dependencies
         run: |
@@ -110,7 +113,9 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: release
+          # Reads the cache that cli-integration saves; it holds the same release build.
+          shared-key: release
+          save-if: false
 
       - name: Install build dependencies
         run: |
@@ -136,7 +141,9 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: stable
+          # Also read by the release and benchmark jobs, which save nothing themselves.
+          shared-key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install build dependencies
         run: |
@@ -193,7 +200,9 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          key: bench
+          # Reads the cache that cli-integration saves.
+          shared-key: release
+          save-if: false
 
       - name: Restore earlier benchmark results
         uses: actions/cache@v4

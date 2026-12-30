@@ -29,6 +29,9 @@ jobs:
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
+        with:
+          # Only main saves; see the test job in ci.yml.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cache cargo-tarpaulin binary
         id: cache-tarpaulin

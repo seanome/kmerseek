@@ -20,6 +20,8 @@ jobs:
           workspaces: |
             .
             docs/chance_regions/figure
+          # Only main saves; see the test job in ci.yml.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install Python development headers
         run: |
