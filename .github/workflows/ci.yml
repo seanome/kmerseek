@@ -185,7 +185,8 @@ jobs:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     timeout-minutes: 45
-    # The job's token is read-only by default; a commit comment on an alert needs write.
+    # The job's token is read-only by default. Write is needed for the commit comment on an
+    # alert and for the benchmark-data branch.
     permissions:
       contents: write
 
@@ -203,13 +204,6 @@ jobs:
           # Reads the cache that cli-integration saves.
           shared-key: release
           save-if: false
-
-      - name: Restore earlier benchmark results
-        uses: actions/cache@v4
-        with:
-          path: ./benchmark-history
-          key: benchmark-history-${{ github.run_id }}
-          restore-keys: benchmark-history-
 
       - name: Install build dependencies
         run: |
@@ -233,14 +227,25 @@ jobs:
           name: benchmark-results
           path: benchmark_results.txt
 
+      - name: Create the benchmark-data branch if it is missing
+        # The next step fails without it. The branch starts with one empty commit.
+        run: |
+          if ! git ls-remote --exit-code origin refs/heads/benchmark-data; then
+            tree=$(git hash-object -t tree -w /dev/null)
+            commit=$(git -c user.name=github-actions -c user.email=github@users.noreply.github.com \
+              commit-tree "$tree" -m "Start the benchmark history")
+            git push origin "${commit}:refs/heads/benchmark-data"
+          fi
+
       - name: Store benchmark result
         uses: benchmark-action/github-action-benchmark@v1
         with:
           tool: "cargo"
           output-file-path: benchmark_results.txt
-          # Kept in the Actions cache: the repo has no gh-pages branch to push to, because
-          # GitHub Pages deploys from a workflow.
-          external-data-json-path: ./benchmark-history/benchmark-data.json
+          # The history is dev/bench/data.js on this branch. Unlike a cache or an artifact, a
+          # branch does not expire. GitHub Pages deploys from a workflow and does not use it.
+          gh-pages-branch: benchmark-data
+          auto-push: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
           comment-on-alert: true
           alert-threshold: "150%"
