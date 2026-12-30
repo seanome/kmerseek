@@ -16,7 +16,7 @@ test: clean
 	cargo test --no-default-features --lib -- --test-threads=2
 
 install: build
-	cargo install --path . --no-default-features
+	cargo install --path . --locked --no-default-features
 
 docker-build:
 	docker build -t $(IMAGE):$(VERSION) -t $(IMAGE):latest .
