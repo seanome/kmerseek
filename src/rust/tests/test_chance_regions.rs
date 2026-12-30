@@ -423,6 +423,8 @@ fn follow_to_new_best(u: f64, drop: usize) -> f64 {
 fn lambda_with_drop_matches_following_one_side() {
     assert_eq!(stopping_drop(DEFAULT_XDROP), Ok(9));
     assert_eq!(stopping_drop(7.5), Ok(8));
+    // Within the search's allowance for rounding of 8, so the same as 8.
+    assert_eq!(stopping_drop(7.9999995), Ok(9));
     for u in [0.1, 0.50, 0.55, 0.60, 0.65] {
         let walk = ChanceWalk::new(u).unwrap();
         for drop in [1, 2, 3, 8, 9, 30] {
@@ -457,6 +459,8 @@ fn unsupported_input_is_an_error() {
     }
     // The largest margin accepted gives the largest drop accepted.
     assert_eq!(stopping_drop(99_999.5), Ok(100_000));
+    // Within the allowance for rounding of 100,000, which would give a drop above the largest.
+    assert_eq!(stopping_drop(99_999.999_999_5), Err(ChanceError::Margin(99_999.999_999_5)));
     assert!(walk.lambda_with_drop(100_000).is_ok());
     assert_eq!(stopping_drop(100_000.0), Err(ChanceError::Margin(100_000.0)));
     // Equations for scores up to 100,000 with 412 numbers each are above the memory limit.

@@ -3,7 +3,7 @@ name = "chance-region-figure"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Draws the five figures of docs/chance_regions from the tables beside them"
+description = "Draws the figures of docs/chance_regions and docs/bit_scores from the tables beside them"
 # An example and not a binary: `cargo install --git` refuses a repository in which two
 # packages have binaries.
 autobins = false

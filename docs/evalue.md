@@ -113,6 +113,14 @@ still extends every region, but leaves `region_ka_bits` and `region_ka_evalue` e
 reports `region_run_evalue` × (1 − u) / ln(1 / u) as `region_evalue`; the
 search log says why there is no fit.
 
+Fits that version 0.6.1 or earlier made at a C or X that a computer cannot store exactly,
+such as C = 0.142 or 1.4, need to be made again with `kmerseek calibrate`. In those versions
+rounding could move the ends of regions ([two
+examples](images/extension_rounding_bni3l_bnip3_mcl1_fbx10.png)), so the stored K and
+r_database belong to slightly different regions. Search uses such a fit without a warning,
+and its E-values can come out too small. Fits at C = 2 and X = 8, or at values such as C =
+1.5 and X = 6, are not affected.
+
 `--ka-k` alone keeps the closed-form λ (r_database 1). `--ka-k` with `--ka-r-database` is a
 whole fit given by hand, such as the one another index stored: copy `k` and `r_database`
 from that index's `kmerseek index --ka-survival-out` CSV. A fit holds only for the
@@ -314,6 +322,8 @@ per-query fit at search time is a separate change.
 [What chance alone produces on one diagonal](chance_regions/README.md) gives the probability
 theory for how often a stretch that scores high by chance holds k matches in a row, and for
 how the give-up margin changes λ. Search does not use it.
+[Match and mismatch scores in bits, per alphabet](bit_scores/README.md) works out which C
+suits each alphabet, and compares searches at the nearest tested C with searches at C = 2.
 
 ## References
 

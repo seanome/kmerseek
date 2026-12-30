@@ -1,9 +1,12 @@
-//! Draws the five figures of `docs/chance_regions`, each as SVG and PNG.
+//! Draws the five figures of `docs/chance_regions`, each as SVG and PNG, or with
+//! `--bit-scores` the three of `docs/bit_scores`.
 //!
 //! ```text
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
+//! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- --bit-scores docs/bit_scores
 //! ```
 
+mod bit_scores;
 mod late_run;
 mod simulation;
 mod stretches;
@@ -574,8 +577,13 @@ fn save_png(image: &tiny_skia::Pixmap, path: &Path) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let folder = std::env::args().nth(1).context("usage: chance-region-figure TABLE_FOLDER")?;
-    let folder = Path::new(&folder);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let folder = match args[..] {
+        ["--bit-scores", folder] => return bit_scores::draw(Path::new(folder)),
+        [folder] if !folder.starts_with("--") => Path::new(folder),
+        _ => bail!("usage: chance-region-figure [--bit-scores] TABLE_FOLDER"),
+    };
     // All five are drawn before the first is saved, so that a table with an error in it does not
     // leave a mix of old and new figures.
     let mut ecoli = page(HEIGHT);
