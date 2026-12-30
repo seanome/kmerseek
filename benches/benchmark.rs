@@ -314,9 +314,9 @@ FSAEFLKVFIPSLFLSHVLALGLGIYIGKRLSTPSASTY";
                         }
                     }
 
-                    // Print metrics (these will be captured by criterion)
-                    println!("CPU time: {:?}", cpu_time);
-                    println!("Database size: {} bytes", total_size);
+                    // To stderr: text on stdout would split Criterion's result line.
+                    eprintln!("CPU time: {:?}", cpu_time);
+                    eprintln!("Database size: {} bytes", total_size);
                 })
             });
         }
@@ -386,9 +386,9 @@ FSAEFLKVFIPSLFLSHVLALGLGIYIGKRLSTPSASTY";
                         }
                     }
 
-                    // Print metrics (these will be captured by criterion)
-                    println!("CPU time: {:?}", cpu_time);
-                    println!("Database size: {} bytes", total_size);
+                    // To stderr: text on stdout would split Criterion's result line.
+                    eprintln!("CPU time: {:?}", cpu_time);
+                    eprintln!("Database size: {} bytes", total_size);
                 })
             });
         }
