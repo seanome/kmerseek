@@ -12,7 +12,7 @@
 //!   counts only if the score is at S or above when the run is completed, or later in the
 //!   same excursion;
 //! - how many points one side of an extension gains before it has dropped D points below its
-//!   best score (`one_side`).
+//!   best score (`SideCounts`).
 //!
 //! The excursions have no give-up margin: they go on until the score is back at 0 or
 //! below. Sequences have no ends.
@@ -152,9 +152,12 @@ pub struct SeedCounts {
     pub drawn: u64,
     /// Those that reached the score.
     pub reached: u64,
-    /// Of those, the ones that held a seed (`Held::seed`).
+    /// Of the ones that reached it, those that held a seed: k matches in a row, with the score
+    /// at S or above when the run was completed, or later in the same excursion.
     pub seeded: u64,
-    /// Of those, the ones that held one on arrival (`Held::seed_on_arrival`).
+    /// Of the ones that reached it, those that held k matches in a row by the time the score
+    /// first reached S. Too strict a count, kept to show that the comparison can tell a wrong
+    /// count from the right one.
     pub seeded_on_arrival: u64,
 }
 
@@ -188,7 +191,8 @@ impl Excursions {
     ///
     /// # Panics
     ///
-    /// When `raised_match_chance` has no answer for `u`, `k` is 0 or `score` is below 1.
+    /// When `u` is not above 0 and below 2/3, or is below the smallest normal `f64`, 2.2e-308.
+    /// Also when `k` is 0 or `score` is below 1.
     pub fn draw(&self, until: Until, rng: &mut impl Rng) -> SeedCounts {
         let raised = raised_match_chance(self.u)
             .unwrap_or_else(|| panic!("no raised match chance for u = {}", self.u));
