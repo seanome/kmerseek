@@ -9,7 +9,10 @@ updates:
       interval: weekly
     # Wait a week after a release, so a compromised one has time to be found and withdrawn.
     # This does not work for dtolnay/rust-toolchain: Dependabot dates its commits by that
-    # repository's only release, from 2022. Check the commit's own date before merging it.
+    # repository's only release, from 2022. Leave its pull request open for a week before
+    # merging: GitHub sets that date, while a commit's own date can be faked. The wait can
+    # also fail for an action whose pinned commit has lost its version tag, so be suspicious
+    # of an update that names no new version.
     cooldown:
       default-days: 7
     groups:
@@ -22,8 +25,10 @@ updates:
           - actions/jekyll-build-pages
           - actions/upload-artifact
           - benchmark-action/github-action-benchmark
-      # dtolnay/rust-toolchain is left out, so it gets a pull request of its own.
+      # The two excluded here each get a pull request of their own. The checks cannot show
+      # that a codecov-action update works: Dependabot's pull requests do not get the token.
       other-actions:
         patterns: ["*"]
         exclude-patterns:
           - dtolnay/rust-toolchain
+          - codecov/codecov-action

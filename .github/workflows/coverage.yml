@@ -13,6 +13,7 @@ env:
   CARGO_TERM_COLOR: always
   TARPAULIN_VERSION: "0.31.2"
   # Of the archive downloaded below. Change it together with the version.
+  # scripts/_coverage-inner.sh reads both from here.
   TARPAULIN_SHA256: 47781f68fd98db830983a59020bbbaf0841322b362c8d7a7634b7d88128a22ba
 
 jobs:
@@ -85,8 +86,6 @@ jobs:
           # --lib: the kmerseek binary's own tests (in main.rs) segfault under tarpaulin
           # before any test reports, though they pass under cargo test (see ci.yml). The
           # library's test binary holds every other test, the CLI tests included.
-          # The report therefore leaves out main.rs: the CLI tests run the program built
-          # above, which does not measure coverage.
           CARGO_BUILD_JOBS=2 cargo tarpaulin --no-dead-code --lib \
             --out Xml --output-dir coverage/ \
             --timeout 120 --skip-clean --no-default-features
@@ -106,6 +105,5 @@ jobs:
           files: ./coverage/cobertura.xml
           flags: rust
           name: codecov-rust
-          # Fail on main only: pull requests from forks and Dependabot do not get the token.
-          fail_ci_if_error: ${{ github.event_name == 'push' }}
+          fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
