@@ -51,6 +51,8 @@ struct Follower {
     score: usize,
     top: usize,
     tilt: f64,
+    /// The lowest score at which an excursion goes on: 1, or 0 to try a wrong rule.
+    lowest: usize,
 }
 
 impl Follower {
@@ -98,7 +100,7 @@ impl Follower {
             for (index, &p) in now.iter().enumerate().filter(|(_, p)| **p > 0.0) {
                 let from = self.state(index);
                 self.arrive(from, self.step_up(from), p * self.u, &mut next, &mut out);
-                if from.0 > 2 {
+                if from.0 >= 2 + self.lowest {
                     let down = (from.0 - 2, 0, from.2, from.3);
                     self.arrive(from, down, p * (1.0 - self.u), &mut next, &mut out);
                 }
@@ -112,7 +114,7 @@ impl Follower {
 
 fn follow(u: f64, k: usize, score: usize) -> Followed {
     let above = (32.0 / karlin_altschul_lambda(u, 2.0)).ceil() as usize;
-    Follower { u, k, score, top: score.max(k) + above, tilt: 0.0 }.run()
+    Follower { u, k, score, top: score.max(k) + above, tilt: 0.0, lowest: 1 }.run()
 }
 
 /// The mean number of positions from one fresh start to the next: 1 for the first step,
@@ -228,6 +230,37 @@ fn seed_probability_matches_following_every_walk(#[case] u: f64, #[case] score: 
     }
 }
 
+/// `docs/chance_regions/simulation.md` says what changes when a region ends below 0 instead of
+/// at 0 or below: hardly anything in the shares, but much in the chance of reaching S. All
+/// walks are followed under the wrong rule, for the 18 cases above.
+#[test]
+fn ending_a_region_below_zero_changes_what_the_page_says() {
+    let (mut shares, mut reached) = (Vec::new(), Vec::new());
+    for (u, score) in [(0.50, 30), (0.55, 42), (0.60, 72)] {
+        let walk = ChanceWalk::new(u).unwrap();
+        let top = score + (32.0 / walk.lambda()).ceil() as usize;
+        for k in 18..=23 {
+            let wrong = Follower { u, k, score, top, tilt: 0.0, lowest: 0 }.run();
+            assert!(wrong.unresolved < 1e-9 * wrong.seeded);
+            let share = walk.seed_probability(k, score).unwrap().low;
+            shares.push(100.0 * (wrong.seeded / wrong.reached / share - 1.0).abs());
+            reached.push(100.0 * (wrong.reached / walk.reach_probability(score).unwrap() - 1.0));
+        }
+    }
+    println!("shares {shares:?} reached {reached:?}");
+    let most = |values: &[f64]| values.iter().copied().fold(f64::MIN, f64::max);
+    let least = reached.iter().copied().fold(f64::MAX, f64::min);
+    let page = format!("{}/docs/chance_regions/simulation.md", env!("CARGO_MANIFEST_DIR"));
+    let page = std::fs::read_to_string(page).unwrap();
+    let page = page.split_whitespace().collect::<Vec<_>>().join(" ");
+    for text in [
+        format!("changes the shares by about {:.2}% of their value at most", most(&shares)),
+        format!("it would be {least:.0} to {:.0}% higher", most(&reached)),
+    ] {
+        assert!(page.contains(&text), "{text}");
+    }
+}
+
 /// Short k, scores below k (the seed itself then passes the score) and few matches.
 #[test]
 fn seed_probability_matches_at_the_edges() {
@@ -292,7 +325,7 @@ fn a_seed_completed_after_the_score_is_reached_counts() {
 fn seed_probability_matches_following_walks_next_to_two_thirds() {
     for (u, k, score) in [(0.666, 8, 10), (0.666, 6, 5), (0.6665, 8, 8)] {
         let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
-        let followed = Follower { u, k, score, top: 150, tilt: 0.0 }.run();
+        let followed = Follower { u, k, score, top: 150, tilt: 0.0, lowest: 1 }.run();
         println!("u {u} k {k} S {score} {found:?} {followed:?}");
         assert!(followed.unresolved < 1e-9 * followed.seeded);
         let expected = followed.seeded / followed.reached;
@@ -307,7 +340,7 @@ fn seed_probability_matches_following_walks_to_a_rare_score() {
     let (u, k, score) = (0.1, 60, 190);
     let tilt = karlin_altschul_lambda(u, 2.0);
     let found = ChanceWalk::new(u).unwrap().seed_probability(k, score).unwrap();
-    let followed = Follower { u, k, score, top: score + 20, tilt }.run();
+    let followed = Follower { u, k, score, top: score + 20, tilt, lowest: 1 }.run();
     println!("{found:?} {followed:?}");
     assert!(followed.unresolved < 1e-9 * followed.seeded);
     let expected = followed.seeded / followed.reached;

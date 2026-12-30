@@ -64,8 +64,8 @@ down 2 by chance. Two things are counted:
 - Small mistakes can pass. If all 18 shares were wrong by 0.36% of their value, the comparison
   would reject them 9 times in 10; at 0.26% only half the time (worked out from the
   chi-square distribution for 18 cases of 1,000,000 regions). Ending a region below 0 instead
-  of at 0 changes the shares by at most 0.054% of their value, so the shares cannot tell the
-  two rules apart. The share of walks that reach the score can: it would be 24 to 37% higher,
+  of at 0 changes the shares by about 0.05% of their value at most, so the shares cannot tell
+  the two rules apart. The share of walks that reach the score can: it would be 24 to 37% higher,
   and the tests check it.
 
 ## What this does not say
@@ -103,8 +103,8 @@ The tests check that:
   fit together: the shares follow from the counts, and λ and its standard error from the
   number of sides and `mean_gain`;
 - the tables hold the cases and counts named on this page, and the numbers in the table under
-  Result, in the first item of the list below it and in the 42 standard errors are those of
-  the tables;
+  Result and in the list below it are those of the tables, or are worked out again: how large
+  a mistake the comparison finds, and what changes when a region ends below 0;
 - the first two figures show the shares and the largest difference of these tables.
 
 ![Two walks of the score with the same first 23 positions, k = 5 and S = 8. Both reach 8 at position 14, then drop to 2 and complete five matches in a row at 7. On the left the region ends and no seed is counted. On the right the score is back at 8 and the seed is counted](run_completed_below_the_score.png)

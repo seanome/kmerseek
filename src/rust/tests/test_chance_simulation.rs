@@ -436,21 +436,91 @@ fn the_published_counts_agree_with_the_formulas() {
     assert!(chi_square(&differences.seeds_on_arrival) > 34.81);
 }
 
-/// The page says that this wrong count is 7 to 12% too low. The formulas give 6.7 to 11.7%, and
-/// the range here leaves 4 standard errors on either side for chance.
+/// The formulas give 6.7 to 11.7% too low, and the range here leaves 4 standard errors on
+/// either side for chance.
 #[test]
-fn counting_seeds_on_arrival_is_too_low_by_what_the_page_says() {
+fn counting_seeds_on_arrival_is_too_low() {
     for [u, _, k, _, reached, _, on_arrival, .., predicted, _] in seed_rows() {
         let too_low = 1.0 - on_arrival / reached / predicted;
         assert!((0.06..0.135).contains(&too_low), "u {u} k {k}: {too_low}");
     }
 }
 
+/// Checks that the page has each of these texts, wherever its lines break.
+fn page_says(texts: &[String]) {
+    let page = read("docs/chance_regions/simulation.md");
+    let page = page.split_whitespace().collect::<Vec<_>>().join(" ");
+    for text in texts {
+        assert!(page.contains(text), "{text}");
+    }
+}
+
+/// The smallest and the largest of these shares, in percent.
+fn percent_range(shares: impl Iterator<Item = f64>) -> (f64, f64) {
+    let start = (f64::MAX, f64::MIN);
+    shares.fold(start, |(low, high), x| (low.min(100.0 * x), high.max(100.0 * x)))
+}
+
+/// The chance that the comparison rejects the shares when each is wrong by `error` of its value.
+/// The sum of squares then has a noncentral chi-square distribution: an average of plain ones
+/// with 18, 20, 22, ... degrees of freedom, weighted by a Poisson distribution whose mean is
+/// half the noncentrality. The noncentrality is the sum of (error / standard error) squared.
+fn chance_of_rejection(error: f64) -> f64 {
+    let rows = seed_rows();
+    let limit = ChiSquared::new(rows.len() as f64).unwrap().inverse_cdf(0.99);
+    let squared = |[_, _, _, _, n, .., p, _]: &[f64; 11]| (error * p).powi(2) * n / (p * (1.0 - p));
+    let mean = rows.iter().map(squared).sum::<f64>() / 2.0;
+    let mut weight = (-mean).exp();
+    let mut chance = 0.0;
+    for i in 0..200 {
+        chance += weight * ChiSquared::new((rows.len() + 2 * i) as f64).unwrap().sf(limit);
+        weight *= mean / (i + 1) as f64;
+    }
+    chance
+}
+
+/// The page says how large a mistake in the shares the comparison finds.
+#[test]
+fn the_page_gives_the_mistake_that_the_comparison_finds() {
+    // Without a mistake it rejects 1 time in 100. `inverse_cdf` is right to 5 digits or so.
+    assert_relative_eq!(chance_of_rejection(0.0), 0.01, max_relative = 1e-4);
+    assert_relative_eq!(chance_of_rejection(0.0036), 0.9, epsilon = 0.02);
+    assert_relative_eq!(chance_of_rejection(0.0026), 0.5, epsilon = 0.02);
+    page_says(&["If all 18 shares were wrong by 0.36% of their value, the comparison would \
+                 reject them 9 times in 10; at 0.26% only half the time"
+        .to_string()]);
+}
+
+/// Ranges over the cases that the page gives.
+#[test]
+fn the_page_gives_the_ranges_of_the_cases() {
+    let (seeds, sides) = (seed_rows(), side_rows());
+    let errors = percent_range(seeds.iter().map(|row| row[8] / row[9]));
+    let lambda_errors = percent_range(sides.iter().map(|row| row[6] / row[7]));
+    let too_low = percent_range(seeds.iter().map(|row| 1.0 - row[6] / row[4] / row[9]));
+    let reach = |row: &[f64; 11]| {
+        ChanceWalk::new(row[0]).unwrap().reach_probability(row[1] as usize).unwrap()
+    };
+    let (rarest, commonest) = percent_range(seeds.iter().map(reach));
+    let short = ChanceWalk::new(0.5).unwrap().seed_probability(10, 30).unwrap().low;
+    let lambda_error = format!("{:.2}", lambda_errors.0);
+    assert_eq!(lambda_error, format!("{:.2}", lambda_errors.1));
+    page_says(&[
+        format!(
+            "The standard errors are {:.2} to {:.2}% of the predicted share, and {lambda_error}% \
+             of the predicted λ.",
+            errors.0, errors.1
+        ),
+        format!("gives shares {:.0} to {:.0}% too low", too_low.0, too_low.1),
+        // From percent to walks in 10 million.
+        format!("{:.1} to {:.1} walks in 10 million reach S", 1e5 * rarest, 1e5 * commonest),
+        format!("the formula gives {:.1}% at k = 10", 100.0 * short),
+    ]);
+}
+
 /// The numbers typed into the page are those of the tables.
 #[test]
 fn the_page_gives_the_numbers_of_the_tables() {
-    let page = read("docs/chance_regions/simulation.md");
-    let page = page.split_whitespace().collect::<Vec<_>>().join(" ");
     let differences = Differences::read();
     // Cases, chi-square's chance of larger differences and the largest one.
     let verdict = |z: &[f64], counted: &str| {
@@ -460,7 +530,7 @@ fn the_page_gives_the_numbers_of_the_tables() {
     };
     let [u, score, k, _, _, _, _, share, error, predicted, _] = seed_rows()[0];
     let (counted, error, predicted) = (100.0 * share, 100.0 * error, 100.0 * predicted);
-    for text in [
+    page_says(&[
         format!("{predicted:.2}% predicted and {counted:.2}% counted"),
         format!(
             "- At u = {u}, k = {k} and score {score}, {counted:.2}% of the regions hold a seed \
@@ -475,9 +545,7 @@ fn the_page_gives_the_numbers_of_the_tables() {
             "| λ on one side of a seed, stop at drop 8 or 9 {}",
             verdict(&differences.sides, "2,000,000 sides")
         ),
-    ] {
-        assert!(page.contains(&text), "{text}");
-    }
+    ]);
 }
 
 /// The committed figures were drawn from the committed tables. Only the numbers written in them
@@ -494,4 +562,43 @@ fn the_figures_give_the_numbers_of_the_tables() {
     for percent in [100.0 * share, 100.0 * predicted] {
         assert!(figure.contains(&format!(">{percent:.2}%<")), "{percent}");
     }
+}
+
+// Settings that make no sense are refused, even when no walk is drawn.
+
+#[test]
+#[should_panic(expected = "u must be above 0 and 3u below 2")]
+#[cfg_attr(target_os = "macos", ignore = "a panic can abort the whole test program on a Mac")]
+fn a_side_with_a_match_chance_of_two_thirds_is_refused() {
+    let _ = SideCounts::draw(2.0 / 3.0, 9, 0, &mut random_stream(1, 0));
+}
+
+#[test]
+#[should_panic(expected = "no raised match chance for u = 0.666")]
+#[cfg_attr(target_os = "macos", ignore = "a panic can abort the whole test program on a Mac")]
+fn a_region_with_a_match_chance_of_two_thirds_is_refused() {
+    let excursions = Excursions { u: 2.0 / 3.0, k: 5, score: 6 };
+    let _ = excursions.draw(Until::Drawn(0), &mut random_stream(1, 0));
+}
+
+#[test]
+#[should_panic(expected = "k and the score must be at least 1")]
+#[cfg_attr(target_os = "macos", ignore = "a panic can abort the whole test program on a Mac")]
+fn a_seed_length_of_zero_is_refused() {
+    let excursions = Excursions { u: 0.5, k: 0, score: 6 };
+    let _ = excursions.draw(Until::Drawn(0), &mut random_stream(1, 0));
+}
+
+#[test]
+#[should_panic(expected = "the drop must be at least 1")]
+#[cfg_attr(target_os = "macos", ignore = "a panic can abort the whole test program on a Mac")]
+fn a_drop_of_zero_is_refused() {
+    let _ = SideCounts::draw(0.5, 0, 0, &mut random_stream(1, 0));
+}
+
+#[test]
+#[should_panic(expected = "at most 1000 pieces")]
+#[cfg_attr(target_os = "macos", ignore = "a panic can abort the whole test program on a Mac")]
+fn a_piece_that_would_share_random_numbers_is_refused() {
+    let _ = stream_number(0, MOST_PIECES);
 }
