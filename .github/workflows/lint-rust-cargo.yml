@@ -1,6 +1,12 @@
 name: Lint (Rust "cargo fmt" and "cargo clippy")
 
-on: [push, pull_request]
+on:
+  # Saves main's builds again; see the schedule in ci.yml.
+  schedule:
+    - cron: "17 6 * * 5"
+  workflow_dispatch:
+  push:
+  pull_request:
 
 jobs:
   fmt:
@@ -20,7 +26,8 @@ jobs:
           workspaces: |
             .
             docs/chance_regions/figure
-          # Only main saves; see the test job in ci.yml.
+          env-vars: ImageOS
+          # Only main saves this build; see the test job in ci.yml.
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install Python development headers

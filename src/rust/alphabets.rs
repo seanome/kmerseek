@@ -17,7 +17,7 @@ use std::sync::LazyLock;
 
 /// The 20 canonical residues, sorted. Every alphabet here must cover all of these and
 /// nothing else, whichever family it belongs to.
-const CANONICAL_AA: &[u8] = b"ACDEFGHIKLMNPQRSTVWY";
+pub const CANONICAL_AA: &[u8; 20] = b"ACDEFGHIKLMNPQRSTVWY";
 
 // ----------------------------------------------------------------------------
 // HP alphabets: two classes, or three where cysteine is split out.
@@ -117,6 +117,9 @@ impl Alphabet {
     /// this file, then one `ProteinAlphabet` variant and one `From` arm in `main.rs`.
     /// Add its name to `ALPHABETS` in `examples/chance_region_tables.rs` too; that program
     /// stops if the list is short, but no test runs it.
+    /// The tests in `tests/test_bit_scores.rs` fail until the new alphabet is in
+    /// `docs/chance_regions/alphabets.tsv` and in the tables of `docs/bit_scores/`, whose
+    /// README says how to rebuild them.
     /// `every_alphabet_has_a_cli_value` in `main.rs` fails if the `main.rs` part is missing.
     pub fn all() -> &'static [Alphabet] {
         &[

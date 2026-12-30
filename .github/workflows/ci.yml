@@ -1,6 +1,12 @@
 name: CI  (Rust only)
 
 on:
+  # Saves main's builds again, because pull requests cannot. Rust releases come out on
+  # Thursdays, so this runs the day after; without it, pull requests compile from scratch
+  # after a release until the next push to main.
+  schedule:
+    - cron: "17 6 * * 5"
+  workflow_dispatch:
   push:
     branches: [main, develop]
   pull_request:
@@ -33,6 +39,12 @@ jobs:
         with:
           toolchain: ${{ matrix.rust }}
 
+      - name: Remove the stable Rust that comes with GitHub's machine
+        # The cache key below lists every installed Rust, so an update of the unused one
+        # would hide the saved build.
+        if: startsWith(matrix.rust, '1.')
+        run: rustup toolchain uninstall stable
+
       - name: Print the Rust version in use
         run: |
           rustc --version
@@ -51,8 +63,13 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.rust }}
-          # Only main saves. A pull request can read main's caches but not another pull
+          # The Ubuntu release: RocksDB's C++ is compiled by the system compiler.
+          env-vars: ImageOS
+          # Only main saves. A pull request can read main's builds but not another pull
           # request's, and copies saved by each one push main's out of the 10 GB limit.
+          # A saved build is not replaced while its key stays the same. To replace one that
+          # is damaged, or that no longer fits this job's cargo commands, delete it with
+          # `gh cache delete <key>` and run this workflow again on main.
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install build dependencies
@@ -113,8 +130,10 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          # Reads the cache that cli-integration saves; it holds the same release build.
+          # Reads the build that cli-integration saved on an earlier push to main. It holds
+          # the compiled dependencies, not kmerseek itself.
           shared-key: release
+          env-vars: ImageOS
           save-if: false
 
       - name: Install build dependencies
@@ -141,8 +160,9 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          # Also read by the release and benchmark jobs, which save nothing themselves.
+          # The release job reads this build too, so its key and env-vars must be the same.
           shared-key: release
+          env-vars: ImageOS
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install build dependencies
@@ -198,12 +218,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          # Reads the cache that cli-integration saves.
-          shared-key: release
-          save-if: false
+      # No saved build here: the benchmarks need other dependency features, so RocksDB
+      # would be compiled again anyway, and that is most of the time.
 
       - name: Install build dependencies
         run: |
