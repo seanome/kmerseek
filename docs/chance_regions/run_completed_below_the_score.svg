@@ -2,7 +2,7 @@
 <text x="18.0" y="37.0" font-size="22" text-anchor="start" font-weight="bold">a</text>
 <text x="44.0" y="37.0" font-size="19" text-anchor="start" font-weight="bold">Never back at 8: no seed is counted</text>
 <text x="44.0" y="60.0" font-size="15" text-anchor="start" fill="#55636b">A seed is 5 matches in a row (k = 5); the score needed is 8.</text>
-<text x="44.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">Match +1, mismatch −2. The first 22 positions are the same in a and b.</text>
+<text x="44.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">Match +1, mismatch −2. The first 23 positions are the same in a and b.</text>
 <line x1="80.0" y1="425.0" x2="540.0" y2="425.0" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="71.0" y="430.0" font-size="15" text-anchor="end" >−2</text>
 <line x1="80.0" y1="373.3" x2="540.0" y2="373.3" stroke="#e3e8ea" stroke-width="1.2"/>
@@ -32,6 +32,8 @@
 <text x="505.9" y="448.0" font-size="15" text-anchor="middle" >25</text>
 <text x="310.0" y="472.0" font-size="16" text-anchor="middle" >Aligned position</text>
 <text x="32.0" y="270.0" font-size="16" text-anchor="middle" transform="rotate(-90 32.0 270.0)">Score</text>
+<line x1="85.1" y1="130.5" x2="110.7" y2="130.5" stroke="#e08a00" stroke-width="5"/>
+<text x="117.5" y="135.1" font-size="15" text-anchor="start" >5 matches in a row, completed at a score of 7</text>
 <line x1="80.0" y1="166.7" x2="540.0" y2="166.7" stroke="#1b2a33" stroke-width="1.6"/>
 <polyline points="80.0,373.3 97.0,347.5 114.1,321.7 131.1,295.8 148.1,270.0 165.2,321.7 182.2,295.8 199.3,270.0 216.3,244.2 233.3,218.3 250.4,270.0 267.4,244.2 284.4,218.3 301.5,192.5 318.5,166.7 335.6,218.3 352.6,270.0 369.6,321.7 386.7,295.8 403.7,270.0 420.7,244.2 437.8,218.3 454.8,192.5 471.9,244.2 488.9,295.8 505.9,347.5 523.0,399.2" fill="none" stroke="#1b2a33" stroke-width="2.6" stroke-linejoin="round"/>
 <polyline points="369.6,321.7 386.7,295.8 403.7,270.0 420.7,244.2 437.8,218.3 454.8,192.5" fill="none" stroke="#e08a00" stroke-width="5" stroke-linejoin="round"/>
@@ -63,13 +65,11 @@
 <circle cx="523.0" cy="399.2" r="3" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
 <text x="85.1" y="153.8" font-size="15" text-anchor="start" >score needed: 8</text>
 <text x="318.5" y="153.8" font-size="15" text-anchor="middle" >reaches 8, longest run 4</text>
-<line x1="192.4" y1="347.5" x2="218.0" y2="347.5" stroke="#e08a00" stroke-width="5"/>
-<text x="224.8" y="351.4" font-size="15" text-anchor="start" >five matches in a row, completed at 7</text>
 <text x="512.7" y="403.0" font-size="15" text-anchor="end" >at 0 or below: the region ends</text>
 <text x="628.0" y="37.0" font-size="22" text-anchor="start" font-weight="bold">b</text>
 <text x="654.0" y="37.0" font-size="19" text-anchor="start" font-weight="bold">Back at 8 afterwards: a seed is counted</text>
 <text x="654.0" y="60.0" font-size="15" text-anchor="start" fill="#55636b">A seed is 5 matches in a row (k = 5); the score needed is 8.</text>
-<text x="654.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">Match +1, mismatch −2. The first 22 positions are the same in a and b.</text>
+<text x="654.0" y="79.0" font-size="15" text-anchor="start" fill="#55636b">Match +1, mismatch −2. The first 23 positions are the same in a and b.</text>
 <line x1="690.0" y1="425.0" x2="1150.0" y2="425.0" stroke="#e3e8ea" stroke-width="1.2"/>
 <text x="681.0" y="430.0" font-size="15" text-anchor="end" >−2</text>
 <line x1="690.0" y1="373.3" x2="1150.0" y2="373.3" stroke="#e3e8ea" stroke-width="1.2"/>
@@ -99,6 +99,8 @@
 <text x="1115.9" y="448.0" font-size="15" text-anchor="middle" >25</text>
 <text x="920.0" y="472.0" font-size="16" text-anchor="middle" >Aligned position</text>
 <text x="642.0" y="270.0" font-size="16" text-anchor="middle" transform="rotate(-90 642.0 270.0)">Score</text>
+<line x1="695.1" y1="130.5" x2="720.7" y2="130.5" stroke="#e08a00" stroke-width="5"/>
+<text x="727.5" y="135.1" font-size="15" text-anchor="start" >5 matches in a row, completed at a score of 7</text>
 <line x1="690.0" y1="166.7" x2="1150.0" y2="166.7" stroke="#1b2a33" stroke-width="1.6"/>
 <polyline points="690.0,373.3 707.0,347.5 724.1,321.7 741.1,295.8 758.1,270.0 775.2,321.7 792.2,295.8 809.3,270.0 826.3,244.2 843.3,218.3 860.4,270.0 877.4,244.2 894.4,218.3 911.5,192.5 928.5,166.7 945.6,218.3 962.6,270.0 979.6,321.7 996.7,295.8 1013.7,270.0 1030.7,244.2 1047.8,218.3 1064.8,192.5 1081.9,244.2 1098.9,218.3 1115.9,192.5 1133.0,166.7" fill="none" stroke="#1b2a33" stroke-width="2.6" stroke-linejoin="round"/>
 <polyline points="979.6,321.7 996.7,295.8 1013.7,270.0 1030.7,244.2 1047.8,218.3 1064.8,192.5" fill="none" stroke="#e08a00" stroke-width="5" stroke-linejoin="round"/>
@@ -130,7 +132,5 @@
 <circle cx="1133.0" cy="166.7" r="3" fill="#1b2a33" stroke="#1b2a33" stroke-width="2.4"/>
 <text x="695.1" y="153.8" font-size="15" text-anchor="start" >score needed: 8</text>
 <text x="928.5" y="153.8" font-size="15" text-anchor="middle" >reaches 8, longest run 4</text>
-<line x1="802.4" y1="347.5" x2="828.0" y2="347.5" stroke="#e08a00" stroke-width="5"/>
-<text x="834.8" y="351.4" font-size="15" text-anchor="start" >five matches in a row, completed at 7</text>
 <text x="1148.3" y="153.8" font-size="15" text-anchor="end" >back at 8</text>
 </svg>

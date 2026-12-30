@@ -2,7 +2,7 @@
 //! completed below the score, after the score was reached. They count only if the score is
 //! reached again.
 
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 
 use super::{Panel, Point, Svg, INK, LINE};
 
@@ -22,7 +22,11 @@ const WALKS: [&str; 2] = ["11110111101111000111110000", "11110111101111000111110
 
 /// Draws the two walks side by side.
 pub fn draw(svg: &mut Svg) -> Result<()> {
-    let titles = ["Never back at 8: no seed is counted", "Back at 8 afterwards: a seed is counted"];
+    let titles = [
+        format!("Never back at {SCORE}: no seed is counted"),
+        format!("Back at {SCORE} afterwards: a seed is counted"),
+    ];
+    let same = WALKS[0].chars().zip(WALKS[1].chars()).take_while(|(a, b)| a == b).count();
     for (i, walk) in WALKS.iter().enumerate() {
         let panel = Panel {
             x: (0.0, 27.0),
@@ -33,10 +37,10 @@ pub fn draw(svg: &mut Svg) -> Result<()> {
             height: 310.0,
         };
         let notes = [
-            "A seed is 5 matches in a row (k = 5); the score needed is 8.",
-            "Match +1, mismatch −2. The first 22 positions are the same in a and b.",
+            format!("A seed is {K} matches in a row (k = {K}); the score needed is {SCORE}."),
+            format!("Match +1, mismatch −2. The first {same} positions are the same in a and b."),
         ];
-        svg.heading(&panel, ["a", "b"][i], titles[i], notes);
+        svg.heading(&panel, ["a", "b"][i], &titles[i], [&notes[0], &notes[1]]);
         one_walk(svg, &panel, walk, i == 1)?;
     }
     Ok(())
@@ -53,21 +57,24 @@ fn scores(walk: &str) -> Vec<i32> {
         .collect()
 }
 
+/// The axes, the key above the walk, and the walk. `back` says whether the score has to be
+/// reached again after the run.
 fn one_walk(svg: &mut Svg, panel: &Panel, walk: &str, back: bool) -> Result<()> {
     let scores = scores(walk);
+    let before = &walk[..COMPLETED - K];
     let run = COMPLETED - K..=COMPLETED;
     ensure!(walk[COMPLETED - K..COMPLETED] == "1".repeat(K), "{walk}: no run at {COMPLETED}");
-    ensure!(scores[14] == SCORE && scores[COMPLETED] == SCORE - 1, "{walk}: other scores");
+    ensure!(before.ends_with('0') && scores[COMPLETED] < SCORE, "{walk}: another run");
     ensure!(scores[COMPLETED..].contains(&SCORE) == back, "{walk}: wrong end");
-
     let ticks = [0.0, 5.0, 10.0, 15.0, 20.0, 25.0];
-    svg.axes(
-        panel,
-        (&ticks, &[-2.0, 0.0, 2.0, 4.0, 6.0, 8.0, 10.0]),
-        ("Aligned position", "Score"),
-        "",
-    );
-    svg.line(panel.at((0.0, 8.0)), panel.at((27.0, 8.0)), INK, 1.6);
+    let heights = [-2.0, 0.0, 2.0, 4.0, 6.0, 8.0, 10.0];
+    svg.axes(panel, (&ticks, &heights), ("Aligned position", "Score"), "");
+    let at = |x, y| panel.at((x, y));
+    svg.line(at(0.3, 9.4), at(1.8, 9.4), RUN, 5.0);
+    let key = format!("{K} matches in a row, completed at a score of {}", scores[COMPLETED]);
+    svg.text(at(2.2, 9.22), 15, "start", "", &key);
+    let needed = f64::from(SCORE);
+    svg.line(at(0.0, needed), at(panel.x.1, needed), INK, 1.6);
     let path: Vec<Point> =
         scores.iter().enumerate().map(|(i, &s)| (i as f64, f64::from(s))).collect();
     svg.curve(panel, &path, INK, LINE);
@@ -76,13 +83,22 @@ fn one_walk(svg: &mut Svg, panel: &Panel, walk: &str, back: bool) -> Result<()> 
         let colour = if i > *run.start() && run.contains(&i) { RUN } else { INK };
         svg.dot(panel.at(point), 3.0, colour, colour);
     }
+    labels(svg, panel, walk, back)
+}
+
+/// What happens where: the score is reached, and then the end of the region or the return.
+fn labels(svg: &mut Svg, panel: &Panel, walk: &str, back: bool) -> Result<()> {
+    let arrival = scores(walk).iter().position(|&score| score == SCORE);
+    let arrival = arrival.with_context(|| format!("{walk} never reaches {SCORE}"))?;
+    let longest = walk[..arrival].split('0').map(str::len).max().unwrap_or(0);
+    ensure!(longest < K, "{walk} holds a seed when it reaches {SCORE}");
+    let above = f64::from(SCORE) + 0.5;
     let at = |x, y| panel.at((x, y));
-    svg.text(at(0.3, 8.5), 15, "start", "", "score needed: 8");
-    svg.text(at(14.0, 8.5), 15, "middle", "", "reaches 8, longest run 4");
-    svg.line(at(6.6, 1.0), at(8.1, 1.0), RUN, 5.0);
-    svg.text(at(8.5, 0.85), 15, "start", "", "five matches in a row, completed at 7");
+    svg.text(at(0.3, above), 15, "start", "", &format!("score needed: {SCORE}"));
+    let reached = format!("reaches {SCORE}, longest run {longest}");
+    svg.text(at(arrival as f64, above), 15, "middle", "", &reached);
     if back {
-        svg.text(at(26.9, 8.5), 15, "end", "", "back at 8");
+        svg.text(at(26.9, above), 15, "end", "", &format!("back at {SCORE}"));
     } else {
         svg.text(at(25.4, -1.15), 15, "end", "", "at 0 or below: the region ends");
     }

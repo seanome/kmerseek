@@ -12,26 +12,36 @@ used. With two classes, hydrophobic and polar, about half of all positions match
 with all 20 amino acids kept apart it is about 6%.
 
 A search starts from a seed, so it never sees a region without one. The bars are one case:
-the chance of a match is 0.5, a seed is 18 matches, and the score is 30 or more. Search uses
-k = 10 unless told otherwise. The formula then gives 91.6%, not 18.5%; k = 10 is not
-simulated here.
+the chance of a match is 0.5, a seed is 18 matches, and the score is 30 or more. With the same
+match chance and score, the formula gives 91.6% at k = 10. That is the default k, but not the
+share for a default search: the default alphabet keeps all 20 amino acids apart, so the match
+chance is about 0.06. k = 10 is not simulated here.
 
 A match adds 1 to the score, a mismatch takes 2, and each position matches with chance `u`.
-Two things are counted:
+The score followed position by position is a *random walk*: at each position it goes up 1 or
+down 2 by chance. Two things are counted:
 
 - **Regions with a seed** (panels a and b of the next figure). Follow the score from where
   it rises from 0 to 1 until it is back at 0 or below; the README calls this an *excursion*.
   It is counted as a region if it reaches the score asked for, S. A seed counts only if the
   score is at S or above when its k matches are complete, or later in the same region. S is
   30 at u = 0.5, 42 at 0.55 and 72 at 0.6, so the three curves of panel a are not for the
-  same score. Search finds fewer of these regions, for two reasons. It stops extending a seed
-  when the score is more than the *give-up margin* below its best, and by default it asks for
-  2 shared k-mers per protein pair. The [results](README.md#results) give the size of each.
+  same score. These scores make regions about equally rare: 1.5 to 2.3 walks in 10 million
+  reach S (λS, with the λ of the next point, is about 14 each time).
+
+  Search reports fewer of these regions, for three reasons. It stops extending a seed when the
+  score is more than the *give-up margin* below its best. For a seed of 18 this turns the order
+  of the curves around: search finds 17.4% at u = 0.5, 14.8% at 0.55 and 4.7% at 0.6. By
+  default it also asks for 2 shared k-mers per protein pair, and it drops a pair whose best
+  region has an E-value above 10. The README gives the size of the first two under
+  [Results](README.md#results) and explains the third under
+  [How short can a region be?](README.md#how-short-can-a-region-be)
 - **λ on one side of a seed** (panel c of the next figure). λ says how fast high scores get
   rarer: one more point is e^λ times rarer. Here the extension does stop, once its score has
   dropped a set number of points below its best. The default give-up margin is 8 and the drop
-  has to be more than that, so search stops at a drop of 9. A drop of 8 is there for
-  comparison.
+  has to be more than that, so search stops at a drop of 9 or more. A drop of 8 is there for
+  comparison. [This drawing](../images/xdrop_walk_bcl2_ced9_bh1.png) shows both sides of a seed
+  that BCL2 and CED-9 share: one stops 9 below its best score, the other 10.
 
 ![Three panels: predicted lines and counted circles for the share of regions with a seed; the differences in percent for the 18 cases; the differences in lambda on one side of a seed for six cases](simulated_chance_regions.png)
 
@@ -43,7 +53,7 @@ Two things are counted:
 | λ on one side of a seed, stop at drop 8 or 9 | 6 | 2,000,000 sides | yes | 0.48 | 1.7 standard errors |
 
 - At u = 0.5, k = 18 and score 30, 18.54% of the regions hold a seed (standard error 0.04
-  points). The prediction is 18.51%.
+  percentage points). The prediction is 18.51%.
 - The standard errors are 0.16 to 0.45% of the predicted share, and 0.07% of the predicted λ.
 - "Agrees" means that chance alone would give larger differences, over all cases of a row
   together (chi-square), at least 1 time in 100. This limit and the number of regions were
@@ -65,8 +75,9 @@ Two things are counted:
   code with the formulas and applies the definition of a seed to one region at a time.
 - Real positions are not independent, and proteins end. Whether the formulas predict what a
   real search reports is still untested.
-- Only one region at a time is drawn. Whole diagonals (two sequences lined up
-  at one fixed offset), on which search extends and joins several seeds, are not simulated here, and neither are other values of `u` or k.
+- Only one region at a time is drawn. Whole diagonals (two sequences lined up at one fixed
+  offset), on which search extends and joins several seeds, are not simulated here, and
+  neither are other values of `u` or k.
 
 ## How regions are drawn
 
@@ -74,9 +85,9 @@ Two things are counted:
 
 Regions that reach a high score are rare, so matches are made more likely until the score is
 reached: 0.809 instead of 0.5 at u = 0.5. After that the true `u` applies. Walks that end
-before the score are thrown away. This leaves the counted shares as they are: a path is drawn
+before the score are thrown away. This leaves the counted shares as they are: a walk is drawn
 too often by a factor that depends only on the score it has climbed to, and since the score
-rises 1 point at a time, every path arrives at exactly the score asked for. So all kept paths
+rises 1 point at a time, every walk arrives at exactly the score asked for. So all kept walks
 share one factor. The sides of panel c are drawn with the true `u` throughout.
 
 The tests check that:
@@ -92,9 +103,11 @@ The tests check that:
   fit together: the shares follow from the counts, and λ and its standard error from the
   number of sides and `mean_gain`;
 - the tables hold the cases and counts named on this page, and the numbers in the table under
-  Result and in its first point are those of the tables.
+  Result, in the first item of the list below it and in the 42 standard errors are those of
+  the tables;
+- the first two figures show the shares and the largest difference of these tables.
 
-![Two walks of the score with the same first 22 positions, k = 5 and S = 8. Both reach 8 at position 14, then drop to 2 and complete five matches in a row at 7. On the left the region ends and no seed is counted. On the right the score is back at 8 and the seed is counted](run_completed_below_the_score.png)
+![Two walks of the score with the same first 23 positions, k = 5 and S = 8. Both reach 8 at position 14, then drop to 2 and complete five matches in a row at 7. On the left the region ends and no seed is counted. On the right the score is back at 8 and the seed is counted](run_completed_below_the_score.png)
 
 ## Redraw
 
@@ -106,7 +119,8 @@ cargo run --release --no-default-features --example chance_region_simulation -- 
 
 The run on this page. It writes `simulated_seed_probability.tsv` and
 `simulated_lambda_with_drop.tsv`, and gives the same numbers every time. It ends with an error
-if a comparison does not come out as it does here:
+if a comparison does not come out as it does here. The tables are written even then, so that
+they can be looked at:
 
 ```bash
 cargo run --release --no-default-features --example chance_region_simulation -- final docs/chance_regions

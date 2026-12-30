@@ -1,13 +1,14 @@
 //! Counts chance regions in random walks and compares the counts with `chance_regions`.
 //!
-//! cargo run --release --no-default-features --example chance_region_simulation -- first
+//! ```text
 //! cargo run --release --no-default-features --example chance_region_simulation -- pilot
 //! cargo run --release --no-default-features --example chance_region_simulation -- final docs/chance_regions
+//! ```
 //!
-//! `first` draws one case, `pilot` a small run of all of them. `final` writes the two tables
+//! `pilot` prints a small run of all cases. `final` writes the two tables
 //! that `docs/chance_regions/simulation.md` describes. The formulas are used only to fill in
 //! the predicted columns of a table, after the walks of that table are drawn. The exit status
-//! is an error if a count disagrees with its prediction, or if the count that is wrong on
+//! is an error if the counts of a table disagree with the predictions, or if the count that is wrong on
 //! purpose agrees. The tables are written first, so that they can be looked at.
 
 use std::fmt::Write;
@@ -16,11 +17,14 @@ use std::time::Instant;
 
 use anyhow::{bail, ensure, Context, Result};
 use kmerseek::chance_regions::ChanceWalk;
-use kmerseek::chance_simulation::{random_stream, Excursions, SeedCounts, SideCounts, Until};
+use kmerseek::chance_simulation::{
+    random_stream, stream_number, Excursions, SeedCounts, SideCounts, Until,
+};
 use rayon::prelude::*;
 use statrs::distribution::{ChiSquared, ContinuousCDF};
 
-/// The match chances, each with the score its excursions have to reach.
+/// The match chances, each with the score its excursions have to reach. Lambda times the score
+/// is about 14 each time, so excursions that reach it are about equally rare.
 const MATCH_CHANCES: [(f64, i64); 3] = [(0.50, 30), (0.55, 42), (0.60, 72)];
 
 /// Search stops at a drop of 9 at its default give-up margin of 8. 8 is what a stop at the
@@ -35,7 +39,7 @@ const DISAGREES_BELOW: f64 = 0.01;
 struct Size {
     /// Where the random numbers start, not a run of matches.
     random_seed: u64,
-    /// Pieces per case, at most `MOST_PIECES`.
+    /// Pieces per case, at most `chance_simulation::MOST_PIECES`.
     pieces: u64,
     /// When to stop drawing excursions, per piece.
     excursions: Until,
@@ -46,7 +50,9 @@ struct Size {
 const PILOT: Size =
     Size { random_seed: 1, pieces: 1, excursions: Until::Drawn(25_000), sides: 200_000 };
 
-/// 1,000,000 excursions that reach the score and 2,000,000 sides per case.
+/// 1,000,000 excursions that reach the score and 2,000,000 sides per case. The tables in
+/// `docs/chance_regions/` come from these settings: after a change here, run `final` and draw
+/// the figures again.
 const FINAL: Size =
     Size { random_seed: 2, pieces: 100, excursions: Until::Reached(10_000), sides: 20_000 };
 
@@ -55,18 +61,15 @@ fn main() -> Result<()> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let start = Instant::now();
     let as_expected = match args.as_slice() {
-        ["first"] => {
-            let (table, as_expected) = seed_table(&PILOT, &seed_cases()[..1])?;
-            print!("{table}");
-            as_expected
-        }
         ["pilot"] => {
-            let (seeds, sides) = (seed_table(&PILOT, &seed_cases())?, side_table(&PILOT)?);
+            let (seeds, sides) = (seed_table(&PILOT)?, side_table(&PILOT)?);
             print!("{}\n{}", seeds.0, sides.0);
             seeds.1 && sides.1
         }
         ["final", folder] => {
-            let (seeds, sides) = (seed_table(&FINAL, &seed_cases())?, side_table(&FINAL)?);
+            // Checked before the walks are drawn, which take the time.
+            ensure!(Path::new(folder).is_dir(), "{folder} is not a folder");
+            let (seeds, sides) = (seed_table(&FINAL)?, side_table(&FINAL)?);
             let tables = [
                 ("simulated_seed_probability.tsv", seeds.0),
                 ("simulated_lambda_with_drop.tsv", sides.0),
@@ -77,7 +80,7 @@ fn main() -> Result<()> {
             }
             seeds.1 && sides.1
         }
-        _ => bail!("usage: chance_region_simulation first | pilot | final FOLDER"),
+        _ => bail!("usage: chance_region_simulation pilot | final FOLDER"),
     };
     eprintln!("{:.1} s", start.elapsed().as_secs_f64());
     ensure!(as_expected, "a comparison above did not come out as it should");
@@ -90,34 +93,25 @@ fn seed_cases() -> Vec<Excursions> {
     cases.flat_map(|&(u, score)| (18..=23).map(move |k| Excursions { u, k, score })).collect()
 }
 
-/// The most pieces a case can have before its random streams run into those of the next.
-const MOST_PIECES: u64 = 1_000;
-
-/// The random stream of one piece of a case. Cases are numbered from 0, sides after seeds,
-/// so adding a case changes the numbers drawn for all cases after it.
-fn stream(case: usize, piece: u64) -> u64 {
-    assert!(piece < MOST_PIECES, "a case can have at most {MOST_PIECES} pieces");
-    case as u64 * MOST_PIECES + piece
-}
-
 fn count_seeds(size: &Size, case: usize, excursions: &Excursions) -> SeedCounts {
     let draw = |piece| {
-        excursions.draw(size.excursions, &mut random_stream(size.random_seed, stream(case, piece)))
+        let rng = &mut random_stream(size.random_seed, stream_number(case, piece));
+        excursions.draw(size.excursions, rng)
     };
     (0..size.pieces).into_par_iter().map(draw).reduce(SeedCounts::default, SeedCounts::plus)
 }
 
 fn count_sides(size: &Size, case: usize, u: f64, drop: i64) -> SideCounts {
     let draw = |piece| {
-        let rng = &mut random_stream(size.random_seed, stream(case, piece));
+        let rng = &mut random_stream(size.random_seed, stream_number(case, piece));
         SideCounts::draw(u, drop, size.sides, rng)
     };
     (0..size.pieces).into_par_iter().map(draw).reduce(SideCounts::default, SideCounts::plus)
 }
 
 /// Prints whether differences, each divided by its standard error, are too large together, and
-/// returns whether they agree.
-/// A case without counts has no difference, and that must not read as agreement.
+/// returns whether they agree. A case without counts has no difference, and that must not read
+/// as agreement.
 fn report(what: &str, scaled: &[f64]) -> Result<bool> {
     ensure!(scaled.iter().all(|z| z.is_finite()), "{what}: a case has no usable count: {scaled:?}");
     let sum: f64 = scaled.iter().map(|z| z * z).sum();
@@ -144,7 +138,8 @@ fn two_decimals(z: f64) -> String {
 }
 
 /// The table, and whether both comparisons came out as they should.
-fn seed_table(size: &Size, cases: &[Excursions]) -> Result<(String, bool)> {
+fn seed_table(size: &Size) -> Result<(String, bool)> {
+    let cases = seed_cases();
     let counts: Vec<SeedCounts> =
         cases.iter().enumerate().map(|(i, case)| count_seeds(size, i, case)).collect();
     let mut table = String::from(
@@ -178,7 +173,8 @@ fn seed_table(size: &Size, cases: &[Excursions]) -> Result<(String, bool)> {
     Ok((table, agrees && !wrong))
 }
 
-/// The table, and whether the counts agree with the predictions.
+/// The table, and whether the counts agree with the predictions. Its cases are numbered after
+/// those of the seeds.
 fn side_table(size: &Size) -> Result<(String, bool)> {
     let first_case = seed_cases().len();
     let cases = MATCH_CHANCES.iter().flat_map(|&(u, _)| DROPS.map(|drop| (u, drop)));

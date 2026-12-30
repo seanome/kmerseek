@@ -1,6 +1,8 @@
 //! Draws the five figures of `docs/chance_regions`, each as SVG and PNG.
 //!
+//! ```text
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
+//! ```
 
 mod late_run;
 mod simulation;
@@ -18,10 +20,9 @@ const HEIGHT: f64 = 1010.0;
 const INK: &str = "#1b2a33";
 const QUIET: &str = "#55636b";
 const GRID: &str = "#e3e8ea";
-/// Colour and line width per match probability, the same in every panel that
-/// compares them: light to dark of
-/// one hue that no alphabet has. u = 0.5 is a wide band drawn first, so it still shows where
-/// another line covers it.
+/// Colour and line width per match probability, the same in every panel that compares them:
+/// light to dark of one hue that no alphabet has. u = 0.5 is a wide band drawn first, so it
+/// still shows where another line covers it.
 const BY_U: [(&str, &str, f64); 3] =
     [("0.5", "#eb9fbd", 9.0), ("0.55", "#c2397a", LINE), ("0.6", "#5e1238", LINE)];
 const LINE: f64 = 2.6;

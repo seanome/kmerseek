@@ -82,8 +82,8 @@ pub fn draw(svg: &mut Svg, folder: &Path) -> Result<()> {
     }
     let quiet = format!(r#"fill="{QUIET}""#);
     let note = format!(
-        "Five random examples, chosen so that one in five has a seed, each drawn up to where it first \
-         scores {}. Half of all such regions take 60 positions or more.",
+        "Five random examples, chosen so that one in five has a seed, each drawn up to where it \
+         first scores {}. Half of all such regions take 60 positions or more.",
         case.score
     );
     svg.text((LEFT, 432.0), 15, "start", &quiet, &note);
@@ -108,7 +108,7 @@ fn key(svg: &mut Svg, case: &Case) {
         svg.rect((326.0 + 18.0 * f64::from(i), y), (15.0, 20.0), QUIET, QUIET, 1.0);
     }
     svg.rect((324.0, y - 2.0), (55.0, 24.0), "none", SEED, 3.4);
-    let text = format!("seed: {} or more matches in a row", case.k);
+    let text = format!("{} or more matches in a row: has a seed", case.k);
     svg.text((390.0, y + 16.0), 15, "start", "", &text);
 }
 
@@ -160,8 +160,7 @@ fn shares(svg: &mut Svg, case: &Case) {
     svg.text((LEFT, 492.0), 19, "start", BOLD, &heading);
     svg.text((left, 520.0), 15, "start", "", "has a seed");
     let middle = left + width * (1.0 + case.predicted / 100.0) / 2.0;
-    let unseen =
-        format!("no seed: a search with k = {} never sees these (the default k is 10)", case.k);
+    let unseen = format!("no seed: a search with k = {} never sees these", case.k);
     svg.text((middle, 520.0), 15, "middle", "", &unseen);
     let bars = [("Predicted by formula", case.predicted, 530.0), ("Counted", case.counted, 580.0)];
     for (name, share, top) in bars {

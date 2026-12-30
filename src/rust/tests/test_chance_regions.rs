@@ -571,6 +571,8 @@ impl Draws {
 
 /// Matches and mismatches of one excursion that reaches `score`. `reach[w]` is the chance of
 /// reaching the score from w, by which each step up is made more likely until it is reached.
+/// `chance_simulation` draws such walks without any formula and keeps only counts. `found` needs
+/// every position.
 fn draw_excursion(u: f64, score: usize, reach: &[f64], draws: &mut Draws) -> Vec<bool> {
     let (mut w, mut reached, mut steps) = (1, score == 1, vec![true]);
     while w > 0 {
@@ -648,7 +650,7 @@ fn shares_found_with_the_give_up_margin() {
 }
 
 /// The columns of a table in `docs/chance_regions/`, without its header.
-pub(super) fn published(name: &str) -> Vec<Vec<f64>> {
+fn published(name: &str) -> Vec<Vec<f64>> {
     let path = format!("{}/docs/chance_regions/{name}", env!("CARGO_MANIFEST_DIR"));
     let text = std::fs::read_to_string(path).unwrap();
     text.lines()

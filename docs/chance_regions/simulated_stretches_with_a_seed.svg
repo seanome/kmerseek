@@ -9,7 +9,7 @@
 <rect x="344.0" y="86.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
 <rect x="362.0" y="86.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
 <rect x="324.0" y="84.0" width="55.0" height="24.0" fill="none" stroke="#2e7d32" stroke-width="3.4"/>
-<text x="390.0" y="102.0" font-size="15" text-anchor="start" >seed: 18 or more matches in a row</text>
+<text x="390.0" y="102.0" font-size="15" text-anchor="start" >18 or more matches in a row: has a seed</text>
 <text x="40.0" y="146.0" font-size="15" text-anchor="start" >Scores 30. Longest run of matches is 16: no seed</text>
 <rect x="40.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
 <rect x="58.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
@@ -257,7 +257,7 @@
 <text x="40.0" y="452.0" font-size="15" text-anchor="start" fill="#55636b">The count goes on until the score is back at 0. A later run of 18 counts if the score is 30 or more then or afterwards.</text>
 <text x="40.0" y="492.0" font-size="19" text-anchor="start" font-weight="bold">Of all chance regions that score 30 or more:</text>
 <text x="240.0" y="520.0" font-size="15" text-anchor="start" >has a seed</text>
-<text x="773.3" y="520.0" font-size="15" text-anchor="middle" >no seed: a search with k = 18 never sees these (the default k is 10)</text>
+<text x="773.3" y="520.0" font-size="15" text-anchor="middle" >no seed: a search with k = 18 never sees these</text>
 <text x="40.0" y="554.0" font-size="17" text-anchor="start" font-weight="bold">Predicted by formula</text>
 <rect x="240.0" y="530.0" width="900.0" height="36.0" fill="#e3e8ea" stroke="#e3e8ea" stroke-width="1.4"/>
 <rect x="240.0" y="530.0" width="166.6" height="36.0" fill="#2e7d32" stroke="#2e7d32" stroke-width="1.4"/>
