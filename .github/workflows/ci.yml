@@ -44,7 +44,8 @@ jobs:
         shell: bash
         run: |
           minimum=$(cargo metadata --no-deps --format-version 1 |
-            jq -r '.packages[] | select(.name == "kmerseek").rust_version')
+            jq -r '[.packages[] | select(.name == "kmerseek").rust_version][0]
+              // error("Cargo.toml has no package named kmerseek with a rust-version")')
           case "$(rustc --version)" in
             "rustc $minimum"[.\ ]*) echo "rustc is $minimum, as Cargo.toml says" ;;
             *) echo "::error::Cargo.toml says $minimum, but this job runs $(rustc --version)"; exit 1 ;;
