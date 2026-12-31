@@ -41,6 +41,7 @@ const MISMATCH_COST: i64 = 2;
 /// Random numbers for one piece of work. Two different `stream`s of one `random_seed` never share
 /// numbers (ChaCha counts them separately), so pieces can run at the same time and in any
 /// order with the same result.
+#[must_use]
 pub fn random_stream(random_seed: u64, stream: u64) -> ChaCha8Rng {
     let mut rng = ChaCha8Rng::seed_from_u64(random_seed);
     rng.set_stream(stream);
@@ -57,6 +58,7 @@ pub const MOST_PIECES: u64 = 1_000;
 /// # Panics
 ///
 /// When `piece` is `MOST_PIECES` or more.
+#[must_use]
 pub fn stream_number(case: usize, piece: u64) -> u64 {
     assert!(piece < MOST_PIECES, "a case can have at most {MOST_PIECES} pieces");
     case as u64 * MOST_PIECES + piece
@@ -285,6 +287,7 @@ impl SideCounts {
     }
 
     /// The mean number of points gained per side. Not a number when there are no sides.
+    #[must_use]
     pub fn mean_gain(&self) -> f64 {
         self.gained as f64 / self.sides as f64
     }
@@ -292,6 +295,7 @@ impl SideCounts {
     /// The chance q of one more new best score. Each side makes new best scores until it
     /// stops, so of `gained + sides` attempts `gained` were new best scores.
     /// Not a number when there are no sides.
+    #[must_use]
     pub fn new_best_chance(&self) -> f64 {
         self.gained as f64 / (self.gained + self.sides) as f64
     }
@@ -299,6 +303,7 @@ impl SideCounts {
     /// Lambda for the points gained on one side, -ln(q). It includes the stop, so compare it
     /// with `ChanceWalk::lambda_with_drop` and not with `ChanceWalk::lambda`. Infinite when no
     /// point was gained, and not a number when there are no sides.
+    #[must_use]
     pub fn lambda_with_drop(&self) -> f64 {
         -self.new_best_chance().ln()
     }
@@ -307,6 +312,7 @@ impl SideCounts {
     /// and not from a formula for that spread. With m the mean gain, lambda = ln(1 + 1/m),
     /// which changes by 1 / (m (1+m)) per unit of m. Needs at least two sides and one point
     /// gained.
+    #[must_use]
     pub fn lambda_error(&self) -> f64 {
         let (n, mean) = (self.sides as f64, self.mean_gain());
         let variance = (self.gained_squared as f64 / n - mean * mean) * n / (n - 1.0);
