@@ -136,6 +136,11 @@ with a stop without using their equations:
 - `test_xdrop_walk_survives_a_drop_of_eight_and_stops_at_nine` in `src/rust/search.rs` runs
   the extension code that search uses.
 
+A separate program, `examples/chance_region_simulation.rs`, draws random regions and counts.
+Over the 18 cases of panel c, with 1,000,000 regions each, the share with a seed agrees with
+the prediction, and so does the λ with a stop at drop 8 and 9:
+[Random walks against the formulas](simulation.md).
+
 ## Redraw
 
 `amino_acid_counts.tsv` holds how often each amino acid occurs in the 4,391 *E. coli* K-12
@@ -143,15 +148,19 @@ proteins of the
 [Quest for Orthologs 2020_04 release](https://ftp.ebi.ac.uk/pub/databases/reference_proteomes/previous_releases/qfo_release-2020_04/),
 `UP000000625_83333.fasta`, SHA-256
 `d2703103c23f29528dd676f99fc4877918893440bb20f1d99af9f076998719cb`. B, J, O, U, X and Z are
-left out. Every `u` comes from these shares, and `search_size.tsv` from their sum. The
-figure titles and file names say *E. coli* whatever the counts are from. seqkit 2.8.2 counts
-each protein and awk adds them up:
+left out. Every `u` comes from these shares, and `search_size.tsv` from their sum. The two
+figures on this page say *E. coli* in their titles and file names whatever the counts are
+from. The other three do not use the counts. seqkit 2.8.2 counts each protein and awk adds
+them up:
 
 ```bash
 seqkit fx2tab -n -i -C A -C C -C D -C E -C F -C G -C H -C I -C K -C L -C M -C N -C P -C Q -C R -C S -C T -C V -C W -C Y UP000000625_83333.fasta | awk -F '\t' 'BEGIN {split("ACDEFGHIKLMNPQRSTVWY", aa, ""); print "amino_acid\tcount"} {for (i = 1; i <= 20; i++) n[i] += $(i + 1)} END {for (i = 1; i <= 20; i++) print aa[i] "\t" n[i]}' > docs/chance_regions/amino_acid_counts.tsv
 ```
 
-The tables, then the figures:
+The tables, then all five figures. The first command reads `amino_acid_counts.tsv`. The
+second also reads `simulated_seed_probability.tsv` and `simulated_lambda_with_drop.tsv`, which
+[Random walks against the formulas](simulation.md#redraw) makes. To draw the figures in another
+folder, copy these three files there and name that folder in both commands:
 
 ```bash
 cargo run --no-default-features --example chance_region_tables -- docs/chance_regions
