@@ -1,0 +1,20 @@
+{
+	"data": {
+		"attributes": {
+			"labels": {
+				"org.label-schema.build-arch": "amd64",
+				"org.label-schema.build-date": "Wednesday_23_December_2026_17:17:3_PST",
+				"org.label-schema.schema-version": "1.0",
+				"org.label-schema.usage.apptainer.version": "1.5.5-1.el7",
+				"org.label-schema.usage.singularity.deffile.bootstrap": "docker",
+				"org.label-schema.usage.singularity.deffile.from": "olgabot/kmerseek@sha256:5ec2c638d15d80e4b3ccee99e684eeaa2c64420f3b719615923190c4b04a66cb",
+				"org.opencontainers.image.base.digest": "sha256:5ec2c638d15d80e4b3ccee99e684eeaa2c64420f3b719615923190c4b04a66cb",
+				"org.opencontainers.image.base.name": "docker.io/olgabot/kmerseek@sha256:5ec2c638d15d80e4b3ccee99e684eeaa2c64420f3b719615923190c4b04a66cb",
+				"org.opencontainers.image.revision": "84cda781b2d3db4ad26f0b317b39bc07ed7b461f",
+				"org.opencontainers.image.source": "https://github.com/seanome/kmerseek",
+				"org.opencontainers.image.version": "0.6.1"
+			}
+		}
+	},
+	"type": "container"
+}
