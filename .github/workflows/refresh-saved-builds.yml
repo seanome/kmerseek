@@ -1,0 +1,34 @@
+name: Refresh saved builds
+
+# Pull requests start from the builds that main saved, and cannot save their own. This starts
+# the three workflows on main once a day, so a build that is missing is saved again: after a
+# new Rust version, or after GitHub deleted it. A build that is still there is left as it is.
+#
+# The schedule is in a file of its own because GitHub switches off scheduled workflows in a
+# public repository after 60 days without activity. The checks on pull requests then go on.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    name: Start the workflows on main
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    if: github.repository_owner == 'seanome'
+    steps:
+      - name: Start CI, coverage and lint
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # Try all three, then fail if one could not be started.
+        run: |
+          failed=0
+          for workflow in ci.yml coverage.yml lint-rust-cargo.yml; do
+            gh workflow run "$workflow" --ref main || failed=1
+          done
+          exit "$failed"

@@ -1,6 +1,8 @@
 name: Coverage
 
 on:
+  # Started every day by refresh-saved-builds.yml, and by hand when needed.
+  workflow_dispatch:
   push:
     branches: [main, develop]
   pull_request:
@@ -28,7 +30,17 @@ jobs:
           toolchain: stable
 
       - name: Cache Rust dependencies
+        id: rust-cache
         uses: Swatinem/rust-cache@v2
+        with:
+          env-vars: ImageOS
+          # Only main saves this build; see the test job in ci.yml.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Start clean on main when the saved build is out of date
+        # Otherwise main would save the old and the new dependencies together.
+        if: github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
+        run: rm -rf target
 
       - name: Cache cargo-tarpaulin binary
         id: cache-tarpaulin

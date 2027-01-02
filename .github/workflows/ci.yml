@@ -1,6 +1,8 @@
 name: CI  (Rust only)
 
 on:
+  # Started every day by refresh-saved-builds.yml, and by hand when needed.
+  workflow_dispatch:
   push:
     branches: [main, develop]
   pull_request:
@@ -33,6 +35,12 @@ jobs:
         with:
           toolchain: ${{ matrix.rust }}
 
+      - name: Remove the stable Rust that comes with GitHub's machine
+        # A saved build is found by its key, a name made from the job, every installed Rust
+        # and the dependencies. An update of this unused Rust would change the key.
+        if: startsWith(matrix.rust, '1.')
+        run: rustup toolchain uninstall stable
+
       - name: Print the Rust version in use
         run: |
           rustc --version
@@ -48,9 +56,24 @@ jobs:
           esac
 
       - name: Cache Rust dependencies
+        id: rust-cache
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.rust }}
+          # The Ubuntu release: RocksDB's C++ is compiled by the system compiler.
+          env-vars: ImageOS
+          # Only main saves. A pull request can read main's builds but not another pull
+          # request's, and copies saved by each one push main's out of the 10 GB limit.
+          # A saved build is not replaced while its key stays the same. To replace one that
+          # is damaged, or that no longer fits this job's cargo commands, delete it with
+          # `gh cache delete` and the full key, which this step prints as "Cache Key" in the
+          # log. Then run this workflow again on main.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Start clean on main when the saved build is out of date
+        # Otherwise main would save the old and the new dependencies together.
+        if: github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
+        run: rm -rf target
 
       - name: Install build dependencies
         run: |
@@ -113,10 +136,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: release
+      # No saved build: it would take space that pull requests need, and this job runs only
+      # on main.
 
       - name: Install build dependencies
         run: |
@@ -143,10 +164,23 @@ jobs:
         with:
           toolchain: "1.82.0"
 
+      - name: Remove the stable Rust that comes with GitHub's machine
+        # An update of this unused Rust would change the saved build's key; see the test job.
+        run: rustup toolchain uninstall stable
+
       - name: Cache Rust dependencies
+        id: rust-cache
         uses: Swatinem/rust-cache@v2
         with:
           key: stable
+          env-vars: ImageOS
+          # Only main saves this build; see the test job.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Start clean on main when the saved build is out of date
+        # Otherwise main would save the old and the new dependencies together.
+        if: github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
+        run: rm -rf target
 
       - name: Install build dependencies
         run: |
@@ -214,10 +248,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          key: bench
+      # No saved build: it would take 1.5 GB that pull requests need, and this job runs only
+      # on main. Compiling takes 9 to 11 minutes without it.
 
       - name: Restore earlier benchmark results
         uses: actions/cache@v4
