@@ -18,5 +18,5 @@ CXXFLAGS = "-include cstdint"
 
 [resolver]
 # `cargo update` prefers dependency versions that work with rust-version in Cargo.toml.
-# It still takes a newer one if no older version fits. Cargo before 1.84 ignores this.
+# It still takes a newer one if no older version fits.
 incompatible-rust-versions = "fallback"

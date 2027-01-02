@@ -62,7 +62,7 @@ Rust protein k-mer search tool using HP/Dayhoff/protein encodings and MinHash sk
   1. `cargo build --no-default-features --bins --examples --benches`
   2. `cargo test --no-default-features --lib --bins -- --test-threads=2`
   3. `cargo test --doc --no-default-features`
-- With the oldest supported Rust, as the CI job "Test Rust (1.82.0)" does: `rustup toolchain install 1.82.0`, then the three commands above with `cargo +1.82.0` in place of `cargo`, and `--locked` added to the first. Without `+1.82.0`, `rust-toolchain.toml` picks stable.
+- With the oldest supported Rust, as the CI job "Test Rust (1.85.0)" does: `rustup toolchain install 1.85.0`, then the three commands above with `cargo +1.85.0` in place of `cargo`, and `--locked` added to the first. Without `+1.85.0`, `rust-toolchain.toml` picks stable.
 - Single test: `cargo test --no-default-features --lib search::tests::test_search_database_bcl2_ced9`
 - With default threads, occasional SIGABRT from RocksDB lock contention in parallel tests (pre-existing, not a bug in our code)
 - `test_cli_search_bcl2_ced9` now checks for "Total matches" (was "Found") in stderr
