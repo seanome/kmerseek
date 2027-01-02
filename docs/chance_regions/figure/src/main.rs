@@ -1,16 +1,21 @@
-//! Draws the two figures of `docs/chance_regions`, each as SVG and PNG, or with
+//! Draws the five figures of `docs/chance_regions`, each as SVG and PNG, or with
 //! `--bit-scores` the three of `docs/bit_scores`.
 //!
+//! ```text
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- docs/chance_regions
 //! cargo run --release --example chance-region-figure --manifest-path docs/chance_regions/figure/Cargo.toml -- --bit-scores docs/bit_scores
+//! ```
 
 mod bit_scores;
+mod late_run;
+mod simulation;
+mod stretches;
 
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use resvg::{tiny_skia, usvg};
 
 const WIDTH: f64 = 1200.0;
@@ -18,9 +23,9 @@ const HEIGHT: f64 = 1010.0;
 const INK: &str = "#1b2a33";
 const QUIET: &str = "#55636b";
 const GRID: &str = "#e3e8ea";
-/// Colour and line width per match probability, the same in panels c and d: light to dark of
-/// one hue that no alphabet has. u = 0.5 is a wide band drawn first, so it still shows where
-/// another line covers it.
+/// Colour and line width per match probability, the same in every panel that compares them:
+/// light to dark of one hue that no alphabet has. u = 0.5 is a wide band drawn first, so it
+/// still shows where another line covers it.
 const BY_U: [(&str, &str, f64); 3] =
     [("0.5", "#eb9fbd", 9.0), ("0.55", "#c2397a", LINE), ("0.6", "#5e1238", LINE)];
 const LINE: f64 = 2.6;
@@ -81,6 +86,14 @@ impl Svg {
         );
     }
 
+    fn rect(&mut self, (x, y): Point, size: Point, fill: &str, stroke: &str, border: f64) {
+        let _ = writeln!(
+            self.0,
+            r#"<rect x="{x:.1}" y="{y:.1}" width="{:.1}" height="{:.1}" fill="{fill}" stroke="{stroke}" stroke-width="{border}"/>"#,
+            size.0, size.1
+        );
+    }
+
     fn heading(&mut self, panel: &Panel, letter: &str, title: &str, notes: [&str; 2]) {
         let left = panel.left - 62.0;
         self.text((left, panel.top - 78.0), 22, "start", r#"font-weight="bold""#, letter);
@@ -95,7 +108,13 @@ impl Svg {
         for &y in ticks.1 {
             let (a, b) = (panel.at((panel.x.0, y)), panel.at((panel.x.1, y)));
             self.line(a, b, GRID, 1.2);
-            self.text((a.0 - 9.0, a.1 + 5.0), 15, "end", "", &format!("{y}{unit}"));
+            self.text(
+                (a.0 - 9.0, a.1 + 5.0),
+                15,
+                "end",
+                "",
+                &format!("{y}{unit}").replace('-', "−"),
+            );
         }
         let (origin, end) = (panel.at((panel.x.0, panel.y.0)), panel.at((panel.x.1, panel.y.0)));
         self.line(origin, end, INK, 1.4);
@@ -123,19 +142,29 @@ impl Svg {
 
 /// The rows of a tab-separated table, without its header.
 fn rows(folder: &Path, name: &str) -> Result<Vec<Vec<String>>> {
+    Ok(table(folder, name)?.1)
+}
+
+/// The header and the rows of a tab-separated table.
+fn table(folder: &Path, name: &str) -> Result<(Vec<String>, Vec<Vec<String>>)> {
     let path = folder.join(name);
     let text = fs::read_to_string(&path).with_context(|| path.display().to_string())?;
     let mut lines = text.lines().map(|l| l.split('\t').map(String::from).collect::<Vec<_>>());
-    let columns = lines.next().with_context(|| format!("{name} is empty"))?.len();
+    let header = lines.next().with_context(|| format!("{name} is empty"))?;
+    let columns = header.len();
     let rows: Vec<_> = lines.collect();
     if let Some(row) = rows.iter().find(|row| row.len() != columns) {
         bail!("{name} has {columns} columns, but not in the row {row:?}");
     }
-    Ok(rows)
+    Ok((header, rows))
 }
 
+/// A number from a table. NaN and infinity are errors: they cannot be drawn, and `f64::max`
+/// would skip a NaN without a word.
 fn number(row: &[String], column: usize) -> Result<f64> {
-    row[column].parse().with_context(|| format!("{row:?} column {column}"))
+    let value: f64 = row[column].parse().with_context(|| format!("{row:?} column {column}"))?;
+    ensure!(value.is_finite(), "{row:?} column {column} is not a finite number");
+    Ok(value)
 }
 
 /// Panel a: k = 5 and score 6, a walk whose fifth match in a row comes after it reaches 6.
@@ -555,15 +584,26 @@ fn main() -> Result<()> {
         [folder] if !folder.starts_with("--") => Path::new(folder),
         _ => bail!("usage: chance-region-figure [--bit-scores] TABLE_FOLDER"),
     };
-    let mut svg = page(HEIGHT);
-    late_seed(&mut svg);
-    lambda(&mut svg, folder)?;
-    seeds(&mut svg, folder)?;
-    drops(&mut svg, folder)?;
-    save(svg, HEIGHT, folder, "chance_regions_ecoli")?;
-    let mut svg = page(SHORT_HEIGHT);
-    key_by_alphabet(&mut svg, folder)?;
-    mismatches(&mut svg, folder)?;
-    shortest_regions(&mut svg, folder)?;
-    save(svg, SHORT_HEIGHT, folder, "short_regions_ecoli")
+    // All five are drawn before the first is saved, so that a table with an error in it does not
+    // leave a mix of old and new figures.
+    let mut ecoli = page(HEIGHT);
+    late_seed(&mut ecoli);
+    lambda(&mut ecoli, folder)?;
+    seeds(&mut ecoli, folder)?;
+    drops(&mut ecoli, folder)?;
+    let mut short = page(SHORT_HEIGHT);
+    key_by_alphabet(&mut short, folder)?;
+    mismatches(&mut short, folder)?;
+    shortest_regions(&mut short, folder)?;
+    let mut simulated = page(simulation::HEIGHT);
+    simulation::draw(&mut simulated, folder)?;
+    let mut examples = page(stretches::HEIGHT);
+    stretches::draw(&mut examples, folder)?;
+    let mut late = page(late_run::HEIGHT);
+    late_run::draw(&mut late)?;
+    save(ecoli, HEIGHT, folder, "chance_regions_ecoli")?;
+    save(short, SHORT_HEIGHT, folder, "short_regions_ecoli")?;
+    save(simulated, simulation::HEIGHT, folder, "simulated_chance_regions")?;
+    save(examples, stretches::HEIGHT, folder, "simulated_stretches_with_a_seed")?;
+    save(late, late_run::HEIGHT, folder, "run_completed_below_the_score")
 }

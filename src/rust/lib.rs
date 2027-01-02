@@ -2,6 +2,7 @@ pub mod alphabets;
 pub mod aminoacid;
 pub mod bit_scores;
 pub mod chance_regions;
+pub mod chance_simulation;
 pub mod config;
 pub mod errors;
 pub mod evalue;
