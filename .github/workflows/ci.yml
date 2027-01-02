@@ -313,6 +313,8 @@ jobs:
           auto-push: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
           comment-on-alert: true
-          alert-threshold: "150%"
+          # GitHub's machines differ in speed: between consecutive past runs on main, a
+          # benchmark took up to 1.99 times as long with no slowdown in the code.
+          alert-threshold: "200%"
           fail-on-alert: false
         if: steps.history.outputs.store == 'true'
