@@ -1,12 +1,12 @@
-use criterion::{criterion_group, criterion_main, Criterion};
+use criterion::{criterion_group, criterion_main, BatchSize, Criterion};
 use kmerseek::hash_functions::{encode_by_alphabet, encode_with_fn, get_encoding_fn_from_moltype};
 use kmerseek::index::ProteomeIndex;
 use std::fs::File;
 use std::io::Write;
 use std::mem;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
-use tempfile::tempdir;
+use tempfile::{tempdir, TempDir};
 
 // Test protein sequence
 const TEST_PROTEIN: &str = "PLANTYANDANIMALGENQMESCOFFEE";
@@ -250,6 +250,39 @@ fn benchmark_process_protein_kmers(c: &mut Criterion) {
     }
 }
 
+/// An empty index in a temporary folder of its own.
+///
+/// The index comes first in the pair so that it is dropped, and its database closed, before
+/// the folder is deleted.
+fn empty_index(ksize: u32, moltype: &str, store_raw_sequences: bool) -> (ProteomeIndex, TempDir) {
+    let temp_dir = tempdir().unwrap();
+    let db_path = temp_dir.path().join("db");
+    let index = ProteomeIndex::new(db_path, ksize, 1, moltype, store_raw_sequences).unwrap();
+    (index, temp_dir)
+}
+
+/// Time `process_fasta` on an empty index: reading, sketching and writing the index.
+///
+/// Every iteration gets a new index, because `process_fasta` skips sequences that the index
+/// already holds and then writes nothing. Creating the index, closing it and deleting its
+/// folder are not timed.
+fn bench_process_fasta_new_index(
+    c: &mut Criterion,
+    name: &str,
+    fasta_path: &Path,
+    ksize: u32,
+    moltype: &str,
+    store_raw_sequences: bool,
+) {
+    c.bench_function(name, |b| {
+        b.iter_batched_ref(
+            || empty_index(ksize, moltype, store_raw_sequences),
+            |(index, _temp_dir)| index.process_fasta(fasta_path, 0, 1000).unwrap(),
+            BatchSize::PerIteration,
+        )
+    });
+}
+
 fn benchmark_process_fasta(c: &mut Criterion) {
     let temp_dir = tempdir().unwrap();
     // Create a temporary FASTA file for testing with distinct sequences
@@ -277,15 +310,9 @@ FSAEFLKVFIPSLFLSHVLALGLGIYIGKRLSTPSASTY";
 
     for moltype in MOLTYPES {
         for ksize in KSIZES {
-            let temp_dir = tempdir().unwrap();
-            let db_path = temp_dir.path().join(format!("db_{}_{}", moltype, ksize));
-
-            // Create index with efficient storage disabled (store_raw_sequences = false)
-            let index = ProteomeIndex::new(db_path, ksize, 1, moltype, false).unwrap();
-
-            c.bench_function(&format!("process_fasta_{}_{}", moltype, ksize), |b| {
-                b.iter(|| index.process_fasta(&fasta_path, 0, 1000).unwrap())
-            });
+            // Efficient storage disabled (store_raw_sequences = false)
+            let name = format!("process_fasta_new_index_{moltype}_{ksize}");
+            bench_process_fasta_new_index(c, &name, &fasta_path, ksize, moltype, false);
         }
     }
 }
@@ -317,15 +344,9 @@ FSAEFLKVFIPSLFLSHVLALGLGIYIGKRLSTPSASTY";
 
     for moltype in MOLTYPES {
         for ksize in KSIZES {
-            let temp_dir = tempdir().unwrap();
-            let db_path = temp_dir.path().join(format!("db_efficient_{}_{}", moltype, ksize));
-
-            // Create index with efficient storage enabled (store_raw_sequences = true)
-            let index = ProteomeIndex::new(db_path, ksize, 1, moltype, true).unwrap();
-
-            c.bench_function(&format!("process_fasta_efficient_{}_{}", moltype, ksize), |b| {
-                b.iter(|| index.process_fasta(&fasta_path, 0, 1000).unwrap())
-            });
+            // Efficient storage enabled (store_raw_sequences = true)
+            let name = format!("process_fasta_efficient_new_index_{moltype}_{ksize}");
+            bench_process_fasta_new_index(c, &name, &fasta_path, ksize, moltype, true);
         }
     }
 }
