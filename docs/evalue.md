@@ -160,6 +160,21 @@ How the fit works:
    first bin where the difference rises more than twice that noise above a line through
    its eight lowest bins is where relatives begin, and the fit stops there. The line is read off the eight highest bins below that point.
 
+**Do not multiply a fitted line's E-value by (1 − e^(−λ)) / λ.** A raw score is a whole number,
+so a cutoff usually falls between two scores. With an exact K, fewer chance regions then pass than
+the E-value promises: 0.80 of them in `hp_lehninger2` and 0.70 in `gbmr4`, which is that factor.
+The fitted line already holds it. Counting per half nat spreads each whole score over the λ nats
+up to the next one, so the fitted K comes out lower than the exact one by about the same factor.
+On calculated counts of chance regions the fitted line gives 1.02 and 0.98 of the promised number,
+and 1.28 and 1.41 when multiplied by the factor as well. So where a fitted line finds too few
+chance matches in a real search, whole-number scores are not the reason.
+
+![Chance regions found over promised with an exact K, with the fitted line, and with the fitted line times the whole-score factor](images/fitted_line_whole_score_factor.png)
+
+Calculated, not searched: positions match independently, and Pr(same) runs 0.04 either side of
+the alphabet's value. Test: `test_fitted_line_already_holds_the_whole_score_factor`. Figure:
+`scripts/plot_fitted_line_whole_score_factor.py`.
+
 The fit goes to the count in each bin, not the count at or above it, because a plateau
 of related pairs far up the axis would add a constant to every summed count below it and
 flatten the slope there too. And it fits x rather than the raw score S because Swiss-Prot

@@ -1061,6 +1061,70 @@ mod tests {
         assert_eq!(run_evalue_midp(four, 0.25), 6.494_426_727_294_922);
     }
 
+    /// Chance regions between unrelated sequences, as expected counts instead of random draws:
+    /// at each Pr(same) in `pr_same`, the regions scoring S or more number
+    /// `starts x e^(-lambda S)` with S a whole number. Returns the lambda of each Pr(same).
+    fn whole_score_bins(pr_same: &[f64], starts: f64) -> (Vec<f64>, ScoreBins) {
+        let lambdas: Vec<f64> = pr_same.iter().map(|&u| karlin_altschul_lambda(u, 2.0)).collect();
+        let mut expected: BTreeMap<i64, f64> = BTreeMap::new();
+        for lambda in &lambdas {
+            for score in 0..100 {
+                let x = lambda * f64::from(score);
+                *expected.entry((x / BIN_WIDTH).floor() as i64).or_insert(0.0) +=
+                    starts * (-x).exp() * (1.0 - (-lambda).exp());
+            }
+        }
+        let bins = expected.into_iter().map(|(bin, n)| (bin, n.round() as u64)).collect();
+        (lambdas, ScoreBins(bins))
+    }
+
+    /// Chance regions whose E-value, `k_mn x e^(-r lambda S)`, is at or below a cutoff, divided
+    /// by the cutoff; the mean over 200 cutoffs spaced evenly in log from 0.1 to 10.
+    fn found_over_promised(lambdas: &[f64], starts: f64, k_mn: f64, r: f64) -> f64 {
+        let at = |cutoff: f64| {
+            let found: f64 = lambdas
+                .iter()
+                .map(|lambda| {
+                    let lowest_score = ((k_mn / cutoff).ln() / (r * lambda)).ceil();
+                    starts * (-lambda * lowest_score).exp()
+                })
+                .sum();
+            found / cutoff
+        };
+        (0..200).map(|i| at(10f64.powf(-1.0 + 2.0 * f64::from(i) / 199.0))).sum::<f64>() / 200.0
+    }
+
+    /// A raw score is a whole number, so a cutoff usually falls between two scores and fewer
+    /// chance regions pass than an exact K promises: (1 - e^-lambda) / lambda of them on
+    /// average. A fitted line must not be multiplied by that factor as well. It is read off
+    /// counts per half nat, which spread each whole score over the lambda nats up to the next
+    /// one, so the K it gives already holds the factor. Pr(same) runs 0.04 either side of the
+    /// alphabet's value, as it differs from region to region in a search.
+    #[test]
+    fn test_fitted_line_already_holds_the_whole_score_factor() {
+        for (alphabet, pr_same, want) in [
+            ("hp_lehninger2", 0.507_572, [0.802_104, 1.023_475, 1.275_750]),
+            ("gbmr4", 0.403_180, [0.696_986, 0.977_742, 1.405_013]),
+        ] {
+            let spread: Vec<f64> =
+                (0..401).map(|i| pr_same - 0.04 + 0.08 * f64::from(i) / 400.0).collect();
+            let starts = 1e9 / 401.0;
+            let (lambdas, bins) = whole_score_bins(&spread, starts);
+            let fit = fit_bins(&bins).unwrap();
+            let r_database = fit.lambda / BIN_WIDTH;
+            let fitted_k_mn = fit.ln_intercept.exp() / (1.0 - (-fit.lambda).exp());
+            let lambda = karlin_altschul_lambda(pr_same, 2.0);
+            let factor = (1.0 - (-lambda).exp()) / lambda;
+            let exact_k = found_over_promised(&lambdas, starts, 1e9, 1.0);
+            let line = found_over_promised(&lambdas, starts, fitted_k_mn, r_database);
+            let line_x_factor =
+                found_over_promised(&lambdas, starts, fitted_k_mn * factor, r_database);
+            for (got, want) in [exact_k, line, line_x_factor].into_iter().zip(want) {
+                assert!((got - want).abs() < 1e-5, "{alphabet}: got {got}, want {want}");
+            }
+        }
+    }
+
     /// step factor = (1 - pr_same) / ln(1 / pr_same), worked by hand: 0.5 / ln 2 at two equal
     /// classes, 0.75 / ln 4 at four. 1 at pr_same = 1 and within 1e-12 of it;
     /// 1e-6 / -ln(0.999999) = 0.9999994999999166 just below.
