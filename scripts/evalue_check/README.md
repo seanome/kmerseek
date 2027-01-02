@@ -18,6 +18,22 @@ low, so a chance hit looks better than it is.
 
 The jobs run on Sherlock. The first gbmr4 and HP jobs show the time to ask for: `sacct -j <job>`.
 
+## E. coli against yeast, whole proteomes
+
+`submit_ecoli_yeast.sh` runs the one check on yeast. Each alphabet is searched at its minimum k, the
+smallest k at which some possible k-mer is missing from human (column `human` of
+[`nullomer_ksizes.tsv`](../../docs/evalue_check/nullomer_ksizes.tsv)), with the best passing setting
+at that k ([`ecoli_yeast_settings.tsv`](../../docs/evalue_check/ecoli_yeast_settings.tsv), 18
+alphabets). gbmr4, polarity4 and the two three-letter alphabets have no passing setting there, gbmr7
+has no score and cys2 is not run.
+
+The rule, written before any of these searches ran: a setting passes when at most 1 of its 30
+readings with yeast as the database is above 1.25. The queries are random, shuffled and reversed
+E. coli proteins, so every match is chance. Real proteins are searched in both directions and
+reported beside that: pairs that share no annotation, and the share of related pairs found before
+one unrelated pair per query, for kmerseek, MMseqs2 and DIAMOND. They do not decide, because a pair
+without a shared annotation can still be related. `ecoli_yeast.py` writes the three tables.
+
 ## Data
 
 Two UniProt reference proteomes, release 2026_04, one sequence per protein: E. coli K-12
