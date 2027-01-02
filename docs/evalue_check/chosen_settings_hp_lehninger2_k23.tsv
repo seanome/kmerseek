@@ -1,0 +1,13 @@
+alphabet	rank	lambda_rule	k_from	mask	passes	distance	lowest	highest	highest_in_a_length_group	above_limit	surely_above_limit
+hp_lehninger2	1	region-scaled	fitted	plain	yes	0.280	0.631	0.975	1.139	0	0
+hp_lehninger2	2	region-scaled	fitted	masked	yes	0.284	0.653	0.902	1.092	0	0
+hp_lehninger2	3	region-length-scaled	fitted	masked	yes	0.313	0.619	0.890	1.073	0	0
+hp_lehninger2	4	region-length-scaled	fitted	plain	yes	0.322	0.579	0.942	1.042	0	0
+hp_lehninger2	5	region-database	fitted	masked	yes	0.355	0.582	0.874	1.051	0	0
+hp_lehninger2	6	region-database	fitted	plain	yes	0.365	0.566	0.936	1.057	0	0
+hp_lehninger2	7	region-scaled	closed-form	plain	yes	2.797	0.042	0.092	0.127	0	0
+hp_lehninger2	8	region-scaled	closed-form	masked	yes	3.028	0.036	0.071	0.109	0	0
+hp_lehninger2	9	region-database	closed-form	plain	yes	3.137	0.028	0.064	0.109	0	0
+hp_lehninger2	10	region-length-scaled	closed-form	plain	yes	3.179	0.028	0.059	0.106	0	0
+hp_lehninger2	11	region-database	closed-form	masked	yes	3.349	0.023	0.056	0.080	0	0
+hp_lehninger2	12	region-length-scaled	closed-form	masked	yes	3.383	0.023	0.056	0.076	0	0
