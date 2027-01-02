@@ -164,6 +164,10 @@ jobs:
         with:
           toolchain: "1.82.0"
 
+      - name: Remove the stable Rust that comes with GitHub's machine
+        # An update of this unused Rust would change the saved build's key; see the test job.
+        run: rustup toolchain uninstall stable
+
       - name: Cache Rust dependencies
         id: rust-cache
         uses: Swatinem/rust-cache@v2
