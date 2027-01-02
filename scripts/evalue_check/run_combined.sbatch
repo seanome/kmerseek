@@ -10,16 +10,17 @@
 #   ROOT=<evalue_check folder> LIST=<file> sbatch --array=1-N run_combined.sbatch
 # RUNS names the output folder in ROOT; the default is "combined".
 # MASKS (default "plain masked") picks one of the two runs, so that each can be its own job.
+# DATABASES and SPECIES (the folder inside RUNS) default to E. coli; submit_ecoli_yeast.sh sets both.
 # The word KSIZE in RUNS becomes the k-mer size, to keep several sizes of one alphabet apart.
 set -euo pipefail
 : "${ROOT:?}" "${LIST:?}"
-read -r ALPHABET KSIZE rule constants < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "$LIST")
+read -r ALPHABET KSIZE rule constants _ < <(sed -n "${SLURM_ARRAY_TASK_ID}p" "$LIST")
 export ALPHABET KSIZE SHARED=$ROOT/shared BIN=$ROOT/shared/bin/${NAME:-kmerseek.combined2}
-export DATABASES="ecoli ecoli.random_db"
+export DATABASES=${DATABASES:-ecoli ecoli.random_db}
 RUNS=${RUNS:-combined}
 MASKS=${MASKS:-plain masked}
 [[ $MASKS =~ ^(plain|masked|plain\ masked)$ ]] || { echo "MASKS: plain, masked or both, not $MASKS" >&2; exit 1; }
-out=$ROOT/${RUNS/KSIZE/$KSIZE}/ecoli
+out=$ROOT/${RUNS/KSIZE/$KSIZE}/${SPECIES:-ecoli}
 mkdir -p "$out"
 # At k = 29, 200 calibration sequences share too few k-mers to fit K. All two-letter sizes
 # (18 and up) use up to 5000, so that they can be compared.
