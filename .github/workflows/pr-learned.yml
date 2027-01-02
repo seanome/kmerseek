@@ -1,10 +1,9 @@
 name: PR notes
 
 # Checks that a pull request ready for review says why it exists and what was learned,
-# in Olga's words, under the "Why this PR (Olga)" and "What I learned (Olga)" headings
+# in Olga's words (not "TODO"), at the top of the description, under the "Why this PR (Olga)" and "What I learned (Olga)" headings
 # of .github/pull_request_template.md. Draft PRs are skipped, so agents can open drafts
-# freely; the check goes red only when a PR is marked ready and the notes are still empty,
-# hold only a filler such as "TODO", or do not come first.
+# freely; the check goes red only when a PR is marked ready and the notes are still empty.
 # Make it a required check in branch protection if it should block the merge button.
 
 on:
