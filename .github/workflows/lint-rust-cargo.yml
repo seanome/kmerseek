@@ -40,7 +40,8 @@ jobs:
 
       - name: Check clippy
         timeout-minutes: 20
-        run: cargo clippy --all --lib --bins --examples -- --deny warnings
+        # --bench '*' is every benchmark file. --benches would also check the library's tests.
+        run: cargo clippy --all --lib --bins --examples --bench '*' -- --deny warnings
 
       # A package of its own, so the two steps above do not see it.
       - name: Check the figure program of docs/chance_regions
