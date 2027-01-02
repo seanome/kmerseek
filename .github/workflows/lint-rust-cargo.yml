@@ -31,42 +31,56 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check --verbose
 
+      # rustc warns about unused private code, and --deny warnings makes that an error.
+      # clippy::allow_attributes refuses #[allow(...)], which would hide the warning. An expect
+      # attribute is still accepted: it is itself reported once it is no longer needed.
+      # Neither rustc nor clippy reports unused pub items of the library crate.
       - name: Check clippy
         # --bench '*' is every benchmark file. --benches would also check the library's tests.
-        run: cargo clippy --all --lib --bins --examples --bench '*' -- --deny warnings
+        run: cargo clippy --all --lib --bins --examples --bench '*' -- --deny warnings -D clippy::allow_attributes
 
-      # A package of its own, so the two steps above do not see it.
+      # A test value that nothing compares is unused code. This refuses rustc's `unused` group
+      # (unused code, ignored results, needless parentheses), allow attributes, and an expect
+      # that is no longer needed. Clippy's other rules are off: tests may break them.
+      - name: Check the tests for unused code
+        run: cargo clippy --all --tests -- -A clippy::all -D unused -D unfulfilled_lint_expectations -D clippy::allow_attributes
+
+      # A package of its own, so the steps above do not see it.
       - name: Check the figure program of docs/chance_regions
         run: |
           cargo fmt --manifest-path docs/chance_regions/figure/Cargo.toml -- --check
-          cargo clippy --locked --all-targets --manifest-path docs/chance_regions/figure/Cargo.toml -- --deny warnings
+          cargo clippy --locked --all-targets --manifest-path docs/chance_regions/figure/Cargo.toml -- --deny warnings -D clippy::allow_attributes
 
       # A parameter named `_name` tells rustc not to warn that it is never used, so neither
       # rustc nor clippy reports it. A function that ignores an input it takes looks as if
       # it depends on that input, and nothing flags the mistake. Drop the parameter instead.
-      # Matches `(_name:`, `, _name:` and a parameter on its own line; a bare `_` is allowed.
+      # Matches `(_name:`, `, _name:` and a parameter on its own line, each also with `mut`
+      # or an attribute such as #[case] in front; a bare `_` is allowed. A struct field written
+      # `_name:` on its own line, without `pub`, matches too.
       - name: No function parameter silenced with a leading underscore
         run: |
-          if grep -rnE '(\(|,)[[:space:]]*_[a-z][a-z0-9_]*[[:space:]]*:[^:]|^[[:space:]]+_[a-z][a-z0-9_]*[[:space:]]*:[[:space:]]*[&A-Za-z(]' src/rust docs/chance_regions/figure/src; then
+          files=$(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs')
+          # grep exits with 1 when it finds nothing, and with 2 when it cannot read a file.
+          found=$(grep -HnaE '(^|[(,])[[:space:]]*(#\[.*\][[:space:]]*)?(mut[[:space:]]+)?_[a-z][a-z0-9_]*[[:space:]]*:([^:]|$)' $files) || [ $? -eq 1 ]
+          if [ -n "$found" ]; then
+            echo "$found"
             echo "Unused parameters above: remove them, or use them." >&2
             exit 1
           fi
 
-      # rustc warns on private dead code and unused items, and clippy above turns warnings
-      # into errors, so an allow attribute is the only way unused private code survives.
-      # rustc never flags pub items of the library crate, so this step does not cover them.
-      # Test modules (#[cfg(test)] followed by a `mod name {` block, closed by a `}` in
-      # column 0) are skipped: test fixtures may hold fields that only some tests read.
-      - name: No dead_code or unused lint silenced outside test modules
+      # Clippy's rule reads #[allow(...)] but not #![allow(...)], so refuse both here. An expect
+      # attribute may keep unused code: show a warning on its line, and pass. An item named
+      # `_name` is never reported as unused, so warn about it too. Lines that start with // are
+      # skipped. GitHub shows at most 10 warnings of a step; the log has them all.
+      - name: Refuse allow attributes, warn about unused code kept by expect
         run: |
-          if awk '
-            FNR == 1 { in_test = 0; cfg_test = 0 }
-            in_test { if ($0 ~ /^}$/) in_test = 0; next }
-            cfg_test && /^(pub(\(crate\))? )?mod [a-z0-9_]+ \{/ { in_test = 1; cfg_test = 0; next }
-            { cfg_test = ($0 ~ /^#\[cfg\(test\)\]/) }
-            /#!?\[(allow|expect)\(([^)]*[ ,])?(dead_code|unused)/ { print FILENAME ":" FNR ": " $0; found = 1 }
-            END { exit !found }
-          ' $(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs'); then
-            echo "Code kept only by an allow attribute above: remove it, or use it." >&2
-            exit 1
-          fi
+          files=$(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs')
+          # What comes before an attribute's name: nothing but spaces, or [ or ( or a comma.
+          start='^[[:space:]]*([^/[:space:]].*[[(,])?[[:space:]]*'
+          refused=$(grep -HnaE "${start}allow\(" $files) || [ $? -eq 1 ]
+          kept=$(grep -HnaE -e "${start}expect\(([^\")]*[ ,])?(dead_code|unused|warnings)" \
+            -e '^[[:space:]]*(dead_code|unused(_[a-z]+)?),?$' \
+            -e '^[[:space:]]*([^/[:space:]].* )?(fn|const|static|struct|enum|type) _[A-Za-z]' $files) || [ $? -eq 1 ]
+          echo "$kept" | sed -nE 's/^([^:]+):([0-9]+):.*/::warning file=\1,line=\2::\1:\2: Unused code is being kept here. Remove it, or use it./p'
+          echo "$refused" | sed -nE 's/^([^:]+):([0-9]+):.*/::error file=\1,line=\2::\1:\2: An allow attribute hides a warning here. Fix the cause, or use expect./p'
+          [ -z "$refused" ]

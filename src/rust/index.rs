@@ -544,7 +544,7 @@ impl ProteomeIndex {
 
     /// Build the struct around an open database. Every constructor ends here so the
     /// per-field defaults are written once.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     fn assemble(
         db: DB,
         moltype: String,
