@@ -1,0 +1,21 @@
+setting,database,variant,flag_added,state,K,r_database,fitted_over_x,regions_in_fit,wall_minutes
+HP,E. coli,`default`,none,done,0.0131,0.946,10.5 to 14.5,"1,812,826",4
+HP,E. coli,`pairrule`,`--pr-same-from pair`,done,0.0223,0.977,13.0 to 17.0,"1,812,826",21
+HP,E. coli,`regionscaled`,`--pr-same-from region-scaled`,done,0.0190,0.956,13.0 to 17.0,"1,812,826",23
+HP,E. coli,`shuffledfit`,`--ka-null shuffled-dipeptide`,done,0.0123,0.952,13.0 to 17.0,"1,594,302",10
+HP,random E. coli-like database,`default`,none,done,0.0112,0.929,13.5 to 17.5,"1,454,084",23
+HP,yeast,`default`,none,done,0.0086,0.912,13.0 to 17.0,"4,786,626",59
+HP,yeast,`shuffledfit`,`--ka-null shuffled-dipeptide`,dropped,,,,,
+HP,random yeast-like database,`default`,none,done,0.0155,0.953,14.5 to 18.5,"3,700,167",49
+gbmr4,E. coli,`default`,none,done,0.0049,0.721,16.5 to 20.5,"5,817,455",35
+gbmr4,E. coli,`pairrule`,`--pr-same-from pair`,done,0.1360,0.991,13.0 to 17.0,"5,817,455",21
+gbmr4,E. coli,`regionscaled`,`--pr-same-from region-scaled`,done,0.0060,0.726,16.5 to 20.5,"5,817,455",22
+gbmr4,random E. coli-like database,`default`,none,done,0.0118,0.789,16.5 to 20.5,"5,297,219",18
+gbmr4,yeast,`default`,none,done,0.0106,0.764,10.5 to 14.5,"47,233,026",120
+gbmr4,yeast,`pairrule`,`--pr-same-from pair`,dropped,,,,,
+protein20,E. coli,`default`,none,done,0.0002,0.550,15.0 to 19.5,"81,347",1
+protein20,E. coli,`pairrule`,`--pr-same-from pair`,done,0.0016,0.672,15.5 to 20.0,"81,347",3
+protein20,E. coli,`regionscaled`,`--pr-same-from region-scaled`,done,0.0023,0.694,15.5 to 20.0,"81,347",3
+protein20,random E. coli-like database,`default`,none,done,0.0023,0.705,14.0 to 20.0,"65,220",3
+protein20,yeast,`default`,none,done,0.0015,0.664,14.0 to 18.0,"294,872",16
+protein20,random yeast-like database,`default`,none,done,below 0.00005,0.443,14.0 to 20.0,"180,091",9

@@ -1,0 +1,5 @@
+what_changes,flags,dropped_refits,which
+"1,000 calibration proteins, not 200",`--ka-seed 1 --ka-queries 1000`,4,HP on E. coli `q1000`; HP on yeast `q1000`; protein20 on E. coli `q1000`; protein20 on yeast `q1000`
+"five shuffled references, not one",`--ka-seed 1 --ka-reference-shuffles 5`,6,HP on E. coli `ref5`; HP on yeast `ref5`; gbmr4 on E. coli `ref5`; gbmr4 on yeast `ref5`; protein20 on E. coli `ref5`; protein20 on yeast `ref5`
+another 200 calibration proteins,`--ka-seed N`,21,HP on E. coli `seed5`; HP on E. coli `seed6`; HP on E. coli `seed7`; HP on E. coli `seed8`; HP on yeast `seed2`; HP on yeast `seed5`; HP on yeast `seed6`; HP on yeast `seed7`; HP on yeast `seed8`; gbmr4 on E. coli `seed2`; gbmr4 on yeast `seed2`; protein20 on E. coli `seed2`; protein20 on E. coli `seed5`; protein20 on E. coli `seed6`; protein20 on E. coli `seed7`; protein20 on E. coli `seed8`; protein20 on yeast `seed2`; protein20 on yeast `seed5`; protein20 on yeast `seed6`; protein20 on yeast `seed7`; protein20 on yeast `seed8`
+"random seed 1, the default: repeats the index's own fit",`--ka-seed N`,1,gbmr4 on yeast `seed1`

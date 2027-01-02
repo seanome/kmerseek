@@ -1,0 +1,3 @@
+# Keep the original line endings and the empty final fields in the source tables.
+tables/**/*.csv -text whitespace=cr-at-eol
+tables/homolog-labels/*.tsv -text whitespace=-blank-at-eol

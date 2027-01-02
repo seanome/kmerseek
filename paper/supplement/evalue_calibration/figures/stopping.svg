@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="806" viewBox="0 0 760 806">
+<rect width="760" height="806" fill="white"/>
+<text x="20" y="32" text-anchor="start" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#19334a">How often does the fit stop early on random proteins?</text>
+<text x="20" y="57" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">Bars count false stops. Each row tests 30 random databases except cys2, tested once.</text>
+<text x="20" y="80" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">A fit needs at least 9 usable score bins to test a stop. A dash means no test was possible.</text>
+<text x="20" y="114" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#19334a">Alphabet</text>
+<text x="248" y="114" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#19334a">Fitted</text>
+<text x="315" y="114" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#19334a">Testable</text>
+<rect x="369" y="103" width="11" height="11" fill="#9f490d"/>
+<text x="386" y="114" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#19334a">Current rule</text>
+<rect x="565" y="103" width="11" height="11" fill="#006e76"/>
+<text x="582" y="114" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#19334a">Eight-bin safeguard</text>
+<rect x="10" y="124" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="142" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">gbmr7</text>
+<text x="248" y="142" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="142" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="132" width="80" height="10" fill="#9f490d"/>
+<text x="455" y="142" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">8</text>
+<rect x="565" y="132" width="0" height="10" fill="#006e76"/>
+<text x="571" y="142" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="20" y="168" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">polarity4</text>
+<text x="248" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="158" width="40" height="10" fill="#9f490d"/>
+<text x="415" y="168" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">4</text>
+<rect x="565" y="158" width="40" height="10" fill="#006e76"/>
+<text x="611" y="168" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">4</text>
+<rect x="10" y="176" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="194" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">dayhoff6</text>
+<text x="248" y="194" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="194" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="184" width="30" height="10" fill="#9f490d"/>
+<text x="405" y="194" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">3</text>
+<rect x="565" y="184" width="30" height="10" fill="#006e76"/>
+<text x="601" y="194" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">3</text>
+<text x="20" y="220" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_lehninger2</text>
+<text x="248" y="220" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="220" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="210" width="30" height="10" fill="#9f490d"/>
+<text x="405" y="220" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">3</text>
+<rect x="565" y="210" width="20" height="10" fill="#006e76"/>
+<text x="591" y="220" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">2</text>
+<rect x="10" y="228" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="246" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_pbotc_1st_ed2</text>
+<text x="248" y="246" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="246" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="236" width="30" height="10" fill="#9f490d"/>
+<text x="405" y="246" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">3</text>
+<rect x="565" y="236" width="20" height="10" fill="#006e76"/>
+<text x="591" y="246" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">2</text>
+<text x="20" y="272" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">gbmr4</text>
+<text x="248" y="272" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="272" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="262" width="20" height="10" fill="#9f490d"/>
+<text x="395" y="272" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">2</text>
+<rect x="565" y="262" width="0" height="10" fill="#006e76"/>
+<text x="571" y="272" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="10" y="280" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="298" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_pbotc_1st_ed_hpc3</text>
+<text x="248" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="298" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="288" width="20" height="10" fill="#9f490d"/>
+<text x="395" y="298" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">2</text>
+<rect x="565" y="288" width="10" height="10" fill="#006e76"/>
+<text x="581" y="298" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<text x="20" y="324" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">wwmj5</text>
+<text x="248" y="324" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="324" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="314" width="20" height="10" fill="#9f490d"/>
+<text x="395" y="324" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">2</text>
+<rect x="565" y="314" width="20" height="10" fill="#006e76"/>
+<text x="591" y="324" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">2</text>
+<rect x="10" y="332" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="350" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">aro_hyd_arg_chg_pol5</text>
+<text x="248" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="340" width="10" height="10" fill="#9f490d"/>
+<text x="385" y="350" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<rect x="565" y="340" width="10" height="10" fill="#006e76"/>
+<text x="581" y="350" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<text x="20" y="376" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">aro_hyd_chg_pol4</text>
+<text x="248" y="376" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="376" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="366" width="10" height="10" fill="#9f490d"/>
+<text x="385" y="376" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<rect x="565" y="366" width="10" height="10" fill="#006e76"/>
+<text x="581" y="376" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<rect x="10" y="384" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="402" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_lehninger_hpc3</text>
+<text x="248" y="402" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="402" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="392" width="10" height="10" fill="#9f490d"/>
+<text x="385" y="402" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<rect x="565" y="392" width="10" height="10" fill="#006e76"/>
+<text x="581" y="402" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">1</text>
+<text x="20" y="428" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">funcgroups8</text>
+<text x="248" y="428" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="428" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="418" width="0" height="10" fill="#9f490d"/>
+<text x="375" y="428" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="565" y="418" width="0" height="10" fill="#006e76"/>
+<text x="571" y="428" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="10" y="436" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="454" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_kyte_doolittle2</text>
+<text x="248" y="454" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="454" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="444" width="0" height="10" fill="#9f490d"/>
+<text x="375" y="454" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="565" y="444" width="0" height="10" fill="#006e76"/>
+<text x="571" y="454" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="20" y="480" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_lehninger_c_nonpolar2</text>
+<text x="248" y="480" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="480" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="470" width="0" height="10" fill="#9f490d"/>
+<text x="375" y="480" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="565" y="470" width="0" height="10" fill="#006e76"/>
+<text x="571" y="480" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="10" y="488" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="506" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_thomas_dill2</text>
+<text x="248" y="506" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="506" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="496" width="0" height="10" fill="#9f490d"/>
+<text x="375" y="506" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="565" y="496" width="0" height="10" fill="#006e76"/>
+<text x="571" y="506" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="20" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hp_thomas_dill_no_c2</text>
+<text x="248" y="532" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="532" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<rect x="369" y="522" width="0" height="10" fill="#9f490d"/>
+<text x="375" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="565" y="522" width="0" height="10" fill="#006e76"/>
+<text x="571" y="532" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<rect x="10" y="540" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="558" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">protein20</text>
+<text x="248" y="558" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">30</text>
+<text x="315" y="558" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="558" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="558" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="20" y="584" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">cys2</text>
+<text x="248" y="584" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="584" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="584" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="584" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<rect x="10" y="592" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="610" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">hsdm17</text>
+<text x="248" y="610" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="610" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="610" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="610" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="20" y="636" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">massspec18</text>
+<text x="248" y="636" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="636" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="636" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="636" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<rect x="10" y="644" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="662" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">mmseqs12</text>
+<text x="248" y="662" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="662" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="662" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="662" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="20" y="688" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">sdm12</text>
+<text x="248" y="688" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="688" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="688" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="688" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<rect x="10" y="696" width="740" height="26" fill="#eef4f6"/>
+<text x="20" y="714" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">uniprot18</text>
+<text x="248" y="714" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="714" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="714" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="714" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="20" y="740" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">wass14</text>
+<text x="248" y="740" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="315" y="740" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">0</text>
+<text x="375" y="740" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="571" y="740" text-anchor="start" font-family="Arial, sans-serif" font-size="14" font-weight="400" fill="#19334a">–</text>
+<text x="20" y="778" text-anchor="start" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#19334a">Total</text>
+<text x="248" y="778" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#19334a">510</text>
+<text x="315" y="778" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#19334a">480</text>
+<text x="394" y="778" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#19334a">30</text>
+<text x="596" y="778" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#19334a">17</text>
+</svg>
