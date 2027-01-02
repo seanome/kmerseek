@@ -131,6 +131,6 @@ def test_launcher_submits_what_is_missing_and_stops_on_another_binary(root):
     assert "exists, skipped" in done.stdout and "protein20" in done.stdout
     jobs = [line for line in done.stderr.splitlines() if line.startswith("sbatch ")]
     assert len(jobs) == 17 + 2  # 18 settings, protein20 done; other tools; score
-    assert any("--array=14 --mem=12G --time=690 --job-name=ecoli-yeast-hp_lehninger2-k19" in j for j in jobs)
+    assert any("--array=14 --mem=12G --time=150 --job-name=ecoli-yeast-hp_lehninger2-k19" in j for j in jobs)
     commit.write_text("0000000\n")
     assert launch(root).returncode == 1

@@ -33,6 +33,7 @@ E. coli proteins, so every match is chance. Real proteins are searched in both d
 reported beside that: pairs that share no annotation, and the share of related pairs found before
 one unrelated pair per query, for kmerseek, MMseqs2 and DIAMOND. They do not decide, because a pair
 without a shared annotation can still be related. `ecoli_yeast.py` writes the three tables.
+Time limits are six times what the same setting took on E. coli alone, and at least 90 minutes.
 
 ## Data
 
