@@ -1,9 +1,11 @@
 name: PR notes
 
 # Checks that a pull request ready for review says why it exists and what was learned,
-# in Olga's words (not "TODO"), under the "Why this PR (Olga)" and "What I learned (Olga)"
-# headings of .github/pull_request_template.md, and that these two come first. Draft PRs are skipped, so agents can open drafts
-# freely; the check goes red only when a PR is marked ready and the notes are still empty.
+# in Olga's words, under the "Why this PR (Olga)" and "What I learned (Olga)" headings
+# of .github/pull_request_template.md, and that these two come first. Draft PRs are skipped,
+# so agents can open drafts freely. Once a PR is marked ready, the check goes red if a
+# section is missing, empty or holds only a line such as "TODO", or if something other than
+# a "Written by ..." note stands above them. Its tests: scripts/test_pr_notes_check.py.
 # Make it a required check in branch protection if it should block the merge button.
 
 on:
@@ -24,56 +26,70 @@ jobs:
           python3 - <<'EOF'
           import os, re, sys
 
-          body = os.environ.get("BODY") or ""
-
-          def section(name):
-              m = re.search(
-                  rf"^##\s*{re.escape(name)}\s*$(.*?)(?=^##\s|\Z)", body, flags=re.M | re.S
-              )
-              if not m:
-                  return None
-              # Drop HTML comments (the template's instructions) inside this section only,
-              # so a stray comment cannot hide the next heading.
-              return re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip()
-
-          # What an agent may leave for Olga, and the template's own text if a comment
-          # marker was deleted. Neither is her answer.
-          FILLER = re.compile(
-              r"[\W_]*(todo|tbd|to be (written|filled in)( by olga)?|to fill in"
-              r"|olga to (write|fill in))[\W_]*|.*Required before merging\..*",
-              flags=re.I | re.S,
+          NAMES = ["Why this PR (Olga)", "What I learned (Olga)"]
+          # Words of a line that only says her text is still to come, such as "TODO (Olga)".
+          WAITING = set(
+              "olga olgas s todo tbd tba pending placeholder to be is will fill fills filled"
+              " write writes written add adds added in out this here section by for before"
+              " merging".split()
+          )
+          # How the template's hidden placeholders start, in case a comment marker was deleted.
+          PLACEHOLDER = re.compile(
+              "One to three sentences: what question|One line is enough here:"
+          )
+          CODE_OR_COMMENT = re.compile(
+              r"^(```+|~~~+)([^`\n]*)\n.*?^\1[ \t]*$|(?<!`)`+[^`\n]+`+|<!--.*?-->",
+              flags=re.M | re.S,
           )
 
-          def order_problem(first, second):
-              """Say what is wrong with the place of the two sections, or return None."""
-              text = re.sub(r"<!--.*?-->", "", body.replace("\r", ""), flags=re.S)
-              text = re.sub(r"^(```|~~~).*?^\1\s*$", "(code)", text, flags=re.M | re.S)
-              above, heading, rest = text.partition("## " + first)
-              if not heading:
-                  return None  # reported as not filled in
-              # The note is one block of lines that start with ">".
-              note = r"\A\s*(?:^>.*\n)*^>.*Written by.*\n(?:^>.*\n)*"
-              if re.sub(note, "", above, count=1, flags=re.M).strip():
-                  return "something else stands above them"
-              if re.findall(r"^##?\s+(.+?)\s*$", rest, flags=re.M)[:1] != [second]:
-                  return "they do not follow each other"
-              return None
+          def hide(m):
+              """Drop hidden comments. Keep a mark for code, where "##" is no heading."""
+              if m[0].startswith("<!--"):
+                  return ""
+              return "(diagram)" if (m[2] or "").strip() == "mermaid" else "(code)"
 
-          NAMES = ("Why this PR (Olga)", "What I learned (Olga)")
-          missing = []
-          for name in NAMES:
-              text = section(name)
-              if not text or FILLER.fullmatch(text):
-                  missing.append(name)
+          def is_answer(text):
+              """Is there text of Olga's? A diagram or a new heading starts an agent's part."""
+              text = re.split(r"\(diagram\)|^#+[ \t]+[A-Z]", text, flags=re.M)[0]
+              words = set(re.findall(r"[^\W_]+", text.lower()))
+              return bool(words - WAITING) and not PLACEHOLDER.search(text)
 
-          problem = order_problem(*NAMES)
-          if missing:
-              print("Olga fills in before merging: " + ", ".join(missing))
-              print("The headings come from .github/pull_request_template.md.")
-          if problem:
-              print("Move these two sections to the top, because " + problem + ":")
-              print(", ".join(NAMES) + ". Only the \"Written by ...\" note goes above them.")
-          if missing or problem:
+          def first_line_above(text):
+              """The first line above her sections that is not in a "Written by ..." note."""
+              for block in re.split(r"\n[ \t]*\n", text.strip()):
+                  written_by = re.search(r"^[>\s_*]*Written by ", block, flags=re.M)
+                  quoted_or_one_line = block.startswith(">") or "\n" not in block
+                  if block.strip() and not (written_by and quoted_or_one_line):
+                      return block.strip().splitlines()[0][:80]
+
+          raw = (os.environ.get("BODY") or "").replace("\r", "")
+          body = CODE_OR_COMMENT.sub(hide, raw)
+          # Text above, heading, text below it, next heading, text below it, and so on.
+          above, *parts = re.split(r"^##[ \t]+(.+)$", body, flags=re.M)
+          names = [" ".join(name.split()) for name in parts[::2]]
+          texts = dict(zip(reversed(names), reversed(parts[1::2])))
+
+          problems = []
+          missing = [n for n in NAMES if n not in names]
+          hidden = [n for n in missing if "## " + n in raw]
+          empty = [n for n in NAMES if n in names and not is_answer(texts[n])]
+          if hidden:
+              problems.append("Close the hidden comment (-->) or code block above: "
+                              + ", ".join(hidden))
+          elif missing:
+              problems.append("Add the missing headings, copied from"
+                              " .github/pull_request_template.md: " + ", ".join(missing))
+          if empty:
+              problems.append("Olga fills in before merging, below the hidden <!-- --> text: "
+                              + ", ".join(empty))
+          if not missing:
+              if line := first_line_above(above):
+                  problems.append(f"Move this below Olga's two sections: {line!r}")
+              if names[:2] != NAMES:
+                  problems.append("Make these the first two headings: " + ", ".join(NAMES))
+          for problem in problems:
+              print("::error::" + problem)  # GitHub shows such a line on the pull request
+          if problems:
               sys.exit(1)
           print("Why and What I learned are filled in, and they come first.")
           EOF

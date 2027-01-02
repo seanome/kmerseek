@@ -12,9 +12,10 @@
 
 <!--
 Agents (Claude Code and others): keep the two sections above as the first two headings, with
-their hidden placeholders. Olga writes them, in her own words. Write nothing under them that
-shows on the page, not even "TODO". Only the "Written by ..." note goes above them. Everything
-you write goes below, each part under its own heading, in the order of the headings here.
+their hidden placeholders. Olga writes them, in her own words: keep what she wrote. Add nothing
+there that shows on the page, not even "TODO". Only the "Written by ..." note goes above them.
+Everything you write goes below, each part under its own heading, in the order of the headings
+here. A "Generated with ..." line goes last, under "## Attribution".
 
 This section is for what has to happen first, for example "Stacked on PR 195, merge that
 first" or "Not finished: the search is still running". If there is nothing, delete the heading

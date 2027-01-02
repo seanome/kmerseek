@@ -11,7 +11,7 @@ matching `SKILL.md` before opening a PR, reviewing Rust, or drawing a figure. Th
 Start every description from `.github/pull_request_template.md`; a pull request opened through
 the API does not get it by itself. `Why this PR (Olga)` and `What I learned (Olga)` are always
 the first two headings, above the diagram, and only the "Written by ..." note goes above them.
-Olga writes both (added 2027-01-02).
+Olga writes both: when you edit a description, keep her words (added 2027-01-02).
 
 ## Required review and fix rounds
 

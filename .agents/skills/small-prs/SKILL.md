@@ -64,17 +64,23 @@ merging; a PR changes during review. Tags are optional; keep them out of the fir
 unless short. On GitHub the first line of a PR is its title, not the top of its description.
 
 `Why this PR (Olga)` and `What I learned (Olga)` are the first two headings of every PR
-body. Only the "Written by ..." note that says which agent wrote the text goes above them.
+body. Only the "Written by ..." note that says which agent wrote the text goes above them,
+as a quote (`>`), worded as in `rustacean-review`.
 Olga writes both sections, and she kept having to search for them below the agent's text
 (added 2026-12-30). A PR opened through the API does not get the template, so start the
 body from `.github/pull_request_template.md`: copy both headings with their `<!-- -->`
-placeholders, and write nothing visible under them, not even "TODO" (added 2027-01-02).
+placeholders, and write nothing visible under them, not even "TODO". To edit a description
+later, start from its text on GitHub and keep what she wrote (added 2027-01-02).
 
-Next comes the input/output diagram, in Mermaid, with three columns: what goes into the
-change, what is done to it, and what comes out. After it, the prose opens with one
-sentence giving the why, what and how, so a reader who stops there knows the PR. Olga,
-analysis PR 86 (added 2026-10-13): "What is the 1-sentence summary of this PR? The Why,
-the what and the how?"
+If something has to happen first, such as "Stacked on PR 195, merge that first", it goes
+next, under `Before merging`. Without a heading of its own, it reads as Olga's words.
+
+Then, under `Inputs, transformations, and outputs`, comes the required input/output
+diagram, in Mermaid, with three columns: what goes into the change, what is done to it, and
+what comes out. Olga wants to see that before she reads (added 2026-10-16). After it, the
+prose opens with one sentence giving the why, what and how, so a reader who stops there
+knows the PR. Olga, analysis PR 86 (added 2026-10-13): "What is the 1-sentence summary of
+this PR? The Why, the what and the how?"
 
 ## Reviewing (the standard)
 
