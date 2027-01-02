@@ -3,7 +3,8 @@ name: PR notes
 # Checks that a pull request ready for review says why it exists and what was learned,
 # in Olga's words, under the "Why this PR (Olga)" and "What I learned (Olga)" headings
 # of .github/pull_request_template.md. Draft PRs are skipped, so agents can open drafts
-# freely; the check goes red only when a PR is marked ready and the notes are still empty.
+# freely; the check goes red only when a PR is marked ready and the notes are still empty,
+# hold only a filler such as "TODO", or do not come first.
 # Make it a required check in branch protection if it should block the merge button.
 
 on:
@@ -36,15 +37,44 @@ jobs:
               # so a stray comment cannot hide the next heading.
               return re.sub(r"<!--.*?-->", "", m.group(1), flags=re.S).strip()
 
+          # What an agent may leave for Olga, and the template's own text if a comment
+          # marker was deleted. Neither is her answer.
+          FILLER = re.compile(
+              r"[\W_]*(todo|tbd|to be (written|filled in)( by olga)?|to fill in"
+              r"|olga to (write|fill in))[\W_]*|.*Required before merging\..*",
+              flags=re.I | re.S,
+          )
+
+          def order_problem(first, second):
+              """Say what is wrong with the place of the two sections, or return None."""
+              text = re.sub(r"<!--.*?-->", "", body.replace("\r", ""), flags=re.S)
+              text = re.sub(r"^(```|~~~).*?^\1\s*$", "(code)", text, flags=re.M | re.S)
+              above, heading, rest = text.partition("## " + first)
+              if not heading:
+                  return None  # reported as not filled in
+              # The note is one block of lines that start with ">".
+              note = r"\A\s*(?:^>.*\n)*^>.*Written by.*\n(?:^>.*\n)*"
+              if re.sub(note, "", above, count=1, flags=re.M).strip():
+                  return "something else stands above them"
+              if re.findall(r"^##?\s+(.+?)\s*$", rest, flags=re.M)[:1] != [second]:
+                  return "they do not follow each other"
+              return None
+
+          NAMES = ("Why this PR (Olga)", "What I learned (Olga)")
           missing = []
-          for name in ("Why this PR (Olga)", "What I learned (Olga)"):
+          for name in NAMES:
               text = section(name)
-              if not text:
+              if not text or FILLER.fullmatch(text):
                   missing.append(name)
 
+          problem = order_problem(*NAMES)
           if missing:
-              print("Fill in before merging: " + ", ".join(missing))
+              print("Olga fills in before merging: " + ", ".join(missing))
               print("The headings come from .github/pull_request_template.md.")
+          if problem:
+              print("Move these two sections to the top, because " + problem + ":")
+              print(", ".join(NAMES) + ". Only the \"Written by ...\" note goes above them.")
+          if missing or problem:
               sys.exit(1)
-          print("Why and What I learned are filled in.")
+          print("Why and What I learned are filled in, and they come first.")
           EOF

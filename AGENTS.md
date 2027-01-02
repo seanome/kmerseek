@@ -20,6 +20,13 @@ Added 2026-12-17 at Olga's request: always use the review for the code being cha
 - A delegated reviewer performs its assigned single round; the coordinating agent owns
   the full sequence and the PR report.
 
+## Pull request descriptions
+
+Start every description from `.github/pull_request_template.md`; a pull request opened through
+the API does not get it by itself. `Why this PR (Olga)` and `What I learned (Olga)` are always
+the first two headings, above the diagram, and only the "Written by ..." note goes above them.
+Olga writes both (added 2027-01-02).
+
 ## Project Overview
 Rust protein k-mer search tool using HP/Dayhoff/protein encodings and MinHash sketches.
 - Key files: `src/rust/index.rs`, `src/rust/search.rs`, `src/rust/main.rs`, `Cargo.toml`
