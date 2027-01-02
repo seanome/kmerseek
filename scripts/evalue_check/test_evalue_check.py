@@ -1,0 +1,129 @@
+"""Known answers for the scripts that count chance pairs. Sequences are cut from the
+ribonuclease test proteins of tests/testdata/fasta."""
+
+import gzip
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE))
+
+import found_over_expected as foe  # noqa: E402
+import make_queries as mq  # noqa: E402
+
+FASTA = (
+    HERE.parents[1]
+    / "tests/testdata/fasta/ribonuclease_125_entries_uniprotkb_2026_09_17.fasta.gz"
+)
+
+
+@pytest.fixture(scope="module")
+def proteins(tmp_path_factory):
+    path = tmp_path_factory.mktemp("fasta") / "ribonucleases.fasta"
+    path.write_bytes(gzip.decompress(FASTA.read_bytes()))
+    return mq.read_fasta(path)
+
+
+def test_query_sets_keep_records_and_lengths(proteins):
+    sets = mq.query_sets(proteins)
+    assert len(proteins) == 125
+    assert [len(sets[e]) for e in sets] == [125, 16, 16, 16, 16, 125]
+    assert sets[".sub8"][1] == proteins[8]
+    for ending in (".sub8.shuffled", ".sub8.random", ".sub8.reversed"):
+        assert [(h, len(s)) for h, s in sets[ending]] == [
+            (h, len(s)) for h, s in sets[".sub8"]
+        ]
+    for (_, real), (_, made) in zip(sets[".sub8"], sets[".sub8.shuffled"]):
+        assert Counter(made) == Counter(real) and made != real
+    assert sets[".sub8.reversed"][0][1] == proteins[0][1][::-1]
+
+
+def test_query_sets_repeat(proteins):
+    assert mq.query_sets(proteins) == mq.query_sets(proteins)
+
+
+def test_three_pairs_from_four_queries():
+    assert foe.found_over_expected(3, 1.0, 4) == 0.75
+
+
+def test_length_groups_split_at_150_300_500():
+    assert [foe.length_group(n) for n in (149, 150, 299, 300, 499, 500)] == [
+        "under 150", "150 to 299", "150 to 299", "300 to 499", "300 to 499", "500 and more",
+    ]  # fmt: skip
+
+
+def rows(*hits):
+    return [dict(zip(("query_name", "target_name", "region_evalue"), h)) for h in hits]
+
+
+def by_key(table):
+    return {row[:3]: row[3:] for row in table}
+
+
+def test_pair_counts_once_by_its_lowest_evalue(proteins):
+    queries = proteins[:4]
+    q, t = queries[0][0], proteins[20][0]
+    lowest = foe.lowest_evalues(
+        rows((q, t, "8"), (q, t, "0.5"), (q, proteins[21][0], "1"))
+    )
+    result = by_key(foe.table(lowest, queries))
+    assert result["all", 10.0, "pooled"] == (4, 2, 40.0, 0.05)
+    assert result["all", 1.0, "pooled"] == (4, 2, 4.0, 0.5)
+    assert result["all", 0.1, "pooled"] == (4, 0, 0.4, 0.0)
+
+
+def test_group_counts_its_own_queries(proteins):
+    short, long = ("short", proteins[0][1][:100]), ("long", proteins[0][1][:520])
+    assert len(long[1]) == 520
+    result = by_key(foe.table({("long", "t"): 0.5}, [short, long]))
+    assert result["all", 1.0, "under 150"] == (1, 0, 1.0, 0.0)
+    assert result["all", 1.0, "500 and more"] == (1, 1, 1.0, 1.0)
+    assert result["all", 1.0, "pooled"] == (2, 1, 2.0, 0.5)
+
+
+def test_own_protein_and_its_copies_are_left_out(proteins):
+    sources = proteins[:2]
+    copy = ("copy of the first", sources[0][1])
+    left_out = foe.own_pairs(mq.reverse(sources), sources, [*proteins, copy])
+    first, second = (h for h, _ in sources)
+    assert left_out == {(first, first), (first, copy[0]), (second, second)}
+
+
+def test_classes_and_shares_add_up():
+    ids = {"a": {("Pfam", "PF1")}, "b": {("Pfam", "PF2")}, "none": set()}
+    query_labels = {"Q1": (ids["a"], True), "Q2": (ids["none"], False)}
+    target_labels = {
+        "T1": (ids["a"], True),
+        "T2": (ids["b"], True),
+        "T3": (ids["none"], False),
+    }
+    labels = foe.Labels(query_labels, target_labels, ["T1", "T2", "T3"])
+    assert labels.classify("Q1", "T1") == "annotated"
+    assert labels.classify("Q1", "T2") == "unannotated_membrane"
+    assert labels.classify("Q1", "T3") == "unannotated_other"
+    assert labels.classify("Q2", "T1") == "unannotated_other"
+    shares = labels.shares(["Q1", "Q2"])
+    assert shares == pytest.approx(
+        {"annotated": 1 / 6, "unannotated_membrane": 1 / 6, "unannotated_other": 4 / 6,
+         "unannotated": 5 / 6}
+    )  # fmt: skip
+
+
+def test_accession_from_uniprot_header():
+    assert foe.accession("sp|A6QQJ8|ZC12A_BOVIN Ribonuclease ZC3H12A") == "A6QQJ8"
+
+
+def test_command_line(proteins, tmp_path):
+    fasta, hits = tmp_path / "q.fasta", tmp_path / "hits.csv"
+    mq.write_fasta(fasta, proteins[:4])
+    lines = [f'"{proteins[i][0]}","{proteins[i + 20][0]}",0.9' for i in range(3)]
+    hits.write_text("\n".join(["query_name,target_name,region_evalue", *lines]) + "\n")
+    out = subprocess.run(
+        [sys.executable, HERE / "found_over_expected.py", "--hits", hits, "--queries", fasta],
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+    assert "all\t1.0\tpooled\t4\t3\t4.0000\t0.7500" in out.splitlines()
