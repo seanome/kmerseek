@@ -6,16 +6,34 @@ jobs:
   fmt:
     name: Check Rust Formatting
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       PYO3_PYTHON: python3
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+
+      # Before the slow steps, so that their failure does not hide this one. A tag or branch
+      # can be moved to other code without a commit here. GitHub's own actions (actions/...)
+      # may stay on tags, and an action in this repository (./... or $/...) has none.
+      - name: Every third-party action is pinned to a commit
+        run: |
+          uses=$(grep -rnE --include='*.yml' --include='*.yaml' '(^|[[:space:]{,]).?uses.?[[:space:]]*:' .github) || { echo "No workflow could be read under .github." >&2; exit 1; }
+          line='^[^:]+:[0-9]+:[[:space:]]*'
+          pinned="(-[[:space:]]+)?uses:[[:space:]]+[\"']?(actions/|\./|[$]/|[^@[:space:]\"']+@[0-9a-f]{40}([\"'[:space:]]|$))"
+          if grep -vE "$line(#|$pinned)" <<< "$uses"; then
+            echo "Actions above: name a full 40-character commit, with the version in a comment." >&2
+            echo "Write each on a line of its own, with no space before the colon." >&2
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
+          toolchain: stable
           components: rustfmt, clippy
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             .

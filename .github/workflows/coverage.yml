@@ -6,9 +6,15 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 env:
   CARGO_TERM_COLOR: always
   TARPAULIN_VERSION: "0.31.2"
+  # Of the archive downloaded below. Change it together with the version.
+  # scripts/_coverage-inner.sh reads both from here.
+  TARPAULIN_SHA256: 47781f68fd98db830983a59020bbbaf0841322b362c8d7a7634b7d88128a22ba
 
 jobs:
   coverage:
@@ -23,19 +29,19 @@ jobs:
           fetch-depth: 0
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
 
       - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Cache cargo-tarpaulin binary
         id: cache-tarpaulin
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/cargo-tarpaulin
-          key: cargo-tarpaulin-${{ env.TARPAULIN_VERSION }}
+          key: cargo-tarpaulin-${{ env.TARPAULIN_VERSION }}-${{ env.TARPAULIN_SHA256 }}
 
       - name: Setup TMPDIR
         run: |
@@ -52,8 +58,10 @@ jobs:
       - name: Install cargo-tarpaulin (prebuilt)
         if: steps.cache-tarpaulin.outputs.cache-hit != 'true'
         run: |
-          curl -sL "https://github.com/xd009642/tarpaulin/releases/download/${TARPAULIN_VERSION}/cargo-tarpaulin-x86_64-unknown-linux-musl.tar.gz" \
-            | tar xz -C ~/.cargo/bin
+          archive="$RUNNER_TEMP/cargo-tarpaulin.tar.gz"
+          curl -fsSL -o "$archive" "https://github.com/xd009642/tarpaulin/releases/download/${TARPAULIN_VERSION}/cargo-tarpaulin-x86_64-unknown-linux-musl.tar.gz"
+          echo "${TARPAULIN_SHA256}  $archive" | sha256sum -c -
+          tar xzf "$archive" -C ~/.cargo/bin
 
       - name: Build binary for CLI tests
         run: |
@@ -89,9 +97,12 @@ jobs:
           df -h
 
       - name: Upload Rust coverage to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4.6.0
         with:
-          file: ./coverage/cobertura.xml
+          # The Codecov program that the action downloads; without this it takes the newest.
+          # Dependabot does not update it.
+          version: v11.4.0
+          files: ./coverage/cobertura.xml
           flags: rust
           name: codecov-rust
           fail_ci_if_error: false

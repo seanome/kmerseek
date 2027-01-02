@@ -17,7 +17,6 @@
 #
 set -euo pipefail
 
-TARPAULIN_VERSION="0.31.2"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="rust:slim"
 
@@ -34,7 +33,6 @@ docker run --rm -it \
   -v kmerseek-linux-target:/work/target-linux \
   -e CARGO_TARGET_DIR=/work/target-linux \
   -e CARGO_TERM_COLOR=always \
-  -e TARPAULIN_VERSION="${TARPAULIN_VERSION}" \
   -w /work \
   "${IMAGE}" "${ENTRY[@]}"
 

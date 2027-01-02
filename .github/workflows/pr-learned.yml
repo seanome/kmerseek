@@ -4,6 +4,7 @@ name: PR notes
 # in Olga's words, under the "Why this PR (Olga)" and "What I learned (Olga)" headings
 # of .github/pull_request_template.md. Draft PRs are skipped, so agents can open drafts
 # freely; the check goes red only when a PR is marked ready and the notes are still empty.
+# Dependabot's PRs are skipped too: nobody writes notes for them.
 # Make it a required check in branch protection if it should block the merge button.
 
 on:
@@ -14,7 +15,7 @@ permissions: {}
 
 jobs:
   notes:
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft == false && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check the Why and What I learned sections
