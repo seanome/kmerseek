@@ -1,6 +1,9 @@
-//! Writes the tables behind `docs/chance_regions/`.
+//! Writes the tables of formula values in `docs/chance_regions/`. `chance_region_simulation`
+//! writes the two `simulated_*` ones.
 //!
+//! ```text
 //! cargo run --no-default-features --example chance_region_tables -- docs/chance_regions
+//! ```
 //!
 //! It reads `amino_acid_counts.tsv` in that folder: how often each amino acid occurs in a set
 //! of proteins. That gives the chance `u` that two unrelated residues fall in the same class

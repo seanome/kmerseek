@@ -2,7 +2,11 @@
 name = "kmerseek"
 version = "0.6.1"
 edition = "2021"
-rust-version = "1.82.0"
+# The Rust that Debian stable ships (Debian 13 has 1.85). Raise it when a new Debian stable
+# comes out, and change the number in .github/workflows/ci.yml and AGENTS.md too. Then also
+# check the Debian releases in Dockerfile, and `rust/1.90.0` in bench/ and scripts/, which has
+# to be at least this version.
+rust-version = "1.85.0"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [lib]
@@ -40,6 +44,9 @@ statrs = "0.17"
 tempfile = "3.20"
 memmap2 = "0.9.5"
 bytemuck = "1.23.1"
+# Random walks of chance_simulation. rand_chacha has numbered streams that never overlap.
+rand = "0.8.5"
+rand_chacha = "0.3.1"
 
 
 [dev-dependencies]
