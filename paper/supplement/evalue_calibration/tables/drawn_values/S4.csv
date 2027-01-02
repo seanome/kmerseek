@@ -1,0 +1,47 @@
+place,mark,drawn,pairs_found,pairs_expected,queries,printed,read_from
+"HP, shuffled yeast, E ≤ 10",default,0.6899,5236,7590,759,,"found_over_expected_all_runs.csv, base.hp_lehninger2.yeast_shuffled.sub8.ecoli"
+"HP, shuffled yeast, E ≤ 10",pair,0.9798,7437,7590,759,,"found_over_expected_all_runs.csv, pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli"
+"HP, shuffled yeast, E ≤ 10",scaled,0.8398,6374,7590,759,,"found_over_expected_all_runs.csv, regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli"
+"HP, shuffled yeast, E ≤ 1",default,0.6561,498,759,759,,"found_over_expected_all_runs.csv, base.hp_lehninger2.yeast_shuffled.sub8.ecoli"
+"HP, shuffled yeast, E ≤ 1",pair,0.9644,732,759,759,,"found_over_expected_all_runs.csv, pairrule.hp_lehninger2.yeast_shuffled.sub8.ecoli"
+"HP, shuffled yeast, E ≤ 1",scaled,0.8577,651,759,759,,"found_over_expected_all_runs.csv, regionscaled.hp_lehninger2.yeast_shuffled.sub8.ecoli"
+"HP, random, yeast composition, real database, E ≤ 10",default,0.7219,5479,7590,759,,"found_over_expected_all_runs.csv, iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli"
+"HP, random, yeast composition, real database, E ≤ 10",pair,0.9958,7558,7590,759,,"found_over_expected_all_runs.csv, iidrealpair.hp_lehninger2.yeast_iidq.sub8.ecoli"
+"HP, random, yeast composition, real database, E ≤ 1",default,0.6891,523,759,759,,"found_over_expected_all_runs.csv, iidreal.hp_lehninger2.yeast_iidq.sub8.ecoli"
+"HP, random, yeast composition, real database, E ≤ 1",pair,1.0343,785,759,759,,"found_over_expected_all_runs.csv, iidrealpair.hp_lehninger2.yeast_iidq.sub8.ecoli"
+"HP, reversed real yeast, E ≤ 10",default,0.77,5844,7590,759,,"found_over_expected_all_runs.csv, reversed.hp_lehninger2.yeast_reversed.sub8.ecoli"
+"HP, reversed real yeast, E ≤ 10",pair,1.4026,10646,7590,759,,"found_over_expected_all_runs.csv, pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli"
+"HP, reversed real yeast, E ≤ 10",scaled,1.0045,7624,7590,759,,"found_over_expected_all_runs.csv, regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli"
+"HP, reversed real yeast, E ≤ 1",default,0.6825,518,759,759,,"found_over_expected_all_runs.csv, reversed.hp_lehninger2.yeast_reversed.sub8.ecoli"
+"HP, reversed real yeast, E ≤ 1",pair,1.6192,1229,759,759,,"found_over_expected_all_runs.csv, pairrule.hp_lehninger2.yeast_reversed.sub8.ecoli"
+"HP, reversed real yeast, E ≤ 1",scaled,0.9816,745,759,759,,"found_over_expected_all_runs.csv, regionscaled.hp_lehninger2.yeast_reversed.sub8.ecoli"
+"HP, real yeast, pairs with no shared annotation, E ≤ 10",default,0.768189,5788,7534.6,759,,homolog-labels/real.hp_lehninger2.yeast.sub8.ecoli.by_cutoff.tsv
+"HP, real yeast, pairs with no shared annotation, E ≤ 10",pair,1.39437,10506,7534.6,759,,homolog-labels/realpair.hp_lehninger2.yeast.sub8.ecoli.by_cutoff.tsv
+"HP, real yeast, pairs with no shared annotation, E ≤ 10",scaled,0.985719,7427,7534.6,759,,homolog-labels/realscaled.hp_lehninger2.yeast.sub8.ecoli.by_cutoff.tsv
+"HP, real yeast, pairs with no shared annotation, E ≤ 1",default,0.739256,557,753.46,759,,homolog-labels/real.hp_lehninger2.yeast.sub8.ecoli.by_cutoff.tsv
+"HP, real yeast, pairs with no shared annotation, E ≤ 1",pair,1.66167,1252,753.46,759,,homolog-labels/realpair.hp_lehninger2.yeast.sub8.ecoli.by_cutoff.tsv
+"HP, real yeast, pairs with no shared annotation, E ≤ 1",scaled,1.02328,771,753.46,759,,homolog-labels/realscaled.hp_lehninger2.yeast.sub8.ecoli.by_cutoff.tsv
+"HP, of those: pairs of two membrane proteins, E ≤ 10",default,1.0554,453,429.202,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: pairs of two membrane proteins, E ≤ 10",pair,4.4851,1925,429.202,759,yes,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: pairs of two membrane proteins, E ≤ 10",scaled,1.9012,816,429.202,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: pairs of two membrane proteins, E ≤ 1",default,1.1883,51,42.9202,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: pairs of two membrane proteins, E ≤ 1",pair,6.2674,269,42.9202,759,yes,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: pairs of two membrane proteins, E ≤ 1",scaled,2.3765,102,42.9202,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: all other pairs, E ≤ 10",default,0.7508,5335,7105.4,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: all other pairs, E ≤ 10",pair,1.2077,8581,7105.4,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: all other pairs, E ≤ 10",scaled,0.9304,6611,7105.4,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: all other pairs, E ≤ 1",default,0.7121,506,710.54,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: all other pairs, E ≤ 1",pair,1.3835,983,710.54,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"HP, of those: all other pairs, E ≤ 1",scaled,0.9415,669,710.54,759,,p3b/membrane_pairs_real_and_reversed.tsv
+"gbmr4, shuffled yeast, E ≤ 10",default,0.7163,2722,3800,380,,"found_over_expected_all_runs.csv, base.gbmr4.yeast_shuffled.sub16.ecoli"
+"gbmr4, shuffled yeast, E ≤ 10",pair,0.8589,1632,1900,190,,"found_over_expected_all_runs.csv, pairrule.gbmr4.yeast_shuffled.sub32.ecoli"
+"gbmr4, shuffled yeast, E ≤ 10",scaled,0.7937,1508,1900,190,,"found_over_expected_all_runs.csv, regionscaled.gbmr4.yeast_shuffled.sub32.ecoli"
+"gbmr4, shuffled yeast, E ≤ 1",default,0.5447,207,380,380,,"found_over_expected_all_runs.csv, base.gbmr4.yeast_shuffled.sub16.ecoli"
+"gbmr4, shuffled yeast, E ≤ 1",pair,0.9421,179,190,190,,"found_over_expected_all_runs.csv, pairrule.gbmr4.yeast_shuffled.sub32.ecoli"
+"gbmr4, shuffled yeast, E ≤ 1",scaled,0.6789,129,190,190,,"found_over_expected_all_runs.csv, regionscaled.gbmr4.yeast_shuffled.sub32.ecoli"
+"gbmr4, reversed real yeast, E ≤ 10",default,0.7689,1461,1900,190,,"found_over_expected_all_runs.csv, reversed.gbmr4.yeast_reversed.sub32.ecoli"
+"gbmr4, reversed real yeast, E ≤ 10",pair,1.4158,2690,1900,190,,"found_over_expected_all_runs.csv, pairrule.gbmr4.yeast_reversed.sub32.ecoli"
+"gbmr4, reversed real yeast, E ≤ 10",scaled,0.8326,1582,1900,190,,"found_over_expected_all_runs.csv, regionscaled.gbmr4.yeast_reversed.sub32.ecoli"
+"gbmr4, reversed real yeast, E ≤ 1",default,0.5947,113,190,190,,"found_over_expected_all_runs.csv, reversed.gbmr4.yeast_reversed.sub32.ecoli"
+"gbmr4, reversed real yeast, E ≤ 1",pair,2.2789,433,190,190,,"found_over_expected_all_runs.csv, pairrule.gbmr4.yeast_reversed.sub32.ecoli"
+"gbmr4, reversed real yeast, E ≤ 1",scaled,0.6895,131,190,190,,"found_over_expected_all_runs.csv, regionscaled.gbmr4.yeast_reversed.sub32.ecoli"

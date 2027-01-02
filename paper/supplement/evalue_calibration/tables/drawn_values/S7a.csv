@@ -1,0 +1,53 @@
+place,mark,drawn,pairs_found,pairs_expected,queries,printed,read_from
+"HP, pairing 1, E ≤ 100",default,0.8575,47247,55100,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 1, E ≤ 10",default,0.8334,4592,5510,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 1, E ≤ 1",default,0.7332,404,551,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 1, E ≤ 0.1",default,0.5808,32,55.1,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 2, E ≤ 100",default,0.7308,55464,75900,759,,"found_over_expected_all_runs.csv, known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid"
+"HP, pairing 2, E ≤ 10",default,0.6494,4929,7590,759,,"found_over_expected_all_runs.csv, known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid"
+"HP, pairing 2, E ≤ 1",default,0.5823,442,759,759,,"found_over_expected_all_runs.csv, known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid"
+"HP, pairing 2, E ≤ 0.1",default,0.3557,27,75.9,759,,"found_over_expected_all_runs.csv, known.hp_lehninger2.yeast_iidq.sub8.ecoli_iid"
+"HP, pairing 3, E ≤ 100",default,0.704,38789,55100,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.yeast_iid"
+"HP, pairing 3, E ≤ 10",default,0.6472,3566,5510,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.yeast_iid"
+"HP, pairing 3, E ≤ 1",default,0.5662,312,551,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.yeast_iid"
+"HP, pairing 3, E ≤ 0.1",default,0.49,27,55.1,551,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.yeast_iid"
+"HP, pairing 1 by query length, under 150",default,0.5119,686,1340,134,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 1 by query length, 150-299",default,0.8634,1675,1940,194,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 1 by query length, 300-499",default,0.9641,1504,1560,156,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"HP, pairing 1 by query length, 500+",default,1.0851,727,670,67,,"found_over_expected_all_runs.csv, known.hp_lehninger2.ecoli_iidq.sub8.ecoli_iid"
+"gbmr4, pairing 1, E ≤ 100",default,1.0007,27620,27600,276,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1, E ≤ 10",default,0.9659,2666,2760,276,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1, E ≤ 1",default,0.8587,237,276,276,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1, E ≤ 0.1",default,0.6159,17,27.6,276,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1 by query length, under 150",default,0.8134,545,670,67,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1 by query length, 150-299",default,1.0121,1002,990,99,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1 by query length, 300-499",default,0.9689,717,740,74,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"gbmr4, pairing 1 by query length, 500+",default,1.1167,402,360,36,,"found_over_expected_all_runs.csv, known.gbmr4.ecoli_iidq.sub16.ecoli_iid"
+"protein20, pairing 1, E ≤ 100",default,0.3149,138664,440300,4403,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1, E ≤ 10",default,1.0402,45802,44030,4403,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1, E ≤ 1",default,0.3872,1705,4403,4403,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1, E ≤ 0.1",default,0.1022,45,440.3,4403,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 2, E ≤ 100",default,0.3281,199045,606700,6067,,"found_over_expected_all_runs.csv, known.protein20.yeast_iidq.ecoli_iid"
+"protein20, pairing 2, E ≤ 10",default,0.8546,51847,60670,6067,,"found_over_expected_all_runs.csv, known.protein20.yeast_iidq.ecoli_iid"
+"protein20, pairing 2, E ≤ 1",default,0.3151,1912,6067,6067,,"found_over_expected_all_runs.csv, known.protein20.yeast_iidq.ecoli_iid"
+"protein20, pairing 2, E ≤ 0.1",default,0.1038,63,606.7,6067,,"found_over_expected_all_runs.csv, known.protein20.yeast_iidq.ecoli_iid"
+"protein20, pairing 3, E ≤ 100",default,0.5394,237485,440300,4403,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.yeast_iid"
+"protein20, pairing 3, E ≤ 10",default,0.4427,19494,44030,4403,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.yeast_iid"
+"protein20, pairing 3, E ≤ 1",default,0.0311,137,4403,4403,yes,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.yeast_iid"
+"protein20, pairing 3, E ≤ 0.1",default,0.0023,1,440.3,4403,yes,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.yeast_iid"
+"protein20, pairing 1 by query length, under 150",default,0.5762,5848,10150,1015,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1 by query length, 150-299",default,1.408,20487,14550,1455,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1 by query length, 300-499",default,1.3148,17736,13490,1349,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1 by query length, 500+",default,0.2964,1731,5840,584,,"found_over_expected_all_runs.csv, known.protein20.ecoli_iidq.ecoli_iid"
+"protein20, pairing 1, S ≥ 6",formula,1,,,,,the computed count over itself
+"protein20, pairing 1, S ≥ 7",formula,1,,,,,the computed count over itself
+"protein20, pairing 1, S ≥ 8",formula,1,,,,,the computed count over itself
+"protein20, pairing 1, by whole raw score, S ≥ 6",default,0.980358,87548,89302.1,4403,,protein20/kmerseek_files_by_raw_score.tsv
+"protein20, pairing 1, by whole raw score, S ≥ 7",default,0.979517,5357,5469.02,4403,,protein20/kmerseek_files_by_raw_score.tsv
+"protein20, pairing 1, by whole raw score, S ≥ 8",default,0.957289,321,335.322,4403,,protein20/kmerseek_files_by_raw_score.tsv
+"protein20, pairing 2, S ≥ 6",formula,1,,,,,the computed count over itself
+"protein20, pairing 2, S ≥ 7",formula,1,,,,,the computed count over itself
+"protein20, pairing 2, S ≥ 8",formula,1,,,,,the computed count over itself
+"protein20, pairing 2, by whole raw score, S ≥ 6",default,0.988216,138304,139953,6067,,protein20/kmerseek_files_by_raw_score.tsv
+"protein20, pairing 2, by whole raw score, S ≥ 7",default,0.978906,7935,8105.99,6067,,protein20/kmerseek_files_by_raw_score.tsv
+"protein20, pairing 2, by whole raw score, S ≥ 8",default,0.964098,453,469.869,6067,,protein20/kmerseek_files_by_raw_score.tsv

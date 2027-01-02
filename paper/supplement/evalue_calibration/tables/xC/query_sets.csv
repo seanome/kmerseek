@@ -1,0 +1,8 @@
+file,what_it_holds,how_it_was_made,random_seed,ecoli_sequences,yeast_sequences
+"`ecoli`, `yeast`","real proteins: the databases, and the real queries",copy of the UniProt download,none,"4,403","6,067"
+`*_shuffled`,every protein shuffled once; each keeps its count of every dipeptide,`shuffle_fasta_2mer.py -n 1 --seed 1` of the kmerseek repository,1,"4,403","6,067"
+"`*_iid`, `*_iidq`","random database and random queries: lengths of the real proteins, residues drawn independently at the proteome's frequencies","numpy `default_rng(20261225)`, one generator for all four files",20261225,"4,403","6,067"
+`*_reversed`,every real protein read back to front,`sequence[::-1]`,none,"4,403","6,067"
+`*_perm`,every protein's residues in random order (keeps residue counts only),`make_plain_permutation.py`,1,"4,403","6,067"
+"`*.sub8`, `*.sub16`, `*.sub32`","every 8th, 16th or 32nd record of a file, starting with the first","`records[::8]`, `[::16]`, `[::32]`",none,"551, 276, 138","759, 380, 190"
+"`ecoli_shuffledcut100`, `…200`, `…300`","shuffled E. coli proteins of 500 or more residues (from `.sub8`), cut into pieces of 100, 200 or 300 residues",`make_cut_queries.py`,none,"448, 203, 119",not made

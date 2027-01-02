@@ -1,0 +1,7 @@
+setting,database,refits_done,not_finished,dropped
+HP,E. coli,"`seed1` (0.0131, 0.946); `seed2` (0.0092, 0.921); `seed3` (0.0171, 0.966); `seed4` (0.0066, 0.896); `shufnull1` (0.0123, 0.952); `shufnull2` (0.0250, 1.003)",none,"`q1000`, `ref5`, `seed5`, `seed6`, `seed7`, `seed8`"
+HP,yeast,"`seed1` (0.0086, 0.912); `seed3` (0.0108, 0.927); `seed4` (0.0137, 0.948)",none,"`q1000`, `ref5`, `seed2`, `seed5`, `seed6`, `seed7`, `seed8`"
+gbmr4,E. coli,"`seed1` (0.0049, 0.721); `seed3` (0.0158, 0.796); `seed4` (0.0032, 0.695)",none,"`ref5`, `seed2`"
+gbmr4,yeast,none,none,"`ref5`, `seed1`, `seed2`"
+protein20,E. coli,"`seed1` (0.0002, 0.550); `seed3` (0.0146, 0.835); `seed4` (below 0.00005, 0.404)",none,"`q1000`, `ref5`, `seed2`, `seed5`, `seed6`, `seed7`, `seed8`"
+protein20,yeast,"`seed1` (0.0015, 0.664); `seed3` (0.0026, 0.700); `seed4` (0.0042, 0.735)",none,"`q1000`, `ref5`, `seed2`, `seed5`, `seed6`, `seed7`, `seed8`"

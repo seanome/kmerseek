@@ -1,0 +1,5 @@
+Fitting r_database and K on 200 database sequences (mismatch penalty 2, give-up margin 8); the fit stops where their counts rise above the same sequences shuffled-dipeptide...
+  Pr(same class) from: region-length-scaled (the rule stored in the index)
+  Closed form at the database's own match probability 0.976: K none (independent positions, no seed, one lambda for every pair)
+  200 queries gave 504326726 regions and 200 shuffled queries gave 503198566 chance regions, but fewer than 4 score bins above the peak hold 30 of each, too few to fit; nothing stored. Raise --ka-reference-shuffles when the chance regions are what ran out, --ka-queries when both did. A search will have to fit its own r_database and K or be given --ka-k.
+Indexing completed successfully!

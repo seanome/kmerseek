@@ -1,0 +1,49 @@
+alphabet,k,database,index_name,rule,null,seed,calibration_proteins,regions_in_fit,K,r_database,fit_x_low_nats,fit_x_high_nats,relatives_from_x_nats,rms_of_fit,database_chance_match_rate,closed_form_K_computed,closed_form_lambda_nats_per_score_point_computed,log_file
+dayhoff6,10,E. coli,default,region-length-scaled,database,1,200,44219,0.0594,0.916,14.5,18.5,18.5,0.084,0.232,0.6534,1.413,part_b_logs/index.dayhoff6.base.default.log
+dayhoff6,10,"random, E. coli composition",default,region-length-scaled,database,1,200,31708,0.1276,0.973,15.5,19.5,,0.111,0.235,0.6487,1.401,part_b_logs/index.dayhoff6.known.default.log
+hp_lehninger2,15,E. coli,default,region-length-scaled,database,1,200,1812826,0.0131,0.946,10.5,14.5,14.5,0.026,0.507,0.1517,0.460,part_b_logs/index.hp_lehninger2.base.default.log
+hp_lehninger2,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1501260,0.0114,0.934,13.5,17.5,,0.051,0.508,0.1508,0.459,part_b_logs/index.hp_lehninger2.known.default.log
+hp_thomas_dill2,15,E. coli,default,region-length-scaled,database,1,200,1359265,0.0090,0.906,13.5,17.5,,0.080,0.504,0.1570,0.470,part_b_logs/index.hp_thomas_dill2.base.default.log
+hp_thomas_dill2,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1351362,0.0153,0.956,13.5,17.5,,0.060,0.504,0.1570,0.470,part_b_logs/index.hp_thomas_dill2.known.default.log
+hp_kyte_doolittle2,15,E. coli,default,region-length-scaled,database,1,200,1870502,0.0107,0.918,11.0,15.0,15.0,0.012,0.516,0.1385,0.436,part_b_logs/index.hp_kyte_doolittle2.base.default.log
+hp_kyte_doolittle2,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1861461,0.0105,0.920,14.0,18.0,,0.058,0.515,0.1391,0.437,part_b_logs/index.hp_kyte_doolittle2.known.default.log
+hp_thomas_dill_no_c2,15,E. coli,default,region-length-scaled,database,1,200,1438543,0.0104,0.916,10.5,14.5,14.5,0.045,0.506,0.1531,0.463,part_b_logs/index.hp_thomas_dill_no_c2.base.default.log
+hp_thomas_dill_no_c2,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1443559,0.0109,0.931,13.5,17.5,,0.066,0.506,0.1532,0.463,part_b_logs/index.hp_thomas_dill_no_c2.known.default.log
+hp_lehninger_c_nonpolar2,15,E. coli,default,region-length-scaled,database,1,200,2147152,0.0082,0.901,9.5,13.5,13.5,0.024,0.510,0.1466,0.451,part_b_logs/index.hp_lehninger_c_nonpolar2.base.default.log
+hp_lehninger_c_nonpolar2,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1639978,0.0221,0.978,13.5,17.5,,0.160,0.511,0.1456,0.449,part_b_logs/index.hp_lehninger_c_nonpolar2.known.default.log
+hp_lehninger_hpc3,15,E. coli,default,region-length-scaled,database,1,200,1431723,0.0006,0.707,14.5,18.5,,0.035,0.497,0.1685,0.491,part_b_logs/index.hp_lehninger_hpc3.base.default.log
+hp_lehninger_hpc3,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1131444,0.0005,0.698,15.0,19.0,,0.138,0.497,0.1672,0.489,part_b_logs/index.hp_lehninger_hpc3.known.default.log
+hp_pbotc_1st_ed2,15,E. coli,default,region-length-scaled,database,1,200,1225118,0.0312,1.014,12.0,16.0,16.0,0.036,0.500,0.1631,0.481,part_b_logs/index.hp_pbotc_1st_ed2.base.default.log
+hp_pbotc_1st_ed2,15,"random, E. coli composition",default,region-length-scaled,database,1,200,1212454,0.0144,0.958,13.5,17.5,,0.079,0.500,0.1632,0.481,part_b_logs/index.hp_pbotc_1st_ed2.known.default.log
+hp_pbotc_1st_ed_hpc3,15,E. coli,default,region-length-scaled,database,1,200,891116,0.0005,0.692,14.5,18.5,,0.049,0.488,0.1827,0.516,part_b_logs/index.hp_pbotc_1st_ed_hpc3.base.default.log
+hp_pbotc_1st_ed_hpc3,15,"random, E. coli composition",default,region-length-scaled,database,1,200,874211,0.0013,0.765,14.5,18.5,,0.130,0.488,0.1825,0.516,part_b_logs/index.hp_pbotc_1st_ed_hpc3.known.default.log
+polarity4,10,E. coli,default,region-length-scaled,database,1,200,5318436,0.0002,0.254,5.5,9.5,9.5,0.024,0.364,0.4057,0.899,part_b_logs/index.polarity4.base.default.log
+polarity4,10,"random, E. coli composition",default,region-length-scaled,database,1,200,2242543,0.1088,0.919,16.5,20.5,,0.119,0.367,0.4002,0.889,part_b_logs/index.polarity4.known.default.log
+aro_hyd_chg_pol4,10,E. coli,default,region-length-scaled,database,1,200,383476,0.0272,0.869,15.5,19.5,,0.101,0.298,0.5304,1.134,part_b_logs/index.aro_hyd_chg_pol4.base.default.log
+aro_hyd_chg_pol4,10,"random, E. coli composition",default,region-length-scaled,database,1,200,352450,0.0700,0.931,15.5,19.5,,0.064,0.302,0.5242,1.121,part_b_logs/index.aro_hyd_chg_pol4.known.default.log
+aro_hyd_arg_chg_pol5,10,E. coli,default,region-length-scaled,database,1,200,252136,0.0228,0.862,15.5,19.5,,0.097,0.281,0.5634,1.203,part_b_logs/index.aro_hyd_arg_chg_pol5.base.default.log
+aro_hyd_arg_chg_pol5,10,"random, E. coli composition",default,region-length-scaled,database,1,200,200108,0.0492,0.910,15.5,19.5,,0.094,0.285,0.5558,1.186,part_b_logs/index.aro_hyd_arg_chg_pol5.known.default.log
+wwmj5,10,E. coli,default,region-length-scaled,database,1,200,54043,0.0728,0.929,15.5,19.5,,0.085,0.244,0.6320,1.359,part_b_logs/index.wwmj5.base.default.log
+wwmj5,10,"random, E. coli composition",default,region-length-scaled,database,1,200,46451,0.1886,0.996,15.5,19.5,,0.088,0.244,0.6326,1.361,part_b_logs/index.wwmj5.known.default.log
+gbmr7,10,E. coli,default,region-length-scaled,database,1,200,12583987,0.0003,0.147,4.0,8.0,8.0,0.230,0.442,0.2614,0.652,part_b_logs/index.gbmr7.base.default.log
+gbmr7,10,"random, E. coli composition",default,region-length-scaled,database,1,200,11694379,0.0029,0.665,18.5,22.5,,0.118,0.439,0.2662,0.660,part_b_logs/index.gbmr7.known.default.log
+funcgroups8,10,E. coli,default,region-length-scaled,database,1,200,73737,0.0002,0.524,12.5,16.5,16.5,0.081,0.215,0.6838,1.495,part_b_logs/index.funcgroups8.base.default.log
+funcgroups8,10,"random, E. coli composition",default,region-length-scaled,database,1,200,16091,0.0729,0.937,15.5,19.5,,0.080,0.220,0.6753,1.471,part_b_logs/index.funcgroups8.known.default.log
+protein20,5,E. coli,auto,region-length-scaled,database,1,200,81347,0.9282,1,,,,,0.061,0.9282,2.786,part_b_logs/index.protein20.base.auto.log
+protein20,5,"random, E. coli composition",auto,region-length-scaled,database,1,200,69973,0.9282,1,,,,,0.062,0.9282,2.785,part_b_logs/index.protein20.known.auto.log
+hp_lehninger2,15,E. coli,auto,region-length-scaled,database,1,200,1812826,0.0131,0.946,10.5,14.5,14.5,0.026,0.507,0.1517,0.460,part_b_logs/index.hp_lehninger2.base.auto.log
+hp_lehninger2,15,"random, E. coli composition",auto,region-length-scaled,database,1,200,1501260,0.0114,0.934,13.5,17.5,,0.051,0.508,0.1508,0.459,part_b_logs/index.hp_lehninger2.known.auto.log
+gbmr4,10,E. coli,auto,region-length-scaled,database,1,200,5817455,0.0049,0.721,16.5,20.5,,0.051,0.404,0.3315,0.771,part_b_logs/index.gbmr4.base.auto.log
+gbmr4,10,"random, E. coli composition",auto,region-length-scaled,database,1,200,5348792,0.0359,0.857,16.5,20.5,,0.057,0.402,0.3349,0.776,part_b_logs/index.gbmr4.known.auto.log
+protein20,5,E. coli,area,region-length-scaled,database,1,200,81347,0.0002,0.547,15.0,19.5,19.5,1.105,0.061,0.9282,2.786,part_b_logs/index.protein20.base.area.log
+protein20,5,"random, E. coli composition",area,region-length-scaled,database,1,200,69973,0.0025,0.708,14.0,20.0,,1.445,0.062,0.9282,2.785,part_b_logs/index.protein20.known.area.log
+hp_lehninger2,15,E. coli,area,region-length-scaled,database,1,200,1812826,0.0113,0.906,10.5,14.5,14.5,0.024,0.507,0.1517,0.460,part_b_logs/index.hp_lehninger2.base.area.log
+hp_lehninger2,15,"random, E. coli composition",area,region-length-scaled,database,1,200,1501260,0.0096,0.893,13.5,17.5,,0.060,0.508,0.1508,0.459,part_b_logs/index.hp_lehninger2.known.area.log
+gbmr4,10,E. coli,area,region-length-scaled,database,1,200,5817455,0.0045,0.705,16.5,20.5,,0.048,0.404,0.3315,0.771,part_b_logs/index.gbmr4.base.area.log
+gbmr4,10,"random, E. coli composition",area,region-length-scaled,database,1,200,5348792,0.0365,0.848,16.5,20.5,,0.057,0.402,0.3349,0.776,part_b_logs/index.gbmr4.known.area.log
+protein20,5,E. coli,filter,region-length-scaled,database,1,200,20165,0.0002,0.549,15.0,19.5,19.5,1.104,0.061,0.9282,2.786,part_b_logs/index.protein20.base.filter.log
+protein20,5,"random, E. coli composition",filter,region-length-scaled,database,1,200,13317,0.0000,0.438,14.0,20.0,,1.265,0.062,0.9282,2.785,part_b_logs/index.protein20.known.filter.log
+hp_lehninger2,15,E. coli,filter,region-length-scaled,database,1,200,1710635,0.0121,0.941,10.5,14.5,14.5,0.027,0.507,0.1517,0.460,part_b_logs/index.hp_lehninger2.base.filter.log
+hp_lehninger2,15,"random, E. coli composition",filter,region-length-scaled,database,1,200,1394107,0.0109,0.932,13.5,17.5,,0.049,0.508,0.1508,0.459,part_b_logs/index.hp_lehninger2.known.filter.log
+gbmr4,10,E. coli,filter,region-length-scaled,database,1,200,5748174,0.0049,0.721,16.5,20.5,,0.050,0.404,0.3315,0.771,part_b_logs/index.gbmr4.base.filter.log
+gbmr4,10,"random, E. coli composition",filter,region-length-scaled,database,1,200,5279532,0.0352,0.856,16.5,20.5,,0.055,0.402,0.3349,0.776,part_b_logs/index.gbmr4.known.filter.log

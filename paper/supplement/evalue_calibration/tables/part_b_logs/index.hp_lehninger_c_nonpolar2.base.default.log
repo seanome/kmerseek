@@ -1,0 +1,6 @@
+Fitting r_database and K on 200 database sequences (mismatch penalty 2, give-up margin 8); the fit stops where their counts rise above the same sequences shuffled-dipeptide...
+  Pr(same class) from: region-length-scaled (the rule stored in the index)
+  Closed form at the database's own match probability 0.510: K 0.1466 (independent positions, no seed, one lambda for every pair)
+  fitted now: 200 database queries, 2147152 regions; r_database 0.901 per nat of lambda S (1 = closed form holds; closed form 0.451 at the database's match probability 0.510), K 0.0082, fit on x 9.5..13.5, relatives from x 13.5, rms 0.024; shuffled-dipeptide reference slope 0.907 over the same bins
+  Stored in the index for --extend-mismatch-penalty 2 --extend-xdrop 8 --pr-same-from region-length-scaled
+Indexing completed successfully!
