@@ -936,13 +936,14 @@ pub struct SearchResult {
     /// Maximum containment (max of query->target and target->query containment)
     pub max_containment: f64,
 
-    /// Average abundance of intersecting k-mers
+    /// Average abundance of intersecting k-mers. The abundance of one k-mer is the mean of its
+    /// copies in the query and in the target.
     pub average_abund: f64,
 
-    /// Median abundance of intersecting k-mers
+    /// Median abundance of intersecting k-mers, as in `average_abund`
     pub median_abund: f64,
 
-    /// Standard deviation of abundance of intersecting k-mers
+    /// Population standard deviation of the abundances in `average_abund`
     pub std_abund: f64,
 
     /// Fraction of the target's k-mers found in the query, counted as `containment` is.
@@ -4854,7 +4855,7 @@ mod tests {
         assert_eq!(query_sketch.protein_ksize(), expected.ksize);
         assert_eq!(target_sketch.protein_ksize(), expected.ksize);
 
-        // Calculate intersection for find_matched_regions using the new intersect() method
+        // Calculate intersection for find_matched_regions using the intersect() method
         // WHY: We use a standalone function that doesn't require a searcher/index, making tests
         // simpler and more focused. This is idiomatic Rust - functions that don't need state
         // should be standalone.
@@ -5963,7 +5964,7 @@ mod tests {
             moltype,
         )?;
 
-        // Calculate intersection for find_matched_regions using the new intersect() method
+        // Calculate intersection for find_matched_regions using the intersect() method
         // WHY: We use a standalone function that doesn't require a searcher/index, making tests
         // simpler and more focused. This is idiomatic Rust - functions that don't need state
         // should be standalone.
@@ -6343,7 +6344,6 @@ mod tests {
         let result = calculate_similarity(&query_sketch, &target_sketch)
             .expect("Should find similarity between CED9 and BCL2");
 
-        // Assertions are now readable
         assert_eq!(result.ksize, expected.ksize);
         assert_eq!(result.n_intersecting_hashes, expected.n_intersecting_hashes);
         assert_relative_eq!(result.containment, expected.containment, epsilon = 1e-5);

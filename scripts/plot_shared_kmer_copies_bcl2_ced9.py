@@ -51,8 +51,8 @@ def main():
         pf.ONE_COLUMN_MM, 100, nrows=2, gridspec_kw={"height_ratios": [1.25, 1]}
     )
     blue, red = pf.OKABE_ITO["blue"], pf.OKABE_ITO["vermillion"]
-    ax.axhspan(mean - std, mean + std, color="#cfe3f1", lw=0,
-               label=f"mean ± standard deviation ({std:.4f})")
+    ax.axhspan(mean - std, mean + std, color="#e6e6e6", lw=0,
+               label=f"mean ± standard deviation of all {len(shared)} ({std:.4f})")
     for value, colour, marker, label in (
         (1.0, blue, "o", "once in each protein"),
         (1.5, red, "D", "twice in one protein, once in the other"),

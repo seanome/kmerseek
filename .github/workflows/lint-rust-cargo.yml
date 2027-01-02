@@ -39,10 +39,11 @@ jobs:
         # --bench '*' is every benchmark file. --benches would also check the library's tests.
         run: cargo clippy --all --lib --bins --examples --bench '*' -- --deny warnings -D clippy::allow_attributes
 
-      # A test value that nothing compares is unused code. Only unused code and allow
-      # attributes are refused here, not every warning.
+      # A test value that nothing compares is unused code. This refuses rustc's `unused` group
+      # (unused code, ignored results, needless parentheses), allow attributes, and an expect
+      # that is no longer needed. Clippy's other rules are off: tests may break them.
       - name: Check the tests for unused code
-        run: cargo clippy --all --tests -- -D unused -D clippy::allow_attributes
+        run: cargo clippy --all --tests -- -A clippy::all -D unused -D unfulfilled_lint_expectations -D clippy::allow_attributes
 
       # A package of its own, so the steps above do not see it.
       - name: Check the figure program of docs/chance_regions
@@ -58,22 +59,28 @@ jobs:
       # `_name:` on its own line, without `pub`, matches too.
       - name: No function parameter silenced with a leading underscore
         run: |
-          # grep exits with 1 when it finds nothing, and with 2 when it cannot read a folder.
-          found=$(grep -rnaE '(^|[(,])[[:space:]]*(#\[[^]]*\][[:space:]]*)*(mut[[:space:]]+)?_[a-z][a-z0-9_]*[[:space:]]*:([^:]|$)' src/rust benches examples tests docs/chance_regions/figure/src) || [ $? -eq 1 ]
+          files=$(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs')
+          # grep exits with 1 when it finds nothing, and with 2 when it cannot read a file.
+          found=$(grep -HnaE '(^|[(,])[[:space:]]*(#\[.*\][[:space:]]*)?(mut[[:space:]]+)?_[a-z][a-z0-9_]*[[:space:]]*:([^:]|$)' $files) || [ $? -eq 1 ]
           if [ -n "$found" ]; then
             echo "$found"
             echo "Unused parameters above: remove them, or use them." >&2
             exit 1
           fi
 
-      # Clippy's rule reads #[allow(...)] but not #![allow(...)], so refuse every `allow(` here.
-      # An expect attribute may keep unused code: show a warning on its line, and pass. A
-      # function named `_name` is never reported as unused, so warn about it too. Lines that
-      # start with // are skipped. GitHub shows at most 10 warnings of a step.
+      # Clippy's rule reads #[allow(...)] but not #![allow(...)], so refuse both here. An expect
+      # attribute may keep unused code: show a warning on its line, and pass. An item named
+      # `_name` is never reported as unused, so warn about it too. Lines that start with // are
+      # skipped. GitHub shows at most 10 warnings of a step; the log has them all.
       - name: Refuse allow attributes, warn about unused code kept by expect
         run: |
-          found=$(grep -rnaE '^[[:space:]]*([^/[:space:]].*)?(allow\(|dead_code|unused_[a-z]|expect\(([^")]*[ ,])?(unused|warnings)[ ,)]|fn _[a-z])' src/rust benches examples tests docs/chance_regions/figure/src) || [ $? -eq 1 ]
-          echo "$found" | sed -nE \
-            -e 's/^([^:]+):([0-9]+):.*allow\(.*/::error file=\1,line=\2::An allow attribute hides a warning here. Fix the cause, or use expect./p' -e t \
-            -e 's/^([^:]+):([0-9]+):.*/::warning file=\1,line=\2::Unused code is being kept here. Remove it, or use it./p'
-          ! echo "$found" | grep -q 'allow('
+          files=$(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs')
+          # What comes before an attribute's name: nothing but spaces, or [ or ( or a comma.
+          start='^[[:space:]]*([^/[:space:]].*[[(,])?[[:space:]]*'
+          refused=$(grep -HnaE "${start}allow\(" $files) || [ $? -eq 1 ]
+          kept=$(grep -HnaE -e "${start}expect\(([^\")]*[ ,])?(dead_code|unused|warnings)" \
+            -e '^[[:space:]]*(dead_code|unused(_[a-z]+)?),?$' \
+            -e '^[[:space:]]*([^/[:space:]].* )?(fn|const|static|struct|enum|type) _[A-Za-z]' $files) || [ $? -eq 1 ]
+          echo "$kept" | sed -nE 's/^([^:]+):([0-9]+):.*/::warning file=\1,line=\2::\1:\2: Unused code is being kept here. Remove it, or use it./p'
+          echo "$refused" | sed -nE 's/^([^:]+):([0-9]+):.*/::error file=\1,line=\2::\1:\2: An allow attribute hides a warning here. Fix the cause, or use expect./p'
+          [ -z "$refused" ]

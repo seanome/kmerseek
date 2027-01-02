@@ -294,14 +294,14 @@ use std::marker::PhantomData;
 
 struct Index<T> {
     data: HashMap<String, Vec<usize>>,
-    _marker: PhantomData<T>,
+    marker: PhantomData<T>,
 }
 
 impl<T> Index<T> {
     fn new() -> Self {
         Self {
             data: HashMap::new(),
-            _marker: PhantomData,
+            marker: PhantomData,
         }
     }
 }
@@ -845,7 +845,7 @@ fn annotate_py(py: Python<'_>, seqs: Vec<&PyAny>) -> PyResult<Vec<f32>> {
 }
 
 #[pymodule]
-fn kmerseek_py(_py: Python<'_>, m: &PyModule) -> PyResult<()> {
+fn kmerseek_py(_: Python<'_>, m: &PyModule) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(annotate_py, m)?)?;
     Ok(())
 }
