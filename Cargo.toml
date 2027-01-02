@@ -40,6 +40,9 @@ statrs = "0.17"
 tempfile = "3.20"
 memmap2 = "0.9.5"
 bytemuck = "1.23.1"
+# Random walks of chance_simulation. rand_chacha has numbered streams that never overlap.
+rand = "0.8.5"
+rand_chacha = "0.3.1"
 
 
 [dev-dependencies]

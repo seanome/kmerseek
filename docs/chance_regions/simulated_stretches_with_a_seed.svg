@@ -1,0 +1,278 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 696" width="1200" height="696" font-family="Arial, Helvetica, Liberation Sans, sans-serif" fill="#1b2a33"><rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40.0" y="36.0" font-size="22" text-anchor="start" font-weight="bold">How many chance regions hold 18 matches in a row?</text>
+<text x="40.0" y="62.0" font-size="15" text-anchor="start" >Chance region: two unrelated sequences line up well by luck. Match: both residues are in the same class of the alphabet, here with chance u = 0.5.</text>
+<rect x="40.0" y="86.0" width="16.0" height="22.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<text x="64.0" y="102.0" font-size="15" text-anchor="start" >match, +1</text>
+<rect x="170.0" y="86.0" width="16.0" height="22.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<text x="194.0" y="102.0" font-size="15" text-anchor="start" >mismatch, −2</text>
+<rect x="326.0" y="86.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="344.0" y="86.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="362.0" y="86.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="324.0" y="84.0" width="55.0" height="24.0" fill="none" stroke="#2e7d32" stroke-width="3.4"/>
+<text x="390.0" y="102.0" font-size="15" text-anchor="start" >18 or more matches in a row: has a seed</text>
+<text x="40.0" y="146.0" font-size="15" text-anchor="start" >Scores 30. Longest run of matches is 16: no seed</text>
+<rect x="40.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="58.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="76.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="94.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="112.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="130.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="148.0" y="154.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="166.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="184.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="202.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="220.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="238.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="256.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="274.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="292.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="310.0" y="154.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="328.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="346.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="364.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="382.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="400.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="418.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="436.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="454.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="472.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="490.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="508.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="526.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="544.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="562.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="580.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="598.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="616.0" y="154.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="634.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="652.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="670.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="688.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="706.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="724.0" y="154.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="742.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="760.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="778.0" y="154.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="796.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="814.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="832.0" y="154.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<text x="40.0" y="203.0" font-size="15" text-anchor="start" >Scores 30. Longest run of matches is 9: no seed</text>
+<rect x="40.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="58.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="76.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="94.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="112.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="130.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="148.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="166.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="184.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="202.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="220.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="238.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="256.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="274.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="292.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="310.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="328.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="346.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="364.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="382.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="400.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="418.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="436.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="454.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="472.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="490.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="508.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="526.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="544.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="562.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="580.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="598.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="616.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="634.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="652.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="670.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="688.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="706.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="724.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="742.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="760.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="778.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="796.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="814.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="832.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="850.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="868.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="886.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="904.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="922.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="940.0" y="211.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="958.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="976.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="994.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="1012.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="1030.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="1048.0" y="211.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<text x="40.0" y="260.0" font-size="15" text-anchor="start" >Scores 30. Longest run of matches is 20: has a seed</text>
+<rect x="40.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="58.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="76.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="94.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="112.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="130.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="148.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="166.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="184.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="202.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="220.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="238.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="256.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="274.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="292.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="310.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="328.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="346.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="364.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="382.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="400.0" y="268.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="418.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="436.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="454.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="472.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="490.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="508.0" y="268.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="526.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="544.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="562.0" y="268.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="580.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="598.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="616.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="634.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="652.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="670.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="688.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="706.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="724.0" y="268.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="742.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="760.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="778.0" y="268.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="38.0" y="266.0" width="361.0" height="24.0" fill="none" stroke="#2e7d32" stroke-width="3.4"/>
+<text x="40.0" y="317.0" font-size="15" text-anchor="start" >Scores 30. Longest run of matches is 16: no seed</text>
+<rect x="40.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="58.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="76.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="94.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="112.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="130.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="148.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="166.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="184.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="202.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="220.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="238.0" y="325.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="256.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="274.0" y="325.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="292.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="310.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="328.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="346.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="364.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="382.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="400.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="418.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="436.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="454.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="472.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="490.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="508.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="526.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="544.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="562.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="580.0" y="325.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="598.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="616.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="634.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="652.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="670.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="688.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="706.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="724.0" y="325.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="742.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="760.0" y="325.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="778.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="796.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="814.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="832.0" y="325.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="850.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="868.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="886.0" y="325.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<text x="40.0" y="374.0" font-size="15" text-anchor="start" >Scores 30. Longest run of matches is 12: no seed</text>
+<rect x="40.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="58.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="76.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="94.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="112.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="130.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="148.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="166.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="184.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="202.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="220.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="238.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="256.0" y="382.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="274.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="292.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="310.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="328.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="346.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="364.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="382.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="400.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="418.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="436.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="454.0" y="382.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="472.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="490.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="508.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="526.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="544.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="562.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="580.0" y="382.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="598.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="616.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="634.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="652.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="670.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="688.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="706.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="724.0" y="382.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="742.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="760.0" y="382.0" width="15.0" height="20.0" fill="none" stroke="#55636b" stroke-width="1"/>
+<rect x="778.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="796.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="814.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<rect x="832.0" y="382.0" width="15.0" height="20.0" fill="#55636b" stroke="#55636b" stroke-width="1"/>
+<text x="40.0" y="432.0" font-size="15" text-anchor="start" fill="#55636b">Five random examples, chosen so that one in five has a seed, each drawn up to where it first scores 30. Half of all such regions take 60 positions or more.</text>
+<text x="40.0" y="452.0" font-size="15" text-anchor="start" fill="#55636b">The count goes on until the score is back at 0. A later run of 18 counts if the score is 30 or more then or afterwards.</text>
+<text x="40.0" y="492.0" font-size="19" text-anchor="start" font-weight="bold">Of all chance regions that score 30 or more:</text>
+<text x="240.0" y="520.0" font-size="15" text-anchor="start" >has a seed</text>
+<text x="773.3" y="520.0" font-size="15" text-anchor="middle" >no seed: a search with k = 18 never sees these</text>
+<text x="40.0" y="554.0" font-size="17" text-anchor="start" font-weight="bold">Predicted by formula</text>
+<rect x="240.0" y="530.0" width="900.0" height="36.0" fill="#e3e8ea" stroke="#e3e8ea" stroke-width="1.4"/>
+<rect x="240.0" y="530.0" width="166.6" height="36.0" fill="#2e7d32" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="418.6" y="554.0" font-size="17" text-anchor="start" font-weight="bold">18.51%</text>
+<text x="1128.0" y="554.0" font-size="17" text-anchor="end" >81.49%</text>
+<text x="40.0" y="604.0" font-size="17" text-anchor="start" font-weight="bold">Counted</text>
+<rect x="240.0" y="580.0" width="900.0" height="36.0" fill="#e3e8ea" stroke="#e3e8ea" stroke-width="1.4"/>
+<rect x="240.0" y="580.0" width="166.8" height="36.0" fill="#2e7d32" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="418.8" y="604.0" font-size="17" text-anchor="start" font-weight="bold">18.54%</text>
+<text x="1128.0" y="604.0" font-size="17" text-anchor="end" >81.46%</text>
+<line x1="240.0" y1="622.0" x2="240.0" y2="628.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="240.0" y="646.0" font-size="15" text-anchor="middle" >0%</text>
+<line x1="690.0" y1="622.0" x2="690.0" y2="628.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="690.0" y="646.0" font-size="15" text-anchor="middle" >50%</text>
+<line x1="1140.0" y1="622.0" x2="1140.0" y2="628.0" stroke="#1b2a33" stroke-width="1.4"/>
+<text x="1140.0" y="646.0" font-size="15" text-anchor="middle" >100%</text>
+<text x="40.0" y="678.0" font-size="15" text-anchor="start" fill="#55636b">Counted in 1,000,000 random regions that reached score 30; standard error 0.04 percentage points.</text>
+</svg>

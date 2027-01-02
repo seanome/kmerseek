@@ -1263,7 +1263,7 @@ You can also use convenience methods:
 
 ```rust
 // Create a new index
-let index = ProteomeIndex::new_simple(
+let index = ProteomeIndex::new(
     "/path/to/database.db",
     5,        // k-mer size
     1,        // scaled
@@ -1272,7 +1272,7 @@ let index = ProteomeIndex::new_simple(
 )?;
 
 // With auto filename generation
-let index = ProteomeIndex::new_with_auto_filename_simple(
+let index = ProteomeIndex::new_with_auto_filename(
     "/path/to/data.fasta",
     5,        // k-mer size
     1,        // scaled
