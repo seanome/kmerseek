@@ -6253,6 +6253,11 @@ mod tests {
     // only in first:               240
     // only in second:              196
     // total (union):               460
+    /// Of the 24 shared k-mers, 21 occur once in each protein (1 copy on average) and 3 occur
+    /// twice in one of them (1.5 on average). So the median is 1, the mean is
+    /// (21 * 1 + 3 * 1.5) / 24 = 1.0625, and the standard deviation is
+    /// sqrt((21 * (1 - 1.0625)^2 + 3 * (1.5 - 1.0625)^2) / 24) = 0.16536. Drawn in
+    /// `docs/images/shared_kmer_copies_bcl2_ced9_hp_lehninger2_k12.png`.
     const BCL2_CED9_K12: ExpectedSimilarity = ExpectedSimilarity {
         ksize: 12,
         n_intersecting_hashes: 24,
@@ -6262,9 +6267,6 @@ mod tests {
         containment_target_in_query: 0.10909,
         average_abund: 1.0625,
         median_abund: 1.0,
-        // 21 of the 24 shared k-mers occur once in each protein and 3 twice in one of them, so
-        // their mean copies are 1 and 1.5: sqrt((21 * 0.0625^2 + 3 * 0.4375^2) / 24). Drawn in
-        // docs/images/shared_kmer_copies_bcl2_ced9_hp_lehninger2_k12.png.
         std_abund: 0.165_359_456_941_536_92,
         matched_regions_count: 13,
     };
@@ -6310,6 +6312,8 @@ mod tests {
     // only in first:               261
     // only in second:              220
     // total (union):               486
+    /// Each of the 5 shared k-mers occurs once in each protein, so the mean and the median of
+    /// the copies are 1 and the standard deviation is 0.
     const BCL2_CED9_K15: ExpectedSimilarity = ExpectedSimilarity {
         ksize: 15,
         n_intersecting_hashes: 5,

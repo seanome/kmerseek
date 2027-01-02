@@ -69,7 +69,6 @@ pub fn get_moltype_from_hash_function(
     }
 }
 
-#[expect(clippy::doc_overindented_list_items)]
 /// Return an amino acid encoding function for a given `moltype` string.
 ///
 /// # Arguments
@@ -82,7 +81,7 @@ pub fn get_moltype_from_hash_function(
 /// # Returns
 ///
 /// * `Ok(fn(u8) -> u8)` - A function that encodes an amino acid byte according to
-///    the specified `moltype`.
+///   the specified `moltype`.
 /// * `Err(...)` - An error if the `moltype` is unrecognized.
 pub fn get_encoding_fn_from_moltype(moltype: &str) -> Result<fn(u8) -> u8, anyhow::Error> {
     match canonical_moltype(moltype) {

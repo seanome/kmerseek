@@ -2,7 +2,8 @@
 
 The figure explains the expected `std_abund` of the k = 12 case of
 `test_calculate_similarity_bcl2_ced9` in `src/rust/search.rs`. It counts the k-mers from the
-two FASTA files itself, so it also checks the value that kmerseek computes.
+two FASTA files without kmerseek and prints the mean and standard deviation, to compare with
+the expected values in the test.
 
     python scripts/plot_shared_kmer_copies_bcl2_ced9.py
 """
@@ -18,7 +19,6 @@ FASTA = ROOT / "tests/testdata/fasta"
 OUTPUT = ROOT / "docs/images/shared_kmer_copies_bcl2_ced9_hp_lehninger2_k12"
 KSIZE = 12
 HYDROPHOBIC = set("AFGILMPVWY")  # hp_lehninger2; the other ten amino acids are polar
-OLD_STD = 0.099_913_156_735_681_66
 
 
 def read_sequence(path):
@@ -53,9 +53,6 @@ def main():
     blue, red = pf.OKABE_ITO["blue"], pf.OKABE_ITO["vermillion"]
     ax.axhspan(mean - std, mean + std, color="#cfe3f1", lw=0,
                label=f"mean ± standard deviation ({std:.4f})")
-    for sign in (-1, 1):
-        ax.axhline(mean + sign * OLD_STD, color="black", ls=(0, (4, 3)), lw=0.8,
-                   label=f"mean ± the old expected value ({OLD_STD:.4f})" if sign > 0 else None)
     for value, colour, marker, label in (
         (1.0, blue, "o", "once in each protein"),
         (1.5, red, "D", "twice in one protein, once in the other"),
@@ -70,11 +67,12 @@ def main():
     lines = []
     for kmer, count in zip(shared, copies):
         if count > 1:
-            lines += [f"{kmer}   CED-9  {places(ced9, in_ced9[kmer])}",
-                      f"{'':{KSIZE}}   BCL-2  {places(bcl2, in_bcl2[kmer])}", ""]
-    text.text(0, 1, "The three 12-mers that one protein holds twice (h hydrophobic,\n"
-              "p polar), with the start and residues of each copy:", va="top")
-    text.text(0, 0.74, "\n".join(lines), va="top", family="Courier New", fontsize=5.5)
+            lines += [f"{kmer} CED-9 {places(ced9, in_ced9[kmer])}",
+                      f"{'':{KSIZE}} BCL-2 {places(bcl2, in_bcl2[kmer])}", ""]
+    text.text(0, 1, "The three 12-mers that one protein holds twice, with the\n"
+              "start (from 1) and residues of each copy. In hp_lehninger2,\n"
+              "h is hydrophobic (AFGILMPVWY) and p polar (CDEHKNQRST).", va="top")
+    text.text(0, 0.66, "\n".join(lines), va="top", family="monospace")
     pf.save(fig, OUTPUT, formats=("png",))
 
 

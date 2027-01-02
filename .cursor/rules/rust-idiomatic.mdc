@@ -385,7 +385,7 @@ fn process_sequences(sequences: &[String]) -> Vec<ProcessedSequence> {
 }
 
 // Idiomatic: Use clippy::pedantic for stricter linting
-#[allow(clippy::cast_precision_loss)] // We know this is safe in our context
+#[expect(clippy::cast_precision_loss)] // We know this is safe in our context
 fn calculate_percentage(count: usize, total: usize) -> f64 {
     (count as f64 / total as f64) * 100.0
 }
@@ -394,7 +394,7 @@ fn calculate_percentage(count: usize, total: usize) -> f64 {
 **Why this is idiomatic**:
 
 - Clippy suggestions are based on Rust best practices and common pitfalls
-- `#[allow(clippy::lint_name)]` with comments explains why we're ignoring specific lints
+- `#[expect(clippy::lint_name)]` with comments explains why we're ignoring specific lints; CI refuses `allow`
 - `clippy::pedantic` provides stricter linting for higher code quality
 - Following clippy suggestions prevents common bugs and performance issues
 
