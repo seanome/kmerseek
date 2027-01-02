@@ -35,6 +35,9 @@ one unrelated pair per query, for kmerseek, MMseqs2 and DIAMOND. They do not dec
 without a shared annotation can still be related. `ecoli_yeast.py` writes the three tables.
 Time limits are six times what the same setting took on E. coli alone, and at least 90 minutes.
 
+`run_ecoli_yeast_protein20.sbatch` repeats the test for protein20 at k = 5, 6 and 7 with the setting used
+at k = 4. That setting passes at k = 6 on E. coli too; 5 and 7 were not scored there.
+
 ## Data
 
 Two UniProt reference proteomes, release 2026_04, one sequence per protein: E. coli K-12
