@@ -41,7 +41,8 @@ jobs:
 
       - name: Check that rustc is the rust-version in Cargo.toml
         if: startsWith(matrix.rust, '1.')
-        # Naming bash turns on pipefail: the step fails if cargo fails, not only if jq does.
+        # Naming bash turns on pipefail. Without it, a cargo failure is reported as
+        # "Cargo.toml says , but this job runs rustc ...".
         shell: bash
         run: |
           minimum=$(cargo metadata --no-deps --format-version 1 |

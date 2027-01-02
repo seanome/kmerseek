@@ -1,4 +1,5 @@
 # Settings that `cargo` picks up when it is run from inside this repository.
+# `cargo install --git` does not read them, wherever it is run.
 
 [env]
 # RocksDB 9.9.3 (bundled in librocksdb-sys 0.17.1, behind rocksdb 0.23) uses uint64_t in
@@ -17,9 +18,10 @@
 CXXFLAGS = "-include cstdint"
 
 [resolver]
-# When cargo chooses dependency versions (`cargo update`, `cargo add`), it passes over those
-# that declare a newer Rust than rust-version in Cargo.toml, as long as another version fits.
+# When cargo chooses dependency versions, as in `cargo update`, it passes over those that
+# declare a newer Rust than rust-version in Cargo.toml, as long as another version fits. For a
+# package without a rust-version (docs/chance_regions/figure), the Rust in use counts instead.
 # A version that declares no Rust version counts as fitting, so CI still has to test it.
-# cargo says little about what it passed over. To see the newest versions instead, without
-# changing Cargo.lock: `cargo update --ignore-rust-version --dry-run --verbose`.
+# To see what an update would pass over, without changing Cargo.lock:
+# `cargo update --dry-run --verbose`. Look for "requires Rust" in its output.
 incompatible-rust-versions = "fallback"

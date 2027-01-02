@@ -14,7 +14,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /build
 
 COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
-COPY .cargo/ .cargo/
 COPY src/ src/
 COPY benches/ benches/
 COPY examples/ examples/
