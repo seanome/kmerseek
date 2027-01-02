@@ -4067,9 +4067,8 @@ mod tests {
         assert_eq!(values[column], "region-scaled");
     }
 
-    #[allow(dead_code)] // Test data structure - fields may be used for comparison
     struct ExpectedSimilarity {
-        ksize: usize,
+        ksize: u32,
         n_intersecting_hashes: usize,
         containment: f64,
         jaccard: f64,
@@ -4093,9 +4092,8 @@ mod tests {
     }
 
     /// Expected matched regions structure for testing
-    #[allow(dead_code)] // Test data structure - fields may be used for comparison
     struct ExpectedMatchedRegions {
-        ksize: usize,
+        ksize: u32,
         total_regions: usize,
         // Just check first, last, and any specific "landmark" regions
         first: ExpectedMatchedRegion,
@@ -4853,6 +4851,9 @@ mod tests {
         #[case] target_sketch: ProteinSketch,
         #[case] expected: ExpectedMatchedRegions,
     ) -> Result<()> {
+        assert_eq!(query_sketch.protein_ksize(), expected.ksize);
+        assert_eq!(target_sketch.protein_ksize(), expected.ksize);
+
         // Calculate intersection for find_matched_regions using the new intersect() method
         // WHY: We use a standalone function that doesn't require a searcher/index, making tests
         // simpler and more focused. This is idiomatic Rust - functions that don't need state
@@ -6261,7 +6262,10 @@ mod tests {
         containment_target_in_query: 0.10909,
         average_abund: 1.0625,
         median_abund: 1.0,
-        std_abund: 0.099_913_156_735_681_66,
+        // 21 of the 24 shared k-mers occur once in each protein and 3 twice in one of them, so
+        // their mean copies are 1 and 1.5: sqrt((21 * 0.0625^2 + 3 * 0.4375^2) / 24). Drawn in
+        // docs/images/shared_kmer_copies_bcl2_ced9_hp_lehninger2_k12.png.
+        std_abund: 0.165_359_456_941_536_92,
         matched_regions_count: 13,
     };
 
@@ -6336,11 +6340,19 @@ mod tests {
             .expect("Should find similarity between CED9 and BCL2");
 
         // Assertions are now readable
+        assert_eq!(result.ksize, expected.ksize);
         assert_eq!(result.n_intersecting_hashes, expected.n_intersecting_hashes);
         assert_relative_eq!(result.containment, expected.containment, epsilon = 1e-5);
         assert_relative_eq!(result.jaccard, expected.jaccard, epsilon = 1e-5);
         assert_relative_eq!(result.max_containment, expected.max_containment, epsilon = 1e-5);
+        assert_relative_eq!(
+            result.containment_target_in_query,
+            expected.containment_target_in_query,
+            epsilon = 1e-5
+        );
         assert_relative_eq!(result.average_abund, expected.average_abund, epsilon = 1e-5);
+        assert_relative_eq!(result.median_abund, expected.median_abund, epsilon = 1e-5);
+        assert_relative_eq!(result.std_abund, expected.std_abund, epsilon = 1e-5);
         assert_eq!(result.matched_regions.len(), expected.matched_regions_count);
 
         // Verify database-specific metrics are defaults for 1v1 comparisons

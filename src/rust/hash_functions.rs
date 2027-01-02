@@ -69,7 +69,7 @@ pub fn get_moltype_from_hash_function(
     }
 }
 
-#[allow(clippy::doc_overindented_list_items)]
+#[expect(clippy::doc_overindented_list_items)]
 /// Return an amino acid encoding function for a given `moltype` string.
 ///
 /// # Arguments

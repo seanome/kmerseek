@@ -31,15 +31,19 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check --verbose
 
+      # rustc warns about unused private code, and --deny warnings makes that an error.
+      # clippy::allow_attributes refuses an allow attribute, which would hide the warning. An
+      # expect attribute is still accepted: it is itself reported once it is no longer needed.
+      # Neither rustc nor clippy reports unused pub items of the library crate.
       - name: Check clippy
         # --bench '*' is every benchmark file. --benches would also check the library's tests.
-        run: cargo clippy --all --lib --bins --examples --bench '*' -- --deny warnings
+        run: cargo clippy --all --lib --bins --examples --bench '*' -- --deny warnings -D clippy::allow_attributes
 
       # A package of its own, so the two steps above do not see it.
       - name: Check the figure program of docs/chance_regions
         run: |
           cargo fmt --manifest-path docs/chance_regions/figure/Cargo.toml -- --check
-          cargo clippy --locked --all-targets --manifest-path docs/chance_regions/figure/Cargo.toml -- --deny warnings
+          cargo clippy --locked --all-targets --manifest-path docs/chance_regions/figure/Cargo.toml -- --deny warnings -D clippy::allow_attributes
 
       # A parameter named `_name` tells rustc not to warn that it is never used, so neither
       # rustc nor clippy reports it. A function that ignores an input it takes looks as if
@@ -57,32 +61,15 @@ jobs:
             exit 1
           fi
 
-      # rustc warns on private dead code and unused items, and clippy above turns warnings
-      # into errors, so unused private code survives with an allow attribute, which this step
-      # finds. It also survives in code that clippy above does not compile, such as tests, and
-      # under a name that starts with an underscore; this step finds neither.
-      # rustc never flags pub items of the library crate, so this step does not cover them.
-      # Test modules (#[cfg(test)] followed by a `mod name {` block, closed by a `}` in
-      # column 0) are skipped: test fixtures may hold fields that only some tests read.
-      - name: No dead_code or unused lint silenced outside test modules
+      # Clippy above accepts expect(dead_code), skips a file that starts with
+      # #![allow(warnings)], and does not compile the tests. So look for the words; nothing in
+      # the code needs them. Of an attribute split over lines, this step sees dead_code but not
+      # unused or warnings.
+      - name: No unused code kept by an attribute
         run: |
-          # On a line of its own, so the step fails when a folder is missing.
-          files=$(find src/rust benches examples tests docs/chance_regions/figure/src -name '*.rs')
-          found=$(awk '
-            FNR == 1 { in_test = 0; cfg_test = 0; attribute = "" }
-            in_test { if ($0 ~ /^}$/) in_test = 0; next }
-            cfg_test && /^(pub(\(crate\))? )?mod [a-z0-9_]+ \{/ { in_test = 1; cfg_test = 0; next }
-            { cfg_test = ($0 ~ /^#\[cfg\(test\)\]/) }
-            /^ *\/\// { next }
-            attribute == "" && /#!?\[/ { first = FNR }
-            attribute != "" || /#!?\[/ { attribute = attribute $0 " " }
-            attribute ~ /\]/ {
-              if (attribute ~ /(allow|expect)\(([^)]*[ ,])?(dead_code|unused|warnings)/) print FILENAME ":" first ": " attribute
-              attribute = ""
-            }
-          ' $files)
+          found=$(grep -rnE 'dead_code|(allow|expect)\(([^")]*[ ,])?(unused|warnings)' src/rust benches examples docs/chance_regions/figure/src) || [ $? -eq 1 ]
           if [ -n "$found" ]; then
             echo "$found"
-            echo "Code kept only by an allow attribute above: remove it, or use it." >&2
+            echo "Unused code above: remove it, or use it." >&2
             exit 1
           fi
