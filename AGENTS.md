@@ -6,6 +6,13 @@ the "are you sure?" pass before calling work done, plain writing, and figures. R
 matching `SKILL.md` before opening a PR, reviewing Rust, or drawing a figure. The table in
 `.agents/skills/README.md` says which skill covers what.
 
+## Pull request descriptions
+
+Start every description from `.github/pull_request_template.md`; a pull request opened through
+the API does not get it by itself. `Why this PR (Olga)` and `What I learned (Olga)` are always
+the first two headings, above the diagram, and only the "Written by ..." note goes above them.
+Olga writes both: when you edit a description, keep her words (added 2027-01-02).
+
 ## Required review and fix rounds
 
 Added 2026-12-17 at Olga's request: always use the review for the code being changed.
