@@ -41,12 +41,13 @@ jobs:
 
       - name: Check that rustc is the rust-version in Cargo.toml
         if: startsWith(matrix.rust, '1.')
-        # Naming bash turns on pipefail: if cargo cannot read Cargo.toml, the step stops at cargo's error.
+        # Naming bash turns on pipefail: the step fails if cargo fails, not only if jq does.
         shell: bash
         run: |
           minimum=$(cargo metadata --no-deps --format-version 1 |
             jq -r '[.packages[] | select(.name == "kmerseek").rust_version][0]
-              // error("Cargo.toml has no package named kmerseek with a rust-version")')
+              // error("Cargo.toml has no package named kmerseek with a rust-version")') ||
+            { echo "::error::Cannot read kmerseek's rust-version from Cargo.toml; the reason is in this step's log"; exit 1; }
           case "$(rustc --version)" in
             "rustc $minimum"[.\ ]*) echo "rustc is $minimum, as Cargo.toml says" ;;
             *) echo "::error::Cargo.toml says $minimum, but this job runs $(rustc --version)"; exit 1 ;;
@@ -64,7 +65,8 @@ jobs:
 
       - name: Build
         # --locked: fail if Cargo.lock does not match Cargo.toml, instead of rewriting it.
-        # Keep it on the first command that builds; the later ones then use the same lock file.
+        # Keep it on the first command that reads Cargo.lock; the later ones then use the same file.
+        # (`cargo metadata --no-deps` above does not read it.)
         # --bins --examples --benches: check that all of them compile. It also builds the
         # dependencies as the tests need them, so RocksDB is compiled once, not twice.
         run: cargo build --locked --verbose --no-default-features --bins --examples --benches
