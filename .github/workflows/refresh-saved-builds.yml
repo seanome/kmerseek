@@ -17,6 +17,7 @@ permissions:
 jobs:
   start:
     name: Start the workflows on main
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     if: github.repository_owner == 'seanome'
     steps:
