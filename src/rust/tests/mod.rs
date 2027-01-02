@@ -1,6 +1,7 @@
 mod test_ambiguous_residues;
 mod test_bit_scores;
 mod test_chance_regions;
+mod test_chance_simulation;
 mod test_cli;
 pub mod test_fixtures;
 mod test_hp_encoding;

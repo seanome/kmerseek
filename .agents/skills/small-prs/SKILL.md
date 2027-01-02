@@ -63,7 +63,12 @@ content inline that a dead link does not lose it. Bad: "Fix bug", "Fix build", "
 merging; a PR changes during review. Tags are optional; keep them out of the first line
 unless short.
 
-After the required input/output diagram, the prose opens with one sentence giving the
+`Why this PR (Olga)` and `What I learned (Olga)` are the first two headings of every PR body,
+in the order of `.github/pull_request_template.md`. Only the agent note goes above them.
+Leave them for Olga to write. She kept having to search for them below the agent's text
+(added 2026-12-30).
+
+After those and the required input/output diagram, the prose opens with one sentence giving the
 why, what and how, so a reader who stops there knows the PR. Olga, analysis PR 86 (added
 2026-10-13): "What is the 1-sentence summary of this PR? The Why, the what and the how?"
 

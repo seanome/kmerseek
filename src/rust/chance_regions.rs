@@ -30,6 +30,8 @@
 
 use thiserror::Error;
 
+use crate::search::SCORE_ROUNDING;
+
 /// Points a mismatch costs. The formulas here hold for +1 / -2 only.
 const MISMATCH_COST: usize = 2;
 
@@ -334,13 +336,15 @@ fn either(a: f64, b: f64) -> f64 {
 
 /// The score drop at which an extension with give-up margin `xdrop` stops.
 ///
-/// `search::xdrop_walk` stops when best - score > xdrop, and with +1/-2 scoring scores are
-/// whole numbers, so a margin of 8 stops at a drop of 9.
+/// `search::positions_kept` stops when the score is more than `xdrop` below its best, and
+/// with +1/-2 scoring scores are whole numbers, so a margin of 8 stops at a drop of 9. Like
+/// the search, it takes a margin within `SCORE_ROUNDING` of a whole number as that number.
 pub fn stopping_drop(xdrop: f64) -> Result<usize, ChanceError> {
-    if !(0.0..MAX_SCORE as f64).contains(&xdrop) {
+    let margin = xdrop + SCORE_ROUNDING;
+    if xdrop < 0.0 || !(0.0..MAX_SCORE as f64).contains(&margin) {
         return Err(ChanceError::Margin(xdrop));
     }
-    Ok(xdrop.floor() as usize + 1)
+    Ok(margin.floor() as usize + 1)
 }
 
 /// The chance of reaching `score` from each height, divided by the chance of reaching it

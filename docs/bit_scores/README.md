@@ -80,7 +80,7 @@ What these searches cannot show:
 - The margin was an exact tie. Four mismatches in a row should just survive. At decimal
   penalties, rounding ended some of those extensions one mismatch early, and never at 2. In the
   ten larger alphabets with a tested penalty on each side, it did so more often at the lower
-  one. The effect on sensitivity was not measured.
+  one. The effect on sensitivity was not measured. Versions after 0.6.1 no longer do this.
 - No uncertainty was worked out. Every k uses the same 5,713 query domains, so better results
   at several k are not independent. Some differences are tiny: uniprot18 at k = 7 differs by
   0.00003 between its two closest penalties, as much as one domain's share changing by 0.16.
@@ -99,9 +99,10 @@ What these searches cannot show:
 
 What the next test has to settle:
 
-1. Which margin is best. 4.5 times the penalty would avoid the tie, but in protein20 it stops
-   extensions at the same places as 4 times. Try about 8 times the penalty and today's margin
-   of 8 as well. Otherwise a low penalty can look bad because of its margin.
+1. Which margin is best. Try about 8 times the penalty and today's margin of 8 as well as 4
+   times. Otherwise a low penalty can look bad because of its margin. Use a version after
+   0.6.1, where rounding no longer moves the ends of regions, and make new fits: search
+   would use the old ones without a warning.
 2. Which penalty is best. Ten larger alphabets have a tested penalty on each side of the
    calculated one. In all ten the higher one is more sensitive at every k where both had a fit.
    The best penalty may therefore lie above the calculated one, but the rounding above favours
