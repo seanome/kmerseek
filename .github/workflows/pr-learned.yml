@@ -16,6 +16,7 @@ jobs:
   notes:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check the Why and What I learned sections
         env:

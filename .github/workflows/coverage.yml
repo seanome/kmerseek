@@ -2,7 +2,7 @@ name: Coverage
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -10,9 +10,15 @@ env:
   CARGO_TERM_COLOR: always
   TARPAULIN_VERSION: "0.31.2"
 
+# A new push to a pull request cancels its older run; see ci.yml.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   coverage:
     name: Rust Coverage
+    timeout-minutes: 90
     runs-on: ubuntu-latest
     env:
       PYO3_PYTHON: python3
@@ -56,6 +62,7 @@ jobs:
             | tar xz -C ~/.cargo/bin
 
       - name: Build binary for CLI tests
+        timeout-minutes: 25
         run: |
           export RUSTFLAGS="-C link-arg=-fuse-ld=bfd"
           # WHY: was CARGO_BUILD_JOBS=1 to avoid OOM on the runner; now that
@@ -67,6 +74,7 @@ jobs:
           echo "CARGO_BIN_EXE_kmerseek=$(pwd)/target/debug/kmerseek" >> $GITHUB_ENV
 
       - name: Generate Rust coverage report
+        timeout-minutes: 55
         run: |
           export RUSTFLAGS="-C link-arg=-fuse-ld=bfd"
           # --no-dead-code: pyo3 (via sourmash_plugin_branchwater) is pulled in with the
