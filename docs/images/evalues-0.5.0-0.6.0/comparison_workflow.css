@@ -1,0 +1,7 @@
+/* Keep text legible when Mermaid's SVG is rendered outside GitHub. */
+svg text, svg tspan, .nodeLabel, .label {
+  font-family: Arial, Helvetica, sans-serif !important;
+  fill: #111111 !important;
+  color: #111111 !important;
+}
+.node rect { filter: none !important; }

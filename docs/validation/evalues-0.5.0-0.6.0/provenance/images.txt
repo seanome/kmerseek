@@ -1,0 +1,2 @@
+0.5.0 docker://olgabot/kmerseek@sha256:a88de06c0e0e7d8028cf0b029a26179b2bad094c0940e650fe34613613aa3f2e
+0.6.0 docker://olgabot/kmerseek@sha256:9f804041d62c3b5663b6b7fcb6b2ed62d21c0c18a53c1f186466028f9aecb8d6

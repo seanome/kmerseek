@@ -1,0 +1,17 @@
+{
+	"data": {
+		"attributes": {
+			"labels": {
+				"org.label-schema.build-arch": "amd64",
+				"org.label-schema.build-date": "Thursday_17_December_2026_11:30:47_PST",
+				"org.label-schema.schema-version": "1.0",
+				"org.label-schema.usage.apptainer.version": "1.5.5-1.el7",
+				"org.label-schema.usage.singularity.deffile.bootstrap": "docker",
+				"org.label-schema.usage.singularity.deffile.from": "olgabot/kmerseek@sha256:a88de06c0e0e7d8028cf0b029a26179b2bad094c0940e650fe34613613aa3f2e",
+				"org.opencontainers.image.base.digest": "sha256:a88de06c0e0e7d8028cf0b029a26179b2bad094c0940e650fe34613613aa3f2e",
+				"org.opencontainers.image.base.name": "docker.io/olgabot/kmerseek@sha256:a88de06c0e0e7d8028cf0b029a26179b2bad094c0940e650fe34613613aa3f2e"
+			}
+		}
+	},
+	"type": "container"
+}

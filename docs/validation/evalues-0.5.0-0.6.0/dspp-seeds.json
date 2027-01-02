@@ -1,0 +1,13 @@
+{
+  "query_start_0based": 1057,
+  "target_start_0based": 715,
+  "length": 60,
+  "ksize": 19,
+  "identical_amino_acids": 2,
+  "identical_classes": 60,
+  "seeds_without_masking": 42,
+  "seeds_after_homopolymer": 3,
+  "seeds_after_seg": 0,
+  "query_masked_residues": 60,
+  "target_masked_residues": 59
+}

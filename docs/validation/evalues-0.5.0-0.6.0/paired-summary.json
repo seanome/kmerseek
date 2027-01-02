@@ -1,0 +1,122 @@
+[
+  {
+    "mode": "exact",
+    "alphabet": "hp_lehninger2",
+    "kind": "real",
+    "both_finite": 480,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.1442343736941074,
+    "zero_values": 0
+  },
+  {
+    "mode": "exact",
+    "alphabet": "gbmr4",
+    "kind": "real",
+    "both_finite": 615,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.21128621300993133,
+    "zero_values": 0
+  },
+  {
+    "mode": "exact",
+    "alphabet": "protein20",
+    "kind": "real",
+    "both_finite": 99,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.6079884580538366,
+    "zero_values": 0
+  },
+  {
+    "mode": "exact",
+    "alphabet": "hp_lehninger2",
+    "kind": "decoy",
+    "both_finite": 8744,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.14461083878917425,
+    "zero_values": 0
+  },
+  {
+    "mode": "exact",
+    "alphabet": "gbmr4",
+    "kind": "decoy",
+    "both_finite": 11704,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.210380178595867,
+    "zero_values": 0
+  },
+  {
+    "mode": "exact",
+    "alphabet": "protein20",
+    "kind": "decoy",
+    "both_finite": 1289,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.592900927825464,
+    "zero_values": 0
+  },
+  {
+    "mode": "extended",
+    "alphabet": "hp_lehninger2",
+    "kind": "real",
+    "both_finite": 480,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.0021571185770805634,
+    "zero_values": 0
+  },
+  {
+    "mode": "extended",
+    "alphabet": "gbmr4",
+    "kind": "real",
+    "both_finite": 615,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": 0.052288377468864056,
+    "zero_values": 0
+  },
+  {
+    "mode": "extended",
+    "alphabet": "protein20",
+    "kind": "real",
+    "both_finite": 99,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.6892321365250993,
+    "zero_values": 0
+  },
+  {
+    "mode": "extended",
+    "alphabet": "hp_lehninger2",
+    "kind": "decoy",
+    "both_finite": 8744,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.00172782680436101,
+    "zero_values": 0
+  },
+  {
+    "mode": "extended",
+    "alphabet": "gbmr4",
+    "kind": "decoy",
+    "both_finite": 11704,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": 0.06554396454226419,
+    "zero_values": 0
+  },
+  {
+    "mode": "extended",
+    "alphabet": "protein20",
+    "kind": "decoy",
+    "both_finite": 1289,
+    "only_old_finite": 0,
+    "only_new_finite": 0,
+    "median_log10_ratio": -0.7330221885436459,
+    "zero_values": 0
+  }
+]
