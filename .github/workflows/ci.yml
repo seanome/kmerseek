@@ -22,7 +22,9 @@ jobs:
     name: Test Rust
     runs-on: ubuntu-latest
     # Every job has a limit, well above its longest normal time. Without one, a stuck job
-    # runs for 6 hours.
+    # runs for 6 hours. A job over its limit is only marked "cancelled", like a run that a
+    # newer push replaced, but a step over its limit fails. So the long steps of the checks
+    # on a pull request have a lower limit of their own.
     timeout-minutes: 45
     strategy:
       # The two jobs use different compilers, so let each one finish and report.
@@ -69,13 +71,12 @@ jobs:
           sudo apt-get install -y binutils time
 
       - name: Build
+        timeout-minutes: 15
         # --locked: fail if Cargo.lock does not match Cargo.toml, instead of rewriting it.
         # Keep it on the first cargo command; the later ones then use the same lock file.
         run: cargo build --locked --verbose --no-default-features
 
       - name: Run tests
-        # A step over its limit fails. A job over its limit is only marked "cancelled", like
-        # a run that a newer push replaced.
         timeout-minutes: 25
         # --bins: the tests inside main.rs live in the kmerseek binary, not the library.
         run: cargo test --verbose --no-default-features --lib --bins
@@ -161,9 +162,11 @@ jobs:
           sudo apt-get install -y binutils
 
       - name: Build release
+        timeout-minutes: 22
         run: cargo build --release --no-default-features
 
       - name: Test CLI with real data
+        timeout-minutes: 15
         run: |
           cargo run --bin kmerseek --no-default-features -- index \
             --input tests/testdata/fasta/ced9.fasta \

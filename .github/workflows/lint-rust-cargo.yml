@@ -2,7 +2,8 @@ name: Lint (Rust "cargo fmt" and "cargo clippy")
 
 on: [push, pull_request]
 
-# A new push to a pull request cancels its older run; see ci.yml.
+# A new push to a pull request cancels its older run; see ci.yml. Lint also starts for the
+# push itself, and that run is not cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.run_attempt == 1 && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -38,6 +39,7 @@ jobs:
         run: cargo fmt --all -- --check --verbose
 
       - name: Check clippy
+        timeout-minutes: 20
         run: cargo clippy --all --lib --bins --examples -- --deny warnings
 
       # A package of its own, so the two steps above do not see it.
